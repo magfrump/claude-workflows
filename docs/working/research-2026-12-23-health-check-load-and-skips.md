@@ -73,7 +73,7 @@ Other choices, none with three viable options:
 | The background loop cannot be stopped, and the run hangs, where TERM is ignored | It is stopped with KILL; each load case runs with TERM ignored |
 | An unreadable load file ends the run | The case with no stub files |
 
-`/pre-mortem` and `/architecture-review`: not triggered (small, reverts cleanly, no enforcement file, no module boundary). **Rollback:** `git revert -m 1` of the merge commit; nothing installed or stored changes.
+`/pre-mortem` and `/architecture-review`: not triggered (small, reverts cleanly, no enforcement file, no module boundary). **Rollback:** `git revert -m 1` of the merge commit; nothing stored changes, but an image built in between keeps the new files until the next build.
 
 ## Tests
 
@@ -88,6 +88,7 @@ Each new case fails on the old scripts (525aa083) and passes on the new:
 
 - With the real `run-tests.sh`, bats and load files, in a throwaway repo with two failing tests 6 s apart: two readings, 6 s apart, before the end of the run.
 - With the loop stopped by TERM instead of KILL, both load cases are killed at their time limit and fail.
+- Full `HEALTH_CHECK_LOCK_WAIT=3600 scripts/health-check.sh` at 63555aa3, the last commit that changes a script or test: "All checks passed.", exit 0. An earlier one, at fd37b562, was red: see the `scripts/lib/` line above.
 - `scripts/hermeticity-lint --root .`: exit 0.
 - `scripts/confine-tests.sh --probe`: exit 3, "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." So hermeticity rests on the lint and the runner here.
 - Failure-pattern skip: no new shape; the dropped inputs are the silent skips the last build recorded, and the load lines are a feature

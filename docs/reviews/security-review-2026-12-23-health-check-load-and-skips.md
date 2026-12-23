@@ -1,138 +1,145 @@
-Commit: fd37b562
+Commit: 63555aa3
 
-# Security Review — fix/health-check-load-and-skips (final confirming pass)
+# Security Review — fix/health-check-load-and-skips
 
-**Scope:** `git diff main...HEAD` (base 525aa083)
+**Scope:** `git diff main...HEAD` (base 525aa083), final confirming pass
 **Date:** 2026-12-23
-**Based on:** the Stage 1 fact-check summary at fd37b562 (three replicates, no Incorrect); threat model S1, H1, H2 of `docs/constraints.md` on main
-
-Probes ran in `/tmp/claude-1000/s/660792527168/scratchpad/2026-12-23-health-check-load-and-skips/sec2/`, each under `timeout`; a process listing afterwards showed none left.
+**Based on:** the three code-fact-check replicates of this branch (`code-fact-check-report-r{1,2,3}-2026-12-23-health-check-load-and-skips.md`): nothing Incorrect or Stale. Threat model: S1, H1, H2 as on `main`.
 
 ## Trust Boundary Map
 
 ```
-B1: [runner exit status]                → [_run_suites: rc, kill, wait]              → [gate verdict FAIL]
-B2: [run log, /proc, /sys/fs/cgroup]    → [_note_load / _load_reading] (new)         → [text for a person's triage]
-B3: [doc fields: path words, date]      → [_listed_paths, date round trip] (moved)   → [git argv, soft warnings]
-B4: [@category tag of a .bats file]     → [collect_tests: exact fast|slow] (moved)   → [which suites the gate runs]
-B5: [signal state inherited from caller] → [watcher subshell, stopped by KILL] (new) → [whether the gate ends]
+B1: [suite runner exit status]          → [_run_suites]                       → [FAIL, the gate's verdict]
+B2: [run-log names and lines] (new)     → [_note_load: ls -1r, grep -c]       → [triage text on a red set]
+B3: [/proc, /sys/fs/cgroup] (new)       → [_cpu_pressure, _load_reading]      → [triage text on a red set]
+B4: [doc fields: date, listed paths]    → [_listed_paths, date round trip]    → [git argv, date argv, warnings]
+B5: [# @category tag in a .bats file]   → [collect_tests]                     → [which suites run]
 ```
 
 ```
-S1: runner exit status            — run-time        — trusted for the verdict (as before; H1's known exception, Q-149)
-S2: run log file and its name     — runtime-mutable — trusted for display; UNTRUSTED for exec (none reached)
-S3: /proc, cgroup files           — runtime-mutable — trusted for display; may be absent or vanish mid-read
-S4: doc fields                    — repo text       — UNTRUSTED for exec/argv; trusted for a soft warning
-S5: @category tag, file name      — repo text       — trusted to pick a suite set (S1 of the constraints)
-S6: inherited signal dispositions — environment     — UNTRUSTED for "SIGTERM ends my child"
-S7: LOAD_PROC, LOAD_CGROUP, LOAD_POLL — code constants, assigned on load — trusted
+S1: runner exit status       — run time        — trusted for the verdict (H1's known exception, Q-149 [2])
+S2: run-log names and lines  — runtime-mutable — trusted for triage text; UNTRUSTED for the verdict, and not used for it
+S3: kernel load files        — runtime-mutable — trusted for triage text; may be missing or unreadable
+S4: doc fields               — change-time     — UNTRUSTED for exec sinks; passed as argv elements
+S5: category tag, file path  — change-time     — UNTRUSTED for selection; compared with two literals
 ```
 
-The load text reaches only output; the verdict still comes from the runner's status. Doc text reaches `git` and `date` as separate arguments and decides only soft warnings.
-
-## The first pass's fixes
-
-| First-pass finding | Fix at fd37b562 | Result |
-|---|---|---|
-| 1. Hang on an inherited ignored SIGTERM | `kill -KILL "$watcher"` (`:508`) | Right: KILL cannot be ignored, and the shell has nothing to clean up. Its running child can outlive it briefly; Finding 1 is the one effect seen. |
-| 2. "The run log shows no failed test" with no log | "No failed test was seen in a run log." (`:520`) | Right: true in both cases. Run with no log directory. |
-| 3. A kill during the write of `seen` | Write `seen.new`, then `mv` (`:493`) | Right: a kill leaves the old file or the new one. |
-| (other) `git log` only when `ls-files` is empty | `:1010-1011` | Right in the cases run: a file added and deleted on a merged side branch, and a staged file, are not named; an untracked file is; a failing lookup is named and not called fresh. |
+The verdict still comes from S1 alone. The two new inputs (B2, B3) reach printed text and temporary files, never `FAIL`. Doc text reaches `git` after `--` and `date` as the operand of `-d`; no text is re-parsed by a shell. The diff does not touch `docs/constraints.md`.
 
 ## Findings
 
-#### 1. A killed watcher's `mv` can take the main script's `seen.new`
+#### 1. A run log whose name sorts after the current one hides this run's failures from the load reading
 
 **Severity:** Informational
-**Location:** `scripts/health-check.sh:493`, with `:508`
-**Boundary:** B2, B5
-**Move:** 4 (check to use)
-**Confidence:** High for the mechanism (executed with a slowed `mv`); Low that it happens in practice
-**Legibility-target:** for-author
+**Location:** `scripts/health-check.sh:484` (message at `:518`)
+**Boundary:** B2
+**Move:** 3 (error path)
+**Confidence:** High on the mechanism, Low on how often it happens
+**Legibility-target:** the person who triages a red run
 
-**Evidence:**
+Evidence:
 
-```bash
-    echo "$n $log" >"$1/seen.new" && mv "$1/seen.new" "$1/seen"   # whole, or not at all
+```
+log="$(ls -1r "$logs" 2>/dev/null | sed -n 1p)" || log=""   # as bats picks it
+...
+echo "    No failed test was seen in a run log. How loaded the machine was after the run (for triage only):"
 ```
 
-```bash
-    kill -KILL "$watcher" 2>/dev/null || true   # TERM may be ignored, by inheritance
+"Newest" is by name. If the clock stepped back, or a later-dated log was left behind, the current run's log is never looked at. Executed: with `2027-01-01 00:00:00 UTC.log` present and a runner that wrote a `failed` line to `2026-12-23 10:00:00 UTC.log`, the red set printed "No failed test was seen in a run log" and an after-the-run reading. The gate stayed red (`FAIL=1`), and the text says the reading is from after the run, so no wrong time is claimed. bats picks its newest log in the same way.
+
+**Recommendation:** none needed before the merge.
+
+#### 2. The last `sleep` of the stopped loop outlives it by up to one interval
+
+**Severity:** Informational
+**Location:** `scripts/health-check.sh:503-507`
+**Boundary:** Internal — no boundary. No input crosses here; it is listed because the brief asks about processes left behind.
+**Move:** 8 (resource lifecycle)
+**Confidence:** High
+**Legibility-target:** a maintainer who looks for leftover processes
+
+Evidence:
+
+```
+while sleep "$LOAD_POLL" && kill -0 "$$"; do _note_load "$dir"; done >/dev/null 2>&1 3>&- &
+watcher=$!
+...
+kill -KILL "$watcher" 2>/dev/null || true   # TERM may be ignored, by inheritance
 ```
 
-KILL ends the watcher's shell, not the `mv` it may have started. That `mv` can then rename the `seen.new` the main script has just written, and the main script's own `mv` fails. With an `mv` slowed by 0.15 s, six green runs each printed one stray `mv: cannot stat '.../seen.new'` and still ended with `FAIL=0`; twelve runs with the real `mv` and a look every 0.01 s printed nothing on stderr. `_run_suites` is called as an `if` condition, so the failed `mv` does not end the run.
+KILL reaches the loop's shell, not its `sleep`, which runs on for at most `LOAD_POLL` (2 s). Executed with a longer interval: one `sleep` per set was left and each ended by itself. Its output and fd 3 are closed, so it held up no reader (each run returned in under 0.3 s), and the parent script does not wait for it.
 
-By reading, not run: the same late `mv` could land inside `rm -rf "$nr_dir"` (`:559`, `:573`) and make it fail, which would end the run red under `set -e`. That is a false red, never a false green. Also by reading, a kill between the write of `load` and the `mv` makes the last look record the same failure a second time.
-
-**Recommendation:** None needed before the merge. If the file is edited again, a separate temp name for each caller (for example `"$1/seen.$BASHPID"`) removes the stray message.
+**Recommendation:** none needed; the leftover is bounded and holds nothing open.
 
 ## Untested bypass candidates
 
-- B4, a second `# @category` line in a file: only the first is read (`grep -m1`), as before this branch. Not run.
-- B4, an indented tag line, or two blanks after `#`: by reading it counts as no tag, which fails the run. Not run.
-- B4, a tag with a carriage return at its end: by reading it is now refused, where before `--fast` and `--slow` both skipped it. Not run.
-- B3, a real date far in the future: reads as fresh. Known, listed in the branch's research doc.
-- B2, a clock that steps back, so this run's log does not sort newest: by reading no failure is seen and the reading after the run is printed. Not run.
+For check 11 (a soft warning, B4), not run here:
+
+- a listed path outside the repository (`../x`): by reading, `git log` fails and the doc gets the "git log failed" warning;
+- a `Last verified` date in the future: a real day, so it reads as fresh (the research doc records this);
+- a path on the second line of a wrapped list: not read (also recorded there).
+
+For the category check, `Fast`, `fast,slow`, `fast` with a carriage return and `fsat` were run with `--fast`, `--slow` and `--all`: all twelve runs exited 1 and named the tag and the file.
 
 ## Endorsement Claims
 
-- **Claim:** `_run_suites` returns the runner's status, and the load code leaves the `FAIL` value to it, for runners that exit 0, 1 and 3.
-  **Location:** `scripts/health-check.sh:498-512`
+- **Claim:** `_run_suites` passes a non-zero runner status on, so a red set sets `FAIL=1`, also when the temporary directory is gone, the run-log directory is missing, or `rm -rf` fails.
+  **Location:** `scripts/health-check.sh:496-511`, `:554-571`
   **Evidence:** executed
-  **Verified:** 12 runs with a look every 0.01 s: 9 green gave `FAIL=0`, 3 red gave `FAIL=1`; a runner exiting 3 with no log directory gave `FAIL=1`. All reached the line after `check_bats` under `set -euo pipefail`.
-  **Not verified:** the real runner over the full suite.
+  **Verified:** `check_bats` under the script's own `set -euo pipefail`, with stub runners: fast exit 137, slow exit 3, fast exit 1 with a failing `rm -rf`, with the directory moved away, and with no log directory. Each gave `FAIL=1` and reached the line after `check_bats`.
+  **Not verified:** the real `run-tests.sh` as the runner, through `main`.
   **route: code-fact-check**
-- **Claim:** When the script itself is killed with SIGKILL, the watcher ends by itself.
-  **Location:** `scripts/health-check.sh:505`
+- **Claim:** stopping the loop does not hang the run where TERM is ignored, and the loop ends by itself after the script is killed.
+  **Location:** `scripts/health-check.sh:503-507`
   **Evidence:** executed
-  **Verified:** with `LOAD_POLL=1`, the watcher listed before the kill was absent from the process list afterwards.
-  **Not verified:** the exact delay, and a look that is stuck on a file system that does not answer.
+  **Verified:** all eight cases ran with `trap "" TERM` and an interval of 7.77 s, and returned in under 0.3 s. After a SIGKILL of the script (interval 1.13 s), neither script nor `sleep` was there 6 s later.
+  **Not verified:** a loop stuck in a kernel read of `/proc` or the cgroup file.
   **route: code-fact-check**
-- **Claim:** A listed path that `ls-files` does not match is still found when a merged side branch added and deleted it, and a lookup that fails is not reported as fresh.
-  **Location:** `scripts/health-check.sh:1008-1022`
+- **Claim:** a category other than `fast` or `slow` ends `run-tests.sh` with status 1 before a test starts.
+  **Location:** `scripts/run-tests.sh:398-420`
   **Evidence:** executed
-  **Verified:** the side-branch file read as fresh with no warning; `../x.sh` and `/etc/passwd` gave "git log failed for its tracked paths".
-  **Not verified:** the inner "git could not look up" warning (`:1012`); the earlier `git log` failed first in both cases.
+  **Verified:** the twelve runs listed above, in a throwaway copy.
+  **Not verified:** a file with a second, different `# @category` line; the first one is used.
   **route: code-fact-check**
-- **Claim:** A mistyped tag is printed through `%q`, so control characters in it are escaped.
-  **Location:** `scripts/run-tests.sh:413`
+- **Claim:** `$BASHPID` gives the loop and the main shell different temporary names, and the main shell's last look runs after `wait`.
+  **Location:** `scripts/health-check.sh:491`, `:506-508`
   **Evidence:** read-static
-  **Verified:** the format string and its argument order (tag, then file).
-  **Not verified:** the file name, which is printed with `%s`.
+  **Verified:** the loop is a background subshell; each writer renames its own file.
+  **Not verified:** an `mv` already started by the loop when KILL arrives. By reading, it could put an older count back, which affects the load text, or race `rm -rf`, which then warns.
+- **Claim:** `rm -rf "$nr_dir" || warn` turns a failed cleanup from an early end of the run into a warning, after the verdict of the set is recorded.
+  **Location:** `scripts/health-check.sh:557`, `:571`
+  **Evidence:** executed
+  **Verified:** the failing `rm -rf` on the fast-red path: warning printed, `FAIL=1` kept.
+  **Not verified:** the same failure on the green path at `:571`.
 
 ## Primitive sweep
 
-Primitive: process start and signalling
+Primitive: process exec with outside text in argv, and recursive removal
 
 | Call site | Source | Guard | Disposition |
 |---|---|---|---|
-| `scripts/health-check.sh:505` watcher loop | S7, S6 | `kill -0 "$$"` ends it when the script is gone | cleared — executed |
-| `scripts/health-check.sh:507` `"$@"` runner | S1 | argv, not re-parsed | cleared — same command as before |
-| `scripts/health-check.sh:508-509` `kill -KILL`, `wait` | S6 | KILL cannot be ignored | Finding 1 (its child only) |
-
-Primitive: repo text or file names in a command's arguments
-
-| Call site | Source | Guard | Disposition |
-|---|---|---|---|
-| `scripts/health-check.sh:487` `grep "$logs/$log"` | S2 | quoted, path starts with the repo root | cleared |
-| `scripts/health-check.sh:988` `date -d "$last_verified"` | S4 | quoted; output must equal the input | cleared |
-| `scripts/health-check.sh:999` `git log --since -- paths` | S4 | `--`, array, word filter | cleared |
-| `scripts/health-check.sh:1010-1011` `git ls-files`, `git log` | S4 | `--`, quoted, word filter | cleared |
-| `scripts/health-check.sh:490` arithmetic on `seen` | S2 (count from `grep -c`) | file in a private `mktemp -d` | cleared |
+| `health-check.sh` `_run_suites`, `"$@"` | S1 runner path (existing test seam) | quoted argv | cleared: same runner and arguments as before |
+| `health-check.sh:484-485`, `ls`, `grep` | S2 log name | quoted, below a fixed directory | Finding 1 (text only) |
+| `health-check.sh` `_cpu_pressure`, `_load_reading`, `cat`, `awk` | S3 | fixed paths; failure gives "not read" | cleared |
+| `health-check.sh` check 11, `date -u -d` | S4 date text | operand of `-d`; output must equal input | cleared |
+| `health-check.sh` check 11, `git log` (two), `git ls-files` | S4 paths | `--`; the character set has no `:`, `(` or `)`, so no pathspec magic | cleared |
+| `health-check.sh:557`, `:571`, `rm -rf "$nr_dir"` | `mktemp -d` output | quoted; a failed `mktemp` ends the run | cleared |
+| `run-tests.sh` `collect_tests`, `printf %q` | S5 | tag printed escaped | cleared |
 
 ## Summary Table
 
 | # | Finding | Severity | Boundary | Location | Confidence |
 |---|---------|----------|----------|----------|------------|
-| 1 | A killed watcher's `mv` can take the main script's `seen.new` | Informational | B2, B5 | `scripts/health-check.sh:493` | High mechanism, Low reach |
+| 1 | A later-named run log hides this run's failures from the load reading | Informational | B2 | `scripts/health-check.sh:484` | High (mechanism) |
+| 2 | The last `sleep` outlives the loop by up to 2 s | Informational | Internal | `scripts/health-check.sh:503` | High |
 
 ## Overall Assessment
 
-The first pass's three findings are fixed, and the fixes are right. I found no way for the new code to turn a red gate green, no hang and no injection path. The one new item is informational: at worst a stray message or, by reading, a false red in a window of a few milliseconds. Nothing needs to change before the merge. No other findings within the code paths read; endorsement claims pending execution verification.
+No finding above Informational within the code paths read; the routed endorsement claims are pending execution verification. I found no path by which the new code turns a red gate green, hides a failure, ends the run early or hangs it. The load reading sits beside the verdict and does not feed it, and the category check closes a silent skip in the direction H2 asks for. Nothing here needs a change before the merge.
 
 ## Goal-Alignment Note
 
-- **Success criterion restated:** a markdown security review of the full branch diff, structured per the security-reviewer skill, saved at this path, so the branch can be reviewed before it merges.
-- **Answered:** red to green: no path found. Hidden failure: none found. Ending under `set -e`/`pipefail`: not in the cases run; one tiny false-red window by reading (Finding 1). Hang: the first pass's hang is fixed; none found. Process left behind: none lasting; a killed watcher's last child can outlive it by up to one poll (2 s). The three fixes: right.
-- **Out of scope:** the full suite and the whole health check, as instructed; a deliberately hostile branch or loop (constraints S1); the health check running the change's own scripts (H1's known exception); performance and API naming.
+- **Success criterion:** a markdown report structured per the security-reviewer skill, saved to the given path.
+- **Answered:** the security design of the full branch diff, including the log picked with `ls -1r`, the `$BASHPID` name and `rm -rf ... || warn`; red-to-green, hidden failure, early end, hang and leftover process.
+- **Out of scope:** a deliberately hostile branch or loop (S1); the health check running the change's own scripts (H1's known exception); which docs check 11 reads. The full suite and the whole health check were not run, as briefed.
 - **Escalate:** nothing.

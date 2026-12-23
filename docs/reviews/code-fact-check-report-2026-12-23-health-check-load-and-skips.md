@@ -1,526 +1,505 @@
 # Code Fact-Check Report
 
-**Repository:** claude-workflows (worktree wt-2026-12-23-health-check-load-and-skips)
-**Scope:** `git diff main...HEAD` (base 525aa083), branch fix/health-check-load-and-skips
+Commit: 63555aa3
+
+**Commit:** 63555aa3
+**Replication:** k=3
+
+**Repository:** /workspace/.worktrees/wt-2026-12-23-health-check-load-and-skips
+**Scope:** branch diff `main...HEAD` (base 525aa083), its commit messages and the research doc
 **Checked:** 2026-12-23
-**Commit:** d4e152b5
-**Replication:** k=1 (loop pass, decision 031)
-**Total claims checked:** 29
-**Summary:** 21 verified, 6 mostly accurate, 1 stale, 0 incorrect, 1 unverifiable
-
-Executed claims ran on 2026-12-23 between 14:14 and 14:20 PST. `$W` is the worktree and `$S` is `/tmp/claude-1000/s/660792527168/scratchpad/2026-12-23-health-check-load-and-skips/fc1`; each output file opens with its own timestamp unless noted. Runs:
-
-- **R1** `timeout 90 bash run1.sh "$S"`, cwd `$S`, exit 0, `$S/out1.txt`: real `run-tests.sh`, bats 1.8.2, GNU parallel and load files, `--jobs 2`, in a throwaway repo.
-- **R2** `bash fresh.sh <script> $W` for the old and new script, `scripts/hermeticity-lint --root .` (cwd `$W`, exit 0), `scripts/confine-tests.sh --probe` (cwd `$W`, exit 3), `$S/out2.txt`.
-- **R3** `timeout 60 bash edge.sh "$PWD" $W/scripts/health-check.sh`, cwd `$S/edge`, exit 0, `$S/out3.txt`: check 11 on 17 made-up docs.
-- **R4** `timeout 60 bash units.sh $W $PWD`, cwd `$S/u`, exit 0, `$S/out4.txt`: the load functions under `set -euo pipefail`.
-- **R5** `timeout 60 bash kt.sh $W $PWD/repo`, cwd `$S/u`, exit 0, `$S/out5.txt`: SIGKILL of the script, and pipes held on fds 1, 3 and 5.
-- **R6** `bats -f` on the four new cases, new scripts (cwd `$W`, exit 0) and old scripts (cwd `$S/t/mix`, exit 1), `$S/out6.txt`.
-- **R7** `timeout 30 bats pipe.bats`, cwd `$S/u`, one test passed, `$S/out7.txt` (no timestamp in the file; run at 14:18).
+**Total claims checked:** 28 (merged; r1 checked 28, r2 25, r3 26; text and numbering are r1's)
+**Summary:** 23 verified, 3 mostly accurate, 0 stale, 0 incorrect, 2 unverifiable
 
 No claim matches an entry of `docs/reviews/hallucination-patterns.md`.
+Execution logs: `P/` is `/tmp/claude-1000/s/660792527168/scratchpad/2026-12-23-health-check-load-and-skips/p3r1/` and `L/` is `P/log/` (session scratch, not kept in the repo). `P/new`, `P/old`, `P/mid` and `P/term` are clones with the scripts of 63555aa3, 525aa083, fd37b562, and 63555aa3 with KILL changed to TERM. Times are UTC, 2026-12-23.
+
+| Log | Command (working directory) | Exit | Time |
+|---|---|---|---|
+| L/fresh-new.txt, L/fresh-old.txt | source `scripts/health-check.sh`, then `check_doc_freshness` (P/new, P/old) | 0, 0 | 23:02, 23:04 |
+| L/lock-new.txt, L/lock-mid.txt | `bats test/scripts/health-check-lock.bats` (P/new, P/mid) | 0, 1 | 23:02, 23:06 |
+| L/load-new.txt, L/load-old.txt | `HEALTH_CHECK_LOCK_HELD=1 bats -f '<the two new gate 5 cases and the new gate 11 case>' test/scripts/health-check.bats` (P/new, P/old; exact filter in the log) | 0, 1 | 23:03, 23:05 |
+| L/cat-new.txt, L/cat-old.txt | `bats -f 'neither fast nor slow' test/scripts/run-tests.bats` (P/new, P/old) | 0, 1 | 23:04, 23:06 |
+| L/term.txt | the two gate 5 cases (P/term) | 1 | 23:06 |
+| L/real.txt | `bash P/e.sh`: real runner and bats (throwaway repo P/e/repo) | 0 | 23:02 |
+| L/paths.txt | `bash P/g.sh`: check 11 path cases (throwaway repo P/g) | 0 | 23:02 |
+| L/watch.txt | `bash P/f.sh`: the load functions (P/f) | 0 | 23:03 |
+| L/lint.txt | `scripts/hermeticity-lint --root .`, then `scripts/confine-tests.sh --probe` (worktree) | 0, 3 | 23:03 |
 
 ---
-
-## Claim 1: "A red BATS set prints CPU pressure and running threads, read when the run log first shows the failed test. run-tests.sh refuses a mistyped category. Check 11 follows dir/ and globs, and warns about a path git never tracked or a date that is no real day."
-
-**Location:** commit message of d4e152b5
+## Claim 1: "warns about a path git never tracked"
+**Location:** commit d4e152b5 (message body)
 **Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers a red set with a failed test in its log, within one 2 s look, and the four cases of R6; does not establish the reading's time for a set whose log shows no failed test (it is read after the run, and the output says so) or for failures after the third reading.
-**Legibility-target:** for-orchestrator-synthesis
-
-**Evidence:** `scripts/health-check.sh:483-512`, `$S/out1.txt`, `$S/out6.txt`
-
----
-
-## Claim 2: "/proc/pressure/cpu is system-wide also inside a container; ... The lines hold no time. ... The fourth field of /proc/loadavg is running/total threads, system-wide. /proc/<pid>/task shows only the container's threads"
-
-**Location:** `docs/working/research-2026-12-23-health-check-load-and-skips.md:11-12`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** executed
-**Scope:** Covers this container, where the two pressure files differ and 59 tasks are visible against a total of 1687; does not establish the same for other kernels, cgroup v1 or a shared PID namespace.
-**Legibility-target:** for-orchestrator-synthesis
-
-**Evidence:** `$S/out1.txt`, `$S/out4.txt`
-
----
-
-## Claim 3: "Check 11 dropped a bare dir/, removed every * from the field before reading it (src/*.sh became src/.sh), and tested a date by its shape only"
-
-**Location:** `docs/working/research-2026-12-23-health-check-load-and-skips.md:13-14`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the old script at 525aa083, and the old exact-match category comparison by reading; does not establish that these were the only inputs dropped.
-**Legibility-target:** for-orchestrator-synthesis
-
-**Evidence:** `$S/out6.txt`
-
----
-
-## Claim 4: "Which docs check 11 reads, and what makes one stale: any commit to a listed path since the date. The seven docs here give the same seven lines, with the same counts, as before."
-
-**Location:** `docs/working/research-2026-12-23-health-check-load-and-skips.md:19`
-**Type:** Invariant
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers identical output and identical path words for the seven docs, and unchanged doc-selection and `git log --since` lines; does not establish that every field gives the same result (`dir/` and globs now count, by design) or that a commit made early on the "Last verified" day itself is seen (`--since` with a bare date starts at the current time of day, before and after this branch).
-**Legibility-target:** for-orchestrator-synthesis
-
-**Evidence:** `$S/out2.txt`, `$S/out8.txt`, `scripts/health-check.sh:993-1001`
-
----
-
-## Claim 5: "scripts/lib/run-log.sh already finds the newest run log, for run-tests.sh and test-run-report.sh; check 5 now uses it too"
-
-**Location:** `docs/working/research-2026-12-23-health-check-load-and-skips.md:25`
-**Type:** Architectural
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers who sources the library and that `scripts/lib/` is not in the diff; does not establish that the library's own header names its new user (Claim 26).
-**Legibility-target:** for-orchestrator-synthesis
-
-**Evidence:** `scripts/run-tests.sh:288`, `scripts/test-run-report.sh:37`, `scripts/health-check.sh:96`
-
----
-
-## Claim 6: "Load averages in /proc/loadavg also count threads waiting for the disk"
-
-**Location:** `docs/working/research-2026-12-23-health-check-load-and-skips.md:30`
-**Type:** Behavioral
-**Verdict:** Unverifiable
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** Covers only that nothing in the repo or container settles it; does not establish that it is wrong.
-**Legibility-target:** for-orchestrator-synthesis
-
-It is a claim about the kernel, and the doc itself marks it "[inferred from the kernel's documentation, from memory]" (`docs/working/research-2026-12-23-health-check-load-and-skips.md:30`). There is no `proc(5)` page here and no web access in this pass (paraphrased — no quote available because the claim covers absence of a source). It agrees with what is generally known of Linux load averages. The kernel's documentation would settle it.
-
-**Evidence:** `docs/working/research-2026-12-23-health-check-load-and-skips.md:30`
-
----
-
-## Claim 7: "`grep -inE 'load|pressure|glob|pathspec|doc_freshness|category|health-check' docs/failure-patterns.md`; these bear on the design: FP-174 and FP-175 ... FP-129 and FP-182"
-
-**Location:** `docs/working/research-2026-12-23-health-check-load-and-skips.md:35-38`
-**Type:** Reference
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers whether the quoted command lists the four entries; does not establish that the list of relevant entries is complete.
+**Scope:** Covers which unknown paths are named; does not cover the header, warning, comment, guide and research doc at HEAD, which all say it correctly (claims 4, 17, 20, 22).
 **Legibility-target:** for-author
+The check looks in the index and in the history of HEAD only: `log -1 --full-history --format=%h -- "$path"` (`scripts/health-check.sh:1009`; excerpt ends inside the lookup loop, enclosing check_doc_freshness() continues to its summary line — read).
+In the probe, `other.sh`, committed only on another branch, was warned about: "lists other.sh, which matches nothing in git's index or this branch's history" (L/paths.txt). Git does track that file.
+Precise version: "a path in neither git's index nor this branch's history". Commit 63555aa3 already corrects the files; only this message keeps the older wording.
+**Evidence:** `scripts/health-check.sh:1002-1022`, L/paths.txt
+**Replicate verdicts:** r1=Mostly accurate · r2=— · r3=Mostly accurate
+**Replicate annotations:** r1: "Covers which unknown paths are named; does not cover the header, warning, comment, guide and research doc at HEAD, which all say it correctly (claims 4, 17, 20, 22)." · r3 (claim 1): "Covers what check 11 names as unknown; does not establish anything about the texts at HEAD, which all say index and branch history (Claim 21)."
 
-The command lists FP-174, FP-175 and FP-182, but not FP-129. That entry exists and holds none of the search words:
+## Claim 2: "Size: 264 code lines" / "Size: 266 code lines"; plain `timeout` "sent TERM, which the case itself ignores"
+**Location:** commits b18bbfb4, 63555aa3, fd37b562 (message bodies)
+**Type:** Configuration / Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the two diff counts (264, 266) and the ignored signal; does not establish that the old test file as a whole hung.
+**Legibility-target:** for-orchestrator-synthesis
+**Evidence:** `workflows/pr-prep.md:86-92`, `test/scripts/health-check.bats:388-391`
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers the two diff counts (264, 266) and the ignored signal; does not establish that the old test file as a whole hung." · r2 (claim 1): "Covers the lock suite (3 of 3 fail at fd37b562's script, 3 of 3 pass at HEAD), `timeout` with TERM ignored (5 s against a limit of 2), the KILL form, both sizes, and that never-tracked paths are warned about; does not establish that only those are (a path tracked on another branch is warned about too)." · r3 (claim 2, 3): "Covers the code of both commits, the size count and the `timeout` TERM/KILL difference (limit shortened to 5 s for the probe); does not establish the rubric row numbers they cite (reviews not read, by brief)." / "Covers 3 of 3 failing with fd37b562's script and 3 of 3 passing at HEAD, plus the count; does not establish that the author's own full run showed it, nor the rubric row numbers."
 
-```
-- **FP-129** 2026-08-29 symptom:fail-open-else-unreachable-grep-exit-1-under-pipefail cause:fail-open fix:fail-closed ref:6edaa21
-```
+## Claim 3: "A full health check found ..."; "(rubric R1, A6, A7, C5)"; "A1 to A4, C1 to C3 of the rubric"
+**Location:** commits 63555aa3, b18bbfb4 (message bodies)
+**Type:** Reference
+**Verdict:** Unverifiable
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers nothing beyond the mechanism, which claim 26 confirms; does not establish what the rubric rows say or that a full run was the discoverer.
+**Legibility-target:** for-orchestrator-synthesis
+paraphrased — no quote available because the brief bars reading this branch's other reviews and running the full health check. To verify: compare the row ids with the rubric, and read that run's log.
+**Evidence:** commits 63555aa3, b18bbfb4
+**Replicate verdicts:** r1=Unverifiable · r2=Unverifiable · r3=—
+**Replicate annotations:** r1: "Covers nothing beyond the mechanism, which claim 26 confirms; does not establish what the rubric rows say or that a full run was the discoverer." · r2 (claim 2): "Covers nothing beyond the code changes in claim 1; does not establish that the rubric's ids match them."
 
-(`docs/failure-patterns.md:271`). The precise version says FP-129 was found another way, or adds a word such as `pipefail` to the search. Command: the quoted grep piped to `grep -oE '\*\*FP-(129|174|175|182)\*\*'`, cwd `$W`, 14:15 PST, exit 0; the output was three lines, FP-174, FP-175 and FP-182, and was not saved to a file.
-
-**Evidence:** `docs/failure-patterns.md:271`, `docs/failure-patterns.md:316-324`
-
----
-
-## Claim 8: "a background loop looks at the newest run log every 2 s ... for the first three such looks ... read at most about 2 s late ... The readings are printed only when the set is red"
-
-**Location:** `docs/working/research-2026-12-23-health-check-load-and-skips.md:54`
+## Claim 4: "`*` also matches across `/`"; "warns about a path outside parentheses that is neither in git's index nor in the branch's history"
+**Location:** `guides/doc-freshness.md:41`, `guides/doc-freshness.md:62`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers a run with two failures (logged at 14:14:57 and about 14:15:04, read at 14:14:59 and 14:15:05); does not establish the delay on a starved machine, and the "one more look" after the end happens only for a red set.
+**Scope:** Covers globs, `./Makefile` against `Makefile`, a wrapped line, parentheses, and staged, untracked and other-branch paths; does not cover nested parentheses (the rest is still named) or a word whose only `.` closes it (dropped).
 **Legibility-target:** for-orchestrator-synthesis
+**Evidence:** `scripts/health-check.sh:921-928`, `scripts/health-check.sh:1002-1022`, L/paths.txt
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers globs, `./Makefile` against `Makefile`, a wrapped line, parentheses, and staged, untracked and other-branch paths; does not cover nested parentheses (the rest is still named) or a word whose only `.` closes it (dropped)." · r2 (claim 4, 5): "Covers `src/*.sh` matching `src/deep/d.sh` through git; does not establish `:(glob)` pathspecs or bracket globs, which check 11 splits." / "Covers the word rule, `./Makefile`, the parentheses exclusion and the index/history lookup; does not establish that a word whose only dot is its last character is taken (`Makefile.` is dropped), or that a thought with only `Relevant paths` is read (selection is on `Last verified`)." · r3 (claim 5, 6): "Covers `*` in git's default pathspec (`x/*.sh` found `x/y/z.sh`); does not establish `[ab]` globs in check 11, which it splits (Claim 23)." / "Covers the doc set, the one-line reading, the word rule, `./Makefile` and the lookup; does not establish that every word inside nested parentheses is spared (`(a (b) c.d)` still names `c.d`), nor a word whose only `.` closes it, which is dropped."
 
-**Evidence:** `$S/out1.txt`, `scripts/health-check.sh:498-512`
-
----
-
-## Claim 9: "`git log --full-history`, because the default leaves out a file that was added and deleted on a merged side branch"
-
-**Location:** `docs/working/research-2026-12-23-health-check-load-and-skips.md:61`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers one merged side branch; does not establish anything about a branch that was never merged (Claim 24).
-**Legibility-target:** for-orchestrator-synthesis
-
-**Evidence:** `$S/out3.txt`
-
----
-
-## Claim 10: "Each new case fails on the old scripts (525aa083) and passes on the new" (with the table's "On the old code" column)
-
-**Location:** `docs/working/research-2026-12-23-health-check-load-and-skips.md:78-85`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers all four cases and what each prints on the old scripts; does not establish that the rest of the suite passes.
-**Legibility-target:** for-orchestrator-synthesis
-
-**Evidence:** `$S/out6.txt`
-
----
-
-## Claim 11: "two failing tests 6 s apart: two readings, 6 s apart, before the end of the run"; hermeticity-lint exit 0; confine-tests --probe exit 3 with the quoted message
-
-**Location:** `docs/working/research-2026-12-23-health-check-load-and-skips.md:87-89`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers a like-for-like reproduction with `--jobs 2` and both commands in this container; does not establish confinement of the new tests.
-**Legibility-target:** for-orchestrator-synthesis
-
-**Evidence:** `$S/out1.txt`, `$S/out2.txt`
-
----
-
-## Claim 12: "about 260 changed lines outside docs/"; "check 11 still does not see the second line of a list that wraps, a name with neither / nor ., a [ab] glob, or a date in the future ... No doc here has one"
-
-**Location:** `docs/working/research-2026-12-23-health-check-load-and-skips.md:109-110`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers 241 added plus 22 removed lines, the listed gaps and the seven docs; does not establish that the list is complete (`src/[ab].sh` is not skipped in silence: it is read as `src/` and `.sh`, and `.sh` is warned about).
-**Legibility-target:** for-orchestrator-synthesis
-
-**Evidence:** `$S/out3.txt`, `$S/out8.txt`
-
----
-
-## Claim 13: "Manual review process for identifying removal candidates using hypothesis logs, a count of workflow size, and usage reports"
-
+## Claim 5: "hypothesis logs, a count of workflow size, and usage reports"
 **Location:** `guides/README.md:23`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the three evidence sources and the retirement note of `guides/subtraction-checklist.md`; does not establish that the checklist's own commands work.
+**Scope:** Covers the checklist's three evidence sources; does not establish that each still produces output.
 **Legibility-target:** for-orchestrator-synthesis
+**Evidence:** `guides/subtraction-checklist.md:18-75`
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers the checklist's three evidence sources; does not establish that each still produces output." · r2 (claim 3): "Covers the three inputs against the checklist's sections; does not establish the pre-existing promise of a rewritten version." · r3 (claim 4): "Covers the three evidence sources the checklist lists; does not establish the unchanged sentence on the deep audit's future rewrite."
 
-**Evidence:** `guides/subtraction-checklist.md:3-6`, `guides/subtraction-checklist.md:20-75`
-
----
-
-## Claim 14: "In a glob, `*` also matches across `/`, as in `git log -- '<glob>'`"
-
-**Location:** `guides/doc-freshness.md:41`
+## Claim 6: "A red set also prints how loaded the machine was when its tests failed; ... changes no verdict"
+**Location:** `scripts/health-check.sh:62-64`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers git's default pathspecs and check 11; does not establish an unquoted glob, which the shell expands first.
+**Scope:** Covers FAIL=1 after red and FAIL=0 after green sets, with and without load files; does not say that only the first three readings are kept, or that with no failed test in the log the reading is from after the run (the output says so).
 **Legibility-target:** for-orchestrator-synthesis
+**Evidence:** `scripts/health-check.sh:512-576`, L/real.txt, L/load-new.txt
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers FAIL=1 after red and FAIL=0 after green sets, with and without load files; does not say that only the first three readings are kept, or that with no failed test in the log the reading is from after the run (the output says so)." · r2 (claim 6): "Covers red sets with a failed test in the run log, unchanged FAIL, and no retry; does not establish the time for a red set with no logged failure, where the load is read after the run and the output says so." · r3 (claim 7): "Covers a red set with failed tests in the run log, and `fail` being called before and apart from the load lines; does not establish a reading at the failure for a fourth and later look, or for a set red with no failed test logged, where it is taken after the run and the output says so."
 
-**Evidence:** `$S/out3.txt`, `$S/out6.txt`
+## Claim 7: "Plain variables, so a test can point them at stub files after sourcing this"
+**Location:** `scripts/health-check.sh:446-448`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the three variables set after sourcing; does not make them settable from the environment (sourcing overwrites them).
+**Legibility-target:** for-orchestrator-synthesis
+**Evidence:** `test/scripts/health-check.bats:388-391`, L/load-new.txt
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers the three variables set after sourcing; does not make them settable from the environment (sourcing overwrites them)." · r2 (claim 8): "Covers use of all three variables by the load functions and the tests; does not establish an exact interval, since each look adds its own time; covers that the `some` line's avg10 and avg60 are what is printed; does not establish the kernel's own accounting, taken from general knowledge." · r3 (claim 9): "Covers the three variables and their use by the tests; does not establish an exact interval: the time of the look itself is added to the sleep."
 
----
+## Claim 8: "the share of time in which some thread waited for a CPU"
+**Location:** `scripts/health-check.sh:450`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the parsed `some` averages and the not-read text; does not establish whose threads count, which depends on the file.
+**Legibility-target:** for-orchestrator-synthesis
+**Evidence:** `scripts/health-check.sh:450-459`, L/watch.txt, L/load-new.txt
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers the parsed `some` averages and the not-read text; does not establish whose threads count, which depends on the file." · r2 (claim 8): "Covers use of all three variables by the load functions and the tests; does not establish an exact interval, since each look adds its own time; covers that the `some` line's avg10 and avg60 are what is printed; does not establish the kernel's own accounting, taken from general knowledge." · r3 (claim 10): "Covers that the `some` line's avg10 and avg60 are the numbers printed; the meaning of `some` is the kernel's and was taken from general knowledge, not from its documentation."
 
-## Claim 15: "It reads the `Relevant paths:` line only, takes the words on it that hold a `/`, a `.` or a `*` (list `Makefile` as `./Makefile`), and warns about a path outside parentheses that git never tracked"
+## Claim 9: "Outside a container both describe the machine."
+**Location:** `scripts/health-check.sh:461-462`
+**Type:** Behavioral
+**Verdict:** Unverifiable
+**Confidence:** Medium
+**Verification mode:** static
+**Scope:** Covers which files are read; does not establish what they hold on a bare host.
+**Legibility-target:** for-orchestrator-synthesis
+The first line reads `"$LOAD_PROC"/[0-9]*/task/[0-9]*/stat` and `"$LOAD_CGROUP/cpu.pressure"` (`scripts/health-check.sh:467-469`; excerpt ends :469, enclosing _load_reading() continues to :476 — read).
+Execution is required and blocked: no host outside a container is reachable from here. Nothing seen contradicts the claim. To verify: compare `/sys/fs/cgroup/cpu.pressure` with `/proc/pressure/cpu` on a bare host.
+**Evidence:** `scripts/health-check.sh:461-476`
+**Replicate verdicts:** r1=Unverifiable · r2=Unverifiable · r3=Unverifiable
+**Replicate annotations:** r1: "Covers which files are read; does not establish what they hold on a bare host." · r2 (claim 9): "Covers that both lines are read from system paths; does not establish what `/sys/fs/cgroup/cpu.pressure` holds on a host." · r3 (claim 12): "Covers nothing beyond the paths read; does not establish what the root cgroup's `cpu.pressure` holds on a host, or that it exists there."
 
-**Location:** `guides/doc-freshness.md:62`
+## Claim 10: "The count can include the thread that takes it"; "cat's status says nothing"; "The state follows the last ")""
+**Location:** `scripts/health-check.sh:462-466`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers names holding blanks and `)` through the stub files, and a live reading; does not make the count an instant snapshot.
+**Legibility-target:** for-orchestrator-synthesis
+**Evidence:** `scripts/health-check.sh:463-476`, `test/scripts/health-check.bats:374-375`, L/watch.txt
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers names holding blanks and `)` through the stub files, and a live reading; does not make the count an instant snapshot." · r2 (claim 10): "Covers `cat` seeing itself in state R and names holding blanks and ")"; does not establish that the count is atomic across threads." · r3 (claim 11): "Covers two lines, the last-`)` parsing (stub names `a) S b` and `R x`) and the race with ending threads; does not establish the 'Outside a container' sentence (Claim 12)."
+
+## Claim 11: "adds a reading ... more failed tests than at the last call, or is a new one that holds any, up to three readings. The first call only notes what is there."
+**Location:** `scripts/health-check.sh:478-480`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the first call, a new log, an unchanged log and the cap of three over five increases; does not cover a new log whose name sorts below the previous one.
+**Legibility-target:** for-orchestrator-synthesis
+**Evidence:** `scripts/health-check.sh:482-492`, L/watch.txt
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers the first call, a new log, an unchanged log and the cap of three over five increases; does not cover a new log whose name sorts below the previous one." · r2 (claim 11): "Covers an older log's failure being ignored, a new log, and two rises in one log; the cap of three rests on reading; does not establish a single reading per failure if KILL lands between the reading and the state file." · r3 (claim 13): "Covers all these branches, called directly; does not establish one reading per failure: failures between two looks share one, and a look killed after its reading but before its state file could be repeated by the last look."
+
+## Claim 12: "bats writes a test's line as the test ends, also under --jobs, where its output comes much later"
+**Location:** `scripts/health-check.sh:480-481`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers a real `--jobs` run (first log line seen 15:02:39, its output 15:02:52 local time); does not cover a retried test or a failed setup_file, which write no line then.
+**Legibility-target:** for-orchestrator-synthesis
+**Evidence:** `/usr/libexec/bats-core/bats-exec-test:185-186`, L/real.txt
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers a real `--jobs` run (first log line seen 15:02:39, its output 15:02:52 local time); does not cover a retried test or a failed setup_file, which write no line then." · r2 (claim 12): "Covers bats 1.8.2 with --jobs 2: failures at 15:04:21 and 15:04:27, read at :22 and :28, output at :33; does not establish it for a failed setup_file, which leaves no line." · r3 (claim 14): "Covers bats 1.8.2 with `--jobs` through the real runner (first failure logged at 15:04:35.9, its output at 15:04:49.8); does not establish a failed `setup_file`, which logs no line."
+
+## Claim 13: "as bats picks it"
+**Location:** `scripts/health-check.sh:484`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the same first-name-of-`ls -1r` rule in bats and in run_log_newest's comment; does not say that bats uses it to find the previous log rather than the current one.
+**Legibility-target:** for-orchestrator-synthesis
+**Evidence:** `/usr/libexec/bats-core/bats-exec-suite:227-228`, `scripts/lib/run-log.sh:11-18`
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers the same first-name-of-`ls -1r` rule in bats and in run_log_newest's comment; does not say that bats uses it to find the previous log rather than the current one." · r2 (claim 13): "Covers the same `ls -1r`, first name, as bats and as run_log_newest's comment describes; does not establish that bats itself reads a previous log without --filter-status." · r3 (claim 15): "Covers the same first name of `ls -1r` as bats and `run_log_newest`; does not establish that this is the log bats writes, which it names by the clock (a clock set back would differ), nor equal order under different locales."
+
+## Claim 14: "whole, or not at all"
+**Location:** `scripts/health-check.sh:491`
+**Type:** Invariant
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the `seen` file, written under a per-process name in the same directory and renamed; does not cover the `load` file, where a KILL between the two writes could repeat a reading.
+**Legibility-target:** for-orchestrator-synthesis
+**Evidence:** `scripts/health-check.sh:482-510`
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers the `seen` file, written under a per-process name in the same directory and renamed; does not cover the `load` file, where a KILL between the two writes could repeat a reading." · r2 (claim 14): "Covers write to a per-process name, then rename in the same directory; does not establish removal of the temporary file after a KILL (the caller's `rm -rf` does that)." · r3 (claim 16): "Covers readers of `seen`: a rename in one directory, from a name that `$BASHPID` makes different for the watcher and the script; does not establish that a killed look leaves no `seen.<pid>` file (check 5 removes the directory)."
+
+## Claim 15: "returns the runner's status"; "Ends by itself if this script is killed"; "a reader of either does not wait for the last sleep"
+**Location:** `scripts/health-check.sh:494-502`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers statuses 0, 1, 7 and 143, a SIGKILLed script, and a pipe that closed after 1 s with an 8 s poll; one orphaned `sleep` can outlive the run by up to LOAD_POLL seconds, holding neither output.
+**Legibility-target:** for-orchestrator-synthesis
+**Evidence:** `scripts/health-check.sh:496-510`, L/watch.txt
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers statuses 0, 1, 7 and 143, a SIGKILLed script, and a pipe that closed after 1 s with an 8 s poll; one orphaned `sleep` can outlive the run by up to LOAD_POLL seconds, holding neither output." · r2 (claim 15, 16): "Covers status 7 returned with TERM ignored and not; does not establish behaviour outside an errexit-suppressed caller." / "Covers the watcher being gone 6 s after a KILL of the script; the output part rests on reading (1 and 2 go to /dev/null, 3 is closed); does not establish that the last `sleep` dies with the watcher: it can live up to 2 s more." · r3 (claim 17): "Covers status 3 returned, a piped reader done in 77 ms with a 2 s poll, the watcher gone within 3.5 s of a SIGKILL of the script, and the hang with TERM in place of KILL; does not establish that the last `sleep` ends with the watcher (it can live up to 2 s more), nor that the runner ends when the script is killed (it does not)."
+
+## Claim 16: "TERM may be ignored, by inheritance"; "a failure since the last look"; _say_load's comment and messages
+**Location:** `scripts/health-check.sh:506-520`
 **Type:** Behavioral
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers which words are taken, the `./Makefile` advice (it works) and the single-line reading; does not establish the parentheses rule in full (Claim 25).
+**Scope:** Covers a prompt return with TERM ignored, and the hang when KILL is replaced by TERM; does not cover a watcher in uninterruptible sleep.
 **Legibility-target:** for-author
+**Evidence:** `scripts/health-check.sh:496-522`, L/watch.txt, L/term.txt
+**Replicate verdicts:** r1=Verified · r2=Mostly accurate · r3=Verified
+**Replicate annotations:** r1: "Covers a prompt return with TERM ignored, and the hang when KILL is replaced by TERM; does not cover a watcher in uninterruptible sleep." · r2 (claim 17, 18): "Covers the hang coming back when KILL is swapped for TERM; does not establish which real callers ignore TERM." / "Covers both branches of `_say_load`; does not establish anything about the printed wording, which is right in both." · r3 (claim 17, 18): "Covers status 3 returned, a piped reader done in 77 ms with a 2 s poll, the watcher gone within 3.5 s of a SIGKILL of the script, and the hang with TERM in place of KILL; does not establish that the last `sleep` ends with the watcher (it can live up to 2 s more), nor that the runner ends when the script is killed (it does not)." / "Covers both branches, noted readings and the reading after the run; does not establish why no failed test was logged." · r2 (claim 18): "_say_load also takes a reading itself when nothing was noted; the printed text is right"
 
-The comment on `_listed_paths` (`scripts/health-check.sh:923-925`) says the same, and has the same gap. A word also needs a letter, digit or underscore, and loses a trailing `.`, `?` or `-`:
-
-```bash
-# scripts/health-check.sh:926-929
-_listed_paths() {
-    { grep -oE '[A-Za-z0-9_./*?-]+' || [[ $? -eq 1 ]]; } \
-        | sed -E 's/[.?-]+$//; /[A-Za-z0-9_]/!d; \,[/.*],!d'
-}
-```
-
-In R3 a field of `*`, `**/*`, `.` or `./`, all of which list the whole repo, gave "missing freshness fields", although each word holds one of the three characters. A field of `src/a.s?` was read as `src/a.s` and warned about as "lists src/a.s, which matches nothing git tracks or ever tracked", although the glob as written matches `src/a.sh`. The precise version adds "and a letter or digit" and says that a closing `?` is dropped.
-
-**Evidence:** `scripts/health-check.sh:923-929`, `$S/out3.txt`
-
----
-
-## Claim 16: "A red set also prints how loaded the machine was when its tests failed; that is for the reader's triage and changes no verdict"
-
-**Location:** `scripts/health-check.sh:62-63`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers a red set with a failed test in its log and the unchanged status in both branches; does not establish the time of the reading when the log shows no failed test (it is read after the run, and says so).
-**Legibility-target:** for-orchestrator-synthesis
-
-**Evidence:** `scripts/health-check.sh:498-526`, `scripts/health-check.sh:556-573`, `$S/out1.txt`, `$S/out4.txt`
-
----
-
-## Claim 17: "flag stale spikes, onboarding and thoughts docs, a listed path or glob that git never tracked, and a date that is no real day (soft warning; only a directory it cannot read fails)"
-
+## Claim 17: "a listed path or glob found in neither git's index nor this branch's history, and a date that is no real day (soft warning; only a directory it cannot read fails)"
 **Location:** `scripts/health-check.sh:70-72`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the warnings and that only `_readable_dir` calls `fail` in this check; does not establish that a path in parentheses is flagged (it is not, by design) or that a future date is.
+**Scope:** Covers unknown paths, bad dates and failed git lookups, all with FAIL=0; the unreadable-directory half was read, not run, and the header does not mention that paths in parentheses are not named.
 **Legibility-target:** for-orchestrator-synthesis
+**Evidence:** `scripts/health-check.sh:930-1042`, L/paths.txt, L/load-new.txt
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers unknown paths, bad dates and failed git lookups, all with FAIL=0; the unreadable-directory half was read, not run, and the header does not mention that paths in parentheses are not named." · r2 (claim 7): "Covers deleted, staged, merged-side-branch, other-branch, untracked and never-existing paths and 2021-02-30, all with FAIL=0; does not establish anything for paths in parentheses, which are not named." · r3 (claim 8): "Covers the two new warnings with FAIL=0, also with a corrupt index; does not mention, or establish, the exemption for words in parentheses."
 
-**Evidence:** `scripts/health-check.sh:931-1040`, `$S/out3.txt`, `$S/out6.txt`
-
----
-
-## Claim 18: "the share of time in which some thread waited for a CPU" (`_cpu_pressure`); "Plain variables, so a test can point them at stub files after sourcing this"
-
-**Location:** `scripts/health-check.sh:448-452`
+## Claim 18: "Accepts the three spellings the docs use ... Keeps a "*" in the value: a glob."
+**Location:** `scripts/health-check.sh:900-902`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers that the `some` line's avg10 and avg60 are printed, the fallback for an unreadable file, and the seam; does not establish the kernel's own accounting.
+**Scope:** Covers the three spellings and `**/a.sh` after a blank; does not cover a glob with no blank after the colon, whose leading stars are stripped.
 **Legibility-target:** for-orchestrator-synthesis
+**Evidence:** `scripts/health-check.sh:903-919`, L/paths.txt
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers the three spellings and `**/a.sh` after a blank; does not cover a glob with no blank after the colon, whose leading stars are stripped." · r2 (claim 19): "Covers the three spellings in the seven docs and `src/*.sh`; does not establish a value that starts with `*` directly after the colon, with no blank; covers `dir/`, globs, a closing `?`, and `e.g.`; does not establish that a word whose only dot is the closing one counts (the strip comes first)." · r3 (claim 19): "Covers the three spellings and `**/a.s?`; does not establish a glob that follows the colon with no blank (`paths:*.md`), whose first `*` is taken as bold."
 
-**Evidence:** `scripts/health-check.sh:453-461`, `$S/out4.txt`, `$S/out6.txt`
-
----
-
-## Claim 19: "the load now, in two lines. Outside a container both describe the machine. The count can include the thread that takes it." and "The state follows the last ')'"
-
-**Location:** `scripts/health-check.sh:463-468`
+## Claim 19: "those with a "/", a "." or a "*" ... less a closing "." or "-""; "A real day, written YYYY-MM-DD"
+**Location:** `scripts/health-check.sh:921-924`, `scripts/health-check.sh:985`
 **Type:** Behavioral
 **Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers `dir/`, globs, a closing `?` or `.`, and 2021-02-30; does not cover other characters (`src/[ab].sh` is split) or a future date (reads as fresh).
+**Legibility-target:** for-orchestrator-synthesis
+**Evidence:** `scripts/health-check.sh:925-928`, `scripts/health-check.sh:985-990`, L/paths.txt, L/load-new.txt
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers `dir/`, globs, a closing `?` or `.`, and 2021-02-30; does not cover other characters (`src/[ab].sh` is split) or a future date (reads as fresh)." · r2 (claim 19): "Covers the three spellings in the seven docs and `src/*.sh`; does not establish a value that starts with `*` directly after the colon, with no blank; covers `dir/`, globs, a closing `?`, and `e.g.`; does not establish that a word whose only dot is the closing one counts (the strip comes first)." · r3 (claim 20): "Covers the rule as written; does not establish that a word whose only `.` closes it is kept (the `.` goes first, then the word is dropped)."
+
+## Claim 20: "A path in neither the index nor this branch's history cannot make the doc stale, so it is named, and the doc is not called fresh. A word in (plain) parentheses ... is not named."
+**Location:** `scripts/health-check.sh:1002-1004`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers tracked, staged, once-tracked, side-branch, other-branch and untracked paths, and each of the two git lookups failing; does not cover nested parentheses, which "plain" excludes.
+**Legibility-target:** for-orchestrator-synthesis
+**Evidence:** `scripts/health-check.sh:1005-1022`, L/paths.txt
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers tracked, staged, once-tracked, side-branch, other-branch and untracked paths, and each of the two git lookups failing; does not cover nested parentheses, which "plain" excludes." · r2 (claim 20): "Covers every path kind of claim 7 and a parenthesised unknown path; does not establish the "could not look up" branch, which no probe reached (a bad path fails the earlier `git log`)." · r3 (claim 21): "Covers tracked, staged, deleted, deleted on a merged side branch, other-branch-only and untracked paths, `dir/`, globs and a failing `ls-files`, with the run going on each time; the header, warning, guide and research doc agree with it; does not establish nested parentheses."
+
+## Claim 21: "one with no tag, or with any other category, fails the run before a test starts"; "Any other category would run under neither --fast nor --slow."
+**Location:** `scripts/run-tests.sh:3-4`, `scripts/run-tests.sh:398`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers `--fast`, `--slow` and `--all` with `fsat` and with a trailing blank; the untagged half was read, and files outside a FILE or `--resume` selection are not checked.
+**Legibility-target:** for-orchestrator-synthesis
+**Evidence:** `scripts/run-tests.sh:383-420`, L/cat-new.txt, L/cat-old.txt
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers `--fast`, `--slow` and `--all` with `fsat` and with a trailing blank; the untagged half was read, and files outside a FILE or `--resume` selection are not checked." · r2 (claim 21): "Covers --fast, --slow and --all with `fsat` and `fast `; does not establish it for files outside the selection when FILE or --resume narrows it." · r3 (claim 25): "Covers `--fast`, `--slow` and `--all` over the whole of test/; does not establish files left out by FILE or `--resume`, which are not looked at."
+
+## Claim 22: research doc facts: run-log format, old check 11 behaviour, "the same seven lines, with the same counts", `--full-history`, FP-174/175/182, no enforcement file, "about 260 changed lines"
+**Location:** `docs/working/research-2026-12-23-health-check-load-and-skips.md:8-61`, `docs/working/research-2026-12-23-health-check-load-and-skips.md:76`, `docs/working/research-2026-12-23-health-check-load-and-skips.md:113`
+**Type:** Behavioral / Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers identical check 11 output old against new, the side-branch case, the FP rows, the gate's file pattern and the count (266); does not establish the recorded thread figures (57 against 1435).
+**Legibility-target:** for-orchestrator-synthesis
+**Evidence:** L/fresh-old.txt, L/fresh-new.txt, L/paths.txt, L/real.txt, `docs/failure-patterns.md:316-324`, `hooks/live-verify-gate.sh:116`
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers identical check 11 output old against new, the side-branch case, the FP rows, the gate's file pattern and the count (266); does not establish the recorded thread figures (57 against 1435)." · r2 (claim 23, 24): "Covers the marked observations, the same seven lines from old and new script, no change to `scripts/lib/`, the three FP entries, and container threads far below system-wide (112 against 1794 now); does not establish the exact 57 and 1435, a past snapshot." / "Covers about 1 s of delay in one real run and the `--full-history` difference; does not establish the bound on an overloaded machine, which the doc itself excepts; covers every row and bullet, rerun here; does not establish the author's own runs." · r3 (claim 22, 23): "Covers the old behavior of both scripts, the same seven lines before and after, container against system-wide figures, the FP rows and the grep that finds them; does not establish the historical '57 against 1435' (the same gap was seen: about 108 against 2537 threads) or the kernel point marked from memory." / "Covers option 5's timing (read 1 to 2 s after each failure), option 1 as fallback, `--full-history`, and the four listed limits (wrapped line, `Makefile`, future date, `[ab]`), none present in the seven docs; does not establish that the brief is done (brief not in scope)."
+
+## Claim 23: "**Rollback:** `git revert -m 1` of the merge commit; nothing installed or stored changes."
+**Location:** `docs/working/research-2026-12-23-health-check-load-and-skips.md:76`
+**Type:** Architectural
+**Verdict:** Mostly accurate
 **Confidence:** Medium
-**Verification mode:** executed
-**Scope:** Covers the two lines, names with blanks and ")", and that the reader's own `awk` or `bash` does show up as running; does not establish the "outside a container" sentence, which rests on general knowledge of the root cgroup and needs a cgroup v2 host to run on.
-**Legibility-target:** for-orchestrator-synthesis
-
-**Evidence:** `scripts/health-check.sh:465-478`, `$S/out4.txt`, `$S/out9.txt`, `$S/out6.txt`
-
----
-
-## Claim 20: "adds a reading to <dir>/load when the newest run log holds more failed tests than at the last call, up to three readings. The first call only notes what is there."
-
-**Location:** `scripts/health-check.sh:480-482`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers no log, a log that already holds failures, and five rising looks giving three readings, under `set -euo pipefail`; does not establish what a watcher killed halfway through writing `<dir>/seen` leaves, and a newly appeared log is compared with 0, not with the last call's count.
-**Legibility-target:** for-orchestrator-synthesis
-
-**Evidence:** `scripts/health-check.sh:484-494`, `$S/out4.txt`
-
----
-
-## Claim 21: "bats writes a test's line as the test ends, also under --jobs, where its output comes much later"
-
-**Location:** `scripts/health-check.sh:482-483`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers bats 1.8.2 with GNU parallel (line at 14:14:57, output at 14:15:11); does not establish other bats versions, and a test in the first unfinished file's position can print sooner.
-**Legibility-target:** for-orchestrator-synthesis
-
-**Evidence:** `$S/out1.txt`, `scripts/run-tests.sh:128-132`
-
----
-
-## Claim 22a: "runs them, noting the load at each failure"
-
-**Location:** `scripts/health-check.sh:496-497`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers how many failures get a reading; does not establish the runner's status (Claim 22b).
-**Legibility-target:** for-author
-
-Not each failure gets one. A reading is taken per look at which the count has gone up, so failures within one 2 s look share it, and there are none after the third:
-
-```bash
-# scripts/health-check.sh:490-492
-    if (( n > ${seen:-$n} )) && [[ "$(grep -c 'system-wide' "$1/load" 2>/dev/null)" != 3 ]]; then
-        printf '    %(%H:%M:%S)T, %s failed so far:\n%s\n' -1 "$n" "$(_load_reading)" >>"$1/load"
-    fi
-```
-
-In R4 five rising looks gave three readings. The comment on `_note_load` and the printed heading both state the limit; "noting the load at the first failures" would agree with them.
-
-**Evidence:** `scripts/health-check.sh:484-512`, `$S/out4.txt`
-
----
-
-## Claim 22b: "and returns the runner's status"
-
-**Location:** `scripts/health-check.sh:497`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers statuses 0, 1, 7, 143 and a SIGKILLed runner (137) under `set -euo pipefail`, and a bare call with status 0; does not establish a red bare call outside a condition, which `set -e` ends as for any command.
-**Legibility-target:** for-orchestrator-synthesis
-
-**Evidence:** `scripts/health-check.sh:498-512`, `$S/out4.txt`
-
----
-
-## Claim 23a: "Ends by itself if this script is killed"
-
-**Location:** `scripts/health-check.sh:503`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers SIGKILL of the script (the watcher was gone within 1 s, at most one `LOAD_POLL`); does not establish that the runner ends too.
-**Legibility-target:** for-orchestrator-synthesis
-
-**Evidence:** `scripts/health-check.sh:505`, `$S/out5.txt`
-
----
-
-## Claim 23b: "Holds no output of the caller's open (3 is bats' own), so nothing waits for its last sleep"
-
-**Location:** `scripts/health-check.sh:503-504`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers fds 1, 2 and 3, which is all that a shell, a pipe or bats 1.8.2 passes; does not establish any other inherited fd.
-**Legibility-target:** for-author
-
-Only 0 to 3 are replaced or closed:
-
-```bash
-# scripts/health-check.sh:505
-    while sleep "$LOAD_POLL" && kill -0 "$$"; do _note_load "$dir"; done >/dev/null 2>&1 3>&- &
-```
-
-With a 0.5 s runner the reader of a pipe on fd 1, and on fd 3, was done after 0.55 s. With the pipe also on fd 5 it waited 2.05 s, for the last sleep. The precise version names the fds: "Holds the caller's fds 1 to 3 closed".
-
-**Evidence:** `scripts/health-check.sh:498-512`, `$S/out5.txt`, `$S/out7.txt`
-
----
-
-## Claim 24: "A path that git does not track and never did cannot make the doc stale, so it is named, and the doc is not called fresh"
-
-**Location:** `scripts/health-check.sh:1003-1004`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers untracked files, deleted files, and files added and deleted on a merged side branch; does not establish shallow clones.
-**Legibility-target:** for-author
-
-What is tested is the index and the history of the current HEAD, not everything git ever tracked:
-
-```bash
-# scripts/health-check.sh:1009-1010
-            if ! found="$(git -C "$REPO_ROOT" ls-files -- "$path" 2>/dev/null \
-                    && git -C "$REPO_ROOT" log -1 --full-history --format=%h -- "$path" 2>/dev/null)"; then
-```
-
-(excerpt ends :1010; enclosing `check_doc_freshness()` continues to :1040 — read). In R3 a file committed only on an unmerged branch was reported as "lists other.sh, which matches nothing git tracks or ever tracked". It cannot make the doc stale on this branch, so the conclusion holds. The precise version says "in this branch's history".
-
-**Evidence:** `scripts/health-check.sh:1003-1021`, `$S/out3.txt`
-
----
-
-## Claim 25: "Words in parentheses are likely commentary ("e.g."), so none of them is named"
-
-**Location:** `scripts/health-check.sh:1004-1005`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers a simple pair of parentheses (none named), nested ones and one left open on the line; does not establish how often docs write the latter two (none of the seven here does).
-**Legibility-target:** for-author
-
-The parentheses are removed by one pattern that stops at the first `)`:
-
-```bash
-# scripts/health-check.sh:1017
-        done <<< "$(sed 's/([^)]*)//g' <<< "$raw_paths" | _listed_paths)"
-```
-
-In R3 `src/a.sh (see (x) and foo/bar)` and `src/a.sh (see foo/bar` (a comment that wraps to the next line) both gave a warning that names `foo/bar`. The precise version adds "unless the parentheses are nested or close on a later line".
-
-**Evidence:** `scripts/health-check.sh:1003-1021`, `$S/out3.txt`
-
----
-
-## Claim 26: "sourced by it and by scripts/test-run-report.sh"
-
-**Location:** `scripts/lib/run-log.sh:3-4`
-**Type:** Staleness
-**Verdict:** Stale
-**Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the list of scripts that source the library; does not establish anything about its functions, which this branch does not change.
+**Scope:** Covers whether the edited files belong to the installed payload; does not dispute that the revert restores the repo or that nothing is stored.
 **Legibility-target:** for-author
+The edited `guides/` and `scripts/` files are in the installed payload, whose source list names both directories: `skills workflows guides patterns hooks scripts` (`devcontainer-config/install.sh:146`, part of one line — whole line read).
+The merge changes no installed copy by itself, but an image built after it carries the new files, and a revert reaches that copy only with another build.
+Precise version: "nothing stored changes; an image built in between keeps the new guides and scripts until the next build".
+**Evidence:** `devcontainer-config/install.sh:146`, `devcontainer-config/link-claude-home.sh:50`
+**Replicate verdicts:** r1=Mostly accurate · r2=— · r3=— · single-replicate detection
+**Replicate annotations:** r1: "Covers whether the edited files belong to the installed payload; does not dispute that the revert restores the repo or that nothing is stored."
 
-This branch adds a third user:
-
-```bash
-# scripts/health-check.sh:95-96
-# shellcheck source=lib/run-log.sh
-source "$REPO_ROOT/scripts/lib/run-log.sh"
-```
-
-The header names two: "sourced by it and by `scripts/test-run-report.sh`" (`scripts/lib/run-log.sh:3-4`), where "it" is `scripts/run-tests.sh`. The brief keeps `scripts/lib/` out of scope, so this is a follow-up, not a fix for this branch.
-
-**Evidence:** `scripts/lib/run-log.sh:2-4`, `scripts/health-check.sh:95-96`
-
----
-
-## Claim 27: "Each .bats file must contain a "# @category fast|slow" tag comment; one with no tag, or with any other category, fails the run before a test starts"
-
-**Location:** `scripts/run-tests.sh:3-4`
+## Claim 24: "Each new case fails on the old scripts (525aa083) and passes on the new" (whole table)
+**Location:** `docs/working/research-2026-12-23-health-check-load-and-skips.md:80-87`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers `--fast`, `--slow` and `--all` with a mistyped tag and one with a trailing blank, and the missing-tag branch by reading; does not establish files outside the run's candidates (with FILE, only the named ones are looked at) or a second tag line in a file, which is ignored.
+**Scope:** Covers all four cases on both versions, with the old output as described; does not cover the rest of either suite.
 **Legibility-target:** for-orchestrator-synthesis
+**Evidence:** L/load-old.txt, L/load-new.txt, L/cat-old.txt, L/cat-new.txt
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers all four cases on both versions, with the old output as described; does not cover the rest of either suite." · r2 (claim 24): "Covers about 1 s of delay in one real run and the `--full-history` difference; does not establish the bound on an overloaded machine, which the doc itself excepts; covers every row and bullet, rerun here; does not establish the author's own runs." · r3 (claim 24): "Covers every row of the plan and test tables and each listed result, reproduced (readings at 15:04:37 and 15:04:43); does not establish a full health check, which was not run here."
 
-**Evidence:** `scripts/run-tests.sh:383-420`, `$S/out6.txt`
+## Claim 25: "two readings, 6 s apart, before the end of the run"; "both load cases are killed at their time limit and fail"; lint exit 0; probe exit 3
+**Location:** `docs/working/research-2026-12-23-health-check-load-and-skips.md:89-92`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers an independent rerun of each (readings 15:02:41 and 15:02:47, end 15:02:52 local time); does not establish hermeticity beyond what the lint checks.
+**Legibility-target:** for-orchestrator-synthesis
+**Evidence:** L/real.txt, L/term.txt, L/lint.txt
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers an independent rerun of each (readings 15:02:41 and 15:02:47, end 15:02:52 local time); does not establish hermeticity beyond what the lint checks." · r2 (claim 24): "Covers about 1 s of delay in one real run and the `--full-history` difference; does not establish the bound on an overloaded machine, which the doc itself excepts; covers every row and bullet, rerun here; does not establish the author's own runs." · r3 (claim 24): "Covers every row of the plan and test tables and each listed result, reproduced (readings at 15:04:37 and 15:04:43); does not establish a full health check, which was not run here."
 
----
+## Claim 26: `health-check-lock.bats` "copies it with only three of the libraries. [observed: sourcing a fourth failed its three tests ...]"
+**Location:** `docs/working/research-2026-12-23-health-check-load-and-skips.md:21`, commit 63555aa3 (message body)
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers 3 of 3 passing with 63555aa3's script and 3 of 3 failing with fd37b562's, on the missing `run-log.sh`; does not establish that a full run found it (claim 3).
+**Legibility-target:** for-orchestrator-synthesis
+**Evidence:** `test/scripts/health-check-lock.bats:11`, L/lock-new.txt, L/lock-mid.txt
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers 3 of 3 passing with 63555aa3's script and 3 of 3 failing with fd37b562's, on the missing `run-log.sh`; does not establish that a full run found it (claim 3)." · r2 (claim 1, 23): "Covers the lock suite (3 of 3 fail at fd37b562's script, 3 of 3 pass at HEAD), `timeout` with TERM ignored (5 s against a limit of 2), the KILL form, both sizes, and that never-tracked paths are warned about; does not establish that only those are (a path tracked on another branch is warned about too)." / "Covers the marked observations, the same seven lines from old and new script, no change to `scripts/lib/`, the three FP entries, and container threads far below system-wide (112 against 1794 now); does not establish the exact 57 and 1435, a past snapshot." · r3 (claim 3, 22): "Covers 3 of 3 failing with fd37b562's script and 3 of 3 passing at HEAD, plus the count; does not establish that the author's own full run showed it, nor the rubric row numbers." / "Covers the old behavior of both scripts, the same seven lines before and after, container against system-wide figures, the FP rows and the grep that finds them; does not establish the historical '57 against 1435' (the same gap was seen: about 108 against 2537 threads) or the kernel point marked from memory."
 
-## Claims Requiring Attention
+## Claim 27: "check 11 still does not see the second line of a list that wraps, ... or a date in the future"; "It splits a `[ab]` glob"; "No doc here has one of these."
+**Location:** `docs/working/research-2026-12-23-health-check-load-and-skips.md:114`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers each named gap and the seven docs' fields; is not a complete list of what check 11 misses.
+**Legibility-target:** for-orchestrator-synthesis
+**Evidence:** L/paths.txt, L/fresh-new.txt
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers each named gap and the seven docs' fields; is not a complete list of what check 11 misses." · r2 (claim 25): "Covers each gap and the seven docs' field lines; does not establish that the list of gaps is complete." · r3 (claim 23): "Covers option 5's timing (read 1 to 2 s after each failure), option 1 as fallback, `--full-history`, and the four listed limits (wrapped line, `Makefile`, future date, `[ab]`), none present in the seven docs; does not establish that the brief is done (brief not in scope)."
 
-### Incorrect
-None.
+## Claim 28: test comments: "sets the machine's load, for the runner too"; "is not this run's"; "lowers the load only once the failure's reading is there"; "A deleted path was tracked once"
+**Location:** `test/scripts/health-check.bats:368-370`, `test/scripts/health-check.bats:384`, `test/scripts/health-check.bats:395`, `test/scripts/health-check.bats:969`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the stubs' flow in passing runs; with no reading after 200 looks (about 20 s) the runner lowers the load anyway, and the case then fails. The run-tests.bats change adds no comment.
+**Legibility-target:** for-orchestrator-synthesis
+**Evidence:** `test/scripts/health-check.bats:368-417`, `test/scripts/health-check.bats:945-977`, L/load-new.txt
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers the stubs' flow in passing runs; with no reading after 200 looks (about 20 s) the runner lowers the load anyway, and the case then fails. The run-tests.bats change adds no comment." · r2 (claim 22): "Covers all four new cases, which pass; does not establish that "a path git does not know" is the whole rule: one held only by another branch is warned about too." · r3 (claim 26): "Covers the helper and the three cases; does not establish the wait past 200 tries (about 20 s), after which the runner lowers the load anyway and the case fails."
 
-### Stale
-- **Claim 26** (`scripts/lib/run-log.sh:3-4`): the header names two scripts that source it; `health-check.sh` is now a third. `scripts/lib/` is out of scope here.
+## Escalations
 
-### Mostly Accurate
-- **Claim 7** (`docs/working/research-2026-12-23-health-check-load-and-skips.md:35-38`): the quoted grep does not list FP-129.
-- **Claim 15** (`guides/doc-freshness.md:62`): a word also needs a letter or digit (`*`, `**/*`, `.` and `./` read as missing), and a closing `?` is dropped.
-- **Claim 22a** (`scripts/health-check.sh:496-497`): not at each failure; one reading per look, three at most.
-- **Claim 23b** (`scripts/health-check.sh:503-504`): true for fds 1 to 3; a pipe on another fd waits for the last sleep.
-- **Claim 24** (`scripts/health-check.sh:1003-1004`): "never" means in the current HEAD's history.
-- **Claim 25** (`scripts/health-check.sh:1004-1005`): words in nested or unclosed parentheses are named.
+None. No replicate found a factual reason to hold the merge.
 
-### Unverifiable
-- **Claim 6** (`docs/working/research-2026-12-23-health-check-load-and-skips.md:30`): needs the kernel's documentation.
+## Verdict stability
 
-## Goal-Alignment Note
+- Clusters: 28. Agreed among the replicates that surfaced them: 27. Disagreed: 1.
+- Claim 16: r1=Verified · r2=Mostly accurate · r3=Verified
+- Agreement rate: 96%.
 
-- **Success criterion restated:** a code fact-check report of the branch diff, structured per the skill, so the branch can be reviewed before it merges.
-- **Answered:** every claim group named in the task, each run where it could be. No claim is Incorrect.
-- **Out of scope:** code quality, security and performance; the full suite and the whole health check were not run, as instructed.
-- **Escalate:** nothing blocks. Claim 26 needs an edit in `scripts/lib/`, which the brief excludes.
+## Submitted Claims
+
+Checked 2026-12-23. 5 claims: 5 verified. The probes ran on `git archive 63555aa3` copies under `/tmp/claude-1000/s/660792527168/scratchpad/2026-12-23-health-check-load-and-skips/p3sc` (cwd of every command, called $P below), with stub runners and a stub `bats`. Neither the real suites nor `scripts/health-check.sh` as a whole was run. Scripts and raw output are in $P, a scratch directory that is not kept, so the figures that matter are repeated here.
+
+### S1: `_run_suites` passes a non-zero runner status on, so a red set sets FAIL=1; also when the temporary directory is gone, the run-log directory is missing, or `rm -rf` fails
+
+**Submitted by:** security-reviewer
+**Location:** `scripts/health-check.sh:496-511`, `scripts/health-check.sh:554-571`
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the fast and the slow set with each of the three faults, a runner killed by a signal, and a red set whose log holds a failed test; does not establish that `run-tests.sh` itself returns non-zero for every failure, nor the behaviour on a full disk.
+
+The status is taken before anything else can change it and is returned last: `HEALTH_CHECK_SKIP_BATS=1 "$@" || rc=$?` (`scripts/health-check.sh:505`) and `return "$rc"` (`:509`). Both callers test it with `if`, which switches `set -e` off inside, so a failing `_note_load` cannot end or change the run. `fail` comes before `_say_load` and `rm -rf` in both branches (`:555-557`, `:568-571`), and the removal is guarded: `rm -rf "$nr_dir" || warn "could not remove $nr_dir"` (`:571`).
+
+| Probe | Set | Result |
+|---|---|---|
+| Runner exits 7 / exits 3 | fast / slow | FAIL=1, exit 1 |
+| Runner killed with KILL | fast | FAIL=1, exit 1 |
+| Runner deletes the temporary directory, then fails | fast, slow | FAIL=1, exit 1, plus a "No such file or directory" line from `:491` |
+| No run-log directory | fast, slow | FAIL=1, exit 1 |
+| `rm -rf` fails (a read-only subdirectory) | fast, slow | FAIL=1, exit 1, "could not remove" warning |
+| Red, with a failed test in the log | fast | FAIL=1, exit 1, one reading printed |
+
+Beside the claim: when `mktemp -d` itself fails (`:552`), the script stops at once with status 1 through `set -e`. That is red too, but FAIL is not set.
+
+**Evidence:** `scripts/health-check.sh:482-576`; `bash c125.sh "$P"`, 2026-12-23T23:35:46Z, exit 0, output `out-c125.txt`; `bash extra.sh "$P"`, 23:36:41Z, exit 0, output `out-extra.txt`
+**Legibility-target:** the person deciding whether this branch can merge
+
+### S2: Stopping the watching loop does not hang the run where TERM is ignored, and the loop ends by itself after the script is killed with KILL
+
+**Submitted by:** security-reviewer
+**Location:** `scripts/health-check.sh:503-507`
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers a normal stop with TERM ignored, and the loop's end once the killed script has been reaped by its parent or by PID 1 of this container; does not cover a parent that never reaps it (the loop then goes on), a process id reused within one look, or the test runner, which goes on after the script is killed.
+
+The loop is stopped with a signal that cannot be ignored: `kill -KILL "$watcher" 2>/dev/null || true` (`:506`). With `trap '' TERM`, a look every 20 s and the output read through a pipe, a green and a red run each ended in 0.2 s, so neither the `wait` nor the leftover `sleep` held them.
+
+The loop's own condition is `while sleep "$LOAD_POLL" && kill -0 "$$"` (`:503`). `kill -0` still succeeds on a killed process that nobody has reaped:
+
+| Script killed with KILL | Loop |
+|---|---|
+| Not yet reaped (state Z), after two more looks | Still running |
+| Then reaped, look every 0.3 s / 2 s | Gone after 0.25 s / 0.15 s (at most one look) |
+| Its parent already gone, so PID 1 reaps it | Gone when checked 2 s later |
+
+In a normal run the parent is `flock` or a shell, which waits for the script (paraphrased — no quote available because the reaping is done by those programs, not by this repo's code).
+
+**Evidence:** `scripts/health-check.sh:494-510`, `scripts/health-check.sh:1285-1309`; `bash c125.sh "$P"` (as S1); `python3 c2kill.py "$P"`, 2026-12-23T23:36:04Z, exit 0, output `out-c2kill.txt`; `out-extra.txt` (as S1)
+**Legibility-target:** the person deciding whether this branch can merge
+
+### S3: A `# @category` other than fast or slow ends scripts/run-tests.sh with status 1 before a test starts, with --fast, --slow and --all
+
+**Submitted by:** security-reviewer
+**Location:** `scripts/run-tests.sh:398-420`
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the first line starting with `# @category ` in each file the run considers; does not cover a second, mistyped tag below a good one (ignored) or, when files are named, a mistyped file that is not among them (not looked at).
+
+The check is `if [[ "$tag" != fast && "$tag" != slow ]]; then` (`scripts/run-tests.sh:399`), before the filter on the wanted category. The failure ends the run at `matched=$(collect_tests "$category") || exit 1` (`:420`), ahead of both calls of bats (`:561`, `:572`).
+
+A stub `bats` counted its calls. With each of `--fast`, `--slow` and `--all`, these gave exit 1 and no call: `fsat`, `Fast`, `fast` with a carriage return, `fast` with a trailing blank, and `fast slow`. An empty tag, a tab after `@category`, an indented tag and a NUL byte above the tag also gave exit 1 and no call, through the older "no tag" error. `fsat` did the same with no flag and with `--jobs 4 --fast`.
+
+Exit 0, as the scope says: `# @category fast` followed by `# @category fsat`, and `--fast test/good.bats` with the mistyped file elsewhere under `test/`.
+
+**Evidence:** `scripts/run-tests.sh:382-425`, `scripts/run-tests.sh:557-572`; `bash c3.sh "$P/k"`, 2026-12-23T23:36:18Z, exit 0, output `out-c3.txt`
+**Legibility-target:** the person deciding whether this branch can merge
+
+### S4: For a listed path that `git ls-files` finds, check 11 starts no `git log --full-history`
+
+**Submitted by:** performance-reviewer
+**Location:** `scripts/health-check.sh:1008-1009`
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the number of `--full-history` calls per listed path (file, `dir/`, glob, staged new file); does not say check 11 is free for such a path (one `git ls-files` each, plus one `git log --since` per doc) and measures no time.
+
+The second lookup runs only when the first succeeded with nothing found: `|| { [[ -z "$found" ]] \` (`:1008`), continued by `&& ! found="$(git -C "$REPO_ROOT" log -1 --full-history --format=%h -- "$path" 2>/dev/null)"; }; then` (`:1009`).
+
+A `git` wrapper logged every call of `check_doc_freshness` in a small repo:
+
+| Listed | `--full-history` calls |
+|---|---|
+| `src/a.sh` | 0 |
+| `src/, src/*.sh, src/new.sh` (the last only staged) | 0 |
+| `src/a.sh (nope.sh)` | 0 |
+| `gone.sh` (deleted) | 1 |
+| `nope.sh` (never tracked) | 1 |
+| `src/a.sh, gone.sh` | 1, for `gone.sh` |
+
+**Evidence:** `scripts/health-check.sh:962-1032`; `bash c4.sh "$P"`, 2026-12-23T23:36:20Z, exit 0, output `out-c4.txt`
+**Legibility-target:** the person deciding whether this branch can merge
+
+### S5: When both test sets are green and no failed test appears in the run log, check 5 takes no load reading
+
+**Submitted by:** performance-reviewer
+**Location:** `scripts/health-check.sh:482-510`, `scripts/health-check.sh:554-570`
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers calls of `_load_reading`; does not say the watching is free (every 2 s the loop still lists the log directory and counts failed lines), and does not hold if the newest log is removed during a set and an older one with failures becomes the newest.
+
+`_load_reading` has two callers. `_say_load` is called only in the two red branches (`:556`, `:569`). `_note_load` calls it only behind `if (( n > ${seen:-$n} ))` (`:488`), where `n` counts the failed lines of the newest log and the first look only records it.
+
+With `_load_reading` wrapped to count its calls, and a failed test in an earlier run's log:
+
+| Both sets green | Readings |
+|---|---|
+| New logs with only passed tests | 0 |
+| No run-log directory | 0 |
+| Temporary directory deleted during the run | 0 |
+| Contrast: a failed line is added to each new log | 2 |
+| Newest log removed during each set, an older one has a failed line | 2 (not printed) |
+
+The last row was forced by the stub runner; no path in this repo that does it in a green run was looked for.
+
+**Evidence:** `scripts/health-check.sh:461-576`; `bash c125.sh "$P"` (as S1), output `out-c125.txt`
+**Legibility-target:** the person deciding whether this branch can merge

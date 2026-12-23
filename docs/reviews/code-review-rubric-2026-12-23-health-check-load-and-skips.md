@@ -1,11 +1,12 @@
-Commit: fd37b562
-Fact-check runs: 1, 3
+Commit: 63555aa3
+Loop closed at 63555aa3
+Fact-check runs: 1, 3, 3
 
 # Code Review Rubric
 
-**Scope:** main...HEAD (full branch, first loop pass) | **Reviewed:** 2026-12-23 | **Status: ✅ PASSES REVIEW** — no red; every amber fixed, or acknowledged with a revisit trigger
+**Scope:** main...HEAD (full branch, final confirming pass) | **Reviewed:** 2026-12-23 | **Status: ✅ PASSES REVIEW** — no red; every amber fixed, or acknowledged with a revisit trigger. Single-sample review; absence of findings is not an attestation
 
-Iteration 2 of 3, run as the confirming pass (full branch, three fact-check replicates, security and performance). It was not clean: a full health check beside it found R1. So a third pass follows. "Doc" is `docs/working/research-2026-12-23-health-check-load-and-skips.md`.
+Iteration 3 of 3, the confirming pass (full branch, three fact-check replicates, security, performance, five submitted claims). Iteration 2 was meant to be it, but a full health check beside it found R1. After iteration 3 only prose changed (A9, this record and the brief's status); no script or test did. "Doc" is `docs/working/research-2026-12-23-health-check-load-and-skips.md`.
 
 ---
 
@@ -27,6 +28,9 @@ Iteration 2 of 3, run as the confirming pass (full branch, three fact-check repl
 | A4 | Doc: the quoted `grep` does not find FP-129 | Docs | Mostly accurate | fact-check 7 | for-author | — | ✅ Fixed | Entry removed |
 | A6 | The warning, header, guide and Doc said "never tracked"; the lookup reads the index and this branch's history only | Docs | Mostly accurate | fact-check r1 3, r2 16 | for-author | — | ✅ Fixed | All four say where it looks |
 | A7 | `_note_load`'s comment left out that a new log restarts the count; Doc: the last look follows only a red set, how a `[ab]` glob is read, the task status | Docs | Mostly accurate; Stale | fact-check r1 20b, 24; r2 3; r3 5, 16, 19 | for-author | — | ✅ Fixed | Reworded |
+| A8 | The message of d4e152b5 says "a path git never tracked" | Docs | Mostly accurate | fact-check 1, pass 3 | for-author | — | 🟡 Acknowledged | Commits are only added here, never rewritten; 63555aa3 corrects every file. Revisit if the messages are ever squashed |
+| A9 | Doc: the rollback line said nothing installed changes; an image built in between keeps the files | Docs | Mostly accurate | fact-check 23, pass 3 | for-author | — | ✅ Fixed | Reworded |
+| A10 | `_say_load`'s comment leaves out that it takes a reading itself when none was noted | Docs | Mostly accurate (1 of 3 replicates) | fact-check 16, pass 3 | for-author | — | 🟡 Acknowledged | The printed text is right, and the script stays as reviewed and tested. Revisit at the next edit of `_say_load` |
 | A5 | The header of `scripts/lib/run-log.sh` names two scripts that source it; this branch adds a third | Docs | Stale | fact-check 26 | for-author | — | ✅ Fixed | By R1: it is no longer sourced |
 
 ---
@@ -39,6 +43,8 @@ Iteration 2 of 3, run as the confirming pass (full branch, three fact-check repl
 | C2 | A loop killed while it rewrites its state file could lose the last reading | security 3 | Informational | for-author | — | Fixed |
 | C3 | Check 11 walked history for paths `ls-files` had already found: 1.7 s against 0.5 s | performance 1 | Low | for-author | — | Fixed: 0.6 s |
 | C5 | The killed loop's `mv` could take the main script's new state file, or make the final `rm -rf` fail | security 1, pass 2 | Informational | for-author | — | Fixed: one temporary name per process; a failed `rm` warns |
+| C6 | A leftover log dated later than this run's hides its failures from the load lines | security 1, pass 3 | Informational | for-author | — | Won't-Fix: the gate stays red and the text says the reading is from after the run. Revisit if it is seen |
+| C7 | The stopped loop's last `sleep` outlives it by up to 2 s | security 2, pass 3 | Informational | for-author | — | Won't-Fix: it ends by itself and holds nothing open. Revisit if a leftover-process check names it |
 | C4 | The loop still looks after the third reading | performance 2 | Informational | for-author | — | Won't-Fix: under 1% of one core, and only in a red set. Revisit if a look gets slow |
 
 Declined rows stay here: a self-merge branch cannot edit `docs/reviews/override-log.md`.
@@ -59,7 +65,16 @@ The installed copy of the pre-filter was missing, so main's copy was run.
 
 ## ✅ Confirmed Good
 
-Written by the final pass.
+| Item | Verdict | Mode | Scope | Evidence |
+|---|---|---|---|---|
+| A red set still sets `FAIL=1`, also when the temporary directory or the log directory is gone, or `rm -rf` fails | ✅ Confirmed | executed | Stub runners; not every failure of `run-tests.sh` itself | submitted claim S1 |
+| With TERM ignored the run does not hang; the loop ends by itself after the script is killed | ✅ Confirmed | executed | Once the killed script is reaped, as its usual parents do | submitted claim S2 |
+| A mistyped category stops `run-tests.sh` with status 1 before a test starts | ✅ Confirmed | executed | The first tag line of each file considered; a second one below a good one is ignored | submitted claim S3 |
+| Check 11 walks full history only for a path the index lacks | ✅ Confirmed | executed | Number of calls, not time | submitted claim S4 |
+| Two green sets take no load reading | ✅ Confirmed | executed | Not if the newest log is removed during a set | submitted claim S5 |
+| Each new case fails on the old scripts and passes on the new | ✅ Confirmed | executed | The four new cases at 525aa083 and 63555aa3 | fact-check 24 |
+
+Beside the review: the full health check at 63555aa3 ended "All checks passed.", exit 0.
 
 ---
 
