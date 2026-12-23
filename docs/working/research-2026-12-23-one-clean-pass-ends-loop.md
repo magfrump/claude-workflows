@@ -48,7 +48,7 @@ The code-review skill already points to the exit conditions instead of restating
 Choices with fewer than three viable options:
 
 - The rule on unread fixes sits above the list, not in one exit, because a last pass can also end on exit 2 with some findings fixed.
-- The last pass is always a confirming one. Without that, a loop could end with critics that never read the branch. All 50 loops counted on 2026-12-22 already ended on one.
+- The last pass is always a confirming one. Without that, a loop could end with critics that never read the branch. The last pass of all 50 loops counted on 2026-12-22 made three fact-check runs, as a confirming pass does.
 - The checklist line became a pointer, not a second copy of the rule: the line as it stood is false for exits 2 and 3, and the brief asks for one source.
 
 ## Tests

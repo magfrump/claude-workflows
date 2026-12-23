@@ -257,7 +257,7 @@ and why recall is not at risk are owned by code-review's SKILL.md ("First-red sh
 **Tracking:** Record the loop's outcome in the PR description (the merge commit message on the local-merge path):
 
 - **Converged cleanly:** `Review converged in N iterations; M Must Fix resolved, K Must Address acknowledged.`
-- **Fixes after the last pass:** `Review ended at the cap in N iterations; no pass read the fixes to M Must Fix and K Must Address findings.`
+- **Fixes after the last pass:** `Review ended on its last allowed pass, iteration N; no pass read the fixes to M Must Fix and K Must Address findings.`
 - **Known issues or the cap gate:** the known issues or the escalation summary, per review-fix-loop.md, beside the line above when both apply.
 
 **Completion criteria:**
