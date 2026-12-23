@@ -4,9 +4,8 @@
 # devcontainer-config/cc-isolated.sh + the egress-profile composition in
 # devcontainer-config/init-firewall.sh.
 #
-# probe_boundary and main's `devcontainer up` path need a live Docker daemon and are
-# exercised manually per guides/devcontainer-setup.md; the devcontainer CLI is stubbed
-# here so no test can ever reach a real container or the network.
+# The devcontainer CLI is stubbed here, so no test can ever reach a real container or the
+# network. What a real container does is checked by hand per guides/devcontainer-setup.md.
 #
 # Usage: bats test/cc-isolated-functions.bats
 
@@ -1344,12 +1343,13 @@ fake_payload_and_dest() {
 # A bless hashes files; it cannot know whether a container built from them works
 # (two boundary changes shipped blessed-but-unverified and cost a six-day outage,
 # #44). The launcher therefore bakes the blessed hash into the image, and only a
-# passing self-probe against a container carrying THAT hash writes the receipt.
+# passing self-probe and mod check on a container carrying THAT hash write the receipt.
 
 # A devcontainer stub that answers the in-container reads probe_boundary makes.
 # STUB_IMAGE_HASH → /etc/cc-config-hash; STUB_FP → the workspace fingerprint;
 # STUB_FW_BRICKED=1 → re-running the baked init-firewall.sh fails (fail-closed state).
-# STUB_FW_MISSING=1 → the firewall completion marker is absent. Every call is
+# STUB_FW_MISSING=1 → the firewall completion marker is absent.
+# STUB_MOD_RC / STUB_MOD_OUT → the mod check's exit status and output. Every call is
 # logged to $DC_LOG so main()'s rebuild decision can be asserted.
 smart_devcontainer_stub() {
   export DC_LOG="$TEST_TMPDIR/dc.log"
@@ -1359,6 +1359,11 @@ echo "devcontainer $*" >> "$DC_LOG"
 # Record the environment `up` sees: devcontainer.json's ${localEnv:...} reads it.
 if [ "$1" = up ]; then env > "$DC_LOG.up-env"; fi
 case "$*" in
+  # The full path as the last word: any other path to it, or an argument, is "not found".
+  *" /opt/claude-workflows/scripts/cc-mod-check.sh")
+    printf '%s\n' "${STUB_MOD_OUT-cc-mod-check: claude 2.1.356 refused all four planted mods (1 s)}"
+    exit "${STUB_MOD_RC:-0}" ;;
+  *cc-mod-check*)          echo "no such file" >&2; exit 127 ;;
   *cc-config-hash*)        printf '%s\n' "${STUB_IMAGE_HASH:-}" ;;
   *rev-parse*)             printf '%s' "${STUB_FP:-}" ;;
   *cc-firewall/complete*)  [ -z "${STUB_FW_MISSING:-}" ] ;;
@@ -1461,7 +1466,7 @@ h6_probe() {
 
 @test "the receipt names the blessed hash and is void once the boundary changes" {
   bless_manifest >/dev/null
-  record_verified_live
+  CC_CONFIG_HASH="$(blessed_hash)" record_verified_live
   [ "$(cat "$(verified_path)")" = "$(blessed_hash)" ]
   run is_verified_live
   [ "$status" -eq 0 ]
@@ -1477,7 +1482,7 @@ h6_probe() {
   bless_manifest >/dev/null
   run list_projects
   [[ "$output" == *"Blessed config $(blessed_hash) — verified live: NO"* ]]
-  record_verified_live
+  CC_CONFIG_HASH="$(blessed_hash)" record_verified_live
   run list_projects
   [[ "$output" == *"verified live: yes"* ]]
 }
@@ -1508,7 +1513,7 @@ h6_probe() {
   grep -Eq '^\s*export( [A-Z_]+)* CC_CONFIG_HASH( |$)' "$CONFIG_SRC/cc-isolated.sh"
 }
 
-@test "probe_boundary passes and writes the receipt when the container carries the blessed hash" {
+@test "probe_boundary passes when the container carries the blessed hash, and leaves the receipt to finish_probe" {
   make_repo "$TEST_TMPDIR/proj"
   bless_manifest >/dev/null
   smart_devcontainer_stub
@@ -1518,7 +1523,11 @@ h6_probe() {
   export CC_CONFIG_HASH STUB_IMAGE_HASH STUB_FP
   run probe_boundary "$TEST_TMPDIR/proj" "$TEST_TMPDIR/nohome"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"firewall complete"* ]]
+  [ ! -f "$(verified_path)" ]
+  run ! grep -q cc-mod-check "$DC_LOG"
+  run finish_probe "$TEST_TMPDIR/proj" --workspace-folder "$TEST_TMPDIR/proj"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"firewall complete · mods refused)."* ]]
   [ "$(cat "$(verified_path)")" = "$(blessed_hash)" ]
 }
 
@@ -1612,7 +1621,7 @@ h6_probe() {
   [[ "$output" == *"Project settings: OFF for this session"* ]]
   grep -q '^devcontainer exec .* claude --setting-sources user$' "$DC_LOG"
   # The check runs before the container starts: its screen precedes the self-probe that follows `up`.
-  [[ "${output%%Project settings: OFF*}" != *"Boundary self-probe passed"* ]]
+  [[ "${output%%Project settings: OFF*}" != *"mod check passed"* ]]
 }
 
 @test "--trust-config parses its digest, records it with no container, and the next launch starts claude widened" {
@@ -3452,4 +3461,122 @@ line")"
   run git_exec_snapshot "$SCAN_WS"
   [ "$status" -eq 1 ]
   [[ "$output" == *"more than 200 remote URL and insteadOf rule pairs"* ]]
+}
+
+# --- The mod check at each launch (docs/working/research-2026-12-22-mod-gap-design.md, unit 2) ---
+
+# mod_run <launch|probe> [STATUS [OUTPUT]]: run the launcher against a healthy container
+# whose mod check prints OUTPUT and exits STATUS.
+mod_run() {
+  make_repo "$TEST_TMPDIR/proj"
+  bless_manifest >/dev/null
+  smart_devcontainer_stub
+  STUB_IMAGE_HASH="$(blessed_hash)"
+  STUB_FP="$(ws_fingerprint "$TEST_TMPDIR/proj")"
+  export STUB_IMAGE_HASH STUB_FP
+  if [ $# -gt 1 ]; then export STUB_MOD_RC="$2" STUB_MOD_OUT="${3-}"; fi
+  local args=()
+  if [ "$1" = probe ]; then args=(--probe-only); fi
+  run bash "$CONFIG_SRC/cc-isolated.sh" ${args[@]+"${args[@]}"} "$TEST_TMPDIR/proj"
+}
+
+assert_mods_passed() {
+  [ "$status" -eq 0 ]
+  # The wait is announced first; the script's own line, with its seconds, is passed on.
+  [[ "$output" == *"Checking that Claude Code refuses mods"*"refused all four planted mods (1 s)"*"mod check passed ("*"Recorded config $(blessed_hash)"* ]]
+  [ "$(cat "$(verified_path)")" = "$(blessed_hash)" ]
+  # Once, by its full path, with no argument and no user switch (remoteUser is node).
+  [ "$(grep -c cc-mod-check "$DC_LOG")" -eq 1 ]
+  grep -Eq '^devcontainer exec --workspace-folder [^ ]+ --override-config [^ ]+ --id-label cc-project=[0-9a-f]+ /opt/claude-workflows/scripts/cc-mod-check\.sh$' "$DC_LOG"
+}
+
+# assert_mods_refused <headline>: refused, with the way forward, nothing recorded, no
+# firewall re-run and no session. Status 1: the check's own 3 and 4 mean something else here.
+assert_mods_refused() {
+  local ws; ws="$(printf '%q' "$(git -C "$TEST_TMPDIR/proj" rev-parse --show-toplevel)")"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"PROBE FAIL (mods): $1"* ]]
+  [[ "$output" == *"cc-isolated --probe-only $ws && cc-isolated $ws"* ]]
+  [[ "$output" == *'"DISABLE_AUTOUPDATER": "1"'*"devcontainer-config/devcontainer.json"*"devcontainer-config/install.sh"* ]]
+  [[ "$output" == *"not starting Claude Code"* ]]
+  [[ "$output" != *"mod check passed"* ]]
+  [[ "$output" != *"Recorded config"* ]]
+  [ ! -e "$(verified_path)" ]
+  [ "$(grep -c cc-mod-check "$DC_LOG")" -eq 1 ]
+  # Not `run ! grep`: it would replace the $output that the caller still reads.
+  if grep -E 'init-firewall| claude( |$)' "$DC_LOG"; then return 1; fi
+}
+
+@test "mod check: a launch where mods are refused records the config and starts claude" {
+  mod_run launch
+  assert_mods_passed
+  # The check comes before the session.
+  [[ "$(grep -E 'cc-mod-check|claude$' "$DC_LOG")" == *cc-mod-check.sh$'\n'*" claude" ]]
+}
+
+@test "mod check: --probe-only where mods are refused records the config" {
+  mod_run probe
+  assert_mods_passed
+}
+
+@test "mod check: a launch where a mod loaded refuses" {
+  mod_run launch 3 "cc-mod-check: claude 9.9.9 LOADED planted mods: flag"
+  assert_mods_refused "a mod loaded (cc-mod-check.sh exit 3)"
+}
+
+@test "mod check: --probe-only where a mod loaded refuses" {
+  mod_run probe 3 "cc-mod-check: claude 9.9.9 LOADED planted mods: flag"
+  assert_mods_refused "a mod loaded (cc-mod-check.sh exit 3)"
+}
+
+@test "mod check: a launch that cannot tell refuses, shows the script's lines, and says no more" {
+  mod_run launch 4 $'cc-mod-check: cannot tell: user(admitted, did not run)\033[2J\ncc-mod-check: way forward: run it once more'
+  assert_mods_refused "could not tell whether mods are refused (cc-mod-check.sh exit 4)"
+  [[ "$output" == *"admitted, did not run)?[2J"$'\n'"cc-mod-check: way forward: run it once more"* ]]
+  [[ "$output" != *$'\033'* ]]
+  [[ "$output" != *"a mod loaded"* ]]
+  [[ "$output" != *"may still hold"* ]]
+}
+
+@test "mod check: --probe-only that cannot tell refuses" {
+  mod_run probe 4 "cc-mod-check: cannot tell"
+  assert_mods_refused "could not tell whether mods are refused (cc-mod-check.sh exit 4)"
+}
+
+@test "mod check: a launch judges the exit status, not the text (exit 1 with a passing line)" {
+  mod_run launch 1 "cc-mod-check: claude 2.1.356 refused all four planted mods (1 s)"
+  assert_mods_refused "could not tell whether mods are refused (cc-mod-check.sh exit 1)"
+}
+
+@test "mod check: a launch whose image lacks the script refuses, naming install.sh" {
+  mod_run launch 127 "no such file"
+  assert_mods_refused "the check script is missing or cannot run: run devcontainer-config/install.sh first (cc-mod-check.sh exit 127)"
+}
+
+@test "mod check: --probe-only whose image cannot run the script refuses" {
+  mod_run probe 126 "permission denied"
+  assert_mods_refused "the check script is missing or cannot run: run devcontainer-config/install.sh first (cc-mod-check.sh exit 126)"
+}
+
+@test "mod check: a re-bless during the check does not mark the new config verified" {
+  make_repo "$TEST_TMPDIR/proj"
+  bless_manifest >/dev/null
+  smart_devcontainer_stub
+  CC_CONFIG_HASH="$(blessed_hash)"
+  # As a --bless in another terminal would, between the probe and the receipt.
+  probe_mods() { echo 'more.example' >> "$CLAUDE_DEVC_CONFIG_DIR/egress/base.txt"; bless_manifest >/dev/null; }
+  run finish_probe "$TEST_TMPDIR/proj"
+  [ "$status" -eq 0 ]
+  [ "$(cat "$(verified_path)")" = "$CC_CONFIG_HASH" ]
+  run is_verified_live
+  [ "$status" -ne 0 ]
+}
+
+@test "mod check: a receipt that cannot be written refuses the launch and says so" {
+  mkdir -p "$(verified_path)"
+  mod_run launch
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"ERROR: could not write $(verified_path)"*"not starting Claude Code"* ]]
+  [[ "$output" != *"Recorded config"* ]]
+  run ! grep -q ' claude$' "$DC_LOG"
 }
