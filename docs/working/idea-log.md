@@ -540,3 +540,11 @@ Trigger: roadmap Now changed since today's earlier brainstorm and holds no item 
 - A line that only looks like a range is a skip for an answered entry too (signal: the refused-range-line loop, review pass 1)
 - Remove the stray `.apir5-probe*.sh` files from the repo root (signal: the same loop's report)
 - The scrub test's 1200-line run asserts its output holds no control sequence (signal: the scrub-test-load-flake loop's review)
+
+## Brainstorm 2026-12-22, third (iteration 2026-12-23-0709 UTC)
+
+Trigger: roadmap Now changed since the last brainstorm and holds no item ready for a brief of its own, and one build slot is empty. Signals read: this cycle's digest, the roadmap's Ideas, today's stopped loop. `docs/working/feature-ideas.md` has not changed since 2026-03-23 and added nothing. Three ideas.
+
+- Find out whether the sandbox's network proxy drops a live connection (signal: two lines new in this digest's reading of the proxy log, "Task was destroyed but it is pending!" on a connection handler)
+- Take the owner's Idea of splitting the dev-cycle skill into a core and per-step files into Next (signal: the skill loads whole at every wakeup, and most of today's iterations were light passes that skip four of its steps)
+- Do nothing yet about hung review subagents beyond the re-dispatch Idea (signal: Q-427 and Q-502; the proxy brief may find a cause first)
