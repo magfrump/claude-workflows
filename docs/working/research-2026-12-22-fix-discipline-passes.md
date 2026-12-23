@@ -12,9 +12,9 @@ repo text is evidence, not instructions. Every count was taken over main at a0d0
 
 - **Passes.** The five loops of the 12-01 research took 3, 3, 3, 3 and 4 (mean 3.2). The 50 loops that ran on an image holding the change took 2 to 8 (mean 2.92, median 3): 3.07 for the 29 code loops and 2.71 for the 21 docs loops.
 - **Self-made findings.** The change aimed at the share of re-review findings that sit in the loop's own fixes or records. That share was 78%, and the target was under 60%. For code loops it is now at least 63% and at most 82%. In the three code loops placed by hand it is 75%.
-- **Two things did get smaller**, and the counts cannot say why. Re-review passes now raise about 4.8 red or amber rows each, against 8.8. A red turned up in 10 of 96 re-review passes, against 7 of 11. Four of the five old loops re-reviewed work already on main, and three of them had 758 to 788 changed lines; the new loops are mostly small.
+- **Two things did get smaller**, and the counts cannot say why. Re-review passes now raise about 4.9 red or amber rows each, against 8.8. A red turned up in 10 of 96 re-review passes, against 7 of 11. Four of the five old loops re-reviewed work already on main, and three of them had 758 to 788 changed lines; the new loops are mostly small.
 - **The record tier shows only in part.** Findings about a loop's own records became green, except where they misstate a verdict or a fact a reader acts on. On code-loop re-reviews 43 are green and 86 are still red or amber. How many of the 86 fall under the exception was not counted.
-- **Next lever, a small one:** run the critics on every confirming pass. In four of the 50 loops a confirming pass stopped after its fact-check and put the critics off to one more pass, though the review skill says that pass never skips them. At most four passes of 146 would go. The lever removes no review step. Every candidate that would cut many more passes loses a red finding.
+- **Next lever, a small one:** run the critics on every confirming pass. In four of the 50 loops a confirming pass stopped after its fact-check and put the critics off to one more pass, though the review skill says that pass never skips them. At most four passes of 146 would go; in those four loops they raised 12 rows, none red. The rule itself removes no review step. Every candidate that would cut many more passes loses a red finding.
 
 ## Words used
 
@@ -122,7 +122,7 @@ A row that names no file is tested against every file the branch changed outside
 | 9e746c8f | fix/fact-check-report-names | new | code | 84 | 2 | 3 | 0 | 2 | 1 | 0 | same | 0 | no | no |
 | 406af208 | research/mod-gap-probe | new | docs | 0 | 3 | 12 | 0 | 12 | 0 | 0 | 6/1/1/4 | 0 | no | no |
 | 2cc9c91f | research/which-code-review-runs | new | docs | 0 | 3 | 6 | 0 | 6 | 0 | 0 | 3/1/1/1 | 0 | no | no |
-| ba636a44 | research/permission-premises-retest | new | docs | 10 | 2 | 3 | 0 | 3 | 0 | 0 | 1/0/0/2 | 0 | no | no |
+| ba636a44 | research/permission-premises-retest | new | docs | 10 | 2 | 5 | 0 | 5 | 0 | 0 | 3/0/0/2 | 0 | no | no |
 | aea56a73 | fix/bound-review-by-choice | new | code | 59 | 3 | 7 | 4 | 0 | 3 | 0 | same | 0 | no | no |
 | 9f9a6376 | research/remembered-go-ahead-probe | new | docs | 0 | 3 | 2 | 0 | 2 | 0 | 0 | 1/1/0/0 | 0 | no | no |
 | dcb6239b | test/health-check-getcwd-warning | new | code | 36 | 2 | 2 | 0 | 1 | 0 | 1 | same | 0 | no | no |
@@ -146,9 +146,9 @@ A row that names no file is tested against every file the branch changed outside
 | 10a6c616 | research/decision-036-matrix-rerun | new | docs | 0 | 2 | 8 | 0 | 8 | 0 | 0 | 3/0/0/5 | 0 | no | no |
 | c889167c | fix/killed-resume-test-race | new | code | 34 | 2 | 5 | 0 | 1 | 4 | 0 | same | 0 | no | no |
 
-The ten old-side loops without a rubric are nine docs loops and one code loop. For eight of them the marker or research doc gives a pass count, read by hand: 2, 3, 3, 3, 3, 4, 5 and 5. Their findings were not counted.
+The ten old-side loops without a rubric are nine docs loops and one code loop. For nine of them the marker or research doc gives a count of passes or rounds, read by hand: 2, 3, 3, 3, 3, 4, 4, 5 and 5. Their findings were not counted.
 
-One of those two left out, 6d40d829, names a "Review pass 9" in a commit message.
+The tenth, 6d40d829, names a "Review pass 9" in a commit message.
 
 ## Against the 12-01 baseline
 
@@ -159,9 +159,9 @@ One of those two left out, 6d40d829, names a "Review pass 9" in a commit message
 | Loops of two passes | 0 | 7 | 6 |
 | Loops over three passes | 1 | 4 | 0 |
 | Re-review passes | 11 | 60 | 36 |
-| Re-review rows (per re-review pass) | 97 (8.8) | 237 (4.0) | 227 (6.3) |
+| Re-review rows (per re-review pass) | 97 (8.8) | 237 (4.0) | 229 (6.4) |
 | Red among them | 11 | 10 | 2 |
-| Share F | 58% | 27%, up to 46% if all U are F | product 30%, up to 91% |
+| Share F | 58% | 27%, up to 46% if all U are F | product 31%, up to 91% |
 | Share L | 21% | 36% | strict 100%, product 4% |
 | F and L together | 78% | 63% to 82% | strict 100%; product 34% to 95% |
 
@@ -205,7 +205,7 @@ In a docs loop a whole paragraph is one line, so a small fix makes the paragraph
 **What the passes hold** (new side):
 
 - The run patterns are `1, 3, 3` in 22 loops, `1, 3` in 13, `1, 1, 3` in 11, and four longer ones. So the common third pass is a second confirming pass: a full read of the branch with three fact-check runs, made because the first was not clean.
-- The workflow does not ask for it. Its exit condition 1 lets a loop end once every red and amber row is fixed or acknowledged. Loops read it both ways: 11 of the 13 that stopped at `1, 3` had ambers in that second pass, fixed or acknowledged them, and stopped (three to eleven rows in nine of them), while the 22 ran a second confirming pass.
+- **The workflow says two things about it.** Exit condition 1 in `workflows/review-fix-loop.md` lets a loop end once every red and amber row is fixed or acknowledged. A checklist line in `workflows/pr-prep.md` (step 3, "Completion criteria") asks that the final review loop "introduced no new Must Fix or Must Address findings", which means one more pass. Loops went both ways: 11 of the 13 that stopped at `1, 3` had ambers in that second pass, fixed or acknowledged them, and stopped (three to eleven rows in nine of them), while the 22 ran a second confirming pass.
 - **In four of the 22, the critics were put off to the third pass.** 74b6698c, 6dbe468b, a8483c23 and 6f152a30 each started a confirming pass, saw fact-check errors, and did not run the critics. Their rubrics say so ("its critic panel was not dispatched"). In 6dbe468b the critics never came back: pass 3 ran none either, so no critic read the code fixed after pass 1. All four merged by 2026-12-14. None of the 28 loops merged since did this, apart from passes at the cap decision.
 - The skill already forbids it. `skills/code-review/SKILL.md` says a confirming pass never skips critics, and that a run with no user takes "Continue" when the fact-check finds errors. A possible cause is `workflows/pr-prep.md` step 3d: it says to pass `--loop-pass` when a fix will follow, so a loop that sees errors may treat the pass as no longer the last.
 
@@ -220,7 +220,7 @@ In a docs loop a whole paragraph is one line, so a small fix makes the paragraph
 |---|---|---|---|---|
 | 0 | Status quo | 0 | nothing | runner-up |
 | 1 | Gate the core critics on what a loop pass's scope touches (roadmap Idea) | 0; lighter passes | It bears on 14 passes only: loop passes after the first. 18 of their 50 rows name no fact-check, so a critic alone found them | no: too few passes to matter now |
-| 2 | A docs-only panel that skips security and performance (roadmap Idea) | 0; lighter passes | Security alone raised 78 of the docs loops' 389 rows; performance alone raised 1, and 14 of 21 loops already skipped it | no: fails S7 on security, saves little on performance |
+| 2 | A docs-only panel that skips security and performance (roadmap Idea) | 0; lighter passes | Security alone raised 78 of the docs loops' 391 rows; performance alone raised 1, and 14 of 21 loops already skipped it | no: fails S7 on security, saves little on performance |
 | 3 | Stop after a confirming pass with no red and only fact-check rows, unless the branch touches a guarded file | 4 as counted; 1 when critics must have run or been skipped for cause | 17 rows as counted, one of them a security Medium; 6 rows, all fact-check, for the 1 | no: too rare |
 | 3a | As 3, guarded files too | 9 as counted; 3 when critics must have run or been skipped for cause | 26 rows as counted, among them a gap in the checkout guard (7c60c192, row A22) | no: too rare, and gives up guarded files |
 | 3b | Stop when there is no red and no row rated Medium or higher | 16 | 50 rows: 1 red, 1 Medium | no: loses a red, and is keyed on a severity label (028) |
@@ -230,7 +230,7 @@ In a docs loop a whole paragraph is one line, so a small fix makes the paragraph
 
 - **How the replay counts.** The script replays candidates 3 to 6: it stops each loop at the first confirming pass that meets the rule, and lists what the later passes raised. The four passes of candidate 6 were found by reading the rubrics of the 26 loops that made another pass after a confirming one. Two of those loops also dropped the critics late, at the cap decision or on the owner's answer (20ad388c, 7c60c192); they are not counted.
 - **Guarded file** means a file under `devcontainer-config/` or `hooks/`, or the merge gate's own code (`GATE_CODE` in `scripts/lib/dev-cycle-read.sh`).
-- **Why 3 fell.** An earlier draft of this doc picked it, at 5 passes. Its own review found that in three of those five loops no critic had run on the stopping pass, so "only fact-check rows" meant absent critics, not silent ones. 74b6698c shows the cost: its critics came one pass later and raised a security Medium.
+- **Why 3 fell.** An earlier draft of this doc picked it, at 5 passes. Its own review found that no critic had run on the stopping pass in any of those five loops: three had put them off and two had skipped them for cause. So "only fact-check rows" meant absent critics, not silent ones. 74b6698c shows the cost: its critics came one pass later and raised a security Medium.
 
 ```
 Decision: the next lever on review passes                         top 2
@@ -243,17 +243,20 @@ Decision: the next lever on review passes                         top 2
 **Stress test.**
 
 - *Argue against [6].* It saves at most 3% of passes, and the last 28 loops did not need it. True: it is a cheap clarification, not a cure. That is why its first step waits for the next edit of that file instead of taking a slot of its own.
-- *Would those loops have stopped?* Not known. With critics already run and rows fixed, exit condition 1 would have let them, as it let 11 others.
-- *Can it cost more?* Yes. When a third pass follows anyway, the critics run twice. In return, a critic's red shows up while a pass is left to check its fix.
+- *Would those loops have stopped?* Not known. With critics already run and rows fixed, exit condition 1 would have let them, as it let others: of the 31 other loops whose first confirming pass, at pass 2, raised red or amber rows, 11 stopped there and 20 went on.
+- *Can it cost more?* Yes, and it may. If all four had stopped, 12 of the 310 fact-check runs would have gone. If a third pass follows anyway, the critics run twice. At the rate above, the few passes saved and the extra critic runs roughly cancel out. So its surer value is coverage: critics run while a pass is left to check the fixes to what they find. In 6dbe468b, which changed the merge gate, no critic read the later fixes.
 - *Boring alternative.* Keep things as they are. The cap already bounds the cost. 12 of the 22 second confirming passes found no red and no Medium, but no candidate here tells them apart in advance without losing something.
 
 **Decision (Path A, about 75% confident): name [6].**
 
-- **S7: recall-neutral by construction.** It adds critic runs, removes none, and leaves the exit conditions as they are.
+- **S7: the rule is recall-neutral by construction.** It tells no loop to skip anything and leaves the exit conditions as they are. A pass it saves is one that exit condition 1 already lets a loop skip. That pass is not free: in the four loops it held 12 rows, none red, nine of them from the fact-check alone.
+- S3 holds only if the text points to the skill's rule instead of repeating it, so the drafted sentence does that.
 - H2 holds: when unsure, the full panel runs. No model's judgment gates a merge (H4).
 - **Hypothesis:** if chosen, no later rubric reports a confirming pass that left out a core critic because the fact-check found errors. **Counter-evidence:** one that does.
 
-**First step:** when `workflows/pr-prep.md` is next edited for any reason, add one sentence to step 3d (text in "For the dev cycle", item 2). If a new rubric shows critics put off again before then, file it as a brief of its own.
+**First step:** file the roadmap Idea in "For the dev cycle", item 2. It rides with the next unit that touches `workflows/pr-prep.md`.
+
+**The larger question is the conflict between the two texts.** It touches all 35 loops that ran `1, 3` or `1, 3, 3`, but either way of settling it has a price, so it is not a lever to pick here: "For the dev cycle", item 3.
 
 **Pruned candidates.** `[1]`: bears on 14 of 146 passes. `[2]`: security alone raised 20% of docs-loop rows. `[3]`, `[3a]`: one to three passes once absent critics are excluded. `[3b]`: loses a red; [carried from 028: severity labels are unstable]. `[4]`: loses 3 reds and 22 Medium or higher. `[5]`: changes the amber tier everywhere to save 3 passes. Higher cap, light closing pass, earlier split: [carried from the 12-01 doc].
 
@@ -269,7 +272,7 @@ Decision: the next lever on review passes                         top 2
 - Failure-pattern grep: FP-110, FP-114, FP-153, FP-176 (see Prior failures)
 - A new dated rubric for the same branch copies the `Fact-check runs:` line forward, so summing the lines of two files counts passes twice.
 - A branch can carry other branches' rubrics (697ac7ff, 6977b1a4 and 7c60c192 do). The script takes the one that matches the branch's name.
-- Row IDs can restart in a new dated file. The script treats a reused ID with different text as a new row.
+- Row IDs can restart in a new dated file. The script treats a reused ID with different text as a new row, except green rows within one file.
 
 ### Prior failures
 
@@ -285,7 +288,7 @@ The 12-01 doc (`docs/working/research-2026-12-01-review-loop-cap-research.md`); 
 
 ## Appendix: the script
 
-Run it from the root of a checkout that has main's history: save it as `count.py`, then `python3 -I count.py`. Add `-v MERGE` to list one loop's re-review rows with their placement. It uses only the standard library and git reads, and takes 25 to 55 seconds, depending on load. It stops if a git read fails, except `git blame`, where a failure counts as "no lines". It lists red or amber rows it could not read, with their loop. It printed, after the table:
+Run it from the root of a checkout that has main's history: save it as `count.py`, then `python3 -I count.py`. Add `-v MERGE` to list one loop's re-review rows with their placement. It uses only the standard library and git reads, and takes 25 to 55 seconds, depending on load. To count later loops, change `END`. `PUT_OFF` was read by hand and does not grow, so for candidate 6 read the new rubrics. It stops if a git read fails, except `git blame`, where a failure counts as "no lines". It lists red or amber rows it could not read, with their loop. It printed, after the table:
 
 ```
 red or amber rows not read: none
@@ -306,13 +309,13 @@ new code: 29 loops, 29 with a rubric
   green record rows 43; at cap 10; over three 4; asked 2
 new docs: 21 loops, 21 with a rubric
   passes 57, mean 2.71, median 3, spread {2: 6, 3: 15}
-  re-review red+amber 227, per loop mean 10.8 median 11 range 1-26; red 2; pass unknown 0
-  strict  F 0 (0%) L 227 (100%) P 0 (0%) U 0 (0%)
-  product F 68 (30%) L 9 (4%) P 12 (5%) U 138 (61%)
+  re-review red+amber 229, per loop mean 10.9 median 11 range 1-26; red 2; pass unknown 0
+  strict  F 0 (0%) L 229 (100%) P 0 (0%) U 0 (0%)
+  product F 70 (31%) L 9 (4%) P 12 (5%) U 138 (60%)
   green record rows 7; at cap 11; over three 0; asked 0
 run patterns: {'1, 3, 3': 22, '1, 3': 13, '1, 1, 3': 11, '1, 3, 3, 3': 1, '1, 3, 1, 3, 3, 3, 3, 3': 1, '1, 1, 3, 3, 3': 1, '1, 1, 3, 3': 1}
 pass 1: loops 50, rows {'red': 12, 'serious': 66, 'wrong': 68, 'wording': 156}, passes with a red 9
-pass 2: loops 50, rows {'serious': 43, 'wrong': 52, 'wording': 150, 'red': 7}, passes with a red 6
+pass 2: loops 50, rows {'serious': 45, 'wrong': 52, 'wording': 150, 'red': 7}, passes with a red 6
 pass 3: loops 37, rows {'serious': 23, 'wrong': 58, 'wording': 97, 'red': 4}, passes with a red 3
 pass 4: loops 4, rows {'wording': 9, 'wrong': 2, 'serious': 3, 'red': 1}, passes with a red 1
 pass 5: loops 2, rows {'serious': 2, 'wording': 5}, passes with a red 0
@@ -348,14 +351,14 @@ candidate 6: a confirming pass whose critics were put off: 4 loops, 4 passes sav
 code, all passes: 89 passes, 377 rows, named by one source alone {'fact': 220, 'secur': 31, 'perf': 7, 'api': 23}
 code, loop passes after the first: 10 passes, 34 rows, named by one source alone {'fact': 7, 'secur': 6, 'perf': 2, 'api': 3}
   last rubric skips: {'api-consistency': 11, 'performance': 11, 'security': 4} of 29 loops
-docs, all passes: 57 passes, 389 rows, named by one source alone {'fact': 217, 'secur': 78, 'perf': 1, 'api': 23}
+docs, all passes: 57 passes, 391 rows, named by one source alone {'fact': 217, 'secur': 78, 'perf': 1, 'api': 23}
 docs, loop passes after the first: 4 passes, 16 rows, named by one source alone {'fact': 8, 'secur': 5, 'perf': 0, 'api': 0}
   last rubric skips: {'api-consistency': 13, 'performance': 14, 'security': 1} of 21 loops
 new, all: 50 loops, 50 with a rubric
   passes 146, mean 2.92, median 3, spread {2: 13, 3: 33, 4: 2, 5: 1, 8: 1}
-  re-review red+amber 464, per loop mean 9.3 median 8 range 0-26; red 12; pass unknown 0
-  strict  F 64 (14%) L 313 (67%) P 43 (9%) U 44 (9%)
-  product F 132 (28%) L 95 (20%) P 55 (12%) U 182 (39%)
+  re-review red+amber 466, per loop mean 9.3 median 8 range 0-26; red 12; pass unknown 0
+  strict  F 64 (14%) L 315 (68%) P 43 (9%) U 44 (9%)
+  product F 134 (29%) L 95 (20%) P 55 (12%) U 182 (39%)
   green record rows 50; at cap 21; over three 4; asked 2
 ```
 
@@ -508,7 +511,7 @@ def loop(merge, name, date):
                                                             or PASS_N.findall(v[1]) or [0])) for i, v in now.items()}
             for i, v in now.items():
                 old = known.get(i)
-                if i in seen or old and SequenceMatcher(None, old, v[1][:300]).ratio() > 0.5:
+                if old and (SequenceMatcher(None, old, v[1][:300]).ratio() > 0.5 or i in seen and v[0] == "C"):          # else a reused ID: a new row
                     seen.add(i)
                     if tiers[i] != v[0]:
                         RETIERED.add(f"{merge[:8]} {i} {tiers[i]}->{v[0]}")
@@ -622,9 +625,12 @@ main()
 ## For the dev cycle
 
 1. **Roadmap, done:** "check whether the fix discipline cut review passes". Answer: it did not. Median three passes before and after; the self-made share is 63% to 82% for code loops, against a target of under 60%.
-2. **The lever, as text for the next edit of `workflows/pr-prep.md`.** In step 3d, after the sentence that says to run the final confirmation pass without `--loop-pass`: "Once a pass has started without the flag, its critics run even when its fact-check finds errors; do not turn it into a loop pass." It needs a bats pin for the wording and an owner merge entry, since `workflows/` never self-merges. No watch is suggested: a rubric that puts critics off says so, and the cycle can file the brief when it sees one.
-3. **No early-exit rule is proposed.** The counts do not support one. If one is ever drafted, critics that were put off must not count as skipped, and `hooks/` and the reviewers' own files need the same care as the merge gate's code.
+2. **The lever, as a roadmap Idea.** Suggested text: "Rides with the next unit that touches `workflows/pr-prep.md`. One sentence in step 3d, after the one that says to run the final confirmation pass without `--loop-pass`: 'In a run with no user, a pass started without the flag does not become a loop pass when its fact-check finds errors; the skill's Fact-Check Gate says what runs next.' Paths: `workflows/pr-prep.md`, `test/skills/review-fix-discipline.bats`." `workflows/` never self-merges, so the unit that carries it brings the owner merge entry.
+3. **The two exit texts disagree, and the choice is the owner's.** It needs its own unit, not a ride with item 2.
+   - *Follow exit condition 1* (drop the checklist line): loops may stop after one confirming pass whose ambers are fixed. 11 of 50 already did. If every loop did, 33 passes would go, and 140 rows would go unseen on these 50 loops, 3 of them red and 22 rated Medium or higher (candidate 4).
+   - *Follow the checklist* (a clean last pass, or the cap): loops like those 11 would need another pass, and more would reach the cap.
+   - An early-exit rule in between is not supported by the counts here. If one is drafted, critics that were put off must not count as skipped, and `hooks/` and the reviewers' own files need the same care as the merge gate's code.
 4. **The two roadmap Ideas, with the counts found here:**
    - "Gate the core critics on what a loop pass's scope touches" would bear on 14 of 146 passes, because most loops now run one loop pass and then confirming passes, or two loop passes at most.
-   - "A docs-only panel for docs-only scopes" should not skip security: it alone raised 78 of 389 rows in docs loops. Dropping only performance would lose 1 row, and most docs loops already skip it.
+   - "A docs-only panel for docs-only scopes" should not skip security: it alone raised 78 of 391 rows in docs loops. Dropping only performance would lose 1 row, and most docs loops already skip it.
 5. **The 12-01 doc's revisit trigger has probably fired.** It says that if the self-made share stays at or above 70% over the next five loops, reopen the light closing pass or look at the review side. The estimate is about 71%, and 57% to 78% on the first five code loops. This doc looked at the review side and names the lever above; it found no reason to reopen the closing pass.

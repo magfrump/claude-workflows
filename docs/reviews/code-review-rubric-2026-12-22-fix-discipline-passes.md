@@ -1,13 +1,15 @@
-Commit: 3b7482f2
-Fact-check runs: 1, 3
+Commit: 10ad1c6d
+Fact-check runs: 1, 3, 3
 
 # Code Review Rubric
 
-**Scope:** `main...HEAD` (research/fix-discipline-passes) | **Reviewed:** 2026-12-22 | **Status: 🟡 CONDITIONAL PASS** — pass 2's fixes wait for one more confirming pass
+**Scope:** `main...HEAD` (research/fix-discipline-passes) | **Reviewed:** 2026-12-22 | **Status: 🟡 PASSES WITH NOTES** — 0 red; every amber fixed. Pass 3 was the cap and was not clean, so its fixes have had no review pass of their own and there is no `Loop closed` line. Single-sample review; absence of findings is not an attestation
 
 Pass 1 (80416c5d, a loop pass over the whole branch) ran one fact-check, the security, performance and tech-debt critics. The agents returned their reports as messages, so this rubric is the record.
 
 Pass 2 (3b7482f2, the whole branch, no `--loop-pass`) ran three fact-checks (23 to 33 claims each; the table and printed output reproduced byte for byte in all three) and the same three critics. It raised A12 to A22. Its main result: the lever picked after pass 1 rested on passes where no critic had run. The lever section was rewritten around another candidate, so a third pass reads it.
+
+Pass 3 (10ad1c6d, the whole branch, no `--loop-pass`, the last the cap allows) ran three fact-checks (31 to 42 claims each, none Incorrect or Stale) and the same three critics. It raised A23 to A29. All four loops behind the new lever were confirmed in the rubrics, and no fifth was found. The loop exits on condition 1 of `workflows/review-fix-loop.md`: no red, every amber fixed.
 
 ---
 
@@ -44,8 +46,15 @@ None in any pass.
 | A18 | The guarded-file list left out `hooks/` and the reviewers' own files | Security | Medium | Security pass 2 #1; tech-debt pass 2 T3 | for-author | — | ✅ Fixed | `hooks/` added to the replay; the exit rule is removed, and the doc says what any later draft must cover |
 | A19 | "A recorded skip" would let a put-off critic satisfy the exit rule | Security | Medium | Security pass 2 #2 | for-author | — | ✅ Fixed | Rule removed; the doc says put-off is not a skip |
 | A20 | "No executable line" left out configuration and instruction files | Security | Medium | Security pass 2 #3 | for-author | — | ✅ Fixed | Rule removed |
-| A21 | The script could drop a red or security row under an unknown heading and then count the pass as a stop | Security | Medium | Security pass 2 #4 | for-author | — | ✅ Fixed | "Must" headings win, marked rows elsewhere are listed, and a pass with no rows is never a stop; no figure moved |
+| A21 | The script could drop a red or security row under an unknown heading and then count the pass as a stop | Security | Medium | Security pass 2 #4 | for-author | — | ✅ Fixed | "Must" headings win, marked rows elsewhere whose ID does not parse are listed, and a pass with no rows is never a stop; no figure moved |
 | A22 | The watch would more likely expire than reach five loops: none of the last 28 qualified | Tech debt | Medium | Tech-debt pass 2 T1; performance pass 2 #1 (Low) | for-author | — | ✅ Fixed | Watch removed |
+| A23 | "The workflow does not ask for" a clean last pass: exit condition 1 does not, but a checklist line in `workflows/pr-prep.md` does | Accuracy | Mostly accurate; tech debt Medium | Fact-check pass 3 (r2); tech-debt pass 3 D2 | for-author | — | ✅ Fixed | Said in the lever section, and routed as its own item with the cost of each direction |
+| A24 | "Recall-neutral by construction" and "removes no review step" hold for the rule, not for a pass it saves | Accuracy | Mostly accurate | Fact-check pass 3 (r1, r2, r3); security pass 3 #3 | for-author | — | ✅ Fixed | The 12 rows and their sources are stated in the short answer and the S7 bullet |
+| A25 | The drafted sentence repeated a rule the skill owns (constraint S3: one source per rule) and had no exceptions | Accuracy | Mostly accurate | Fact-check pass 3 (r1, r2, r3) | for-author | — | ✅ Fixed | It now covers runs with no user and points to the skill's gate |
+| A26 | "Why 3 fell": no critic ran in any of the five loops, not in three; and nine old loops give a count, not eight | Accuracy | Mostly accurate | Fact-check pass 3 (r1, r3) | for-author | — | ✅ Fixed | Reworded |
+| A27 | The script dropped two red or amber rows of ba636a44, whose rubric restarted its IDs in the same file; the doc said it did not | Accuracy | Medium | Security pass 3 #1 | for-author | — | ✅ Fixed | Rerun: docs loops 229 rows, all 466; no code figure, candidate or conclusion moved |
+| A28 | The lever's text had no carrier: nothing scans research docs for it | Tech debt | Medium | Tech-debt pass 3 D1 | for-author | — | ✅ Fixed | Worded as a roadmap Idea that rides with the next `pr-prep.md` unit |
+| A29 | The saving was shown only at its ceiling: of 31 comparable loops, 11 stopped and 20 went on | Performance | Low | Performance pass 3 #1, #2 | for-author | — | ✅ Fixed | Both counts and the fact-check runs are stated; the loop recounted 31, 11 and 20 |
 
 ---
 
@@ -63,8 +72,8 @@ None in any pass.
 | C8 | Git reads honour the checkout's config | Security 6 | Informational | for-orchestrator-synthesis | — | 🟢 Out of scope (constraint S1: gates defend against honest slips) |
 | C9 | A row that changes tier under the same ID kept its first tier | Security pass 2 #5 | Low | for-author | — | 🟢 Fixed: such rows are listed (none) |
 | C10 | The `install.sh` pattern matched no file | Security pass 2 #6 | Informational | for-author | — | 🟢 Fixed: removed |
-| C11 | `git blame` walks each file's whole history | Performance pass 2 #2, #3 | Informational | for-author | — | 🟢 Won't-Fix: within the brief's minute, and no rerun is planned |
-| C12 | The parser lives in a doc, untested | Tech-debt pass 2 T4 | Informational | for-orchestrator-synthesis | — | 🟢 Won't-Fix: the brief asks for it, and nothing now depends on it |
+| C11 | `git blame` walks each file's whole history | Performance pass 2 #2, #3 | Informational | for-author | — | 🟢 Won't-Fix: within the brief's minute, and a rerun took 57 s |
+| C12 | The parser lives in a doc, untested | Tech-debt pass 2 T4 | Informational | for-orchestrator-synthesis | — | 🟢 Won't-Fix: the brief asks for it, and nothing calls it; the appendix now says what a rerun does not update |
 
 ---
 
@@ -78,8 +87,10 @@ No prior overrides matched this diff.
 
 | Item | Verdict | Evidence | Source | Legibility-target |
 |---|---|---|---|---|
+| The appendix script prints the doc's table and summary | ✅ Confirmed | Executed in all three fact-check runs of passes 2 and 3; rerun by the loop after the last edit, same output | Fact-check | for-orchestrator-synthesis |
+| The four loops that put their critics off, and no other | ✅ Confirmed | Rubrics read at their merges by all three runs of pass 3 | Fact-check | for-orchestrator-synthesis |
 
-Pending the confirming pass.
+The critics' own endorsement claims were not sent for a separate check: pass 3 was not clean, and its fixes change the text they describe.
 
 ---
 
@@ -93,7 +104,7 @@ All findings' evidence resolved.
 
 | Critic | Reason | Signal |
 |---|---|---|
-| api-consistency-reviewer | No public surface: one research document; no exported name, schema, flag or config key changes | `git diff --stat main...HEAD` shows only the research document |
+| api-consistency-reviewer | No public surface: one research document; no exported name, schema, flag or config key changes | `git diff --stat main...HEAD` shows the research document and this rubric |
 
 ---
 
