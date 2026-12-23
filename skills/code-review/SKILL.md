@@ -71,7 +71,7 @@ If a sub-agent fails or returns empty, say so in the synthesis rather than filli
 yourself — a silent gap reads as coverage the review never had.
 
 Scan `docs/reviews/override-log.md` during Step 3.5 of "Before You Begin" (through its pre-filter script,
-or in full when the script refuses) and surface every
+or in full when the script fails or the scope is not a git range) and surface every
 matching row in both deliverables. When the scan returns nothing, emit the "no prior overrides
 matched this diff" sentinel explicitly — without it the log becomes write-only and nobody can
 tell a clean scan from a skipped one. See [Override-Log](#override-log) for capture format.

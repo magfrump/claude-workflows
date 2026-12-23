@@ -23,11 +23,12 @@ Each row printed is verbatim after `L<line> <rules> `. A row is printed if it:
              at all; the research doc's recall check covers that gap.
 Exit 0: a `#` summary line (and `# no row reaches...` if none), the table
 header, the rows; --help also exits 0. Exit 2 (bad arguments or range, git
-failed, an empty diff, an unreadable log, a table line above the header, no
-|---| line right under it, any later non-blank line that is not a dated row):
-a stderr line names the gap; the caller reads the log in full, as on exit 1 (a
-crash). Unread input is never "no rows" (FP-070, FP-120). Only LF or CR LF ends
-a line of the log, so L<line> is the number `sed -n` counts.
+failed, an empty diff, an unreadable log, no `## Entries` heading or no
+`| Date |` header below it, a `|` between the two, no |---| line right under
+the header, any later non-blank line that is not a dated row): a stderr line
+names the gap; the caller reads the log in full, as on exit 1 (a crash). Unread
+entries are never "no rows" (FP-070, FP-120). Only LF or CR LF ends a line of
+the log, so L<line> is the number `sed -n` counts.
 """
 
 import argparse
@@ -42,7 +43,9 @@ RECORD_DIRS = {"docs/working", "docs/working/briefs", "docs/reviews"}
 # Review output (rubrics, reports, this log) cites every path the log does.
 REVIEW_DIR = "docs/reviews/"
 ROW_RE = re.compile(r"^\| ?\d{4}-\d\d-\d\d ?\|")
-RULE_RE = re.compile(r"\|---[-|: ]*")  # the line under the header, nothing else on it
+# The table header and the line under it, with nothing else on either.
+HEADER_RE = re.compile(r"\| Date \|[A-Za-z |]*")
+RULE_RE = re.compile(r"\|---[-|: ]*")
 # A path: a token with a slash, or a bare file name with a known extension.
 PATH_RE = re.compile(r"(?<![\w./~-])((?:[\w.~-]+/)+[\w.-]*|[\w.-]+\.(?:sh|py|md|bats"
                      r"|bash|json|txt|ya?ml|toml|js|ts|tsx|jsx|cfg|conf|ini|lock|env))")
@@ -136,14 +139,14 @@ def read_rows(log_path):
     for i in range(lines.index("## Entries") + 1, len(lines)):
         line = lines[i]
         if header is None:
-            if line.startswith("| Date |"):
+            if HEADER_RE.fullmatch(line):
                 rule = i + 1
                 header = (line, lines[rule] if rule < len(lines) else "")
                 if not RULE_RE.fullmatch(header[1]):
                     raise PrefilterError(
                         f"{log_path}:{rule + 1} is not the |---| line under the table header")
-            elif line.lstrip().startswith("|"):  # any table line, dated or not
-                raise PrefilterError(f"{log_path}:{i + 1} is a row above the table header")
+            elif "|" in line:  # a row, whatever stands before it on the line
+                raise PrefilterError(f"{log_path}:{i + 1} may hold a row above the table header")
         elif line.strip() and i != rule:
             if not ROW_RE.match(line):  # a row it cannot date, it might drop wrongly
                 raise PrefilterError(

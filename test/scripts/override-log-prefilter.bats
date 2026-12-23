@@ -157,7 +157,7 @@ refuses() {
     printf '## Entries\n\xff\n' > "$T/c.md"
     refuses "cannot read the log" --range main...HEAD --log "$T/c.md"
     printf '## Entries\n |2026-1-1| `z` | x |\n| Date | PR ref |\n' > "$T/d.md"
-    refuses "d.md:2 is a row above the table header" --range main...HEAD --log "$T/d.md"
+    refuses "d.md:2 may hold a row above the table header" --range main...HEAD --log "$T/d.md"
     printf '| undated | `z` | `scripts/tool.sh` | x | y | z |\n' >> docs/reviews/override-log.md
     refuses "override-log.md:23 is not a dated table row; read the log in full" --range main...HEAD
 }
@@ -198,6 +198,18 @@ prints_whole() {
     refuses "override-log.md:10 is not the |---| line" --range main...HEAD
     sed 10d "$BATS_TEST_TMPDIR/good.md" > "$log"
     refuses "override-log.md:10 is not the |---| line" --range main...HEAD
+}
+
+@test "refuses: a row behind an in-line separator above the header or on the header line" {
+    cd "$R" || exit 1
+    log=docs/reviews/override-log.md
+    cp "$log" "$BATS_TEST_TMPDIR/good.md"
+    for sep in $'\f' $'\r' $'\xe2\x80\xa8'; do
+        sed "7s/\$/$sep| 2026-02-01 | \`m\` | tool.sh |/" "$BATS_TEST_TMPDIR/good.md" > "$log"
+        refuses "override-log.md:7 may hold a row above the table header" --range main...HEAD
+        sed "9s/\$/$sep| 2026-02-01 | \`m\` | tool.sh |/" "$BATS_TEST_TMPDIR/good.md" > "$log"
+        refuses "override-log.md:9 may hold a row above the table header" --range main...HEAD
+    done
 }
 
 @test "a CR LF log prints the same rows as an LF one" {

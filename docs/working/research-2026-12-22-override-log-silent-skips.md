@@ -8,7 +8,7 @@
 - `read_rows` in the script [observed]: finds `## Entries`, then the `| Date |` header, then takes each later line as a row. The old one read the file in text mode (which turns a lone `\r` into a newline), split it with `str.splitlines()` (which also splits at `\f`, `\v`, `\x1c`-`\x1e`, U+0085, U+2028 and U+2029), and skipped every line starting `|---`, wherever it stood.
 - Its only caller is Step 3.5 of `skills/code-review/SKILL.md`, which reads the log in full when the script exits non-zero [observed]. The overview paragraph near the top of that file named the script without that fallback (rubric row A2).
 - `diff_facts` in the same script already splits the diff on `\n` only (rubric row R6 of the same rubric).
-- The real log [observed, 2026-12-22]: 492,567 bytes, 1,099 rows, no `\r` and none of the other separators, one `|---` line, directly under the header.
+- The real log [observed, 2026-12-22]: 492,567 bytes, 1,099 rows, no `\r` and none of the other separators, one `|---` line after `## Entries`, directly under the table header.
 
 ## Invariants
 
@@ -24,7 +24,7 @@
 
 - Failure-pattern grep: FP-070, FP-120
   - Command: `grep -niE 'splitlines|separator|form-feed|carriage|override-log|unread' docs/failure-patterns.md`, plus the two IDs the script's header cites. FP-070 (a gate failed open on a missing sentinel) and FP-120 (an empty observation judged ok) are the general shape. No entry named `splitlines`, so this fix adds one, FP-215.
-- Splitting on `\n` alone would have opened a new gap: a header separator line that also holds `\f| 2026-…` was split into two lines before and its row read, but would now be one line starting `|---` and be skipped. So the line under the header must hold nothing but `|`, `-`, `:` and spaces.
+- Splitting on `\n` alone would have opened a new gap: a header separator line that also holds `\f| 2026-…` was split into two lines before and its row read, but would now be one line starting `|---` and be skipped. So the line under the header must hold nothing but `|`, `-`, `:` and spaces. The same gap stood above the table and on the header line (review pass 1, R1): any `|` between `## Entries` and the header now refuses, and the header line may hold only letters, spaces and `|`.
 - `"…\r\n"` cannot be told from a row ending in a lone `\r`. Nothing but that `\r` is lost.
 
 ## Design choices
@@ -88,7 +88,7 @@ The real log does not make the new script refuse.
 
 - The Roadmap Now items "fix the override-log pre-filter's silent skips (rubric A1, A2)" and "two records the merged units could not write" are done once this merges.
 - The 2026-12-15 override-log row for A1 (`Defer`) has met its revisit trigger. It stays as written: the log is append-only.
-- The installed skill runs the image's copy of the script, so the fix takes effect at the next release. Until then the old copy runs; today's log triggers neither gap.
+- The installed skill runs the image's copy of the script, so the fix takes effect at the first release built after this merges. Today's image predates the pre-filter altogether, so until a release reviews read the log in full. If the release now pending (Q-495, the owner's install of the 2026-12-21 merges) is built before this merges, it carries the old copy; today's log triggers none of its gaps.
 
 ## Files read
 
