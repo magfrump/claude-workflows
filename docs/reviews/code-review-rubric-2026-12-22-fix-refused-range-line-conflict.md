@@ -119,3 +119,16 @@ All core critics ran; no skips applied.
 To pass review: all 🔴 items must be resolved. All 🟡 items must be either fixed or
 carry a qualifying author note (a discoverable TODO or a concrete revisit trigger; see
 "Qualifying author note" in `skills/code-review/references/rubric.md`). 🟢 items are optional.
+
+---
+
+## Send-back merge (dispatch 2, 2026-12-23)
+
+The gate refused the ready tip d3c2fda6: main had taken FP-214, so the merge held that number twice. Merge 4e188c2f brings main (3355c928) in. Both conflicts were rows added at the end of a file, both sides kept: this branch's entry in `docs/failure-patterns.md` is now FP-216, and `docs/reviews/override-log.md` has both sets of rows. This loop's reports still say FP-214.
+
+No review pass ran after the merge, and the loop stays at 3 of 3 iterations. The send-back check in `workflows/review-fix-loop.md` ("A send-back with an unchanged code diff needs no cap decision") exits 1 on the merged tip, so no `Cap-exempt:` line is claimed. The cause is not the merge: outside `docs/`, the merged tip is d3c2fda6 plus what main brought in. It is the edits made after the loop closed at 9e19b98e and before this dispatch, which no review pass has read:
+
+- a84eb998 (rows A17, A18, C17 to C19): comment text in `scripts/lib/dev-cycle-read.sh`, usage text in `scripts/dev-cycle.sh`, two sentences in `skills/dev-cycle/SKILL.md`, one clause in `guides/cross-project-board.md`. No executable line.
+- 67f0c6cd: two arguments quoted in `test/scripts/dev-cycle.bats`.
+
+A further pass would be iteration 4, which needs the owner's word. None was started: the last pass left nothing open, and the owner reviews this branch before it merges.
