@@ -1,9 +1,9 @@
-Commit: 899c1ebc
-Fact-check runs: 1
+Commit: e347e3d3
+Fact-check runs: 1, 3
 
 # Code Review Rubric
 
-**Scope:** fix/sni-proxy-hold-relays, `main...HEAD` | **Reviewed:** 2026-12-23 | **Status: 🟡 CONDITIONAL PASS** — 0 amber item(s) open; the confirming pass is still to run
+**Scope:** fix/sni-proxy-hold-relays, `main...HEAD` | **Reviewed:** 2026-12-23 | **Status: 🟡 CONDITIONAL PASS** — 1 amber item(s) awaiting resolution or justification
 
 ---
 
@@ -15,7 +15,7 @@ unresolved.
 | # | Finding | Domain | Severity | Source | Location | Legibility-target | Considered overrides | Status |
 |---|---|---|---|---|---|---|---|---|
 
-No red items. The fact-check's two high-confidence Incorrect verdicts on the upload claim (A1) are about documents: the code does what a full close does with no proxy (127,973 of 2,000,000 bytes arrive, measured by the author and by the security review).
+No red items in either pass. A1 to A5 and C1 to C11 are from pass 1 (899c1ebc), the rest from the final pass (e347e3d3); its ambers were fixed in ed6d9827 and 56c625b6. The submitted-claims check then read those two commits and refuted three of their sentences and one critic's claim (A12, A13). The corrections, 3f2178a7 and 871135cc, change documents only; no reviewer has read them, only the lite drift check read the first. The loop is not stamped closed. The fact-check's two high-confidence Incorrect verdicts on the upload claim (A1) are about documents: the code does what a full close does with no proxy (127,973 of 2,000,000 bytes arrive, measured by the author and by the security review).
 
 ---
 
@@ -28,6 +28,14 @@ No red items. The fact-check's two high-confidence Incorrect verdicts on the upl
 | A3 | A full proxy uses a whole core and logs up to 6.7 MB/s, and a burst of about 500 gone clients filled it where main's does not | Performance | Medium | performance-reviewer finding 1 | for-author | — | ✅ Fixed | 261fe453 raises the soft limit to 8,192; the docs give the log growth |
 | A4 | Test docstring gave a wrong reason (a stream peer keeps the relay alive) | Fact-check | Incorrect | Fact-check claim 22 | for-author | — | ✅ Fixed | 261fe453 |
 | A5 | Wording narrower or wider than the behaviour: module docstring step 3, "never ended by a time limit", 3.5 KB/s, the no-keepalive row, `/etc/hosts` after a kill, FAIL line count and duration, two guide sentences | Fact-check | Mostly accurate | Fact-check claims 3, 8, 10b, 13b, 15, 16, 19, 20 | for-author | — | ✅ Fixed | 261fe453, 6adfd0d1 |
+| A6 | The upstream-already-gone test passed with the behaviour it names removed, and the helper's docstring claimed more than it did | Fact-check | Incorrect | Fact-check claims 8 and 9 (all three replicates) | for-author | — | ✅ Fixed | ed6d9827 collects before the assertion; the test fails on two mutants, 5 of 5 each. Amber, not red: the shipped code is right |
+| A7 | The root host step ran bare `python3`, found first in a directory the ordinary user can write | Security | Medium | security-reviewer finding 1 | for-author | — | ✅ Fixed | 56c625b6 names `/usr/bin/python3` |
+| A8 | Research doc and pre-mortem gave the wrong mechanism for the upload loss (what is lost is what the server's kernel had not received) | Fact-check | Incorrect | Fact-check claims 12, 14, 15, 16 | for-author | — | ✅ Fixed | 56c625b6 |
+| A9 | "Tests" section said every test fails on some variant; the sixth was on no row | Fact-check | Incorrect | Fact-check claim 11 | for-author | — | ✅ Fixed | 56c625b6 adds the rows |
+| A10 | "Worse than today in one case" left out the live half-closed client whose server never answers | Fact-check | Mostly accurate | Fact-check claim 22 | for-author | — | ✅ Fixed | 56c625b6 |
+| A11 | Three imprecise sentences: "about 100 seconds later", the last table row's client count, how the digest counts `FAIL` lines | Fact-check | Mostly accurate | Fact-check claims 18, 25, 28 | for-author | — | ✅ Fixed | 56c625b6 |
+| A12 | Three sentences written in 56c625b6 were wrong (when the check fires, "two cases", how a reset arrives), five more imprecise | Fact-check | Incorrect | Submitted-claims check, claims 8b, 8c, 8d, 8f, 8g, 8k, 8l | for-author | — | ✅ Fixed | 3f2178a7, 871135cc; the wording is not re-reviewed |
+| A13 | When a server closes with client bytes unread while a slow client is still sending, the client gets up to about 64 KB less of the answer than on main (128,000 against 193,536 of 200,000 bytes) | Fact-check | Mostly accurate | Submitted-claims check, claims 2a and 2b (refutes a security endorsement) | for-orchestrator-synthesis | — | 🟡 Open | Ships open for the owner's merge decision: documented in 3f2178a7 under "Where the pick is worse than today", not fixed in code. In the security review's similar run with no proxy, 128,000 bytes arrived too. Revisit trigger: a truncated answer reported through the proxy |
 
 ---
 
@@ -46,6 +54,13 @@ No red items. The fact-check's two high-confidence Incorrect verdicts on the upl
 | C9 | `scripts/lib/runtime-log.sh` counts a full proxy's `FAIL` lines as a dead pin | api-consistency 5 | Informational | for-orchestrator-synthesis | — | Acknowledged: unchanged file, and the raised limit makes it rarer; the research doc's "For the dev cycle" item 3 names the follow-up. Revisit trigger: the first `Too many open files` in a runtime log |
 | C10 | `RELAYS` is the module's first mutable global | api-consistency 6 | Informational | for-author | — | Acknowledged: the critic asks for nothing. Revisit trigger: a second one is added |
 | C11 | One of the six relay tests fails on main's proxy only for a missing name, which commit 881d6dd2's subject does not say | Fact-check claim 25 | Mostly accurate | for-author | — | Acknowledged: the loop's own record, and the research doc's table says it. Revisit trigger: none needed unless the message is quoted as evidence |
+| C12 | The raised limit raises worst-case buffer memory from about 0.44 GB to about 3.6 GB, if every relay were stalled both ways | performance 1 (final) | Low | for-orchestrator-synthesis | — | Fixed: 56c625b6 states it |
+| C13 | A relay can leave `RELAYS` while its upstream descriptor waits for unsent bytes | performance 2 (final) | Low | for-author | — | Fixed: 56c625b6, pre-mortem story 6 |
+| C14 | The name lookup has no timeout, and more connections can now queue behind it | performance 3 (final) | Informational | for-orchestrator-synthesis | — | Acknowledged: unchanged line the brief puts out of reach. Revisit trigger: the next change to the lookup, or a resolver that hangs |
+| C15 | A server's reset reaches the client as a clean end of file | security 2 (final) | Informational | for-orchestrator-synthesis | — | Fixed: 56c625b6 states it; `abort()` would lose answer bytes |
+| C16 | If the kernel refuses `setrlimit`, the proxy does not start (closed and loud) | security 3 (final) | Informational | for-orchestrator-synthesis | — | Acknowledged: the critic says leave it. Revisit trigger: a start failure naming `maximum limit` |
+| C17 | The bats wrapper's header describes only the subprocess tests | api-consistency 1 (final) | Informational | for-author | — | Acknowledged: unchanged file, optional. Revisit trigger: the next edit to `test/cc-sni-proxy-unittest.bats` |
+| C18 | Peak figures of a full proxy (6.7 MB/s, a whole core, 53 ms) not reproduced: replicates reached 1.9 to 3.6 MB/s, still rising | Fact-check claims 19 and 20 | Unverifiable | for-author | — | Acknowledged: the doc attributes them to the performance review. Revisit trigger: anyone relies on the exact numbers |
 
 ---
 
@@ -61,8 +76,8 @@ No prior overrides matched this diff.
 
 | Item | Verdict | Evidence | Source | Legibility-target |
 |---|---|---|---|---|
-| Gone clients are freed at the shipped timings with the old limit | ✅ Confirmed | `devcontainer-config/cc-sni-proxy.py` `upload()` — "if client_sock.getsockopt(socket.IPPROTO_TCP, socket.TCP_INFO, 1)[0] == TCP_CLOSE:"; FC claim 4 (executed) | code-fact-check | for-orchestrator-synthesis |
-| No line between reading the hello and the ALLOW log line changed | ✅ Confirmed | `devcontainer-config/cc-sni-proxy.py` `handle()` — "if not allow.allows(sni):"; FC claim 11 (static; scope covers row) | code-fact-check | for-orchestrator-synthesis |
+| Gone clients are freed at the shipped timings with the old limit | ✅ Confirmed | `devcontainer-config/cc-sni-proxy.py` `upload()` — "if client_sock.getsockopt(socket.IPPROTO_TCP, socket.TCP_INFO, 1)[0] == TCP_CLOSE:"; FC claim 4 (executed), both passes | code-fact-check | for-orchestrator-synthesis |
+| No line between reading the hello and the ALLOW log line changed | ✅ Confirmed | `devcontainer-config/cc-sni-proxy.py` `handle()` — "if not allow.allows(sni):"; FC claim 23 of the final pass (static; scope covers row) | code-fact-check | for-orchestrator-synthesis |
 
 ---
 

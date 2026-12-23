@@ -1,548 +1,762 @@
 # Code Fact-Check Report
 
-**Repository:** /workspace/.worktrees/wt-2026-12-23-sni-proxy-hold-relays (branch fix/sni-proxy-hold-relays)
-**Commit:** 899c1ebc
-**Replication:** k=1 (loop pass, decision 031)
-**Scope:** `git diff main...HEAD` (7 files) and the branch's 5 commit messages
+**Repository:** claude-workflows (branch fix/sni-proxy-hold-relays)
+**Commit:** e347e3d3
+**Replication:** k=3
+**Scope:** `git diff main...HEAD -- . ':!docs/reviews'` plus the branch's commit messages
 **Checked:** 2026-12-23
-**Total claims checked:** 28
-**Summary:** 14 verified, 9 mostly accurate, 0 stale, 3 incorrect, 2 unverifiable
+**Total claims checked:** 30
+**Summary:** 15 verified, 8 mostly accurate, 0 stale, 4 incorrect, 3 unverifiable
 
-**Most important:** the docs say the gone-client check never cuts an upload short. A probe refutes that (Claims 7 and 9). A fully closed client's 2 MB upload arrived as 128,000 bytes on this branch. It arrived whole on the draft without the check and on today's proxy.
-
-**Execution provenance, shared by every `executed` claim.** All paths are under `S=/tmp/claude-1000/s/673972873223/scratchpad/2026-12-23-sni-proxy-hold-relays/fc1`, which was also the cwd unless stated. Everything ran on loopback with copies of the proxy, under `timeout`; no probe process remains. Times are UTC on 2026-12-23.
-
-| ID | Command | Exit | Time | Captured output |
-|---|---|---|---|---|
-| T | `timeout 100 python3 VARIANT/test/test_cc_sni_proxy.py Relay` | pick 0, the rest 1 | 10:42–10:45 | `S/{pick,today,nostrong,nokeep,draft}/run*.txt` |
-| T2 | the same for `nokeep2` | exit code not kept (piped); output reads `FAILED (failures=2)` | 10:50 | `S/nokeep2/out.txt` |
-| T3 | `python3 pick/test/test_cc_sni_proxy.py` (whole file) | 0 | 10:45 | `S/pick/full.txt` |
-| F | `timeout 200 python3 ../flood.py ../VARIANT/devcontainer-config/cc-sni-proxy.py 600 150` (draft: 170), cwd `S/fl-VARIANT` | 0 | 10:48 (draft 10:53) | `S/fl-{pick,todayraw,draft}/out.txt`; proxy logs in `tmp*/log` beside each |
-| M | `timeout 100 python3 e_misc.py` | 0 | 10:50 | `S/e_misc.txt` |
-| U | `timeout 110 python3 e_up.py` | not kept (piped); ran to its last line | 10:54 | `S/e_up.txt` |
-| G | `timeout 60 python3 e_stream.py`, then `e_stream2.py` | not kept (piped); ran to the last line | 10:49, 10:54 | `S/e_stream.txt`, `S/e_stream2.txt` |
-| H | `timeout 140 python3 host.py` (the host-step script with local ports, hosts file and no user switch) | 0 | 10:50–10:52 | `S/host.txt` |
-
-Variants:
-- `pick`: HEAD.
-- `todayraw`: main.
-- `today`: main plus the three stubbed names.
-- `nostrong`: HEAD without `RELAYS.add`.
-- `draft`: HEAD with `pump` in place of `upload`.
-- `nokeep`: HEAD with no keepalive `setsockopt` at all.
-- `nokeep2`: HEAD with `SO_KEEPALIVE` kept but the three timing options removed.
+Merged from the three replicate reports beside this file (r1, r2, r3), most severe verdict wins. Run commands, paths and captured output are in each replicate's own provenance section. Pass 1's report (commit 899c1ebc) is in this file's git history.
 
 ---
 
-## Claim 1: "idle s, interval s, probes: under conntrack's 60 s for a half-closed flow; ~15 min in all"
+## Claim 1: "splices bytes in both directions until both sides have ended, a side still being read or written resets, or a client that has finished sending is gone."
 
-**Location:** `devcontainer-config/cc-sni-proxy.py:58`
+**Location:** `devcontainer-config/cc-sni-proxy.py:22`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers normal end, reset of a side being read, and a gone client after its end of file; does not establish that a reset is noticed on a side nobody is reading or writing (the wording excludes it).
+
+`await asyncio.gather(upload(client_r, up_w, client_sock, download), download)` (`cc-sni-proxy.py:242`) propagates the first `OSError`. The handler is `except OSError: pass`, and the `finally` closes both writers (`:243-248`). Command: `timeout 120 python3 t_pick.py`, exit 0, 21 tests OK. A mutant whose `pump()` swallows `OSError` fails both reset tests (exit 1).
+
+**Evidence:** `devcontainer-config/cc-sni-proxy.py:180-248`, `$S/t_pick.log`, `$S/t_m_swallow.log`
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+
+**Replicate annotations:** r2: "does not establish that ended means every byte reached the server"
+
+*(from replicate 3, its claim 1)*
+
+---
+
+## Claim 2: "idle s, interval s, probes: under conntrack's 60 s for a half-closed flow; ~15 min in all"
+
+**Location:** `devcontainer-config/cc-sni-proxy.py:59`
 **Type:** Configuration
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the arithmetic and the 60 s sysctl value in this container; does not establish that the probes keep the real tracker entry alive (the host step's job).
+**Verification mode:** executed
+**Scope:** Covers the arithmetic and this container's close-wait timeout; does not establish that probes refresh the tracker entry through the real firewall.
 
-`KEEPALIVE = (30, 30, 29)` (`devcontainer-config/cc-sni-proxy.py:58`) gives 30 + 29 × 30 = 900 s, which is 15 min. The container's `nf_conntrack_tcp_timeout_close_wait` is 60 (paraphrased — no quote available because it is a `/proc/sys` value, not source).
+`KEEPALIVE = (30, 30, 29)` gives 30 + 29 × 30 = 900 s. `/proc/sys/net/netfilter/nf_conntrack_tcp_timeout_close_wait` reads 60 (`cat`, terminal only).
 
-**Evidence:** `devcontainer-config/cc-sni-proxy.py:58`, `devcontainer-config/cc-sni-proxy.py:234-237`
+**Evidence:** `devcontainer-config/cc-sni-proxy.py:59`
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+
+**Replicate annotations:** r1+r2+r3: "does not establish that probes keep a real tracker entry alive" (the host step)
+
+*(from replicate 1, its claim 2)*
 
 ---
 
-## Claim 2: "netinet/tcp.h; not exposed by the socket module"
+## Claim 3: "soft limit to ask for, two per relay; the inherited 1,024 fills at about 500 relays"
 
-**Location:** `devcontainer-config/cc-sni-proxy.py:60`
-**Type:** Reference / Configuration
+**Location:** `devcontainer-config/cc-sni-proxy.py:62`
+**Type:** Configuration
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the header, the value and the module's lack of the name on Python 3.11.2; does not cover other Python versions.
-
-`/usr/include/netinet/tcp.h:171` reads `TCP_CLOSE,`, the seventh enum member counting from `TCP_ESTABLISHED = 1`. `hasattr(socket, "TCP_CLOSE")` is False, while `TCP_INFO` exists (paraphrased — no quote available because it is an interpreter check, not source).
-
-**Evidence:** `/usr/include/netinet/tcp.h:171`, `devcontainer-config/cc-sni-proxy.py:60`
-
----
-
-## Claim 3: "splices bytes in both directions until both sides have ended, either resets, or the client is gone."
-
-**Location:** `devcontainer-config/cc-sni-proxy.py:22-23`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers resets on open sides, both ends of file, and gone clients; "either resets" does not hold for an upstream that had already sent its end of file.
+**Scope:** Covers the inherited limit, the fill point and the raised limit; does not establish behaviour where the hard limit is below 8,192, beyond reading the `min()`.
 
-The three stated endings work (tests in T). The exception is an upstream that half-closes and then resets while the client is open and idle. The upstream's socket is no longer read, and only the client's state is polled:
+- The running proxy's `/proc/<pid>/limits` shows soft 1024 and hard 1048576.
+- A 1,024 limit filled at 508 relays, and 8,192 filled at 4,092.
+- The setter is `(max(soft, min(DESCRIPTORS, hard)), hard)` (`:253`), so it never lowers the limit.
 
-```python
-# devcontainer-config/cc-sni-proxy.py:196
-        if client_sock.getsockopt(socket.IPPROTO_TCP, socket.TCP_INFO, 1)[0] == TCP_CLOSE:
-```
-(excerpt is inside `upload()`, :188-197 — read)
+Command: `bash run.sh` (runs `timeout 200 python3 ../flood.py ../pick.py 600 125` and variants), cwd P2.
 
-With keepalive and check times of about 1 s, the relay was still held after 6 s: `relays held after 6 s = 1` (run M, line A). The client has already received its end of file, so no answer is lost. The research doc's "What stays unbounded" list (`docs/working/research-2026-12-23-sni-proxy-hold-relays.md:46-47`) omits this case too.
+**Evidence:** `devcontainer-config/cc-sni-proxy.py:252-253`, `P2/fa/out.txt`, `P2/f45/out.txt`
 
-**Severity:** Low · **Legibility-target:** for-author
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
 
-**Evidence:** `devcontainer-config/cc-sni-proxy.py:22-23`, `devcontainer-config/cc-sni-proxy.py:178-197`, `S/e_misc.txt`
+**Replicate annotations:** r2+r3: "does not establish that 8,192 is enough for real use"
+
+*(from replicate 1, its claim 3)*
 
 ---
 
-## Claim 4: upload()'s docstring: "a client that only stopped sending stays in CLOSE_WAIT … one that closed fully answers a keepalive probe with a reset once its own kernel has dropped the socket, and that marks ours CLOSE"
+## Claim 4: "one that closed fully answers a keepalive probe with a reset once its own kernel has dropped the socket, and that marks ours CLOSE" (whole `upload()` docstring; also `pump()`'s)
 
-**Location:** `devcontainer-config/cc-sni-proxy.py:189-193`
+**Location:** `devcontainer-config/cc-sni-proxy.py:181-195`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers detection of a fully closed client and survival of a half-closed one; does not establish what happens to upload bytes still in flight (Claims 7 and 9).
+**Scope:** Covers Linux on loopback with the shipped values, and a half-closed client surviving; does not establish anything about a client whose upload never finishes, where the loop is not reached.
 
-In run F with shipped values, 508 relays with gone clients were freed: descriptors fell from 1023 to 49 between t=94 and t=107. In run H a half-closed client outlived three checks and got its answer after 90 quiet seconds. Strictly, it is the proxy's end of the connection, not the client, that sits in CLOSE_WAIT; the test's state `08` confirms that.
+- The loop is `while not (await asyncio.wait([download], timeout=GONE_CHECK))[0]:`, which raises when `TCP_INFO` reads `TCP_CLOSE` (`:197-199`).
+- With the shipped timings, 300 fully closed clients were all released.
+- A half-closed client waited through 90 quiet seconds and got its answer (`$S/host.txt`, exit 0).
+- `pump()` has no `except`, so an `OSError` does reach the caller, as its docstring says.
 
-"Nothing reads its socket" also holds: asyncio removes the reader at end of file (paraphrased — no quote available because it is library behaviour; the earlier research quotes `selector_events.py:1033`).
+**Evidence:** `devcontainer-config/cc-sni-proxy.py:180-199`, `$S/timing.txt`, `$S/host.txt`
 
-**Evidence:** `devcontainer-config/cc-sni-proxy.py:188-197`, `S/fl-pick/out.txt`, `S/host.txt`
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+
+**Replicate annotations:** r1+r3: "does not establish anything for a client whose upload never finishes"; r1 verdicted pump() and upload() apart, both Verified
+
+*(from replicate 3, its claim 4)*
 
 ---
 
-## Claim 5: "The event loop refers to a task only weakly"
+## Claim 5: "The event loop refers to a task only weakly, so hold each one here"
 
-**Location:** `devcontainer-config/cc-sni-proxy.py:200-201`
-**Type:** Invariant
+**Location:** `devcontainer-config/cc-sni-proxy.py:202-203`
+**Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the loop's task registry in Python 3.11.2; other strong paths (selector, timers) can still lead to a task, as the comment itself says.
+**Verification mode:** executed
+**Scope:** Covers the loss on `today` and its absence on `pick`; does not establish that the set alone is what prevents it, since `noset` also passes the half-close test, as the research doc says.
 
-`/usr/lib/python3.11/asyncio/tasks.py` has `_all_tasks = weakref.WeakSet()`. The `today` variant's half-close test fails after `gc.collect()`, which fits.
+`today` fails the half-close test in 3 of 3 runs. `RELAYS.add(task)` and `task.add_done_callback(RELAYS.discard)` (`:209-210`) hold and release the task.
 
-**Evidence:** `/usr/lib/python3.11/asyncio/tasks.py:931`, `devcontainer-config/cc-sni-proxy.py:200-208`
+**Evidence:** `devcontainer-config/cc-sni-proxy.py:202-210`, `FC2/tests-today.txt`, `FC2/tests-noset.txt` (R1)
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+
+**Replicate annotations:** r1+r2+r3: the set is not needed at HEAD for the half-close test, as the research doc says
+
+*(from replicate 2, its claim 5)*
 
 ---
 
-## Claim 6: "a peer that reset at once has already left its socket closed"
+## Claim 6: "Inside the try: a peer that reset at once has already left its socket closed."
 
-**Location:** `devcontainer-config/cc-sni-proxy.py:232`
+**Location:** `devcontainer-config/cc-sni-proxy.py:234`
 **Type:** Error-handling
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers real upstream resets right after accept; "has" means "can have", because it depends on when the reset lands.
+**Scope:** Covers the closed-upstream case; does not establish that a test guards it (see Claim 21: none does).
 
-With an upstream that resets on accept, `setsockopt` hit a closed socket in 89 of 279 opened connections, and none reached the loop's exception handler (run M, line B). `except OSError:` (`devcontainer-config/cc-sni-proxy.py:241`) observes the error and `finally` closes both sockets.
+With the socket-option block moved above the `try`, the task ends with `OSError(9, 'Bad file descriptor')` and "Task exception was never retrieved". I saw this only after adding a `gc.collect()` to the test (`python3 t_m_outside_gc.py Relay.test_an_upstream_already_gone…`, failed; the same change on `pick.py` passed). These two runs were printed to the terminal, not saved to a file; the scripts are in `$S`.
 
-**Evidence:** `devcontainer-config/cc-sni-proxy.py:231-246`, `S/e_misc.txt`
+**Evidence:** `devcontainer-config/cc-sni-proxy.py:233-244`, `$S/t_m_outside_gc.py`, `$S/t_pick_gc.py`
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+
+**Replicate annotations:** r1+r2+r3: "does not establish that a test guards it"
+
+*(from replicate 3, its claim 6)*
 
 ---
 
-## Claim 7: "Guard: it starts only after `pump()` has passed the end of file on, and closing still sends what the socket holds."
+## Claim 7: FP-214 and FP-215 entries
 
-**Location:** `docs/working/pre-mortem-2026-12-23-sni-proxy-hold-relays.md:22`
-**Type:** Behavioral / Error-handling
+**Location:** `docs/failure-patterns.md:357-358`
+**Type:** Reference / Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers both symptoms on main, the cause and fix vocabulary, and that `415d50f6` carries both fixes; does not establish any loss in real use (research line 37 says none is on record).
+
+Both faults reproduce on main (half-close and upstream-reset tests, `$S/t_m_today.log`). The vocabulary already had `artifact-lifecycle`, `lost-error` and `propagate-error`; the branch adds `hold-a-reference`.
+
+**Evidence:** `docs/failure-patterns.md:44`, `docs/failure-patterns.md:71`, `docs/failure-patterns.md:125`, `$S/t_m_today.log`
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+
+**Replicate annotations:** r1+r2+r3: "does not establish any loss in real use"
+
+*(from replicate 3, its claim 7)*
+
+---
+
+## Claim 8: test_an_upstream_already_gone_when_the_relay_starts_is_not_an_unhandled_error
+
+**Location:** `test/test_cc_sni_proxy.py:359-373`
+**Type:** Behavioral
 **Verdict:** Incorrect
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** The first half (it starts after `pump()`) is right; "closing still sends what the socket holds" fails when the server sends anything before it has read the whole upload.
+**Scope:** Covers the test's power to detect the named fault on Python 3.11; the proxy's own behaviour is right (claim 7).
 
-The refuted part is the second half. The check raises, and `finally` runs:
+The name says an unhandled error would be caught, but it is not:
+- With the socket options moved outside the `try`, `handle()` does end with an unhandled `OSError(9, 'Bad file descriptor')`, and the test passes in every run.
+- With a `gc.collect()` added after `await self.held(0)` (`:372`), the same mutation fails in every run and HEAD still passes.
 
-```python
-# devcontainer-config/cc-sni-proxy.py:244-246
-        for w in (client_w, up_w):
-            if w is not None:
-                w.close()
-```
+The finished task sits in a reference cycle, through its exception's traceback and the `task` local in `handle()`, so the error is reported only at a collection.
 
-If the server then sends data, the closed socket answers with a reset, and the kernel discards what the server had not read. In run U a client sent 2,000,000 bytes and closed fully, and the server read nothing for 8 s:
+**Finding.**
+- Evidence: `            await self.held(0)` (`test/test_cc_sni_proxy.py:372`)
+- Severity: Medium
+- Confidence: High
+- Legibility-target: for-author
 
-| Proxy | Server silent, then reads | Server sends 12 bytes, then reads |
-|---|---|---|
-| pick | 2,000,000 | **128,000, then ConnectionResetError** |
-| draft without the check | 2,000,000 | 2,000,000 |
-| today, no collection forced | 2,000,000 | 2,000,000 |
+Command: `bash six.sh > six.txt`, cwd P2.
 
-So the loss comes from the new check. The probe used 1 s keepalive, 0.5 s checks and `TCP_LINGER2` of 1 s. With shipped values the server would have to leave the upload unread until the check fires, roughly 90 to 120 s after the client closed, and then speak before reading it all. Today's proxy can lose bytes the same way after a garbage collection; the earlier research records 3,536,896 of 4,001,792 arriving.
+**Evidence:** `test/test_cc_sni_proxy.py:359-373`, `P2/six.txt`
 
-**Severity:** Medium (narrow trigger, but the guard named for this failure story does not cover it) · **Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Incorrect · r2=Incorrect · r3=Incorrect
 
-**Evidence:** `docs/working/pre-mortem-2026-12-23-sni-proxy-hold-relays.md:22`, `devcontainer-config/cc-sni-proxy.py:188-197`, `devcontainer-config/cc-sni-proxy.py:240-246`, `S/e_up.txt`, `S/e_misc.txt`
+**Replicate annotations:** r1+r2+r3: the proxy code itself is right; a gc.collect() before the assertion fixes the test
+
+*(from replicate 1, its claim 22b)*
 
 ---
 
-## Claim 8: "A client that is still waiting is never ended by a time limit."
+## Claim 9: "Fails if anything reached the loop's exception handler."
 
-**Location:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:16`
-**Type:** Invariant
+**Location:** `test/test_cc_sni_proxy.py:246-247`
+**Type:** Behavioral
 **Verdict:** Mostly accurate
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** Holds while the server's kernel answers probes; does not hold when the path to the server is dead.
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the helper on Python 3.11; I did not run a newer Python.
 
-Keepalive is set on the upstream socket too: `for sock in (client_sock, up_sock):` (`devcontainer-config/cc-sni-proxy.py:234`). A waiting client whose server stops answering probes is therefore ended after about 15 minutes. The pre-mortem's story 5 says so. The precise version is "never, while the server's side still answers probes". The 15-minute expiry was not run.
+It fails only if the error arrived *before* `self.assertEqual(unhandled, [])` (`:272`). An exception that escapes `handle()` arrives later. On 3.11 it is reported only when the finished task is collected, and the helper forces no collection.
 
-**Severity:** Low · **Legibility-target:** for-author
+With `except OSError` changed so it never matches, all 21 tests still pass (4 of 4 runs, one of them captured). Precise version: "…reached the handler by the end of the scenario; an error that escaped `handle()` shows only after a collection."
 
-**Evidence:** `devcontainer-config/cc-sni-proxy.py:233-242`, `docs/working/pre-mortem-2026-12-23-sni-proxy-hold-relays.md:23`
+Command: `bash six.sh > six.txt`, cwd P2.
+
+**Evidence:** `test/test_cc_sni_proxy.py:245-274`, `P2/six.txt`
+
+**Replicate verdicts:** r1=Mostly accurate · r2=covered in the claim above · r3=covered in the claim above
+
+**Replicate annotations:** r1: "the suite passes with except OSError disabled"; r2: "too broad for any error raised in a handle() task"; r3: "literally true"
+
+*(from replicate 1, its claim 22a)*
 
 ---
 
-## Claim 9: "It runs only after the client's whole upload has been handed on, so it never cuts an upload that is still being copied."
+## Claim 10: The other five Relay tests and the Splice limit test fail without the behaviour they name
+
+**Location:** `test/test_cc_sni_proxy.py:230-232`, `:292-357`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the variants listed; does not isolate each reset direction in its own mutation (both were shown failing on `today` only).
+
+| Variant | Failing tests |
+|---|---|
+| `today` | the four drafted, the fully-closed, the limit test |
+| `draft` | fully-closed |
+| `notimings` | keepalive and fully-closed |
+| `noset` | fully-closed |
+| `nolimit` | the limit test |
+| `pick` | none, 5 runs, 21 tests each |
+
+This matches the research doc's "Tests" rows (`:98-104`). I ran fewer repeats than the 10 and 35 it reports.
+
+**Evidence:** `test/test_cc_sni_proxy.py:230-357`, `FC2/tests-*.txt` (R1)
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+
+**Replicate annotations:** r1+r2+r3: "does not reproduce the stated run counts (10, 3, 3, 5, 35)"
+
+*(from replicate 2, its claim 9)*
+
+---
+
+## Claim 11: "The names the tests patch … were stubbed into the copies that lack them, so that each fails on behaviour. [observed]"
+
+**Location:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:94`
+**Type:** Behavioral
+**Verdict:** Incorrect
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers "each"; does not affect the table's rows, which are right.
+
+The sixth Relay test (upstream already gone) fails on no row of the doc's own table and on none of my eight variants. Two related statements carry the same gap:
+- The plan says the section "lists each case and what it fails on" (`plan-2026-12-23-sni-proxy-hold-relays.md:18`). The sixth case is not listed.
+- Commit 881d6dd2's subject is "the proxy's relay cases, failing on today's proxy". It adds six cases, and the sixth passes on `today`.
+
+**Evidence:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:94-104`, `docs/working/plan-2026-12-23-sni-proxy-hold-relays.md:18`, `FC2/tests-today.txt` (R1)
+
+**Replicate verdicts:** r1=Incorrect · r2=Incorrect · r3=—
+
+**Replicate annotations:** r1: the same gap, cited at plan:18; r3: under its Tests claim, "nor that the sixth test detects anything"
+
+*(from replicate 2, its claim 10)*
+
+---
+
+## Claim 12: "The closed connection answers with a reset, and the server's kernel throws the unread part away."
 
 **Location:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:44`
-**Type:** Invariant
-**Verdict:** Incorrect
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** True only for bytes `pump()` has not yet passed to the transport; does not cover bytes in asyncio's or the kernel's send buffer, or unread at the server.
-
-"Handed on" means written to the transport, not delivered. `await pump(client_r, up_w)` (`devcontainer-config/cc-sni-proxy.py:194`) returns once `write_eof()` is queued. Run U shows an upload cut from 2,000,000 to 128,000 bytes after that point. The mechanism and table are in Claim 7. A reader would take this line to mean uploads are safe.
-
-**Severity:** Medium · **Legibility-target:** for-orchestrator-synthesis
-
-**Evidence:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:44`, `devcontainer-config/cc-sni-proxy.py:178-197`, `S/e_up.txt`
-
----
-
-## Claim 10a: "Measured": relays opened and when service returns, for today, draft and pick
-
-**Location:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:53-57`
-**Type:** Performance
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** One re-run of each row on loopback; does not cover the real firewall.
-
-- **today:** 600 relays opened, every later connection served, 601 "destroyed" warnings.
-- **draft:** 508, then refused until the run ended at 170 s.
-- **pick:** 508, refused at t=94, served at t=107. The clients had closed by t=5, so that is 89 to 102 s, in line with the doc's 91 to 104 s.
-
-The "544 connections in ten hours" figure also fits: the live log's 544th ALLOW line is at 01:38:36, and the log starts at 15:49:07.
-
-**Evidence:** `S/fl-todayraw/out.txt`, `S/fl-draft/out.txt`, `S/fl-pick/out.txt`
-
----
-
-## Claim 10b: "about 3.5 KB/s with one client retrying"
-
-**Location:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:56`
-**Type:** Performance
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Holds for one client trying every 10 s or so; does not cover the first seconds or several clients.
-
-Steady growth was 35,497 bytes per sample, about 3.5 KB/s. Before that, the pick's log reached 684,127 bytes in the first 5 s, and the draft's 327,127 in 4 s. The rate depends on how many clients wait: the earlier research measured about 3 MB/s with 50. The cell should say the figure is the steady rate with one attempt every 10 s.
-
-**Severity:** Low · **Legibility-target:** for-author
-
-**Evidence:** `S/fl-pick/out.txt`, `S/fl-draft/out.txt`
-
----
-
-## Claim 11: "The diff touches nothing between reading the hello and the `ALLOW` line."
-
-**Location:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:72`
-**Type:** Invariant
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the span as worded; the broader "nothing before ALLOW changed" is not true, because task registration was added ahead of the hello.
-
-The hunks skip `devcontainer-config/cc-sni-proxy.py:209-230`. The only addition above that span in `handle()` is `RELAYS.add(task)` with its two neighbours (`:206-208`). The whole test file passes, 20 of 20 (T3), refusal tests included.
-
-**Evidence:** `devcontainer-config/cc-sni-proxy.py:205-230`, `S/pick/full.txt`
-
----
-
-## Claim 12: "`gather` no longer hides errors other than `OSError`; one would now be logged. Both sockets are still closed."
-
-**Location:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:84`
-**Type:** Error-handling
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers a `ValueError` injected into the download direction; does not cover other error types or the upload direction.
-
-On the pick, the loop's handler received `Task exception was never retrieved` and the client got an end of file. On today's proxy nothing was reported and the client was left waiting (run M, line C). The log line appears when the task is collected, not at once.
-
-**Evidence:** `devcontainer-config/cc-sni-proxy.py:239-246`, `S/e_misc.txt`
-
----
-
-## Claim 13a: "Tests" table: the today, draft, no-strong-set and pick rows
-
-**Location:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:91-97`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the pattern of results in a smaller sample; does not re-establish the run counts of 10, 3, 5 and 35.
-
-- **today**, 3 runs: the four drafted tests and the fully-closed test fail.
-- **draft**, 2 runs: only the fully-closed test fails.
-- **without the strong set**, 3 runs: only the fully-closed test fails, and the half-close test passes. That also confirms `:64`.
-- **pick**, 6 runs: all six tests pass.
-
-**Evidence:** `S/today/run1.txt`, `S/draft/run1.txt`, `S/nostrong/run1.txt`, `S/pick/run1.txt`
-
----
-
-## Claim 13b: "pick without keepalive | 3 | the keepalive and fully-closed tests fail"
-
-**Location:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:95`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** True if `SO_KEEPALIVE` stays on and only the three timings go; not true with keepalive removed entirely.
-
-With every keepalive `setsockopt` removed, three tests fail in 2 of 2 runs. The third is `test_an_upstream_already_gone_when_the_relay_starts_is_not_an_unhandled_error`: without `setsockopt`, nothing raises on the closed upstream, so the relay stays held. With only the timings removed (T2), exactly the two named tests fail. The row should say which variant was run.
-
-**Severity:** Low · **Legibility-target:** for-author
-
-**Evidence:** `S/nokeep/run1.txt`, `S/nokeep2/out.txt`, `devcontainer-config/cc-sni-proxy.py:233-238`
-
----
-
-## Claim 14: The host step goes "through the real steering rule and the real running proxy"; the client leg is real and the upstream leg is on loopback
-
-**Location:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:120-121`
-**Type:** Architectural
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** Covers rule matching for both connections by reading; the script was not run in the live container.
-
-- **Client leg:** the child switches to `node`, so neither exemption applies, and `iptables -t nat -A CC_SNI -p tcp -j DNAT --to-destination "$CONTAINER_IP:$SNI_PORT"` steers it (`devcontainer-config/init-firewall.sh:1309`). The live log holds a matching line from 01:29:31: `ALLOW sni=console.anthropic.com -> 160.79.104.10:443 orig_dst=192.0.2.1:443`.
-- **Upstream leg:** the proxy's own uid is exempt, `iptables -t nat -A CC_SNI -m owner --uid-owner "$CCPROXY_UID" -j RETURN` (`:1307`), and `iptables -A OUTPUT -o lo -j ACCEPT` (`:1090`) admits 127.0.0.1.
-- **Name lookup:** `/etc/nsswitch.conf` has `hosts: files dns`, so the `/etc/hosts` line wins. `console.anthropic.com` is listed at `devcontainer-config/egress/base.txt:78`.
-
-**Evidence:** `devcontainer-config/init-firewall.sh:1090`, `devcontainer-config/init-firewall.sh:1306-1320`, `devcontainer-config/egress/base.txt:78`
-
----
-
-## Claim 15: "It puts `/etc/hosts` back when it ends."
-
-**Location:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:122`
-**Type:** Error-handling
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers normal end, a server-side timeout and SIGINT; does not hold for SIGTERM or SIGKILL.
-
-The restore sits in `finally:` with `f.write(before)` (`docs/working/research-2026-12-23-sni-proxy-hold-relays.md:165-167`). On a stand-in hosts file it was restored after a normal run and after SIGINT, and **not** after SIGTERM. Those three results were printed to the terminal, not captured in a file. If it is killed that way, `console.anthropic.com` keeps pointing at 127.0.0.1. The added line carries the marker `# cc-half-close-check`, so it can be found and removed by hand.
-
-**Severity:** Low · **Legibility-target:** for-author
-
-**Evidence:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:137-168`, `S/host.txt`, `S/h-INT.txt`, `S/h-TERM.txt`
-
----
-
-## Claim 16: "It takes about 95 seconds and prints one line starting `PASS` or `FAIL`."
-
-**Location:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:123`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Holds for a pass; failure runs can differ in both line count and duration.
-
-The pass run printed one `PASS` line and took 99 s. When the proxy could not be reached, it printed **two** `FAIL` lines, one from the client and one from the server side (terminal output, not captured). On a lost answer, the case the step exists to detect, the client waits out `c.settimeout(QUIET + 30)` (`:146`), so the run lasts about 121 s, not 95 (read from the code, not run).
-
-**Severity:** Low (whoever runs it may stop it early or misread two lines) · **Legibility-target:** for-author
-
-**Evidence:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:141-168`, `S/host.txt`
-
----
-
-## Claim 17: "On a container built before this change it should print `FAIL`. [inferred]"
-
-**Location:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:123`
-**Type:** Behavioral
-**Verdict:** Unverifiable
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** Covers plausibility only; execution required, blocked because it needs root and the running proxy.
-
-The reasoning is sound. Without probes, the 60 s tracker entry should expire before the 90 s answer. The doc already tags the claim as inferred.
-
-**Evidence:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:123`
-
----
-
-## Claim 18: Guide: gone programs noticed "within about two minutes"; two descriptors each; full at "about 500"; the `FAIL` line "wrongly blames the name or the address"
-
-**Location:** `guides/cc-isolated-usage.md:1187-1192`
-**Type:** Behavioral / Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the timing, the limit and both log shapes; "every name" means port-443 traffic through the proxy, not other ports or root's own connections.
-
-The worst case is 60 s (`tcp_fin_timeout`) + 30 s (probe) + 30 s (check) = 120 s, and 89 to 102 s was measured. The running proxy's soft limit is 1,024, and it filled at 508 relays. The log showed both the accept traceback and this line: `FAIL sni=localhost orig_dst=127.0.0.1:42217: [Errno 24] Too many open files (name unresolvable, or address not admitted by the ipset)`.
-
-**Evidence:** `guides/cc-isolated-usage.md:1185-1193`, `devcontainer-config/cc-sni-proxy.py:228`, `S/fl-pick/out.txt`
-
----
-
-## Claim 19: "If it does not clear, programs that are still running are waiting on servers that never answer"
-
-**Location:** `guides/cc-isolated-usage.md:1193-1194`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** Names one cause; does not cover ordinary open connections or a side that has stopped reading.
-
-The same paragraph says the limit counts "connections of any kind". About 500 open connections, idle or busy, fill the proxy just as well with no unanswered server involved. The advice to end those programs still works.
-
-**Severity:** Low · **Legibility-target:** for-author
-
-**Evidence:** `guides/cc-isolated-usage.md:1188-1194`, `devcontainer-config/cc-sni-proxy.py:239-240`
-
----
-
-## Claim 20: Restarting "cuts every open connection in the container and empties the log"
-
-**Location:** `guides/cc-isolated-usage.md:1194-1197`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** True for connections through the proxy, and for the log; does not hold for connections that bypass it.
-
-The old proxy is killed by `os.kill(pid, signal.SIGTERM)` (`devcontainer-config/cc-sni-proxy.py:272`), which ends every relay. The log is opened with `os.O_TRUNC` (`:293`). Other connections, such as SSH to GitHub or root's own, do not pass through the proxy. The script never flushes the connection tracker (paraphrased — no quote available because the claim covers absence: grep for `conntrack -F` and `-D` finds nothing), and it re-adds an ESTABLISHED rule at `devcontainer-config/init-firewall.sh:1194-1195`. "Every open HTTPS connection" would be precise.
-
-**Severity:** Low · **Legibility-target:** for-author
-
-**Evidence:** `devcontainer-config/cc-sni-proxy.py:262-293`, `devcontainer-config/init-firewall.sh:1194-1195`, `devcontainer-config/init-firewall.sh:1298-1299`
-
----
-
-## Claim 21a: The ordinary user may run `sudo /usr/local/bin/init-firewall.sh`
-
-**Location:** `guides/cc-isolated-usage.md:1195`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers permission, with no arguments; does not establish that a run succeeds.
-
-`devcontainer-config/Dockerfile:536` contains `node ALL=(root) NOPASSWD: /usr/local/bin/init-firewall.sh ""`. `sudo -n -l` as `node` in this container lists the same rule.
-
-**Evidence:** `devcontainer-config/Dockerfile:536`
-
----
-
-## Claim 21b: That command restarts the proxy and clears the condition
-
-**Location:** `guides/cc-isolated-usage.md:1194-1195`
-**Type:** Behavioral
-**Verdict:** Unverifiable
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** Execution required; blocked because the review rules forbid restarting the live proxy.
-
-By reading, it does. The script runs `if ! "$SNI_PROXY_BIN" --daemon --pidfile "$SNI_PIDFILE" --user ccproxy \` (`devcontainer-config/init-firewall.sh:1298`), and `daemonize()` calls `stop_prior(args.pidfile)` first (`devcontainer-config/cc-sni-proxy.py:292`). The proxy starts only after the script's earlier steps succeed.
-
-**Evidence:** `devcontainer-config/init-firewall.sh:1296-1303`, `devcontainer-config/cc-sni-proxy.py:262-314`
-
----
-
-## Claim 22: "Peers are plain sockets: a stream would keep the relay alive."
-
-**Location:** `test/test_cc_sni_proxy.py:234`
 **Type:** Behavioral
 **Verdict:** Incorrect
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers asyncio stream peers in the same loop, for the client alone and for both peers, on Python 3.11.2; does not cover every way a test could hold a reference.
+**Scope:** Covers Linux at both ends; does not establish the behaviour of other server systems, some of which may discard on reset.
 
-On today's proxy the client was an asyncio stream, and in a second case both peers were. After the half-close and `gc.collect()`, the relay was dropped each time: `client-stream alive before True alive after gc False` and `both-streams alive before True alive after gc False`. The result was the same with a read pending on the client stream. A peer's stream is linked to the relay only through the kernel, so it holds no Python reference to it. The tests are unaffected; only the stated reason is wrong. The sentence was copied from the earlier research's draft.
+The first half is right. The second is refuted: the server's kernel keeps what it already held, and the server can still read it. What is lost is the part that had not reached the server's kernel, still queued on the closing (proxy or client) side. Output with the proxy at HEAD, from `python3 ../upload2.py proxy ../pick.py 0`:
 
-**Severity:** Low · **Legibility-target:** for-author
+```
+before speaking: unread in server kernel 128070 state 1
+read first 65536 unread just before 62534 unread after the reset 62534 state 7
+proxy pick.py arrived 128000 of 2000000 ConnectionResetError
+```
 
-**Evidence:** `test/test_cc_sni_proxy.py:232-234`, `S/e_stream.txt`, `S/e_stream2.txt`
+The unread count is the same before and after the reset, and those bytes were then read. In a run that read nothing first, all 128,000 still arrived. With a 4 MB receive buffer and no proxy, all 2,000,000 arrived.
+
+The line's stated condition ("the server has left some of it unread") is therefore also too wide: an upload that fits the server's receive buffer (about 128 KB at the start here) loses nothing. The real exposure is narrower than the doc says. The timings were shortened (keepalive 1 s, check 1 s, client linger 1 s).
+
+**Evidence:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:44`, `$S/upload.log`, `$S/upload2.py`
+
+**Replicate verdicts:** r1=Verified (compound) · r2=Incorrect · r3=Incorrect
+
+**Replicate annotations:** r2: "does not establish the amounts on a real network path"; r3: "some [other systems] may discard on reset"; r1: "Confidence is medium because one case is a universal claim"
+
+*(from replicate 3, its claim 10b)*
 
 ---
 
-## Claim 23: Test comments: `"05"` / `"08"` are "FIN_WAIT2, CLOSE_WAIT"; TCP_LINGER2 is "how long its kernel answers for a socket the program has closed: 60 s by default"
+## Claim 13: "128,000 of 2,000,000 bytes arrived. With no proxy at all, the same client and server lose the same bytes … A client that only half-closed is not affected. Today's proxy keeps those bytes unless a collection drops the relay."
 
-**Location:** `test/test_cc_sni_proxy.py:318`, `test/test_cc_sni_proxy.py:328-329`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the proxy's ends of both connections and this container's default; the 60 s comes from a sysctl and could differ elsewhere.
-
-The test matches exactly one row per state and passes in 6 of 6 runs. `/proc/sys/net/ipv4/tcp_fin_timeout`, the default behind `TCP_LINGER2`, is 60 (paraphrased — no quote available because it is a kernel setting, not source).
-
-**Evidence:** `test/test_cc_sni_proxy.py:307-347`, `S/pick/run1.txt`
-
----
-
-## Claim 24: Commit 415d50f6's body: relays held by nothing, resets never passed on, both now fixed; the check and connect unchanged; the 500-client note
-
-**Location:** commit `415d50f6`
+**Location:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:44`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the described faults, fixes and burst behaviour; the message does not mention the upload loss in Claim 7.
+**Scope:** Covers the outcomes with default buffers; does not establish the mechanism (10b) or other buffer sizes.
 
-The `today` runs reproduce both faults, the `pick` runs show both fixed, and run F shows the burst difference. Claim 11 covers "unchanged".
+| Case | Bytes that arrived |
+|---|---|
+| HEAD, full close | 128,000 |
+| No proxy, full close | 128,000 |
+| Today's proxy, full close | 2,000,000 |
+| HEAD, half-close | 2,000,000 |
 
-**Evidence:** `S/today/run1.txt`, `S/pick/run1.txt`, `S/fl-pick/out.txt`, `S/fl-todayraw/out.txt`
+**Evidence:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:44`, `$S/upload.log`
+
+**Replicate verdicts:** r1=Verified (compound) · r2=Verified · r3=Verified
+
+**Replicate annotations:** none
+
+*(from replicate 3, its claim 10c)*
 
 ---
 
-## Claim 25: "test: the proxy's relay cases, failing on today's proxy"
+## Claim 14: "It starts only after the proxy has passed on the client's whole upload and its end of file."
 
-**Location:** commit `881d6dd2`
+**Location:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:44`
 **Type:** Behavioral
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** All six fail at that commit; one fails only for a missing name, not for behaviour.
+**Scope:** Covers what is still in the proxy process when the check starts; does not establish any byte loss from it (none was seen).
 
-On main's proxy, unstubbed, all six fail (`failures=2, errors=4`; terminal output, not captured). The already-gone-upstream test fails there with `has no attribute 'RELAYS'`. With the names stubbed it passes on today's proxy, so it guards the new code rather than showing an old fault. The research table's "today" row is consistent with this.
+`pump()` returns once `drain()` and `write_eof()` return (`cc-sni-proxy.py:185-187`). asyncio lets up to its 64 KiB high-water mark stay in its own buffer at that point, with the end of file queued behind it. In R5 the check began with 43,392 bytes still in the proxy process, and the relay was then released. Those bytes still arrived, because `close()` flushes the buffer.
 
-**Severity:** Low · **Legibility-target:** for-author
+Precise version: "starts only after the proxy has read the client's whole upload and handed on all but at most 64 KiB; closing still sends the rest". R5 set a smaller socket send buffer to make this easy to reach.
 
-**Evidence:** `test/test_cc_sni_proxy.py:350-364`, `S/today/run1.txt`
+**Evidence:** `devcontainer-config/cc-sni-proxy.py:180-199`, `FC2/upl2.out` (R5)
+
+**Replicate verdicts:** r1=Verified (compound) · r2=Mostly accurate · r3=—
+
+**Replicate annotations:** r2: "does not establish any byte loss from it (none was seen)"
+
+*(from replicate 2, its claim 12)*
+
+---
+
+## Claim 15: "for the 90 to 120 seconds until the check fires"
+
+**Location:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:44`
+**Type:** Performance
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the time from a client's full close to release with the shipped values on loopback; does not establish timing where probes go unanswered (about 15 minutes, tagged inferred).
+
+300 clients were sampled every 0.25 s. Releases came in two groups, 97.7–98.4 s and 130.4–130.9 s after the last close. The upper end is about 130 s, not 120. "Within about two minutes" in the guide is still fair.
+
+**Evidence:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:43-44`, `$S/timing.txt`
+
+**Replicate verdicts:** r1=Verified (compound) · r2=— · r3=Mostly accurate
+
+**Replicate annotations:** r2: "does not establish the 90 to 120 s window for this case"
+
+*(from replicate 3, its claim 10a)*
+
+---
+
+## Claim 16: "a server that has not read everything by then and speaks before it does loses the rest. Accepted: without a proxy it loses the same bytes, sooner."
+
+**Location:** `docs/working/pre-mortem-2026-12-23-sni-proxy-hold-relays.md:22`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers Linux at both ends on loopback; does not establish what a non-Linux server's kernel does.
+
+The condition is too wide. "Not read" is not enough: the upload must also be bigger than the server's kernel had room for. Where 2,000,070 bytes sat wholly unread in the server's kernel (direct connection, no proxy, 4 MB receive buffer), all 2,000,000 arrived after the reset. The no-proxy comparison itself holds (Claim 10c). Precise version: "a server whose kernel has not yet received everything by then, and which speaks first, loses the part not yet received."
+
+**Evidence:** `docs/working/pre-mortem-2026-12-23-sni-proxy-hold-relays.md:22`, `$S/upload.log`
+
+**Replicate verdicts:** r1=Verified · r2=same problem noted under its 11a · r3=Mostly accurate
+
+**Replicate annotations:** r1: "does not establish the connection-tracker story (3)"; a server silent for 330 s still got every byte
+
+*(from replicate 3, its claim 8)*
+
+---
+
+## Claim 17: The "Measured" table
+
+**Location:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:53-59`
+**Type:** Performance
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers one repeat of all five rows, run side by side; does not establish behaviour under real traffic.
+
+| Row | Doc | My run |
+|---|---|---|
+| today, 600 | never stopped, one warning per dropped relay | never stopped, 601 warnings |
+| draft | 508, not within 170 s | 508, not within 170 s |
+| check at 1,024 | 508, served again after 91 to 104 s | 508, between about 89 and 99 s |
+| pick, 600 | never stopped | never stopped |
+| pick, 4,500 | 4,092, within 85 s of last close | 4,092, between about 77 and 90 s |
+
+The steady growth was about 3.5 KB/s in every full run. The first-seconds figures vary by run: my draft run wrote 1.15 MB at once where the doc says "hundreds of KB", and my 4,500-client run wrote 0.91 MB where it says 1.1 MB.
+
+**Evidence:** `FC2/fl/*/out.txt` (R3)
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+
+**Replicate annotations:** r2+r3: the first-seconds log figures vary by run (0.6 to 1.2 MB seen)
+
+*(from replicate 2, its claim 13)*
+
+---
+
+## Claim 18: "A burst of about 4,000 stops new connections until the clients are let go, about 100 seconds later."
+
+**Location:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:15`
+**Type:** Performance
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the 4,500-client loopback burst; does not establish timing under other loads.
+
+The doc's own table says `within 85 s of the last client's close` (`:59`), and commit 261fe453 says about 85 seconds. In my run service was back between 78 and 89 s after the last close. The 91 to 104 s range belongs to the 1,024-limit row. Precise version: "about 85 seconds later".
+
+Command: `timeout 200 python3 ../flood8k.py ../pick.py 4500 125`, cwd P2/f45.
+
+**Evidence:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:57-59`, `P2/f45/out.txt`
+
+**Replicate verdicts:** r1=Mostly accurate · r2=Mostly accurate · r3=Mostly accurate
+
+**Replicate annotations:** none
+
+*(from replicate 1, its claim 11)*
+
+---
+
+## Claim 19: "A full proxy is worse than the 3.5 KB/s suggests. … The cause is how Python retries a failed accept."
+
+**Location:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:61`
+**Type:** Performance
+**Verdict:** Unverifiable
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the mechanism and megabytes-a-second growth; does not establish the exact peak figures (claim 14b).
+
+- `_accept_connection` in `/usr/lib/python3.11/asyncio/selector_events.py` does not return on EMFILE. Inside `for _ in range(backlog)` it logs, then schedules `self.call_later(constants.ACCEPT_RETRY_DELAY, self._start_serving, …)` on each pass, so retries multiply.
+- With 23 waiting connections the log grew steadily, reaching 3.64 MB/s and 56% of a core at 64 s. It stopped once those 23 connections had drained.
+
+Command: `timeout 110 python3 rush.py > rush.txt`, cwd P2.
+
+**Evidence:** `P2/rush.txt`
+
+**Replicate verdicts:** r1=Verified · r2=Unverifiable (compound) · r3=Unverifiable (compound)
+
+**Replicate annotations:** r2: "The stated cause is right"; r1+r2+r3: megabytes a second supported
+
+*(from replicate 1, its claim 14a)*
+
+---
+
+## Claim 20: "up to 6.7 MB a second, the proxy used a whole core, and connections already open slowed from 0.4 to 53 ms"
+
+**Location:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:61`
+**Type:** Performance
+**Verdict:** Unverifiable
+**Confidence:** Medium
+**Verification mode:** executed
+**Scope:** Covers the three peak figures only; the trend is consistent with them.
+
+My run peaked lower, at about 3.6 MB/s and 0.56 of a core, before the backlog drained. I did not measure latency on open connections. The figures are attributed to the performance review, which I was told not to read. Checking them needs that review's probe.
+
+Command: as claim 14a.
+
+**Evidence:** `P2/rush.txt`
+
+**Replicate verdicts:** r1=Unverifiable · r2=Unverifiable · r3=Unverifiable
+
+**Replicate annotations:** r1+r2+r3: the trend is consistent with the peaks
+
+*(from replicate 1, its claim 14b)*
+
+---
+
+## Claim 21: "Older ones, the same on today's proxy … a side that has stopped reading while the other closes or resets … and a server that has closed or reset after its end of file while an idle client stays open."
+
+**Location:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:47`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** Medium
+**Verification mode:** static
+**Scope:** Covers the code paths on main and HEAD; does not establish it by a run (I did not reproduce these two cases).
+
+`pump()` awaits `writer.drain()` before it reads again (`cc-sni-proxy.py:183-185`; the same lines sit inside a `try` on main), so a blocked write hides the other side's departure. Once `download` has finished on an end of file, `upload()` is still in `await pump(client_r, up_w)` (`:196`), and nothing looks at the upstream until the client writes.
+
+**Evidence:** `devcontainer-config/cc-sni-proxy.py:180-199`
+
+**Replicate verdicts:** r1=Verified (compound) · r2=Verified · r3=Verified
+
+**Replicate annotations:** r1+r2+r3: "checked by reading only"
+
+*(from replicate 3, its claim 11)*
+
+---
+
+## Claim 22: "So the pick is worse than today in one case: about 4,000 fully closed clients with open servers …"
+
+**Location:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:63`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the word "one"; the burst case itself is right (claim 13).
+
+There is a second case, which the branch's own docs state elsewhere. Live half-closed clients waiting on servers that never answer are now held without limit, where today a collection drops them. Pre-mortem story 2 calls this `"All outside access stopped and stayed stopped…"` (`pre-mortem…:20`). Line 46 compares it with today only for clients that have *not* half-closed. Precise version: "worse in two cases", naming that one.
+
+**Evidence:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:46`, `docs/working/pre-mortem-2026-12-23-sni-proxy-hold-relays.md:20`, `devcontainer-config/cc-sni-proxy.py:197`
+
+**Replicate verdicts:** r1=Mostly accurate · r2=— · r3=— · single-replicate detection
+
+**Replicate annotations:** r1: "This bears on the owner's decision"
+
+*(from replicate 1, its claim 15)*
+
+---
+
+## Claim 23: "The diff touches nothing between reading the hello and the `ALLOW` line." and "The log's line shapes are unchanged"
+
+**Location:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:76-77`
+**Type:** Invariant
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers `parse_sni`, `Allowlist`, lookup, connect and the four log formats; does not establish the behaviour of the untouched code.
+
+`handle()` on main and at HEAD is the same from `raw, hs = await asyncio.wait_for(` to the `log(f"ALLOW …` line. The changes are three lines before `orig = …` and everything after `ALLOW` (paraphrased — no quote available because the claim is about absence of change across the diff).
+
+**Evidence:** `devcontainer-config/cc-sni-proxy.py:207-232`
+
+**Replicate verdicts:** r1=Verified (compound) · r2=Verified · r3=Verified
+
+**Replicate annotations:** r2: "does not re-review the untouched check itself"
+
+*(from replicate 3, its claim 14)*
+
+---
+
+## Claim 24: "The present log, ten hours and 544 connections long, holds one … after 3,000 lines the old proxy would still have shown none 3 to 10 times in 100."
+
+**Location:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:236`
+**Type:** Performance
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the log's counts at about the time of writing and the arithmetic; does not establish that warnings arrive independently, which the estimate assumes.
+
+The log starts at 2026-12-22T15:49:07, and its 544th `ALLOW` line is at 01:38:36, 9.8 hours later. It holds one "Task was destroyed" line, naming `handle()`. e^(−3000/850) = 0.03 and e^(−3000/1280) = 0.10. The 850 to 1,280 range is in the earlier research doc.
+
+**Evidence:** `/run/cc-sni-proxy/proxy.log:304`, `docs/working/research-2026-12-22-sni-proxy-destroyed-task.md:100`
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+
+**Replicate annotations:** r1+r3: assumes warnings arrive independently
+
+*(from replicate 3, its claim 18)*
+
+---
+
+## Claim 25: The appendix is runnable as printed, and "For the rows with the raised limit, change `1024:1024` to `1024:1048576`"
+
+**Location:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:127`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the script extracted verbatim, and that single edit; does not establish it under a shell whose own descriptor limit is low.
+
+It runs as printed and exits 0. The string occurs exactly once, and the edit gives the raised limit (4,092 relays). Missing qualifier: the printed command opens 600 clients, so the last row also needs `4500` in place of `600`.
+
+**Evidence:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:127-177`, `FC2/fl/*/out.txt` (R3)
+
+**Replicate verdicts:** r1=Verified · r2=Mostly accurate · r3=Verified
+
+**Replicate annotations:** r1+r2+r3: not established from a shell with a low descriptor limit
+
+*(from replicate 2, its claim 19)*
+
+---
+
+## Claim 26: The host-step script works with local stand-ins and prints `PASS`; `192.0.2.1:443` reached the real proxy
+
+**Location:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:182-234`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the script's logic, its restoring of the hosts file, and the steering of `192.0.2.1`; does not establish the `docker exec` line, root's writes to the real `/etc/hosts`, or the tracker's behaviour.
+
+- With the ports, hosts file, name and user switch replaced, it ran with exit 0, printed `PASS: the late answer arrived`, and restored the file. It also prints one progress line ("half-closed; the server stays quiet for 90 s") that the description leaves out.
+- The real log's line 523 shows `ALLOW sni=console.anthropic.com -> 160.79.104.10:443 orig_dst=192.0.2.1:443`.
+- `console.anthropic.com` is in `devcontainer-config/egress/base.txt:78`.
+- By reading, a lost answer takes 1 + 90 + 30 s, matching "about two minutes".
+
+**Evidence:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:187-232`, `$S/host.txt`, `/run/cc-sni-proxy/proxy.log:523`
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+
+**Replicate annotations:** r2+r3: the script also prints a progress line the text does not mention
+
+*(from replicate 3, its claim 17a)*
+
+---
+
+## Claim 27: The host step passes through the real steering rule, and prints FAIL on an older container
+
+**Location:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:181-185`, `:234`
+**Type:** Behavioral
+**Verdict:** Unverifiable
+**Confidence:** Medium
+**Verification mode:** static
+**Scope:** Covers the live-container legs only.
+
+This needs root in a live container, and I was barred from sending traffic to the running proxy. The preconditions read correctly:
+- `console.anthropic.com` is on the base list (`devcontainer-config/egress/base.txt:78`).
+- Loopback output is accepted: `iptables -A OUTPUT -o lo -j ACCEPT` (`devcontainer-config/init-firewall.sh:1090`).
+
+The doc already tags the FAIL prediction `[inferred]`.
+
+**Evidence:** `devcontainer-config/egress/base.txt:78`, `devcontainer-config/init-firewall.sh:1090`
+
+**Replicate verdicts:** r1=Unverifiable · r2=— · r3=Unverifiable
+
+**Replicate annotations:** none
+
+*(from replicate 1, its claim 18b)*
+
+---
+
+## Claim 28: "The runtime log digest … counts such FAIL lines as a dead pinned address and does not show the words"
+
+**Location:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:237`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the digest's classification code; I did not run the digest.
+
+The digest sorts by name and original address only:
+- `if (!(name in named)) c = "no-pin"`
+- `else if ((name SUBSEP ip) in pin) c = "pinned"`
+- otherwise `c = "unpinned"`
+
+So a dead pin is reported only when the address is among the name's pins. A name under a zone entry counts as `no-pin`, and a drifted address as `unpinned`, which is the digest's own trigger. "Does not show the words" is right for `FAIL` lines. The accept tracebacks go under "other" lines, of which the first five are printed.
+
+**Evidence:** `scripts/lib/runtime-log.sh:60-112`
+
+**Replicate verdicts:** r1=Mostly accurate · r2=Mostly accurate · r3=Mostly accurate
+
+**Replicate annotations:** r1: the accept tracebacks go under "other" lines, of which the first five are printed
+
+*(from replicate 1, its claim 20)*
+
+---
+
+## Claim 29: "Held connections" and the two troubleshooting rows
+
+**Location:** `guides/cc-isolated-usage.md:1185-1199`, `:1218-1219`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the numbers, both log shapes, recovery, log growth and the restart's effect on the log; does not establish recovery time in real use.
+
+- The two-minute notice, the limit at about 4,000 connections, and self-recovery match claim 13.
+- Both log shapes appeared: the traceback, and `FAIL sni=localhost … [Errno 24] Too many open files (name unresolvable, …`.
+- Megabytes a second is claim 14a.
+- A restart empties the log through `os.O_TRUNC` (`devcontainer-config/cc-sni-proxy.py:297`) and ends the old proxy with `SIGTERM` (`:276`).
+
+Command: as claims 13 and 14a.
+
+**Evidence:** `devcontainer-config/cc-sni-proxy.py:266-297`, `P2/fd/out.txt`, `P2/rush.txt`
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+
+**Replicate annotations:** r2+r3: "does not establish that the restart works in a live container"
+
+*(from replicate 1, its claim 21)*
+
+---
+
+## Claim 30: Commit messages: "the proxy's relay cases, failing on today's proxy" (881d6dd2), and the figures in 415d50f6 and 261fe453
+
+**Location:** commit `881d6dd2` (subject line)
+**Type:** Behavioral
+**Verdict:** Incorrect
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers 881d6dd2's subject and the capacity figures of the other two; the 6.7 MB/s figure is claim 14b.
+
+At 881d6dd2 all six cases do fail, but two fail only because a name is missing: `AttributeError … no attribute 'RELAYS'` and `'KEEPALIVE'`. With the names stubbed, the fully-closed case fails on behaviour and the already-gone case passes on today's proxy. The figures in 415d50f6 and 261fe453 match claims 11 and 13.
+
+Command: `timeout 100 python3 v/c1/test/test_cc_sni_proxy.py`, cwd P2 (terminal only); the stubbed runs are in `P2/tests.txt`.
+
+**Evidence:** `P2/tests.txt`, `P2/v/c1/test/test_cc_sni_proxy.py`
+
+**Replicate verdicts:** r1=Mostly accurate · r2=Incorrect (compound) · r3=Verified
+
+**Replicate annotations:** r2 filed the 881d6dd2 subject under its claim 10; "No action needed in history" (r1)
+
+*(from replicate 1, its claim 23)*
 
 ---
 
 ## Claims Requiring Attention
 
 ### Incorrect
-- **Claim 7** (`docs/working/pre-mortem-2026-12-23-sni-proxy-hold-relays.md:22`): closing does not always send what the socket holds. If the server speaks before reading everything, the rest of the upload is lost, and the new check causes it.
-- **Claim 9** (`docs/working/research-2026-12-23-sni-proxy-hold-relays.md:44`): "never cuts an upload" holds only for bytes not yet passed to the transport. State the exception, or bound it in the code.
-- **Claim 22** (`test/test_cc_sni_proxy.py:234`): a stream peer does not keep the relay alive. Drop or correct the reason.
+- **Claim 8**: test_an_upstream_already_gone_when_the_relay_starts_is_not_an_unhandled_error
+- **Claim 11**: "The names the tests patch … were stubbed into the copies that lack them, so that each fails on behaviour. [observed]"
+- **Claim 12**: "The closed connection answers with a reset, and the server's kernel throws the unread part away."
+- **Claim 30**: Commit messages: "the proxy's relay cases, failing on today's proxy" (881d6dd2), and the figures in 415d50f6 and 261fe453
 
 ### Stale
 - None.
 
 ### Mostly Accurate
-- **Claim 3** (`devcontainer-config/cc-sni-proxy.py:22-23`): a reset from an upstream that had already half-closed goes unnoticed while the client is idle.
-- **Claim 8** (`docs/working/research-2026-12-23-sni-proxy-hold-relays.md:16`): a waiting client is ended after about 15 min if its server stops answering probes.
-- **Claim 10b** (`docs/working/research-2026-12-23-sni-proxy-hold-relays.md:56`): 3.5 KB/s is the steady rate; the first 5 s wrote up to about 680 KB.
-- **Claim 13b** (`docs/working/research-2026-12-23-sni-proxy-hold-relays.md:95`): with keepalive fully removed, three tests fail, not two.
-- **Claim 15** (`docs/working/research-2026-12-23-sni-proxy-hold-relays.md:122`): `/etc/hosts` is not restored after SIGTERM or SIGKILL.
-- **Claim 16** (`docs/working/research-2026-12-23-sni-proxy-hold-relays.md:123`): a failure can print two `FAIL` lines, and a lost answer takes about 121 s.
-- **Claim 19** (`guides/cc-isolated-usage.md:1193-1194`): ordinary open connections can also be why it does not clear.
-- **Claim 20** (`guides/cc-isolated-usage.md:1195-1196`): a restart cuts connections through the proxy, not every connection.
-- **Claim 25** (commit `881d6dd2`): one of the six tests fails on today's proxy only for a missing name.
+- **Claim 9**: "Fails if anything reached the loop's exception handler."
+- **Claim 14**: "It starts only after the proxy has passed on the client's whole upload and its end of file."
+- **Claim 15**: "for the 90 to 120 seconds until the check fires"
+- **Claim 16**: "a server that has not read everything by then and speaks before it does loses the rest. Accepted: without a proxy it loses the same bytes, sooner."
+- **Claim 18**: "A burst of about 4,000 stops new connections until the clients are let go, about 100 seconds later."
+- **Claim 22**: "So the pick is worse than today in one case: about 4,000 fully closed clients with open servers …"
+- **Claim 25**: The appendix is runnable as printed, and "For the rows with the raised limit, change `1024:1024` to `1024:1048576`"
+- **Claim 28**: "The runtime log digest … counts such FAIL lines as a dead pinned address and does not show the words"
 
 ### Unverifiable
-- **Claim 17** (`docs/working/research-2026-12-23-sni-proxy-hold-relays.md:123`): needs the host step run as root on a container built before this change.
-- **Claim 21b** (`guides/cc-isolated-usage.md:1194-1195`): needs a restart of the live proxy.
+- **Claim 19**: "A full proxy is worse than the 3.5 KB/s suggests. … The cause is how Python retries a failed accept."
+- **Claim 20**: "up to 6.7 MB a second, the proxy used a whole core, and connections already open slowed from 0.4 to 53 ms"
+- **Claim 27**: The host step passes through the real steering rule, and prints FAIL on an older container
 
-## Goal-Alignment Note
+## Escalations
 
-- **Success criterion:** a report in the skill's format covering the checkable claims in the diff.
-- **Answered:** every item on the brief's list except two parts. For the design table I checked only the draft, pick and leave-alone rows, by measurement; options 4 to 6 were not built. "About ten lines over the draft" is a fair count of code lines; with comments and docstrings the diff adds 25.
-- **Out of scope:** whether the design is right. `docs/reviews/hallucination-patterns.md` was read and nothing here matches an entry. None of the three Incorrect claims names a symbol that does not exist, so no new entry is due.
-- **Escalate:** Claims 7 and 9. The accepted trade-offs in the shared context do not include upload loss, so the owner would be deciding on the merge without knowing about it.
-- **Not run:** the real firewall path, a restart of the live proxy, and the 15-minute keepalive expiry.
+- The upstream-already-gone test should be fixed before the merge is offered (`test/test_cc_sni_proxy.py:359`; r1, r2, r3; addressee: orchestrator).
+
+## Verdict stability
+
+30 clusters, 23 in full agreement among the replicates that reported them, 7 not: claim 12 (Verified (compound), Incorrect, Incorrect), claim 14 (Verified (compound), Mostly accurate, —), claim 15 (Verified (compound), —, Mostly accurate), claim 16 (Verified, same problem noted under its 11a, Mostly accurate), claim 19 (Verified, Unverifiable (compound), Unverifiable (compound)), claim 25 (Verified, Mostly accurate, Verified), claim 30 (Mostly accurate, Incorrect (compound), Verified). Agreement rate 77%. Most splits are one replicate judging a sentence whole that another took apart.

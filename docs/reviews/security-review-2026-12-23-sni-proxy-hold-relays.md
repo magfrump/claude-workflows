@@ -1,183 +1,154 @@
-Commit: 899c1ebc
+Commit: e347e3d3
 
-# Security Review — branch fix/sni-proxy-hold-relays
+# Security Review: branch fix/sni-proxy-hold-relays (final pass)
 
-**Scope:** `git diff main...HEAD` (7 files); `devcontainer-config/cc-sni-proxy.py` and `test/test_cc_sni_proxy.py` read whole, plus the steering and probe parts of `init-firewall.sh`
+**Scope:** `git diff main...HEAD -- . ':!docs/reviews'`. I read `cc-sni-proxy.py` whole, the test diff, the docs diff, and the related parts of `init-firewall.sh` and the Dockerfile.
 **Date:** 2026-12-23
-**Based on:** `docs/reviews/code-fact-check-report-2026-12-23-sni-proxy-hold-relays.md` (pass 1)
+**Based on:** `fc-summary2.md` (final fact-check pass) and the pass 1 security review (at 899c1ebc)
 
 No HALT pattern matched.
 
-**In short:** I found no path by which a refused name is spliced. There is one Medium finding: the host-step script, run as root, imports Python modules from the agent-writable `/workspace`. `python3 -I -` fixes it. The other four findings are Low or Informational.
+**In short:** I found no path that splices a refused name, and no answer that main delivers and this branch cuts off. The descriptor limit is raised after the privilege drop, needs no privilege, and fails closed. There is one Medium finding, a one-word fix in the host step: bare `python3` run as root is looked up first in a directory that `node` can write. The other two findings are Informational.
 
 ## Trust Boundary Map
 
 ```
-B1: [sandbox client bytes: ClientHello, then stream] → [parse_sni + Allowlist.allows]     → [lookup, connect, splice]        (unchanged)
-B2: [outside server: data, EOF, reset, silence]      → [pump(up_r) / drain on up_w]       → [relay lifetime, proxy fds]      (changed)
-B3: [client's kernel: keepalive replies]             → [TCP_INFO state == TCP_CLOSE]      → [decision to end a relay]        (new)
-B4: [owner's paste + files in /workspace]            → [docker exec -u root … python3 -]  → [root in the live container]     (new, host step)
-B5: [/etc/hosts, edited by the host step]            → [ccproxy's getaddrinfo]            → [address the proxy connects to]  (new, temporary)
+B1: [sandbox client's ClientHello]           → [parse_sni + Allowlist.allows]       → [lookup, connect, splice]          (unchanged)
+B2: [outside server: data, EOF, reset]       → [pump(up_r) → gather → finally]      → [how the client's connection ends] (changed)
+B3: [client kernel's keepalive replies]      → [TCP_INFO == TCP_CLOSE]              → [decision to end a relay]          (new)
+B4: [inherited rlimits]                      → [serve(): getrlimit/setrlimit]       → [proxy starts, or egress is shut]  (new)
+B5: [owner's paste + image PATH]             → [docker exec -u root … python3 -I -] → [root in the live container]       (new, host step)
+B6: [/etc/hosts line from the host step]     → [proxy's getaddrinfo]                → [address the proxy connects to]    (new, temporary)
 ```
 
 | Label | Source | Mutability | Trust per sink class |
 |---|---|---|---|
-| S1 | ClientHello / SNI | request-time | UNTRUSTED for all sinks; the name check guards the connect sink |
-| S2 | client stream after admission | request-time | relayed opaquely; UNTRUSTED for availability |
-| S3 | outside server's behaviour | request-time | UNTRUSTED for availability (fd lifetime); no exec or fetch sink |
-| S4 | `TCP_INFO` byte 0 | request-time, produced by the local kernel | trusted for ending a relay: client and proxy share one kernel |
-| S5 | `KEEPALIVE`, `GONE_CHECK` | code-constant | trusted (all sinks) |
-| S6 | files in `/workspace`, the container's default cwd | runtime-mutable by any session | UNTRUSTED for exec as root |
-| S7 | `/etc/hosts` line | runtime-mutable by root | trusted for the one named host; fails closed |
+| S1 | ClientHello / SNI | request-time | UNTRUSTED (all sinks); the name check guards connect |
+| S2 | outside server's behaviour | request-time | UNTRUSTED for availability and for how a stream ends; no exec or fetch sink |
+| S3 | `TCP_INFO` byte | request-time, from the local kernel | trusted for ending a relay |
+| S4 | inherited soft/hard limit | set at container start | trusted; the proxy sets the soft value only and passes the hard value back unchanged |
+| S5 | `/home/node/.elan/bin`, first on the image `PATH` | runtime-mutable by any session | UNTRUSTED for exec as root |
+| S6 | `/etc/hosts` line | root-only, constant text | trusted for one name; fails closed |
 
-The change leaves B1's decision alone and adds a new reason to end an admitted relay (B3). The real new trust crossing is outside the proxy: a root shell step whose module search path includes a directory agents write.
+The admission decision (B1) is untouched. The change affects when an admitted relay ends (B2, B3) and one start-up step (B4). The only new route from agent-writable files to root is the host step (B5).
 
 ## Findings
 
-#### 1. The host step runs as root and imports modules from the agent-writable `/workspace`
+#### 1. The host step runs bare `python3` as root, and the first `PATH` entry is writable by `node`
 
 **Severity:** Medium
-**Location:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:126-127`
-**Boundary:** B4
-**Move:** #1 trust boundaries, #11 bypasses
-**Confidence:** High on the mechanism (executed as uid 1000 in a scratch directory). Medium on it being reached: `docker exec` was not run, and the cwd is inferred from the Dockerfile.
-**Legibility-target:** for-author
-
-Evidence:
-> `docker exec -i -u root "$(docker ps -q --filter "label=devcontainer.local_folder=$PWD" | head -1)" python3 - <<'PY'`
-> `import os, pwd, socket, struct, sys, time`
-
-- **Mechanism:** `python3 -` puts the current directory first on the module path. `docker exec` without `-w` starts in the image's `WORKDIR /workspace` (`devcontainer-config/Dockerfile:87`), which is owned by `node`.
-- **Probe:** with a `struct.py` in the cwd, `python3 -` ran that file instead of the script. `python3 -I -` ran the script normally.
-- **Impact:** any `struct.py` or `socket.py` at the repo root, by accident or from outside text that steered a session, runs as root in the live container. Root there can rewrite the firewall and is exempt from SNI steering.
-- **Threat model:** a deliberately hostile loop is out of scope (S1). H1 still applies, because this step verifies the change and would take logic from a tree that agent sessions can write.
-
-**Recommendation:** use `python3 -I -`, before the step is filed for the owner. Adding `-w /` as well is cheap. Nothing in the proxy changes.
-
-#### 2. The new check can cut a finished upload short; a direct connection would lose it too
-
-**Severity:** Low
-**Location:** `devcontainer-config/cc-sni-proxy.py:196-197`, `:244-246`; the claims are at `docs/working/pre-mortem-2026-12-23-sni-proxy-hold-relays.md:22` and `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:44`
-**Boundary:** B3, B2
-**Move:** #3 error path
-**Confidence:** High
-**Legibility-target:** for-orchestrator-synthesis
-
-Evidence:
-> `            raise ConnectionResetError("the client has gone")`
-
-This is the fact-check's escalated item (Claims 7 and 9). I weighed it against having no proxy at all. The client sent 2,000,000 bytes and closed fully over plain loopback, and the server then spoke before reading the rest. The server got 127,973 bytes and a reset. With a silent server, all 2,000,000 arrived.
-
-- So this is ordinary TCP behaviour after a full close, not a new class of loss.
-- Without a proxy it happens as soon as the server speaks. Through this branch it needs roughly 90-120 s of unread upload first.
-- It is still worse than today's proxy when no collection happens. A half-closed client that is still waiting is not affected.
-- I rate it Low because no property the network otherwise guarantees is broken.
-
-**Recommendation:** correct both sentences and list this among the accepted trade-offs, with the direct-connection comparison. I would not add code for it.
-
-#### 3. The check does not free relays whose server has stopped reading, and the docs do not list the case
-
-**Severity:** Low (already on main, unchanged by the branch, narrow)
-**Location:** `devcontainer-config/cc-sni-proxy.py:194-196`; `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:46-47`
-**Boundary:** B2
-**Move:** #8 "a million of these"
-**Confidence:** High
-**Legibility-target:** for-author
-
-Evidence:
-> `    await pump(client_r, up_w)`
-
-The check starts only once `pump()` returns. If an outside server stops reading in the middle of an upload, `pump()` waits in `drain()`. The client's departure is then never looked at, however long ago it left.
-
-- **Probe:** 10 clients each tried to send 20 MB to servers that never read, then closed fully. All 10 relays and their 20 descriptors were still held after 12 s, with a 1 s keepalive and a 0.5 s check. They went only when the servers closed.
-- **Main behaves the same:** also 20 descriptors, even with forced collections.
-- **Variant:** if only a tail is left in the proxy's buffer, the relay leaves `RELAYS` but its upstream socket stays open. I saw one such descriptor, so the relay count can under-report descriptors.
-- **Who can do it:** an allowlisted server, and only for uploads a client starts. About 500 are needed to fill the proxy.
-
-The doc's nearest line covers a side that stopped reading "when the other resets". It does not cover a client that closed normally.
-
-**Recommendation:** add this case to "What stays unbounded" and to the guide's "If it does not clear" advice, which now blames only programs still running. If a code fix is ever wanted, that is a separate change.
-
-#### 4. The `/etc/hosts` edit can outlive the script, and another program can take its one connection
-
-**Severity:** Low
-**Location:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:122`, `:139`, `:155-156`, `:167`
+**Location:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:188` (explanation at `:234`)
 **Boundary:** B5
-**Move:** #3 error path, #4 time of check to time of use
-**Confidence:** High on SIGTERM (fact-check Claim 15); Medium on the rest (read, not run)
+**Move:** #1 trust boundaries, #11 bypasses
+**Confidence:** High on the mechanism, Low on it being reached
 **Legibility-target:** for-author
 
 Evidence:
-> `   - It puts `/etc/hosts` back when it ends. During the run, a login that needs that one name fails.`
-> `    u, _ = up.accept()`
+> `docker exec -i -u root "$(docker ps -q --filter "label=devcontainer.local_folder=$PWD" | head -1)" python3 -I - <<'PY'`
 
-- **Not restored after SIGTERM or SIGKILL.** `console.anthropic.com` then points at 127.0.0.1. This fails closed: that name stops working and nothing new becomes reachable. The firewall's own dnsmasq is set to `no-hosts` (`init-firewall.sh:238`), so it does not pick the line up.
-- **Ctrl-C on the host probably does not stop it** [inferred]. `docker exec` without a TTY does not forward the signal, so the edit stays until the script ends by itself.
-- **It overwrites the whole file from an earlier read**, so any other edit made during the run is lost.
-- **It accepts the first connection from anyone.** If another session contacts that name during the window, the script serves that one and the real test reports a false `FAIL`. A false `PASS` this way is unlikely, because the client needs the answer on its own socket.
+and `devcontainer-config/Dockerfile:464`:
+> `    PATH=/home/node/.elan/bin:$PATH`
 
-**Recommendation:** tell the owner not to interrupt it. Give the one-line cleanup (delete the line marked `# cc-half-close-check`) and say that a `FAIL` while other sessions are logging in should be run again.
+- **Mechanism:** pass 1's fix, `-I`, stops Python importing modules from `/workspace`. It does not affect which `python3` is started. `docker exec` uses the image's `PATH`, and that starts with `/home/node/.elan/bin`, which is `drwxr-xr-x node node`. A file named `python3` there would run as root before `-I` means anything.
+- **Probe:** with a planted `python3` first on `PATH`, `python3 -I -` ran the planted file. `docker exec` itself was not run. No such file exists in this container today.
+- **Impact:** root in the live container can rewrite the firewall and is exempt from SNI steering.
+- **Threat model:** a deliberately hostile loop is out of scope (S1), and an honest slip is unlikely to create that file. What stays in scope is outside text that turns a session. This is the same class as pass 1's finding 1, so I rated it the same way.
 
-#### 5. The pre-mortem's bypass table holds up; its "cut off" list misses two cases
+**Recommendation:** write `/usr/bin/python3 -I -`. That path is root-owned and is the proxy's own shebang. Extend the sentence at `:234` to say why the full path matters.
+
+#### 2. An outside server's reset reaches the client as a clean end of file
 
 **Severity:** Informational
-**Location:** `docs/working/pre-mortem-2026-12-23-sni-proxy-hold-relays.md:15`, `:22`
-**Boundary:** B1, B2
-**Move:** #11
-**Confidence:** High
+**Location:** `devcontainer-config/cc-sni-proxy.py:243-248`
+**Boundary:** B2
+**Move:** #3 error path
+**Confidence:** High (executed, three runs each)
 **Legibility-target:** for-orchestrator-synthesis
 
 Evidence:
-> `No family is uncovered.`
+> `            pass                # either side reset, or the client is gone: finally closes both`
 
-I checked the five families for refused names and found no counterexample (table below). The "ways allowed names could be cut off" list has the two gaps in findings 2 and 3.
+`finally` calls `close()`, which sends an ordinary end of file. For a 300 KB answer that the server cut off with a reset:
 
-**Recommendation:** fix story 4's guard sentence and add the server-that-stopped-reading case.
+| Path | Bytes received | How it ended for the client |
+|---|---|---|
+| No proxy | 128,000 | `ConnectionResetError` |
+| main | 128,000 | silence until the client's own timeout |
+| this branch | 128,000 | clean end of file |
+
+- This is better than main's silence, but a client that judges completeness only by end of file could take a truncated answer as whole.
+- TLS's closing alert and HTTP's content length exist to catch this.
+- It gives an attacker nothing new: anyone on the path who can forge a reset can also forge an end of file. That is why I kept it Informational.
+
+**Recommendation:** no code change. `transport.abort()` would throw away answer bytes the proxy still holds. One line in the research doc, "a reset is passed on as an end of file, not as a reset", would make the docs exact.
+
+#### 3. If the kernel refuses `setrlimit`, the proxy does not start
+
+**Severity:** Informational
+**Location:** `devcontainer-config/cc-sni-proxy.py:252-253`
+**Boundary:** B4
+**Move:** #3 error path
+**Confidence:** High on the outcome (executed with a stubbed refusal); Low on it ever happening
+**Legibility-target:** for-orchestrator-synthesis
+
+Evidence:
+> `    resource.setrlimit(resource.RLIMIT_NOFILE, (max(soft, min(DESCRIPTORS, hard)), hard))`
+
+- **When it could happen:** the kernel refuses the call if the hard limit is above `fs.nr_open`, even when the hard limit is unchanged [from kernel knowledge, not run]. That needs someone to lower `fs.nr_open` on the host after the container started. Here both are 1,048,576.
+- **What happens then:** with a refusal stubbed in, `--daemon` exited 1, printed `failed to start: error: ValueError('not allowed to raise maximum limit')`, and wrote no pidfile. `init-firewall.sh:1299-1301` turns that into an error and exits.
+
+That is closed and loud, as H2 asks. The cost is that a convenience step can block all egress.
+
+**Recommendation:** leave it. Catching the error would hide a proxy running at the old limit.
 
 ## Guardrail candidates tried
 
 | Candidate | Result |
 |---|---|
-| Refused name, client left open or half-closed | Tested: no bytes returned, no upstream connection |
-| Refused hello followed by an allowed hello on the same connection | Tested, both ways: refused, no upstream connection |
-| A non-ClientHello record followed by an allowed hello | Tested, both ways: refused |
-| Allowed name with an embedded NUL and suffix | Tested, both ways: refused |
-| Relay reused for another name | Traced: `RELAYS` is only added to and discarded from; nothing reads a relay out |
-| Closed socket's descriptor number reused by another connection, misleading the check | Traced: the stored socket object reports itself closed and raises `OSError`, which ends the relay |
-| Descriptor exhaustion opens the check | Fact-check Claim 18: accept fails or a `FAIL` line is logged; nothing is spliced |
-| Relay outlives an allowlist change | Traced: `stop_prior()` kills the old process before the new one binds; if the pidfile were lost, the bind would fail and the firewall would exit with an error |
+| Refused name, client open or half-closed | Tested on HEAD: no bytes returned, no upstream connection |
+| Refused hello, then an allowed one on the same connection | Tested, both ways: refused |
+| Garbage hello; name with a trailing NUL | Tested, both ways: refused |
+| Raised limit leaves a path that skips the check | Traced: `serve()` sets the limit before it loads the allowlist or listens |
+| Closed socket's descriptor number reused, misleading the gone check | Traced: the closed socket object raises `OSError`, which ends the relay |
+| Answer cut short because `gather` now stops at the first error | Tested, see Endorsement Claims |
 
 ## Untested bypass candidates
 
-- **A ClientHello with two `server_name` extensions, or a hello the upstream parses differently.** The parser is unchanged, so this is outside the diff.
-- **A live half-closed client marked closed because the connection tracker dropped its entry.** This needs the real firewall. If it happened, the relay would be ended rather than left silent. The host step covers it.
+- **A live half-closed client marked closed because the connection tracker dropped its entry.** This needs the real firewall. The relay would end rather than hang. The host step covers this leg.
+- **A ClientHello the upstream parses differently from `parse_sni`.** The parser is unchanged, so this is outside the diff.
+- **Memory with about 4,000 stalled bulk transfers.** The old limit capped this at about 500 relays. I did not measure it, and it needs that many live clients in the sandbox.
 
 ## Endorsement Claims
 
-- **Claim:** On this branch, eight refused-hello cases (four hello shapes, each with the client open and half-closed) cause no upstream connection and return no bytes.
-  **Location:** `devcontainer-config/cc-sni-proxy.py:211-220`
+- **Claim:** On HEAD, eight refused-hello cases (four shapes, client open and half-closed) make no upstream connection and return no bytes.
+  **Location:** `devcontainer-config/cc-sni-proxy.py:214-222`
   **Evidence:** executed
-  **Verified:** `p1.py new.py refused`, in-process on loopback, watching the upstream listener for 0.5 s per case; main gave the same results.
-  **Not verified:** the same inputs through the real DNAT rule and the running proxy.
+  **Verified:** `p1.py headp.py refused` on a copy of HEAD's proxy, loopback.
+  **Not verified:** the same inputs through the real DNAT rule.
   **route: code-fact-check**
-- **Claim:** The diff changes no line between reading the hello and the `ALLOW` log line.
-  **Location:** `devcontainer-config/cc-sni-proxy.py:209-230`
+- **Claim:** When a server sends its whole answer and closes while a slow client keeps sending, this branch delivers as many bytes as main at 100 and 200 KB (all of them), and a similar number from 400 KB to 3 MB.
+  **Location:** `devcontainer-config/cc-sni-proxy.py:241-248`
+  **Evidence:** executed
+  **Verified:** `fin2.py`, three runs per size. From 400 KB to 3 MB both proxies truncate, at 241,664 to 318,464 bytes; with no proxy 128,000 arrive. At 5 MB this branch delivers 1,398,060, main 1,529,026, and no proxy 1,395,447. When the client stays quiet, all 8 MB arrive on all three (`fin1.py`).
+  **Not verified:** real TLS clients, or a path with real delay.
+  **route: code-fact-check**
+- **Claim:** Without root, the daemon starts and sets its soft limit to the larger of the inherited value and min(8,192, hard), leaving the hard limit unchanged.
+  **Location:** `devcontainer-config/cc-sni-proxy.py:252-253`
+  **Evidence:** executed
+  **Verified:** `lim.py` through `--daemon` as uid 1000. Soft/hard 1024/1048576 gave 8192; 1024/4096 gave 4096; 64/64, 1024/1024 and 20000/1048576 kept their soft value.
+  **Not verified:** the same start from root with `--user ccproxy`.
+  **route: code-fact-check**
+- **Claim:** In `daemonize()`, `setgroups`, `setgid` and `setuid` run before `serve()` raises the limit, and an exception from either is written to the parent's pipe.
+  **Location:** `devcontainer-config/cc-sni-proxy.py:335-347`
   **Evidence:** read-static
-  **Verified:** the diff hunks; this agrees with fact-check Claim 11.
-  **Not verified:** the allowlist file `init-firewall.sh` generates, which this branch does not touch.
+  **Verified:** read `daemonize()` and `serve()` whole. The refusal case was also run (finding 3).
+  **Not verified:** the `setuid` branch itself, which needs root.
   **route: code-fact-check**
-- **Claim:** For clients that close fully mid-upload to a server that never reads, this branch holds the same number of descriptors as main (20 for 10 relays over 12 s).
-  **Location:** `devcontainer-config/cc-sni-proxy.py:178-197`
-  **Evidence:** executed
-  **Verified:** `p1.py {new,old}.py stuck`, with a forced collection every 4 s.
-  **Not verified:** the shipped 30 s values, and runs longer than 12 s.
-  **route: code-fact-check**
-- **Claim:** Without a proxy, a server that speaks after its client has fully closed also loses the unread upload (127,973 of 2,000,000 bytes arrived).
-  **Location:** context for `devcontainer-config/cc-sni-proxy.py:244-246`
-  **Evidence:** executed
-  **Verified:** `direct_loss.py`, one run on loopback.
-  **Not verified:** the same over a real network path.
-  **route: code-fact-check**
+- **Claim:** The parent's `select.select` call runs in a process that does not call `serve()`, so the raised limit does not expose it to descriptor numbers above 1,023.
+  **Location:** `devcontainer-config/cc-sni-proxy.py:300-318`
+  **Evidence:** read-static
+  **Verified:** read the fork branches.
+  **Not verified:** a caller that already holds more than 1,023 open descriptors.
 
 ### Primitive sweep
 
@@ -185,43 +156,46 @@ Primitive: outbound connect / name lookup
 
 | Call site | Source | Guard | Disposition |
 |---|---|---|---|
-| `devcontainer-config/cc-sni-proxy.py:222` `getaddrinfo` | S1 | `allow.allows(sni)` at `:218` | cleared: unchanged, after the check |
-| `devcontainer-config/cc-sni-proxy.py:226` `open_connection` | S1, by lookup | same, plus the ipset | cleared: unchanged |
-| research doc `:126-169`, host step's `create_connection` | constant `192.0.2.1` | proxy name check | cleared: fixed address and name |
+| `cc-sni-proxy.py:224` `getaddrinfo` | S1 | `allow.allows(sni)` at `:220` | cleared: unchanged |
+| `cc-sni-proxy.py:228` `open_connection` | S1, by lookup | same, plus the ipset | cleared: unchanged |
+| host step `create_connection` | constant `192.0.2.1` | the proxy's name check | cleared |
 
-Primitive: code execution as root
+Primitive: execution as root
 
 | Call site | Source | Guard | Disposition |
 |---|---|---|---|
-| research doc `:126` `docker exec -u root … python3 -` | S6 | none | Finding 1 |
+| research doc `:188` `docker exec -u root … python3 -I -` | S5 | `-I` covers imports, not `PATH` | Finding 1 |
 
 Primitive: privileged file write
 
 | Call site | Source | Guard | Disposition |
 |---|---|---|---|
-| research doc `:155` append to `/etc/hosts` | constant | marker comment | Finding 4 |
-| research doc `:167` rewrite `/etc/hosts` | earlier read | `finally` | Finding 4 |
+| research doc `:216`, append to `/etc/hosts` | S6 | marker comment | cleared: constant text; the name then points at loopback, so it fails closed; the cleanup is now documented at `:184` |
+| research doc `:228`, rewrite `/etc/hosts` | earlier read | `finally` | cleared: a write error or closed terminal still reaches `finally`; another edit made in the window is lost (pass 1, finding 4) |
 
-The flood probe in the doc's appendix starts a proxy copy with an argument list (`Popen([...])`, no shell) on loopback: cleared.
+Other subprocess calls in the diff (the test's `Popen`, the flood probe) use argument lists with no shell: cleared.
 
 ### Summary Table
 
 | # | Finding | Severity | Boundary | Location | Confidence |
 |---|---|---|---|---|---|
-| 1 | Root host step imports from agent-writable cwd | Medium | B4 | research doc `:126-127` | High mechanism, Medium reach |
-| 2 | Check can cut a finished upload; docs say it cannot | Low | B3, B2 | `cc-sni-proxy.py:196-197`, `:244-246` | High |
-| 3 | Server that stops reading holds a relay; undocumented, same on main | Low | B2 | `cc-sni-proxy.py:194-196` | High |
-| 4 | `/etc/hosts` edit can outlive the script; first-come accept | Low | B5 | research doc `:122`, `:155-167` | High / Medium |
-| 5 | Pre-mortem's "cut off" list misses two cases | Informational | B1, B2 | pre-mortem `:15`, `:22` | High |
+| 1 | Root host step takes `python3` from a `node`-writable `PATH` entry | Medium | B5 | research doc `:188` | High mechanism, Low reach |
+| 2 | Server reset reaches the client as a clean end of file | Informational | B2 | `cc-sni-proxy.py:243-248` | High |
+| 3 | A refused `setrlimit` stops the proxy (closed, loud) | Informational | B4 | `cc-sni-proxy.py:252-253` | High / Low |
 
 ### Overall Assessment
 
-No findings on the name check within the code paths read; endorsement claims pending execution verification. The proxy change does not widen what the sandbox can reach. Its costs are in availability: the burst outage and the live client waiting without limit are already stated and accepted, and findings 2 and 3 should join them in the docs. Everything here can be fixed in place, and none of it points to a design problem. The most important fix is `python3 -I -` in the host step, because that is the only place the branch gives agent-writable files a route to root.
+No findings on the name check within the code paths read; endorsement claims pending execution verification. The proxy change does not widen what the sandbox can reach, and I found no security reason to change `cc-sni-proxy.py`. Through B2, an allowlisted server can still hold a relay only in the ways the research doc already accepts, and the raised limit gives about eight times the room before that matters. The most important fix is the full path to Python in the host step. It is a documentation edit and can be made in place.
 
 ## Goal-Alignment Note
 
 - **Success criterion:** a report in the security-reviewer format, returned as the final message. Met.
-- **Answered:** refused-name splicing (no path found); allowed names cut off (finding 2); what an outside server can hold or end (finding 3, plus the accepted trade-offs); the pre-mortem's families (finding 5 and the candidates table); the root host step (findings 1 and 4).
-- **Out of scope:** the unchanged ClientHello parser; the size of the log growth at the descriptor limit (performance); a deliberately hostile loop (S1).
-- **Escalate:** fix finding 1 before the host step is filed for the owner. The owner should see finding 2 as a stated trade-off when deciding on the merge.
-- **Probe hygiene:** everything ran on loopback under `timeout`, and no process of mine remains. The live proxy was only listed by `pgrep`. Scripts are in `/tmp/claude-1000/s/673972873223/scratchpad/2026-12-23-sni-proxy-hold-relays/sec`. Results went to the terminal and were not saved. I changed no file in the worktree.
+- **Answered:**
+  - Refused name spliced: no path found.
+  - Allowed name cut off: no regression against main beyond the accepted cases, apart from the smaller partial delivery at 5 MB, where every path truncates.
+  - Outside server holding or ending relays: finding 2 and the accepted cases.
+  - `setrlimit` order and start-up failure: finding 3 and the claims above.
+  - Root host step: finding 1.
+- **Out of scope:** the unchanged ClientHello parser, log growth at the limit, and a deliberately hostile loop (S1).
+- **Escalate:** fix finding 1 before the host step is filed for the owner. It does not block the proxy code.
+- **Probe hygiene:** everything ran on loopback, on copies, under `timeout`. None of my processes remain, and the running proxy was only inspected through `/proc`. I changed nothing in the worktree. `git status` there shows modified and untracked files under `docs/reviews`; they are not mine. Scripts are in `/tmp/claude-1000/s/673972873223/scratchpad/2026-12-23-sni-proxy-hold-relays/sec` (`fin1.py`, `fin2.py`, `lim.py`, `p1.py`).
