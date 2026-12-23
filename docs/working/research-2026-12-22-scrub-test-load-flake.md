@@ -8,7 +8,7 @@
 ## What exists
 
 - `scrub` in `scripts/lib/dev-cycle-read.sh` is one perl process that strips control sequences from every output line. It cuts a line at 4096 bytes, and after each deletion it resumes 3 bytes before the deletion. The old algorithm restarted the line instead, so its cost grew with the square of the nesting depth. [observed]
-- `scrub_reexec` in the same file runs `dev-cycle.sh` as a child whose stdout and stderr each pass through a `scrub`. The exit status is the child's, not the scrub's. [observed]
+- `scrub_reexec` in the same file runs `dev-cycle.sh` as a child whose stdout and stderr each pass through a `scrub`. `dev-cycle.sh` sets `-e` and `pipefail`, so a killed scrub ends the run with the scrub's own status. [observed]
 - The test "the scrub strips C0, C1, bidi and tag characters from stdout and stderr" had two limited runs: `timeout 20` with one 80 KB line (fixture 003), and `timeout 10` with 1200 lines of 1300 nested layers added (fixture 004). The second one failed in the dev cycle. [observed]
 
 ## Invariants
@@ -27,7 +27,7 @@
   - FP-174: a gate flaked under parallel load because another process deleted a listed file. FP-175: a pipe into `grep -q` flaked under load. Both failed only under load, but through a race or a signal, not a time limit, so neither fix applies here.
 - Failure-pattern skip: the entry is drafted below for the dev cycle, because docs/failure-patterns.md is outside this brief's Paths
 - CPU time is not fully independent of load: busy neighbours on shared cores slow each CPU second. The comments and the limit allow for it (see the measurements).
-- A scrub killed near its end can leave status 0, because the status is the child's and the child may already have finished. The test therefore also checks that the digest's last section arrived. [inferred from `scrub_reexec`; not seen in a run, all slow runs here ended 137]
+- A killed scrub cannot pass unseen: the run then ends with status 137, also when the scrub is killed after the digest's body has ended (3 of 3 in the review's fact-check). So the status check is enough. [observed]
 
 ## Measurements
 
@@ -43,7 +43,6 @@
 | same | 64, heavy | 13.5, 26.1, 28.5 s | 7.44, 7.01, 7.28 s |
 | 1200 nested lines, old algorithm | 40 | 127 s | 110 s |
 
-**No idle figures.** The machine never went idle while this was built: a watcher that waited for three samples in a row with at most 4 runnable processes found none.
 
 The scrub process alone, on the same output:
 
@@ -52,17 +51,19 @@ The scrub process alone, on the same output:
 | present | 35 to 53 (17 runs) | 3.37 to 3.83 s |
 | present | heavy, up to 116 runnable (7 runs) | 3.84 to 4.72 s |
 | old algorithm | 39 | 109 s |
+| present | quiet, 2 to 3 runnable (3 runs) | 1.24 to 1.38 s |
+| old algorithm | quiet, 3 runnable | 50.3 s |
 
-So the 10 s limit measured mostly how long the run waited for a CPU. The same work took from 6.5 s to 28.5 s of wall time, and 6.2 s to 7.4 s of CPU.
+Load therefore costs the scrub up to 3.8 times the CPU (shared cores), far less than it costs in waiting. The 10 s limit measured mostly how long the run waited for a CPU. The same work took from 6.5 s to 28.5 s of wall time, and 6.2 s to 7.4 s of CPU.
 
 ### The fix under load (criterion 4)
 
-Three rounds, each with 32 busy loops, 4 copies of the new test and 4 of the old one at once (load average 50 to 86):
+Four rounds, each with 32 busy loops for 60 to 75 s: three with 4 copies of the new test and 4 of the old one at once (load average 50 to 86), and one after the review's fixes with 4 new and 2 old (35 to 58). The new runs took 80 to 87 s, so their last seconds ran without the busy loops:
 
 | Test | Passed | Failed |
 |---|---|---|
-| new | 12 | 0 |
-| old | 0 | 12, all at the `timeout 10` run |
+| new | 16 | 0 |
+| old | 0 | 14, all at the `timeout 10` run |
 
 ### The purpose holds (criterion 3)
 
@@ -71,9 +72,9 @@ A scratch copy with the resume line changed to `$i = 0;` (restart each line per 
 | Load average | Result of the new test |
 |---|---|
 | 45 to 53 (other loops only) | fails at the 1200-line run, status 137, after 29 s |
-| 65 to 80 (heavy), 2 runs | fails both times at the same line, status 137, after 62 s and 65 s |
+| 35 to 80 (heavy), 3 runs | fails each time at the same line, status 137, after 62 to 85 s |
 
-**On an idle machine: not run, for the reason above; inferred.** An idle machine would have to give each CPU second 9 times the work seen here (109 s down to 12 s) for the slow scrub to pass. The present scrub would then take about 0.4 s of CPU, but the old comment recorded about 1 s for it on the authoring host, and about 35 s for the slow one, 3 times the limit. [inferred]
+On a quiet machine the slow scrub alone used 50.3 s of CPU, 4.2 times the limit, so the kernel ends it there too. The whole test was not run at such a moment: none came again while this was built.
 
 ## Design choice: how the test tells fast from slow
 
@@ -83,7 +84,7 @@ Constraints: load alone cannot fail it (hard; success: 10 or more passes with ev
 
 | # | Candidate | Load cannot fail it | Old algorithm fails it | Hang ends | Verdict |
 |---|---|---|---|---|---|
-| 1 | Do nothing | ✗ 0 of 12 passed | ✓ | ✓ | out |
+| 1 | Do nothing | ✗ 0 of 14 passed | ✓ | ✓ | out |
 | 2 | Longer wall limit | ⚠ fast took 28.5 s loaded; slow took about 35 s on the authoring host | ~ no gap to put a limit in | ✓ | out |
 | 3 | CPU limit per process (`ulimit -t`) | ✓ | ✓ | ✓ with an outer limit | **picked** |
 | 4 | CPU total, read with `times` or `time` | ✓ | ✓ but only after the slow run ends, 110 s of CPU | ✓ | dominated by 3 |
@@ -95,14 +96,15 @@ Constraints: load alone cannot fail it (hard; success: 10 or more passes with ev
 
 Decision (one option dominates): **3**. It takes the fewest lines, adds no run time, and stops a slow scrub after 12 s of CPU instead of letting it finish. Candidate 5 is the only one that also cancels the machine's own speed; it is the fallback if a slower machine ever fails the test.
 
-- **Why 12 s per process.** The scrub is the costliest process of the run. Its worst reading was 4.7 s with every CPU busy, 2.5 times under the limit. The old algorithm took 109 s here, and about 35 s on the authoring host by the old comment, about 3 times over it.
+- **Why 12 s per process.** The scrub is the costliest process of the run. Its worst reading was 4.7 s with every CPU busy, 2.5 times under the limit. The old algorithm's best was 50.3 s on the quiet machine, 4.2 times over it (about 35 s on the authoring host, by the old comment).
 - **Why 300 s outside.** It only ends a hang. The slowest run seen took 28.5 s.
+- **What it no longer catches.** Slowness that uses little CPU in any one process: waiting, or work split over many processes. The old limits caught it by accident; now only the 300 s limit does. The scrub is one process that waits only for its input, so this matters only if it is redesigned.
 - **Falsifier.** If this is right, the test never again fails with status 137 or 124 on unchanged scrub code; one such failure means the limit is too close, and candidate 5 replaces it.
 - The `timeout 20` run uses the same helper. It had room (2.4 s at worst), but one helper is simpler than two rules.
 
 ## Plan
 
-1. In the test, add `bounded` (outer `timeout 300`, `ulimit -t 12`) and `finished` (status 0 and the last section present); use them for both limited runs; rewrite the comments. About 20 lines. Done.
+1. In the test, add `bounded` (outer `timeout 300`, `ulimit -t 12`), use it for both limited runs, and rewrite the comments. About 15 lines. Done.
 2. Measure as above. Done.
 3. Run the whole file, the hermeticity lint and the confinement probe. See "Tests".
 4. Review with `/code-review`, then set the brief to done.
@@ -131,7 +133,7 @@ Found by searching for `timeout N`, `--timeout`, `timeout=`, `SECONDS`, `deadlin
 | `test/cc-isolated-functions.bats`, the FIFO `gitdir` back-pointer case | 20 s | Unlikely: one scan, about 1 s. Guards against a hang |
 | `test/cc-isolated-functions.bats`, two "exit scan size cap" cases (`SECONDS - t0 -lt 20`) | 20 s | Unlikely: 1.0 to 1.4 s for the whole test |
 | `test/guides-paste-check.bats`, `setup_file`'s `--timeout 3` | 3 s a block | Possible: each fixture block must start zsh and finish in 3 s, and the expected results are exact. The shortest limit found |
-| `test/skills/arithmetic-eval/mode1-equiv.py`, `timeout=10`, and the skill's own `timeout 5 python3` that it runs | 10 s, 5 s | Unlikely: a python start and one expression |
+| `test/skills/arithmetic-eval/mode1-equiv.py`, `timeout=10` | 10 s | Unlikely: a python start and one expression |
 | `test/test_cc_sni_proxy.py`, proxy start (5 s), connection (5 s), `proc.wait(5)` | 5 s | Possible under extreme load: a python process must start and listen within 5 s |
 
 ### Polling loops that give up after 20 s or less
@@ -142,17 +144,21 @@ Load fails these when a background process has not reached a state in time.
 |---|---|---|
 | `test/scripts/run-tests.bats`, `wait_unlocked` and `wait_for` | 10 s | Possible: waits for a nested bats run to start |
 | `test/cc-isolated-functions.bats`, the interrupted exit scan | 10 s | Possible: waits for a whole launcher run to reach its scan |
-| `test/init-firewall-rules.bats`, "SIGTERM mid-resolution" | 10 s | Unlikely: waits for a script's first stubbed call |
+| `test/init-firewall-rules.bats`, "SIGTERM mid-resolution" | 10 s | Unlikely: waits for a stubbed `dig` to start |
 | `test/guides-paste-check.bats`, "told to stop mid-run" | 10 s | Unlikely: waits for one zsh to start |
 | `test/install-host.bats`, the `seq 200` feeds (6 places) | 20 s, one 10 s | Possible: waits for the installer to stage its files |
 | `test/install-host.bats`, `tmpdir_writer` | 20 s | Possible: the writer stops after 20 s, so a slower install goes on untampered |
+| `test/install-host.bats`, fixed waits of 1.5 to 2 s before a tamper (4 places) | 2 s | Possible: the installer must have reached its next stage by then |
+| `test/scripts/run-tests.bats` and `test/init-firewall-rules.bats`, a stub's `sleep 20` | 20 s | Unlikely: the test must act on the parked process within 20 s |
 | `test/scripts/build-loop-dispatch.bats`, the held dispatch lock | 5 s to see the lock, held 20 s | Unlikely: the lock is taken at once, but `--start` must reach it within 20 s |
 
 ### Limits a test wants to be reached
 
-Load only makes these fire sooner, so it cannot fail them: `FO_TIMEOUT=1` in `test/cc-first-open.bats`; the 0.2 s socket timeouts that are retried in `test/test_cc_sni_proxy.py`. `test/scripts/health-check-lock.bats` is different: it sleeps 0.5 s for `flock` to start and holds the lock 4 s, so a start slower than either could fail it (possible).
+Load only makes these fire sooner, so it cannot fail them: `FO_TIMEOUT=1` in `test/cc-first-open.bats`; the 0.2 s socket timeouts that are retried in `test/test_cc_sni_proxy.py`. So does `CC_FIREWALL_LOCK_WAIT=1` in `test/init-firewall-rules.bats` (3 places).
 
-Not limits: `timeout 5` as text in `test/hermeticity-lint.bats`, `test/skills/mode1-equiv.bats` and `test/skills/arithmetic-eval-gate.bats` (a fixture or a pattern to match), and `--timeout 0` in `test/guides-paste-check.bats` (a usage error).
+`test/scripts/health-check-lock.bats` is different. Its `HEALTH_CHECK_LOCK_WAIT` case sleeps 0.5 s for `flock` to start and holds the lock 4 s, so a start slower than either could fail it (possible). In its first case the second run must reach the lock while the first holds it (possible).
+
+Not limits: `timeout 5` as text in `test/hermeticity-lint.bats`, `test/skills/mode1-equiv.bats` and `test/skills/arithmetic-eval-gate.bats` (a fixture or a pattern to match), the `timeout 5` text in `test/skills/arithmetic-eval/mode1-equiv.py`, which strips it before running the program, and `--timeout 0` in `test/guides-paste-check.bats` (a usage error).
 
 ## For the dev cycle
 

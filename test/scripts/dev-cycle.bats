@@ -166,25 +166,22 @@ make_repo() {
     done
     # 1000 nested layers inside the cut are removed entirely; a 80 KB line is cut
     # (which is what bounds the scrub's work) and the run stays fast.
-    # "Fast" is CPU time per process, not wall time: time spent waiting for a busy
-    # CPU does not count, so load alone does not fail it (it failed a 10 s wall limit).
-    # The kernel kills a process, the scrub included, at 12 s of CPU; the 300 s of
-    # wall time only ends a hang.
+    # "Fast" is CPU time, not wall time: time spent waiting for a busy CPU does not
+    # count, so load alone does not fail it (it failed a 10 s wall limit). The kernel
+    # kills any one process, such as the scrub, at 12 s of CPU; work split over many
+    # processes, or slow without using CPU, meets only the 300 s that ends a hang.
     bounded() { timeout 300 bash -c 'ulimit -t 12 || exit 99; exec bash "$1"' _ "$DC"; }
-    # A scrub killed late can leave status 0, so the digest's last section must be there too.
-    finished() {
-        [[ "$status" -eq 0 && "$output" == *"## 8. Skipped inputs"* ]] ||
-            { echo "status $status (137 = a process passed 12 s of CPU, 124 = hung for 300 s, 99 = no CPU limit set), or the digest was cut short"; return 1; }
-    }
+    why="137 = a process used 12 s of CPU, 124 = hung for 300 s, 99 = no CPU limit set"
     perl -e 'print "# 003\n\n## Revisit triggers\nif m", "\xC2" x 1000, "\x9B" x 1000, "n.\n- ", "x" x 80000, "\n"' > docs/decisions/003-z.md
     run --separate-stderr bounded
-    finished
+    [ "$status" -eq 0 ] || { echo "status $status ($why)"; return 1; }
     [[ "$output" == *"if mn."* && "$output" == *"[line cut at 4096 bytes]"* ]] || { echo "$output" | sed -n '/## 2/,/## 3/p' | cut -c1-120; return 1; }
-    # Many nested lines stay fast. On these 1200 lines, on a busy 16-CPU machine, the
-    # scrub took 3.4 to 4.7 s of CPU; restarting each line per layer took 109 s.
+    # Many nested lines stay fast. On these 1200 lines the scrub took 1.2 s of CPU on
+    # a quiet machine and up to 4.7 s on a busy one; restarting each line per layer
+    # took 50 s and 109 s.
     perl -e 'print "# 004\n\n## Revisit triggers\n"; print "if ", "\xC2" x 1300, "\x9B" x 1300, ".\n" for 1 .. 1200' > docs/decisions/004-many.md
     run --separate-stderr bounded
-    finished
+    [ "$status" -eq 0 ] || { echo "status $status ($why)"; return 1; }
     # U+2028 / U+2029 are removed too.
     printf '# 005\n\n## Revisit triggers\nif p\xe2\x80\xa8q\xe2\x80\xa9r.\n' > docs/decisions/005-sep.md
     run --separate-stderr bash "$DC"
