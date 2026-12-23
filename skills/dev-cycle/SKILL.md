@@ -926,9 +926,10 @@ new tip still gets its own merge entry.
   `^scripts/(build-loop|d6|dev-cycle|questions)\.sh$|^scripts/lib/|^skills/dev-cycle/|^devcontainer-config/cc-(exit-scan|gitdir)\.sh$`
   Its body, in the Rules' "One decision per entry" order (the lines named here above the
   table, the grammar's closing lines below it, then the TIP, `--check`'s lines and any marker body): the full TIP (row 673), `--check`'s lines as printed (its advisory `rubric`
-  lines included: an `open` row is a red or amber the check could not count as closed), the `**How it was reviewed:**` line (below), and a note on each path
+  lines included: an `open` row is a red or amber the check could not count as closed), the `**How it was reviewed:**` line (below), the `**Open points:**` line (below), and a note on each path
   that is an instruction or prompt file, a dot path or gate code, which self-merge's floor
-  would have refused (rows 680, 683), and on each `(symlink)` or `(gitlink)` path line. A `merge-gate-` entry also has a line
+  would have refused (rows 680, 683; an enforcement file outside gate code is not one unless a
+  gate line says so), and on each `(symlink)` or `(gitlink)` path line. A `merge-gate-` entry also has a line
   `**What an attacker would want here:** WHAT`, naming outside parties only, such as a stranger's text
   that reaches a session, never the code's own author, who is out of scope. Options **[1] merge**, **[2] drop**, **[3] changes
   needed** (the answer's note goes back to the loop), and [4] for a loop's pick (below). A `refuse` verdict is filed as
@@ -971,6 +972,49 @@ their own clauses, then "so no review record is committed that the gate could us
 change to review". A clause holding what a subject may not (step 0.1) is written
 `(withheld: see PATH)`, the rubric's. The line quotes the loop's own record: it changes no
 verdict and adds no check.
+
+**Open points.** Every merge entry has, right after its `**If you say no:**` line, one line
+`**Open points:** WHAT. You are asked because REASON.`, in place of the grammar's `**Why it's
+yours:**` line. WHAT names each point below that holds for TIP, the weightiest first, in plain
+words, with the option that acts on it (a commit under one point only):
+- a `rubric` line reads `open` or `stale`, or `unread` for a fault in the file, or counts paths
+  outside `docs/` with no rubric ([3]; the row or the reason stays in `**How it was
+  reviewed:**`);
+- commits no review pass read ([3]), each with its changed lines: every hash followed by a
+  `diff --git` line (under a merge, a file resolved by hand) in the output of
+  `git -C WT -c log.showSignature=false log --full-history --remerge-diff --shortstat -p --format=%h STAMP..TIP --not refs/heads/main -- ':(top)' ':(top,exclude)docs/reviews/' ':(top,exclude)docs/working/'`,
+  STAMP being the `Commit:` line of the newest rubric a `rubric` line names, hex only and an
+  ancestor of TIP. When the brief's deliverable is a file under `docs/working/`, run it with
+  that path alone after `--` too. The docs-only `none` is this point, as "no review record,
+  docs only";
+- the loop's pick, when [4] is offered for it ([4]);
+- a departure from the brief, or a defect or a limit in how the merged result behaves ([3]),
+  that the marker ("the loop says ..."), a red or amber rubric row closed without a fix
+  (`Acknowledged`, `Deferred`, `Won't-Fix`, `Waived`, `Split`) or the entry's own text names,
+  but not a flaw only in a commit message, a review record or a comment. An empty marker body
+  adds "the loop named no departure or limit";
+- the unit removes or loosens a check, a refusal or a review, and no owner answer asks for that
+  removal ([2]); an earlier approval that only foresaw it is quoted here and settles nothing;
+- the merge leaves something one `git revert` does not undo ([2] or [3]);
+- the entry's own text gives another reason to prefer [2] or [3].
+A point whose source could not be read (no usable STAMP beside a rubric, a failed git call, an
+`unread` line naming a failed read, a `--marker` skip) reads "not checked: WHY". One that an
+owner answer on the default branch settles, never one only the marker or the branch calls
+settled, reads "settled by you: POINT (Q-NNN [N], PATH:LINE)"; an approval of an earlier tip
+settles nothing about code changed since. With no point, none "not checked" and none settled,
+WHAT is "none that the record shows"; with only settled ones, "none open; settled by you: ...".
+Never say that there is nothing to decide, or that the change is safe.
+When a point names [3], the [3] row says what a bare [3] asks for (every point marked [3], if
+it says nothing else); when the brief has used its last dispatch, the line says that [3]
+starts no new pass.
+REASON is the first of these that applies: the gate refused PATH (its `deny` lines stay with
+the quoted lines at the end); the approved tip changed, for a re-asked entry; the change edits
+gate code (PATH), for a `merge-gate-` heading; this repo's `Build-loop policy:` is review or
+unset; the brief's stated reason ("its brief says ..."); the reason in the record's `8.` line
+("the cycle record says ..."); else "its brief says review, without giving a reason". This line
+never says that the floor or a gate rule holds a path unless a gate line for TIP shows it;
+where a quoted reason claims that, give only the kind of file it names.
+The line is the cycle's reading: it changes no verdict and removes no option.
 
 **A merge refused for files in the main checkout.** When `--merge`, with or without
 `--approved`, refuses with `holds an untracked or ignored PATH, a path the merge adds` or
@@ -1444,8 +1488,9 @@ ones:
   isolation) whose prompt is every line after `dispatched N`, as printed, never retyped
   (plus, for a send-back, one last line: "Answered for you: Q-NNN, ..., read from the
   default branch's questions files." (an answers file's answer: its PATH:LINE added), the `Applied:` IDs for TIP, its merge entry's
-  included, whose answer carries a note for the loop or that offered [4], given as "Q-NNN (its
-  first `Q-NNN:` line, or PATH:LINE, decides: [4] applies that row's option; no line keeps the pick)"; for an auto send-back, step 7's
+  included, whose answer carries a note for the loop or that offered [4], or that is [3] on an entry whose [3] row says
+  what a bare [3] asks for, given as "Q-NNN (its first `Q-NNN:` line, or PATH:LINE, decides: [4] applies
+  that row's option; a bare [3] asks for what its row says; no line keeps the pick)"; for an auto send-back, step 7's
   `auto@TIP12=redispatch` or refused approved merge, that line is instead "Sent back for
   you: the gate refused TIP: REFUSAL-LINE; merge the default branch in (see the merge rule
   above) or fix the gap it names.", REFUSAL-LINE the `refuse` line, and any `gap` lines,
@@ -1469,7 +1514,7 @@ count on main reads one low per lost line, one more loop run under the cap (a Q-
 residual). Then remove WT (step 0.3's two calls: `cd WTB`, then the removal).
 
 **Final message**, then wait. Gloss every reference in it, and end it with the links worth opening, ahead of any closing instruction below (both: the Rules' "Attention is the budget"). It may list an owner call only beside the questions-file entry that asks it (step 8), never as the call's only record. `⚠ SECURITY` is reserved: it opens the message, saying what happened and not who did it, and goes out as a push notification when the session has a tool for one, for only three things: a `--state` refusal (step 0.1's, or a `refuse state` line from any other mode), a High finding from a security review that still holds after its fix round, or a Q-103 residual (a known risk the owner accepted) becoming live. A refusal that repeats fires once. It is never used for anything else, "this touches security code" included. Below it, list migrations first (step 1b: what ran, then what is pending), then the new `you: judgment` entries by ID, name and a plain line on what each asks (merge
-entries marked; several open ones also as one block, offered as `Q-235..237: [1]` or `all but
+entries marked, with their open points and anything not checked, if any; several open ones also as one block, offered as `Q-235..237: [1]` or `all but
 Q-236: [1]`, the entries staying separate because the gate finds each by its heading), each default the Rules' "One decision per entry" took and each owner answer it applied, by where it is written, with the words "one line from you, in session, overrules any of them", each answer still `open`, skipped or `unrecognized` (with its brief; an
 answer written only in a working tree is not applied: "tell me, or commit it yourself",
 never an offer to commit it, D8), each entry step 7 closed from an answers file whose file line has text after the option, or lines under it before the next `Q-` line (an owner note), with PATH:LINE and the note quoted, so it is not archived unseen, the `answers` and `other` commits and any `refuse main-log:` report step 0.2 and step 7

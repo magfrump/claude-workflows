@@ -1,0 +1,133 @@
+# Research: add the `Open points` line to merge entries
+
+- **Goal**: Put the `**Open points:**` line, drafted in `docs/working/research-2026-12-22-single-live-option-entries.md` ("the design doc"), into the dev-cycle skill, pin it with a test, and correct one stale row of the build-loop plan.
+- **Problem framing**: A merge entry does not say what in it is still open or which option acts on it. Considered and discarded: "too many merge entries are filed" (watch Q-499 follows that; this unit removes no ask).
+- **Project state**: this branch delivers the skill text, its test, the owner profile and the plan row · follow-up of the design pass merged at ab6ef295 · not blocked (cite: ab6ef295)
+- **Task status**: complete
+
+## What exists
+
+- Step 7 of `skills/dev-cycle/SKILL.md` writes merge entries. It fixes the heading, the options and the `How it was reviewed` line. Step 10 holds the final message and the send-back line. [observed]
+- Nothing that runs reads the new line: `--approved` reads the heading and the answer, `--check-answer` the answer. The new test case runs `--check-answer` on entries that hold the line. [observed]
+- `test/scripts/build-loop-orchestrator.bats` pins skill phrases; two of them change here. [observed]
+- Since the draft was written, the Q-487 merge (6977b1a4) changed the skill. It touched none of the sentences this unit edits, and the draft's anchors are all still there. [observed]
+
+## Invariants
+
+- One heading per merge entry, [1] meaning merge at the named tip; the line changes no verdict (constraint H4: a model's judgment detects, never enforces).
+- Every rule of the draft holds, or its loss is named below.
+- No change to `scripts/build-loop.sh`, `scripts/questions.sh`, `scripts/lib/` or the global instructions.
+
+## Prior art
+
+The `How it was reviewed` paragraph and its test case: one required line per entry, a paragraph in step 7, phrases pinned in the bats file. The `watching.md` grep in the same case is the model for running a command taken from the skill's own text.
+
+## Plan
+
+1. Skill text: the paragraph and the draft's four clauses. 2. The test case, and the two pins. 3. `docs/audiences/owner.md`. 4. The plan's F21 row and the pointer. 5. Checks, then the review-fix loop. Order: `1 → 2 → 5`, with 3 and 4 at any time. About 55 skill lines and 65 test lines. The plan is here and not in its own file because the brief already lists the steps.
+
+What could go wrong: the line reads as clearance (the "none" form says "that the record shows", and a failed read says "not checked"); the command misses commits (run on real tips below, and in the test); the text drifts from its test (the test takes the command from the skill).
+
+## Design choices
+
+Seeded with `docs/constraints.md` and the brief. H1 to H4 rule out nothing below: no option adds a gate or a script.
+
+**1. How the cycle finds commits no review pass read.** The draft used three commands and an ancestor check for each side branch.
+
+| Option | Finds what the draft's finds | Cost in the skill | Kept? |
+|---|---|---|---|
+| a. The draft's commands | yes | about 9 lines | no |
+| b. One `log --full-history --remerge-diff -p --shortstat ... --not refs/heads/main` | yes, side branches included | about 5 lines | **yes** |
+| c. `git diff STAMP TIP` | no: it also counts what a merge of main brought in (78 files on Q-480) | 1 line | no |
+| d. A script or a gate line that prints them | yes | none | no: the brief rules out script changes |
+
+Path A: b is shorter and never worse on the evidence below.
+
+**2. How to keep the text short** (S2: cost scales with what is loaded each cycle).
+
+| Option | Every rule holds | Size | Kept? |
+|---|---|---|---|
+| a. The draft word for word | yes | 46 lines, 3,925 bytes | no |
+| b. The draft's rules, reworded, with choice 1's command | yes | 43 lines, 3,566 bytes | **yes** |
+| c. b without the points few entries had | no | about 3 lines less | no |
+| d. A reference file read only when an entry is filed | yes | one pointer line | no: the brief puts the paragraph in step 7 |
+
+Path A: b. For c, I looked for a point no entry needs. Each of the seven has a case among the design doc's 26 entries: the rarest are "removes" (Q-462), "not undone by a revert" (Q-467) and "other" (Q-452). Settled points have Q-486. So no point was dropped. d would load less, and is the one to try if the skill has to shrink.
+
+One-line choices: the specimens of the three forms live in the test, not the skill, to keep the skill short. `--full-history` stays although removing it changed no output on git 2.39.5: the git manual says the default mode may prune side branches, and I found no documented promise that it does not here.
+
+## Departures from the draft
+
+- **The commands.** One command replaces three and the `merge-base --is-ancestor` check on side branches. `--not refs/heads/main` leaves out what main brought in, so a side branch's own commits are listed by hash instead of being found through a parent. The draft's `--sparse` is gone: with `--full-history` it changed nothing.
+- **`git -C WT` and the signature pin** are written in the command, not described after it.
+- **The document rule** says to run the command with that path alone. The draft said "run them for that file too".
+- **"A `none` rubric line leaves no STAMP: ... the other is the point above"** is cut. The first point already names the `none` that counts paths outside `docs/`.
+- **Wording only**: "a commit named under one point is not named again" is now "a commit under one point only"; "In this line, never state ..." is now "This line never says ...".
+- The four clauses for the "ready, review" bullet and step 10 are as drafted.
+
+## Checks
+
+**The command on real tips.** STAMP is the rubric's `Commit:` line. For a tip already merged, `MERGE^1` stands in for `refs/heads/main`, which holds the tip by then.
+
+| Tip | STAMP | Printed |
+|---|---|---|
+| 8386920a (Q-488) | 258c310c | 6cfd5a3d, 27 insertions and 15 deletions: the design doc's 42 lines |
+| b6bbb898 (Q-487) | fe2dd03c | 8e60e6c2, 9 and 2 |
+| 6f47bd1b (Q-501, not merged) | 27c2635a | 4365118b, 19 and 14 |
+| f1ff9b7e (Q-500, not merged) | d1551d1f | b74eb930, 7 and 5 |
+| e3316992 (Q-491) | 0fc972f7 | nothing: only records follow the stamp |
+| ab6ef295^2 (the design doc's branch) | aeeb02ee | nothing; for its research doc alone, 64d62b3d, 49 and 39 |
+| d6395450 (kept its own side of a conflict) | its first parent | itself, one file |
+
+**Against the draft's commands.** Of the 80 newest build-loop merges, 68 have a rubric with a usable stamp. On all 68, the draft's commit and merge commands and the new one named the same commits; 30 had at least one. So none of them holds an unread side branch, and that case rests on a scratch repo and the new test.
+
+**The test fails on the old text.** With the skill of 782b3b75, the new case fails at "no single Open points paragraph", and the two updated cases fail at their changed phrase. With `--remerge-diff` or `--not refs/heads/main` taken out of the command, the new case fails on the hashes.
+
+**Size.** `skills/dev-cycle/SKILL.md` gains 45 lines and 3,852 bytes (50 lines added, 5 removed; 124,407 to 128,259 bytes). The paragraph is 43 lines and 3,566 bytes of that, against the draft's 46 and 3,925.
+
+## Gotchas
+
+- Failure-pattern grep: FP-184, FP-212, FP-213
+  - Command: `grep -inE 'merge-entr|read-as-nothing|review-by-choice' docs/failure-patterns.md`.
+  - FP-184: a missing file was read as "nothing open". So a failed read here says "not checked".
+  - FP-212: the by-choice entries behind the motive. FP-213 is about moving briefs and does not bear on this.
+- `--not refs/heads/main` prints nothing for a tip that main already holds. The cycle runs it before the merge; a later re-check needs `MERGE^1` in its place.
+- zsh does not split an unquoted `$x`, so a probe loop over "TIP STAMP BASE" strings printed wrong answers until it ran under bash.
+
+## For the dev cycle
+
+1. **File this watch in `docs/working/watching.md` when this unit merges** (it carries the design doc's falsifier; without it nothing reads the falsifier). Q-NNN is the next free ID.
+
+```
+### Q-NNN · open-points-line-falsifier
+**Needs:** trigger · **Opened:** YYYY-MM-DD · **Status:** OPEN
+
+Does the `**Open points:**` line on merge entries tell the owner the truth, and is it of any use?
+
+- **Read:** `docs/working/research-2026-12-22-single-live-option-entries.md`, "Falsifier"; the paragraph "Open points" in step 7 of `skills/dev-cycle/SKILL.md`.
+- **Condition:** the first weekly digest (`docs/working/weekly/`) by which 10 or more merge entries carrying the line have been answered. The line appears only after the image release that holds this unit.
+- **Wrong:** an entry whose line said "none that the record shows" was answered with something other than [1]; or, for such an entry, the paragraph's git command (with `MERGE^1` in place of `refs/heads/main`, MERGE being its merge commit) lists a commit with a `diff --git` line; or its rubric holds a red or amber row closed without a fix that changes how the merged result behaves. One case: the test for open points needs a new point. Two: remove the "none" form and keep only named points.
+- **Ignored or useless:** the owner says again that they cannot see what an entry asks, or 8 of the first 10 lines say the same thing. Then remove the line, by one revert.
+- **Not evidence:** an all-[1] record. 144 of 148 answers were [1] before the line existed.
+- **Interim:** the line stands as merged; no script reads it.
+```
+
+2. The line takes effect at the next image release, since the cycle runs the image's copy of the skill.
+3. The plan's F21 row and the pointer in the November walkthrough doc are done, so that roadmap item can drop both.
+
+## Files read
+
+Last verified: 2026-12-22
+skills/dev-cycle/SKILL.md
+docs/working/research-2026-12-22-single-live-option-entries.md
+docs/reviews/code-review-rubric-2026-12-22-single-live-option-entries.md
+docs/working/research-2026-12-22-threat-model-checks-refresh.md
+docs/working/research-2026-11-20-threat-model-walkthrough-prep.md
+docs/working/plan-build-loop-handoff.md
+docs/working/watching.md
+docs/audiences/owner.md
+docs/constraints.md
+docs/failure-patterns.md
+scripts/lib/rubric-check.sh
+test/scripts/build-loop-orchestrator.bats
+test/lib/build-loop-fixtures.bash
