@@ -9,9 +9,10 @@
 # No arguments or options. Exits 0 if all checks pass, non-zero otherwise.
 #
 # Missing tools: without bats (check 5) or shellcheck (check 6) the run fails
-# and says what went unchecked; so does a directory check 6 cannot read while it
-# lists files. HEALTH_CHECK_SKIP_BATS=1 (below) only warns, as does a missing jq
-# (check 8's wiring half).
+# and says what went unchecked; so does a directory that check 1, 4 or 6 (or the
+# test runner of check 5) cannot read. HEALTH_CHECK_SKIP_BATS=1 (below) only
+# warns, as does a missing jq (check 8's wiring half). A run that an unexpected
+# error ends partway exits non-zero and names the check it stopped in.
 #
 # Environment:
 #   HEALTH_CHECK_SKILLS_DIR  Directory scanned for skill files (checks 1, 9, 12, 13).
@@ -90,7 +91,18 @@ source "$REPO_ROOT/scripts/lib/skill-paths.sh"
 pass() { green "  ✓ $*"; }
 fail() { red   "  ✗ $*"; FAIL=1; }
 warn() { yellow "  ⚠ $*"; }
-section() { echo; bold "── $* ──"; }
+section() { SECTION="$*"; echo; bold "── $* ──"; }
+
+# _readable_dir <dir>: fails the running check, names the directory and returns 1
+# when it exists but cannot be listed or entered. A glob just skips such a
+# directory. One that is not there (any more) is no error here.
+_readable_dir() {
+    if [[ ( ! -r "$1" || ! -x "$1" ) && -d "$1" ]]; then
+        local d="${1%/}"
+        fail "cannot read the directory ${d#"$REPO_ROOT"/}, so what it holds was not checked"
+        return 1
+    fi
+}
 
 # Emit canonical skill markdown file paths, one per line, supporting both
 # layouts: flat (skills/<name>.md) and directory (skills/<name>/SKILL.md).
@@ -125,7 +137,10 @@ check_skill_frontmatter() {
     section "Skill YAML frontmatter"
     local count=0
     local drift_count=0
-    local skill
+    local skill dir
+    for dir in "$SKILLS_DIR" "$SKILLS_DIR"/*/; do
+        _readable_dir "$dir" || true
+    done
     while IFS= read -r skill; do
         count=$((count + 1))
         local basename
@@ -177,7 +192,7 @@ check_skill_frontmatter() {
         # metadata or dependency declarations.
         local allowed_keys="name description when requires persona-last-sampled lens non-goals adaptation-latitude"
         local unknown_keys
-        unknown_keys="$(echo "$yaml" | grep -oE '^[a-zA-Z_-]+:' | sed 's/://' | while read -r key; do
+        unknown_keys="$(echo "$yaml" | { grep -oE '^[a-zA-Z_-]+:' || true; } | sed 's/://' | while read -r key; do
             local found=false
             for allowed in $allowed_keys; do
                 if [[ "$key" == "$allowed" ]]; then
@@ -302,8 +317,8 @@ check_md_consistency() {
             consistent=false
             # Show the diff
             local ref_list other_list
-            ref_list="$(echo "$reference" | tr '|' '\n' | grep -v '^$' | sort)"
-            other_list="$(echo "${workflow_sets[$mdfile]}" | tr '|' '\n' | grep -v '^$' | sort)"
+            ref_list="$(echo "$reference" | tr '|' '\n' | { grep -v '^$' || true; } | sort)"
+            other_list="$(echo "${workflow_sets[$mdfile]}" | tr '|' '\n' | { grep -v '^$' || true; } | sort)"
 
             local only_in_ref only_in_other
             only_in_ref="$(comm -23 <(echo "$ref_list") <(echo "$other_list"))"
@@ -328,9 +343,13 @@ check_fixture_verdicts() {
     section "Fixture ↔ expected-verdicts coverage"
 
     local count=0
+    _readable_dir "$REPO_ROOT/test/skills" || return 0
     for skill_dir in "$REPO_ROOT"/test/skills/*/; do
+        skill_dir="${skill_dir%/}"
+        _readable_dir "$skill_dir" || continue
         [[ -d "$skill_dir/fixtures" ]] || continue
         count=$((count + 1))
+        _readable_dir "$skill_dir/fixtures" || continue
         local skill_name
         skill_name="$(basename "$skill_dir")"
         local verdicts_file="$skill_dir/expected-verdicts.bash"
@@ -357,7 +376,11 @@ check_fixture_verdicts() {
 
         # Reverse check: verdicts that reference non-existent fixtures
         local verdict_keys
-        verdict_keys="$(grep -oP 'EXPECTED_VERDICT\["\K[^"]+' "$verdicts_file" | sort -u)"
+        verdict_keys="$(grep -oP 'EXPECTED_VERDICT\["\K[^"]+' "$verdicts_file" | sort -u || true)"
+        if [[ -z "$verdict_keys" ]]; then
+            fail "$skill_name: no EXPECTED_VERDICT[\"<fixture>\"] entry found in expected-verdicts.bash"
+            all_ok=false
+        fi
         while IFS= read -r key; do
             [[ -z "$key" ]] && continue
             if [[ ! -e "$skill_dir/fixtures/$key" ]]; then
@@ -569,7 +592,10 @@ check_shellcheck() {
             # -s bash sets the shell for .bats files lacking a shebang;
             # -S warning ignores info-level findings (SC2016 et al) so the
             # gate trips only on genuine warnings or errors.
-            shellcheck -x -e SC1091 -s bash -S warning "${shell_files[i]}" >"$out/$i" 2>/dev/null || rc=$?
+            # Run from the repo root, because -x looks for sourced files in the
+            # directory shellcheck starts in.
+            (cd "$REPO_ROOT" || exit 125
+             exec shellcheck -x -e SC1091 -s bash -S warning "${shell_files[i]}") >"$out/$i" 2>/dev/null || rc=$?
             echo "$rc" >"$out/$i.status"
         } &
     done
@@ -828,14 +854,14 @@ check_doc_freshness() {
         # First YYYY-MM-DD in the field; anything after it is commentary.
         local last_verified raw_verified
         raw_verified="$(_freshness_field "Last verified" "$doc")"
-        last_verified="$(grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}' <<< "$raw_verified" | head -1)"
+        last_verified="$(grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}' <<< "$raw_verified" | head -1 || true)"
         [[ -n "$raw_verified" && -z "$last_verified" ]] && last_verified="$raw_verified"
 
         # Path-like tokens only (contain / or a file extension); separators and
         # parenthetical commentary vary between docs.
         local relevant_paths
         relevant_paths="$(_freshness_field "Relevant paths" "$doc" \
-            | grep -oE '[A-Za-z0-9_.-]*[/.][A-Za-z0-9_./-]*[A-Za-z0-9_/]' | tr '\n' ' ')"
+            | grep -oE '[A-Za-z0-9_.-]*[/.][A-Za-z0-9_./-]*[A-Za-z0-9_/]' | tr '\n' ' ' || true)"
 
         if [[ -z "$last_verified" || -z "$relevant_paths" ]]; then
             missing_fields=$((missing_fields + 1))
@@ -1146,8 +1172,16 @@ take_lock() {
     exit "$rc"
 }
 
+# The EXIT trap of a run: names the check in which an error ended it early.
+_stopped_early() {
+    local rc=$?
+    [[ -n "$FINISHED" ]] || red "  ✗ The run stopped early, in \"$SECTION\" (exit status $rc): the rest of that check and every later one did not run"
+}
+
 main() {
     take_lock "$@"
+    FINISHED="" SECTION="the start"
+    trap _stopped_early EXIT
     bold "Repo Health Check"
     bold "================="
 
@@ -1166,6 +1200,7 @@ main() {
     check_md_semantic_divergence
     check_questions_doc
 
+    FINISHED=1
     echo
     if [[ $FAIL -eq 0 ]]; then
         green "All checks passed."

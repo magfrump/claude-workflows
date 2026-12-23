@@ -222,6 +222,47 @@ age_logs() {
   [[ "$output" == *"ok 1 spaced ok"* ]]
 }
 
+# The locked directory is empty, so rm -rf can remove it though nothing unlocks it.
+@test "a directory under test/ the listing cannot read stops the run and is named; naming a FILE still works" {
+  [ "$(id -u)" -ne 0 ] || skip "root reads every directory"
+  mkdir "$T/test/locked"; chmod 000 "$T/test/locked"
+  runner
+  echo "$output"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"ERROR: could not list every test file under test/ in three tries, so no test was run"* ]]
+  [[ "$output" == *"$T/test/locked"*": Permission denied"* ]]
+  [[ "$output" != *"gamma clean output"* ]]
+  [ -z "$(find "$BATS_TEST_TMPDIR" -maxdepth 1 -name 'tmp.*')" ]   # its temp file is gone
+
+  runner test/gamma.bats
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"ok 1 gamma clean output"* ]]
+}
+
+@test "a directory or a file deleted while the listing runs does not fail the run" {
+  local bin="$BATS_TEST_TMPDIR/find-bin" real; real="$(command -v find)"
+  mkdir "$bin" "$T/test/doomed"
+  fixture doomed/z.bats fast '@test "doomed" { true; }'
+  fixture gone.bats fast '@test "gone" { true; }'
+  # The real find. The first call deletes doomed/ after reading its name and before
+  # entering it; the second deletes a file it has listed.
+  cat > "$bin/find" <<EOF
+#!/bin/bash
+"$real" "\$1" '(' -name doomed -exec rm -r {} ';' -false ')' -o '(' "\${@:2}" ')'
+rc=\$?; echo "\$rc" >> "$BATS_TEST_TMPDIR/find.log"
+[ "\$(wc -l < "$BATS_TEST_TMPDIR/find.log")" -ne 2 ] || rm "$T/test/gone.bats"
+exit "\$rc"
+EOF
+  chmod +x "$bin/find"
+  touch "$T/fixed"   # alpha passes
+  PATH="$bin:$PATH" runner
+  echo "$output"
+  [ "$status" -eq 0 ]
+  # The deleted directory failed the first try, the deleted file the second.
+  [ "$(head -3 "$BATS_TEST_TMPDIR/find.log" | tr '\n' ' ')" = "1 0 0 " ]
+  [[ "$output" == *"1..4"* && "$output" != *"doomed"* && "$output" != *"gone"* ]]
+}
+
 @test "a run whose first file is in a subdirectory still records its log under .bats/" {
   runner test/sub/beta.bats
   [ "$status" -eq 0 ]

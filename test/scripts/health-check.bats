@@ -406,8 +406,7 @@ _run_check_bats() {
 # control.
 #
 # Not covered here: gate 9 (fixture coverage — an informational count with no
-# pass/fail branch). Gate 11 (doc freshness) has one fixture-git test below, for
-# the field spellings docs/thoughts/ uses.
+# pass/fail branch).
 
 # Minimal repo: the three instruction files each reference workflows/rpi.md.
 _fixture_repo() {
@@ -632,6 +631,58 @@ EOF
   [ "$(_verdicts | grep -c '✓ f ')" -eq 20 ]
 }
 
+@test "gate 6: the lint gives the same result from any starting directory" {
+  command -v shellcheck >/dev/null 2>&1 || skip "shellcheck not installed"
+  local root dir first=""; root="$(_fixture_repo)"
+  mkdir -p "$root/lib" "$BATS_TEST_TMPDIR/away/lib"
+  # Clean only when shellcheck follows lib/v.sh, a path from the repo root; the
+  # last starting directory has a lib/v.sh of its own, which does not set it.
+  printf '#!/bin/bash\nexport shared=1\n' > "$root/lib/v.sh"
+  printf '#!/bin/bash\n# shellcheck source=lib/v.sh\nsource "$1"\necho "$shared"\n' > "$root/user.sh"
+  printf '#!/bin/bash\n' > "$BATS_TEST_TMPDIR/away/lib/v.sh"
+  for dir in "$root" "$root/lib" / "$BATS_TEST_TMPDIR/away"; do
+    cd "$dir"
+    _run_gate "$root" check_shellcheck
+    [[ "$output" == *"✓ user.sh"* && "$output" == *"FAIL=0"* ]]
+    [[ -n "$first" ]] || first="$output"
+    [ "$output" = "$first" ]
+  done
+}
+
+# Mode 444 as well as 000: names can be listed, but nothing in the directory reached.
+@test "gates 1 and 4: a directory that cannot be read fails the gate by name, and the rest is checked" {
+  [ "$(id -u)" -ne 0 ] || skip "root reads every directory"
+  local root d mode; root="$(_fixture_repo)"
+  mkdir -p "$root/skills/good" "$root/test/skills/ok/fixtures"
+  printf -- '---\nname: good\ndescription: a good one\n---\n' > "$root/skills/good/SKILL.md"
+  touch "$root/test/skills/ok/fixtures/a.md"
+  echo 'EXPECTED_VERDICT["a.md"]="pass"' > "$root/test/skills/ok/expected-verdicts.bash"
+  export HEALTH_CHECK_SKILLS_DIR="$root/skills"
+  _run_gate "$root" check_skill_frontmatter
+  [[ "$output" == *"FAIL=0"* ]]
+  _run_gate "$root" check_fixture_verdicts
+  [[ "$output" == *"FAIL=0"* ]]
+
+  mkdir -p "$root/skills/locked" "$root/test/skills/locked" "$root/test/skills/shut/fixtures"
+  touch "$root/test/skills/shut/expected-verdicts.bash"
+  for mode in 000 444; do
+    for d in skills/locked skills; do
+      chmod "$mode" "$root/$d"
+      _run_gate "$root" check_skill_frontmatter
+      chmod 755 "$root/$d"
+      [[ "$output" == *"✗ cannot read the directory $d, so what it holds was not checked"* && "$output" == *"FAIL=1"* ]]
+      [[ "$d" == skills || "$output" == *"✓ good"* ]]
+    done
+    for d in test/skills/locked test/skills/shut/fixtures test/skills; do
+      chmod "$mode" "$root/$d"
+      _run_gate "$root" check_fixture_verdicts
+      chmod 755 "$root/$d"
+      [[ "$output" == *"✗ cannot read the directory $d, so what it holds was not checked"* && "$output" == *"FAIL=1"* ]]
+      [[ "$d" == test/skills || "$output" == *"✓ ok: all fixtures have verdicts"* ]]
+    done
+  done
+}
+
 @test "gates 2, 4 and 8: finding nothing to check fails the gate" {
   local root; root="$(_fixture_repo)"
   echo 'no references' > "$root/AGENTS.md"
@@ -807,4 +858,63 @@ STUB
   [[ "$output" == *"docs/thoughts/ticked.md: fresh"* ]]
   [[ "$output" != *"untracked.md"* ]]
   [[ "$output" == *"Freshness: 3 checked, 1 fresh, 2 stale, 0 missing fields"* ]]
+}
+
+# FAIL= is printed after the check, so seeing it shows that the run went on.
+@test "gate 11: a doc without a date, without paths or without either is warned about, and the run goes on" {
+  local root doc; root="$(_fixture_repo)"
+  mkdir -p "$root/docs/spikes"
+  printf 'Relevant paths: src/a.sh\n' > "$root/docs/spikes/no-date.md"
+  printf 'Last verified: 2021-01-01\n' > "$root/docs/spikes/no-paths.md"
+  printf '# neither\n' > "$root/docs/spikes/neither.md"
+  printf 'Last verified: someday\nRelevant paths: src/a.sh\n' > "$root/docs/spikes/bad-date.md"
+  _run_gate "$root" check_doc_freshness
+  for doc in no-date no-paths neither; do
+    [[ "$output" == *"⚠ docs/spikes/$doc.md: missing freshness fields (Last verified / Relevant paths)"* ]]
+  done
+  [[ "$output" == *"⚠ docs/spikes/bad-date.md: 'Last verified' is not a valid date: someday"* ]]
+  [[ "$output" == *"Freshness: 0 checked, 0 fresh, 0 stale, 4 missing fields"* ]]
+  [[ "$output" == *"FAIL=0"* ]]
+}
+
+# The next three inputs once ended the whole run at a grep that found nothing.
+@test "gate 1: a frontmatter with no key at all fails the gate, and the run goes on" {
+  local root; root="$(_fixture_repo)"
+  mkdir -p "$root/skills/keyless"
+  printf -- '---\njust words\n---\n' > "$root/skills/keyless/SKILL.md"
+  HEALTH_CHECK_SKILLS_DIR="$root/skills" _run_gate "$root" check_skill_frontmatter
+  [[ "$output" == *"✗ keyless: missing 'name' field"* ]]
+  [[ "$output" == *"✓ 1 skill(s) checked"* && "$output" == *"FAIL=1"* ]]
+}
+
+@test "gate 3: a file with no references beside ones that have some fails the gate, and the run goes on" {
+  local root; root="$(_fixture_repo)"
+  echo 'no references' > "$root/AGENTS.md"
+  _run_gate "$root" check_md_consistency
+  [[ "$output" == *"✗ In global-instructions/CLAUDE.md but not AGENTS.md: rpi.md"* && "$output" == *"FAIL=1"* ]]
+  # The other way round: the first file, which the others are compared with, has none.
+  printf 'Use **rpi.md**.\n' > "$root/AGENTS.md"
+  echo 'no references' > "$root/global-instructions/CLAUDE.md"
+  _run_gate "$root" check_md_consistency
+  [[ "$output" == *"✗ In GEMINI.md but not global-instructions/CLAUDE.md: rpi.md"* && "$output" == *"FAIL=1"* ]]
+}
+
+@test "gate 4: a verdicts file with no entry fails the gate, and the run goes on" {
+  local root; root="$(_fixture_repo)"
+  mkdir -p "$root/test/skills/foo/fixtures"
+  echo '# no entries' > "$root/test/skills/foo/expected-verdicts.bash"
+  _run_gate "$root" check_fixture_verdicts
+  [[ "$output" == *'✗ foo: no EXPECTED_VERDICT["<fixture>"] entry found in expected-verdicts.bash'* ]]
+  [[ "$output" != *"✓ foo"* && "$output" == *"FAIL=1"* ]]
+}
+
+@test "a run that stops partway names the check it stopped in; one that ends normally does not" {
+  run bash -c 'source "$1"; export HEALTH_CHECK_LOCK_HELD=1
+    check_skill_frontmatter() { section "First thing"; false; }
+    main' _ "$SCRIPT"
+  echo "$output"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *'✗ The run stopped early, in "First thing" (exit status 1): the rest of that check and every later one did not run'* ]]
+  [[ "$output" != *"checks passed"* && "$output" != *"checks failed"* ]]
+  [[ "$HC_OUTPUT" == *"All checks passed."* && "$HC_OUTPUT" != *"stopped early"* ]]
 }

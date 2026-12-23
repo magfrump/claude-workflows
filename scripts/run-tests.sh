@@ -57,6 +57,9 @@
 #             filter them; the tag check and report gating apply as in a full
 #             run.
 #
+# Without FILE or --resume, the runner lists the .bats files under test/. When
+# it cannot read a directory there it names it, runs no test and exits 1.
+#
 # Run logs: every run records per-test results in .bats/ at the repo root
 # (gitignored), which is what --failed reads. bats 1.8.2 puts its run-log
 # directory next to the FIRST file it is handed, and records nothing when that
@@ -253,9 +256,27 @@ if [[ ${#requested[@]} -gt 0 ]]; then
 elif [[ "$resume" == true ]]; then
   : # filled from .bats/last-run once the lock is held, below
 else
-  while IFS= read -r -d '' file; do
-    candidates+=("$file")
-  done < <(find "$TEST_DIR" -name '*.bats' -print0 | sort -z)
+  # As check 6 of health-check.sh does (_list_shell_files): another session can
+  # delete things during the walk, so a listing counts only when find reported no
+  # error and every listed file is still there; otherwise wait and list again. A
+  # directory find cannot read fails all three tries.
+  listing="$(mktemp)"
+  for try in 1 2 3; do
+    (( try == 1 )) || sleep 1
+    listed=true
+    errors="$(find "$TEST_DIR" -name '*.bats' -print0 2>&1 > "$listing")" || listed=false
+    mapfile -d '' -t candidates < <(sort -z -- "$listing")
+    for file in "${candidates[@]}"; do
+      [[ -e "$file" ]] || { errors+=$'\n'"listed, but gone or out of reach: $file"; listed=false; }
+    done
+    [[ "$listed" == false ]] || break
+  done
+  rm -f -- "$listing"
+  if [[ "$listed" == false ]]; then
+    echo "ERROR: could not list every test file under test/ in three tries, so no test was run. Make each path below, and the directory it is in, readable, or remove it (if it is gone by now, just rerun):" >&2
+    printf '%s\n' "${errors#$'\n'}" >&2
+    exit 1
+  fi
 fi
 
 # shellcheck source=lib/run-log.sh
