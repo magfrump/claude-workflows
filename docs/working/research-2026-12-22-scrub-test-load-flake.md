@@ -58,7 +58,7 @@ Load therefore costs the scrub up to 3.8 times the CPU (shared cores), far less 
 
 ### The fix under load (criterion 4)
 
-Four rounds, each with 32 busy loops for 60 to 75 s: three with 4 copies of the new test and 4 of the old one at once (load average 50 to 86), and one after the review's fixes with 4 new and 2 old (35 to 58). The new runs took 80 to 87 s, so their last seconds ran without the busy loops:
+Four rounds, each with 32 busy loops for 75 s: three with 4 copies of the new test and 4 of the old one at once (load average 50 to 86), and one after the review's fixes with 4 new and 2 old (35 to 58). The new runs took 80 to 92 s, so their last seconds ran without the busy loops:
 
 | Test | Passed | Failed |
 |---|---|---|
@@ -97,7 +97,7 @@ Constraints: load alone cannot fail it (hard; success: 10 or more passes with ev
 Decision (one option dominates): **3**. It takes the fewest lines, adds no run time, and stops a slow scrub after 12 s of CPU instead of letting it finish. Candidate 5 is the only one that also cancels the machine's own speed; it is the fallback if a slower machine ever fails the test.
 
 - **Why 12 s per process.** The scrub is the costliest process of the run. Its worst reading was 4.7 s with every CPU busy, 2.5 times under the limit. The old algorithm's best was 50.3 s on the quiet machine, 4.2 times over it (about 35 s on the authoring host, by the old comment).
-- **Why 300 s outside.** It only ends a hang. The slowest run seen took 28.5 s.
+- **Why 300 s outside.** It only ends a hang. The slowest single run timed took 28.5 s.
 - **What it no longer catches.** Slowness that uses little CPU in any one process: waiting, or work split over many processes. The old limits caught it by accident; now only the 300 s limit does. The scrub is one process that waits only for its input, so this matters only if it is redesigned.
 - **Falsifier.** If this is right, the test never again fails with status 137 or 124 on unchanged scrub code; one such failure means the limit is too close, and candidate 5 replaces it.
 - The `timeout 20` run uses the same helper. It had room (2.4 s at worst), but one helper is simpler than two rules.
