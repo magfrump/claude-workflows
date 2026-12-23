@@ -715,25 +715,42 @@ firewall() {
   [[ "$output" != *"dl.google.com"* ]]
 }
 
-@test "the android profile adds exactly its seven names to base, and no comment text" {
-  # android.txt carries long comment blocks (probe results, accepted risks). A
-  # comment line that lost its `#` in an edit would be composed as an allowlist
-  # entry, so the names the profile adds are pinned here: a deliberate change to
-  # the list changes this case with it. A lost `#` that leaves a line base already
-  # composes (or a second copy of a listed name) adds nothing and is not caught.
-  : > "$TEST_TMPDIR/profile"
-  run firewall
-  [ "$status" -eq 0 ]
-  printf '%s\n' "$output" | LC_ALL=C sort > "$TEST_TMPDIR/base.list"
-  echo 'android' > "$TEST_TMPDIR/profile"
-  run firewall
-  [ "$status" -eq 0 ]
-  printf '%s\n' "$output" | LC_ALL=C sort > "$TEST_TMPDIR/android.list"
-  local added expected
-  added="$(LC_ALL=C comm -13 "$TEST_TMPDIR/base.list" "$TEST_TMPDIR/android.list")"
-  expected="$(printf '%s\n' dl.google.com maven.google.com plugins-artifacts.gradle.org \
-    plugins.gradle.org repo.maven.apache.org repo1.maven.org services.gradle.org)"
-  [ "$added" = "$expected" ] || { printf 'android adds:\n%s\nexpected:\n%s\n' "$added" "$expected"; return 1; }
+@test "every egress profile grants exactly the names listed here, and no comment text" {
+  # A comment line that lost its `#` in an edit would be composed as an allowlist
+  # entry, so each profile's names are pinned here: a deliberate change to a list
+  # changes this case with it, and a new profile needs an arm. Each profile is
+  # composed alone, standing in for base, so a name base also grants still shows.
+  # Not caught, because the allowlist stays the same: a lost `#` that leaves a
+  # blank line or an exact second copy of a name the same profile lists.
+  local f p want got
+  mkdir "$TEST_TMPDIR/alone"
+  for f in "$CONFIG_SRC"/egress/*.txt; do
+    p="$(basename "$f" .txt)"
+    case "$p" in
+      android) want='dl.google.com maven.google.com repo.maven.apache.org repo1.maven.org
+                     services.gradle.org plugins.gradle.org plugins-artifacts.gradle.org' ;;
+      base) want='api.anthropic.com claude.ai claude.com platform.claude.com downloads.claude.ai
+                  mcp-proxy.anthropic.com code.claude.com console.anthropic.com
+                  .frame.claudeusercontent.com registry.npmjs.org' ;;
+      claude-config) want='json.schemastore.org www.schemastore.org docs.anthropic.com docs.claude.com' ;;
+      dotnet) want='api.nuget.org' ;;
+      lean) want='release.lean-lang.org releases.lean-lang.org lakecache.blob.core.windows.net' ;;
+      llm) want='openrouter.ai host.docker.internal:11434' ;;
+      python) want='pypi.org files.pythonhosted.org' ;;
+      rust) want='crates.io index.crates.io static.crates.io' ;;
+      scholar) want='api.openalex.org api.crossref.org api.semanticscholar.org api.unpaywall.org
+                     export.arxiv.org arxiv.org eutils.ncbi.nlm.nih.gov pmc.ncbi.nlm.nih.gov www.ebi.ac.uk
+                     api.biorxiv.org www.biorxiv.org www.medrxiv.org api2.openreview.net api.openreview.net' ;;
+      vscode) want='marketplace.visualstudio.com vscode.blob.core.windows.net update.code.visualstudio.com' ;;
+      *) echo "egress/$p.txt has no list in this test: add an arm with its names"; return 1 ;;
+    esac
+    cp "$f" "$TEST_TMPDIR/alone/base.txt"
+    got="$(CC_EGRESS_DIR="$TEST_TMPDIR/alone" CC_EGRESS_PROFILE_FILE=/dev/null \
+      bash "$CONFIG_SRC/init-firewall.sh" --print-domains | LC_ALL=C sort)"
+    # shellcheck disable=SC2086  # word splitting is wanted: one name per line
+    want="$(printf '%s\n' $want | LC_ALL=C sort)"
+    [ "$got" = "$want" ] || { echo "egress/$p.txt (< grants, > listed here):"; diff <(echo "$got") <(echo "$want"); return 1; }
+  done
 }
 
 @test "a dotnet project gets NuGet on top of base, and only NuGet" {

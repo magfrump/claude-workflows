@@ -171,17 +171,23 @@ make_repo() {
     # kills any one process, such as the scrub, at 12 s of CPU; work split over many
     # processes, or slow without using CPU, meets only the 300 s that ends a hang.
     bounded() { timeout 300 bash -c 'ulimit -t 12 || exit 99; exec bash "$1"' _ "$DC"; }
+    # A scrub that gives up part way leaves the middle of a nest, the two bytes of U+009B.
+    no_csi() { if LC_ALL=C grep -qF $'\xc2\x9b' <<< "$output"; then echo "U+009B left in the output"; return 1; fi; }
     why="137 = a process used 12 s of CPU, 124 = hung for 300 s, 99 = no CPU limit set"
     perl -e 'print "# 003\n\n## Revisit triggers\nif m", "\xC2" x 1000, "\x9B" x 1000, "n.\n- ", "x" x 80000, "\n"' > docs/decisions/003-z.md
     run --separate-stderr bounded
     [ "$status" -eq 0 ] || { echo "status $status ($why)"; return 1; }
     [[ "$output" == *"if mn."* && "$output" == *"[line cut at 4096 bytes]"* ]] || { echo "$output" | sed -n '/## 2/,/## 3/p' | cut -c1-120; return 1; }
+    no_csi
     # Many nested lines stay fast. On these 1200 lines the scrub took 1.2 to 1.4 s of
     # CPU on a quiet machine and up to 4.7 s on a busy one; restarting each line per
     # layer took 50 s and 109 s.
     perl -e 'print "# 004\n\n## Revisit triggers\n"; print "if ", "\xC2" x 1300, "\x9B" x 1300, ".\n" for 1 .. 1200' > docs/decisions/004-many.md
     run --separate-stderr bounded
     [ "$status" -eq 0 ] || { echo "status $status ($why)"; return 1; }
+    no_csi
+    n="$(LC_ALL=C grep -cxF '> if .' <<< "$output" || true)"  # each line printed, with nothing left in it
+    [ "$n" -eq 1200 ] || { echo "$n of 1200 lines came out clean"; return 1; }
     # U+2028 / U+2029 are removed too.
     printf '# 005\n\n## Revisit triggers\nif p\xe2\x80\xa8q\xe2\x80\xa9r.\n' > docs/decisions/005-sep.md
     run --separate-stderr bash "$DC"
