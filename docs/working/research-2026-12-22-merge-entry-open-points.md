@@ -32,23 +32,23 @@ What could go wrong: the line reads as clearance (the "none" form says "that the
 
 Seeded with `docs/constraints.md` and the brief. H1 to H4 rule out nothing below: no option adds a gate or a script.
 
-**1. How the cycle finds commits no review pass read.** The draft used three commands and an ancestor check for each side branch.
+**1. How the cycle finds commits no review pass read.** The draft used four commands and an ancestor check for each side branch.
 
 | Option | Finds what the draft's finds | Cost in the skill | Kept? |
 |---|---|---|---|
 | a. The draft's commands | yes | about 9 lines | no |
-| b. One `log --full-history --remerge-diff -p --shortstat ... --not refs/heads/main` | yes, a side branch's commits included when they change a path the command reads | about 5 lines | **yes** |
+| b. One `log --full-history --sparse --remerge-diff -p --shortstat ... --not refs/heads/main` | yes, a side branch's commits included when they change a path the command reads | about 5 lines | **yes** |
 | c. `git diff STAMP TIP` | no: it also counts what a merge of main brought in (78 files outside `docs/` on Q-480) | 1 line | no |
 | d. A script or a gate line that prints them | yes | none | no: the brief rules out script changes |
 
 Path A: b is shorter and never worse on the evidence below.
 
-**2. How to keep the text short** (S2: cost scales with what is loaded each cycle).
+**2. How to keep the text short** (S2 limits always-loaded context; a skill read every cycle is close to that).
 
 | Option | Every rule holds | Size | Kept? |
 |---|---|---|---|
 | a. The draft word for word | yes | 46 lines, 3,925 bytes | no |
-| b. The draft's rules, reworded, with choice 1's command | yes | 42 lines, 3,565 bytes before review, 44 and 3,871 after | **yes** |
+| b. The draft's rules, reworded, with choice 1's command | yes | 42 lines, 3,565 bytes before review, 44 and 3,875 after | **yes** |
 | c. b without the points few entries had | no | about 3 lines less | no |
 | d. A reference file read only when an entry is filed | yes | one pointer line | no: the brief puts the paragraph in step 7 |
 
@@ -58,7 +58,7 @@ One-line choices: the specimens of the three forms live in the test, not the ski
 
 ## Departures from the draft
 
-- **The commands.** One command replaces three and the `merge-base --is-ancestor` check on side branches. `--not refs/heads/main` leaves out what main brought in, so a side branch's own commits are listed by hash instead of being found through a parent. A side branch that changed only `docs/reviews/` or `docs/working/` no longer counts, as the branch's own commits there never did. The draft's `--sparse` is gone: with `--full-history` it changed none of the commits listed with a diff.
+- **The commands.** One command replaces four and the `merge-base --is-ancestor` check on side branches. `--not refs/heads/main` leaves out what main brought in, so a side branch's own commits are listed by hash instead of being found through a parent. A side branch that changed only `docs/reviews/` or `docs/working/` no longer counts, as the branch's own commits there never did. The draft's `--sparse` stays. An earlier version of this unit cut it as redundant; review pass 2 showed that without it git skips a merge that kept the branch's own side, once main has moved past the merged commit.
 - **`git -C WT` and the signature pin** are written in the command, not described after it.
 - **The document rule** says to run the command with that path alone. The draft said "run them for that file too".
 - **"A `none` rubric line leaves no STAMP: ... the other is the point above"** is cut. The first point already names the `none` that counts paths outside `docs/`.
@@ -71,7 +71,8 @@ One-line choices: the specimens of the three forms live in the test, not the ski
   - A commit is named once with every point it meets, so "not reviewed" is not lost under another point.
   - Step 10 gives the loop the entry's ID for every [3], as step 7 already says, and the [3] row asks for a note when no point names [3].
   - The line is in the cycle's own words, since the Rules ban quoted text at column 0.
-- **Known limits.** A commit after the stamp that edits only `docs/working/` or `docs/reviews/`, another brief included, is not listed (the loop prompt forbids that edit). A `Commit:` stamp that is valid but wrong goes unseen, as the gate's own fix count has it.
+- **Known limits.** A commit after the stamp that edits only `docs/working/` or `docs/reviews/`, another brief included, is not listed (the loop prompt forbids that edit). A `Commit:` stamp that is valid but wrong goes unseen.
+- **Smaller changes**: a git call that warned is "not checked" too; at the last dispatch [4] is named beside [3]; the cycle record is the one that wrote the brief; the docs-only words add that no review was required.
 - **Wording only**: "a commit named under one point is not named again" is now "a commit is named once"; "In this line, never state ..." is now "This line never says ...".
 - The clause on enforcement files now says that being one "alone does not put a path there", since "is not one" was unclear. The step 10 clause changed as said above. The other two are as drafted.
 
@@ -87,15 +88,19 @@ One-line choices: the specimens of the three forms live in the test, not the ski
 | f1ff9b7e (Q-500, not merged) | d1551d1f | b74eb930, 7 and 5 |
 | e3316992 (Q-491) | 0fc972f7 | nothing: only records follow the stamp |
 | ab6ef295^2 (the design doc's branch) | aeeb02ee | nothing; for its research doc alone, 64d62b3d, 49 and 39 |
-| d6395450 (kept its own side of a conflict) | its first parent | itself, one file |
+| d6395450 (kept its own side of a conflict) | its first parent, with `dfc78e9ab^1` as main | itself, one file (nothing without `--sparse`) |
 
-The first five rows and the last were run again with the filter the skill now has, with the same result.
+The first five rows and the last were run again with the command and filter the skill now has, with the same result.
 
 **Against the draft's commands.** Of the 80 newest build-loop merges, 68 have a rubric with a usable stamp. On all 68 (main at 782b3b75), the draft's commit and merge commands and the new one named the same commits; 30 had at least one. So none of them holds an unread side branch, and that case rests on a scratch repo and the new test.
 
-**The test fails on the old text.** With the skill of 782b3b75, the new case fails at "no single Open points paragraph", and the two updated cases fail at their changed phrase. With `--remerge-diff` or `--not refs/heads/main` taken out of the command, the new case fails on the hashes.
+**The test fails on the old text.** With the skill of 782b3b75, the new case fails at "no single Open points paragraph", and the two updated cases fail at their changed phrase. With `--sparse`, `--remerge-diff` or `--not refs/heads/main` taken out of the command, the new case fails on the hashes.
 
-**Size.** `skills/dev-cycle/SKILL.md` gains 46 lines and 4,093 bytes (51 lines added, 5 removed; 124,407 to 128,500 bytes). The paragraph is 44 lines and 3,871 bytes of that, against the draft's 46 and 3,925.
+**Size.** `skills/dev-cycle/SKILL.md` gains 46 lines and 4,097 bytes (51 lines added, 5 removed; 124,407 to 128,504 bytes). The paragraph is 44 lines and 3,875 bytes of that, against the draft's 46 and 3,925.
+
+## Where the review stands
+
+Pass 1 of at most 3 finished, and its fixes are in. Pass 2 (the final confirming pass, full branch at 7c56d451) did not finish: two of its three fact-check runs reported, the third hung on a probe and was stopped after 32 minutes, and no critic ran. The build loop's rule is to stop when one subagent takes over 30 minutes, so this dispatch ended there. Both reports found the same defect, the missing `--sparse`; it is fixed and tested, and no review has read that fix. The next dispatch runs one full `/code-review` pass, then sets the brief to done. No self-eval was run: one paragraph changes none of its five scores.
 
 ## Gotchas
 
@@ -120,7 +125,7 @@ Does the `**Open points:**` line on merge entries tell the owner the truth, and 
 - **Condition:** the first weekly digest (`docs/working/weekly/`) by which 10 or more merge entries carrying the line have been answered. The line appears only after the image release that holds this unit.
 - **Wrong:** an entry whose line said "none that the record shows" was answered with something other than [1]; or, for such an entry, the paragraph's git command (with `MERGE^1` in place of `refs/heads/main`, MERGE being its merge commit) lists a commit with a `diff --git` line; or its rubric holds a red or amber row closed without a fix that changes how the merged result behaves. One case: the test for open points needs a new point. Two: remove the "none" form and keep only named points.
 - **Ignored or useless:** the owner says again that they cannot see what an entry asks, or 8 of the first 10 lines say the same thing. Then remove the line, by one revert.
-- **Not evidence:** an all-[1] record. 144 of 148 answers were [1] before the line existed.
+- **Not evidence:** an all-[1] record. 149 of 153 answers were [1] at 782b3b75, before the line existed.
 - **Interim:** the line stands as merged; no script reads it.
 ```
 

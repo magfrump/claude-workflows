@@ -1683,7 +1683,7 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
     # The points, with the option each names.
     in_order "$o" "the weightiest first, in plain words, with the option that acts on it" \
         "- a ${q}rubric$q line reads ${q}open$q or ${q}stale$q, or ${q}unread$q for a fault in the file, or counts paths outside ${q}docs/$q with no rubric ([3];" \
-        "- commits no review pass read ([3])" "to a file in the orchestrator's directory, then read only" "hex only and an ancestor of TIP" "a file under ${q}docs/working/$q, run it with that path alone" "\"no review pass read it (docs only, so none was required)\"" \
+        "- commits no review pass read ([3])" "to a file in the orchestrator's directory, then read only" "hex only and an ancestor of TIP" "a file under ${q}docs/working/$q, run it with that path alone" "\"no review record (docs only, so none was required)\"" \
         "- the loop's pick, when [4] is offered for it ([4]);" \
         "- a departure from the brief, or a defect or a limit in how the merged result behaves ([3])" "the marker or the research doc (\"the loop says ...\"), a red or amber rubric row whose Status is not a plain ${q}Fixed$q or ${q}Resolved$q," \
         "- the unit removes or loosens a check, a refusal or a review ([2]);" \
@@ -1723,7 +1723,9 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
     run git merge -q main; [ "$status" -ne 0 ] || { echo "the fixture's merge did not conflict"; return 1; }
     git checkout -q --ours f; commit_all kept; M="$(git rev-parse --short HEAD)"
     git merge -q --no-edit side
-    f="$(grep -oE "${q}grep -E '[^']*' FILE$q" "$K")"; [ "$(grep -c . <<<"$f")" -eq 1 ] || { echo "the filter was not found once: $f"; return 1; }
+    # main moves on, as each landing moves it: without --sparse git then skips the kept merge.
+    git checkout -q main; echo later > later.txt; commit_all later; git checkout -q loop
+    f="$(grep -oE "${q}grep -aE '[^']*' FILE$q" "$K")"; [ "$(grep -c . <<<"$f")" -eq 1 ] || { echo "the filter was not found once: $f"; return 1; }
     f="${f//$q/}"; bash -c "$g" _ "$R" "$S" loop > "$BATS_TEST_TMPDIR/log" || return 1
     run bash -c "${f/ FILE/ \"\$1\"}" _ "$BATS_TEST_TMPDIR/log"; [ "$status" -eq 0 ] || { show; return 1; }
     [[ "$output" != *$'\n+'* ]] || { echo "patch text got through the filter"; show; return 1; }

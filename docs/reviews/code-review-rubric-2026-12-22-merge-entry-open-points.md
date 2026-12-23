@@ -1,11 +1,13 @@
 Commit: cbab1902
-Fact-check runs: 1
+Fact-check runs: 1, 2
 
 # Code Review Rubric
 
-**Scope:** `main...HEAD` (feat/merge-entry-open-points) | **Reviewed:** 2026-12-22 | **Status: 🟡 CONDITIONAL PASS**: pass 1 of at most 3, no red; every amber fixed, the fixes not yet reviewed
+**Scope:** `main...HEAD` (feat/merge-entry-open-points) | **Reviewed:** 2026-12-22 | **Status: 🟡 INCOMPLETE**: pass 2 of at most 3 did not finish; one red found and fixed; no finished pass has read the fixes
 
 Pass 1 (cbab1902, a loop pass, full branch since no rubric existed) ran one fact-check (28 claims: 23 verified, 5 mostly accurate), the security critic and the API-consistency critic.
+
+Pass 2 (7c56d451, full branch, meant as the final one) did not finish. Two of three fact-check runs reported (`code-fact-check-report-r1-...` and `-r3-...`); the second hung and was stopped at the build loop's 30-minute limit, so there is no merged report for this pass (the report without a run number is pass 1's), and no critic ran. `Commit:` stays at the last finished pass, cbab1902.
 
 ---
 
@@ -13,8 +15,7 @@ Pass 1 (cbab1902, a loop pass, full branch since no rubric existed) ran one fact
 
 | # | Finding | Domain | Severity | Source | Location | Legibility-target | Considered overrides | Status |
 |---|---|---|---|---|---|---|---|---|
-
-No red items.
+| R1 | The git command misses a merge that kept the branch's own side once main has moved past the merged commit, so the line can read "none that the record shows" over an unread merge | Accuracy | Incorrect (behavioral, high) | Fact-check pass 2, r1 18b and r3 24a, both executed | `skills/dev-cycle/SKILL.md:986` | for-author | — | 🔴 Fixed: `--sparse` is back; the test's fixture moves main on and fails without the flag; the real case d6395450 is found |
 
 ---
 
@@ -32,6 +33,10 @@ No red items.
 | A8 | The line is told to quote the owner and the loop at column 0, which the Rules ban | API | Inconsistent | API 2 | for-author | — | 🟡 Fixed | "in the cycle's own words, never a quote"; an approval is named by its Q-ID |
 | A9 | No command is named for reading the rubric on the branch | API | Inconsistent | API 3 | for-author | — | 🟡 Fixed | `git -C WT show 'TIP:PATH'`, for the rubric and the research doc |
 | A10 | The settled form is narrower than the Rules' list of owner answers and overlaps the removal point | API | Inconsistent | API 4 | for-author | — | 🟡 Fixed | One rule, pointing at the Rules |
+| A11 | The research doc calls `--sparse` redundant, says every rule of the draft holds, and gives d6395450 a result its stated base does not give | Accuracy | Incorrect (doc only) | Fact-check pass 2, r1 5, 8a, 9, 12b; r3 6, 7, 13a, 18 | for-author | — | 🟡 Fixed | Corrected. The same words in cbab1902's message stay as written |
+| A12 | Loose facts in the documents: the draft's four commands, 144 of 148, S2, the stamp comparison, unlisted small changes, the pointer line's list | Accuracy | Stale / Mostly accurate | Fact-check pass 2, r1 3, 8b, 9, 17b; r3 9, 14, 16, 22a | for-author | — | 🟡 Fixed | Each reworded |
+| A13 | A NUL byte in a patch makes the filter print no hashes, with exit 0 | Accuracy | Mostly accurate | Fact-check pass 2, r1 18c | for-author | — | 🟡 Fixed | `grep -aE` |
+| A14 | "No review pass read it" claims more than the gate's docs-only line shows | Accuracy | Mostly accurate | Fact-check pass 2, r3 25 | for-author | — | 🟡 Fixed | "no review record (docs only, so none was required)" |
 
 ---
 
@@ -44,10 +49,11 @@ No red items.
 | C3 | `refs/heads/main` in a `master` repo | Informational | Security 6 | 🟢 Fixed: "(or `refs/heads/master`)" |
 | C4 | The last-dispatch sentence leaves out [4] and says "pass" | Minor | API 6 | 🟢 Fixed |
 | C5 | "The record's `8.` line" is an earlier record's | Minor | API 7 | 🟢 Fixed |
-| C6 | Docs-only: "no rubric expected" beside "no review record" as an open point | Minor | API 8 | 🟢 Fixed: worded "no review pass read it (docs only, so none was required)"; the point stays, by the design |
+| C6 | Docs-only: "no rubric expected" beside "no review record" as an open point | Minor | API 8 | 🟢 Fixed: worded "no review record (docs only, so none was required)"; the point stays, by the design |
 | C7 | "Is not one" is ambiguous in the path note | Minor | API 10 | 🟢 Fixed |
 | C8 | "The weightiest first" has no test | Minor | API 11 | 🟢 Won't-Fix: a reading, and nothing reads the order; the design's own examples rank by case |
 | C9 | `docs/audiences/owner.md` has no `Changes` note | Informational | API 13 | 🟢 Fixed |
+| C10 | A context line that starts "3 files changed" passes the filter as a count (pass 2, r1 18c, r3 24c) | Mostly accurate | Fact-check | 🟢 Won't-Fix: it adds no hash and hides none |
 
 ---
 
@@ -63,7 +69,7 @@ The filter ran from the default branch's copy of the script, since the installed
 
 | Claim | Evidence |
 |---|---|
-| The git command lists exactly the unread commits: text, binary and modify/delete conflicts kept by hand, side branches, code commits; not records or what main brought in | Fact-check 22, executed |
+| The git command lists exactly the unread commits: text, binary and modify/delete conflicts resolved by hand (with R1's fix for a kept side), side branches, code commits; not records or what main brought in | Fact-check 22, executed |
 | On 68 real merges it names the same commits as the draft's commands | Fact-check 17, executed |
 | The new test fails on the old text and on two mutated commands | Fact-check 18, executed |
 | No script reads the line; `--check-answer` reads an entry holding it as before | Fact-check 5, executed |

@@ -983,13 +983,13 @@ commit is named once, with every point it meets):
   outside `docs/` with no rubric ([3]; the row or the reason stays in `**How it was
   reviewed:**`);
 - commits no review pass read ([3]), each with its changed lines. Send the output of
-  `git -C WT -c log.showSignature=false log --no-color --full-history --remerge-diff --shortstat -p --format=%h STAMP..TIP --not refs/heads/main -- ':(top)' ':(top,exclude)docs/reviews/' ':(top,exclude)docs/working/'`
+  `git -C WT -c log.showSignature=false log --no-color --full-history --sparse --remerge-diff --shortstat -p --format=%h STAMP..TIP --not refs/heads/main -- ':(top)' ':(top,exclude)docs/reviews/' ':(top,exclude)docs/working/'`
   (or `refs/heads/master`) to a file in the orchestrator's directory, then read only
-  `grep -E '^([0-9a-f]+$|diff --git | [0-9]+ files? changed)' FILE`: each hash followed by a
+  `grep -aE '^([0-9a-f]+$|diff --git | [0-9]+ files? changed)' FILE`: each hash followed by a
   `diff --git` line is one (under a merge, a file resolved by hand). STAMP is the `Commit:` line
   of the newest rubric a `rubric` line names, hex only and an ancestor of TIP. When the brief's
   deliverable is a file under `docs/working/`, run it with that path alone after `--` too. The
-  docs-only `none` is this point, as "no review pass read it (docs only, so none was required)";
+  docs-only `none` is this point, as "no review record (docs only, so none was required)";
 - the loop's pick, when [4] is offered for it ([4]);
 - a departure from the brief, or a defect or a limit in how the merged result behaves ([3]),
   that the marker or the research doc ("the loop says ..."), a red or amber rubric row whose
