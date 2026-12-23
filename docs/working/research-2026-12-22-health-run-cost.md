@@ -123,7 +123,7 @@ One option clearly leads on the brief's goal, so this is a decision and not a te
 - **Files:** `skills/dev-cycle/SKILL.md` (steps 1, 9 and 10) and `test/scripts/build-loop-orchestrator.bats`, which already pins sentences of that skill.
 - **Policy:** review. `skills/dev-cycle/` is gate code and never self-merges.
 - **Change:** step 1 starts the check as today and does not wait. The first land's `1.` line reads `health check running at SHA`. After step 10's dispatch the iteration waits for the check, triages it, removes the health checkout and lands again.
-- **Where the result goes:** first on the `10.` line, as `health check passed at SHA` or `failed at SHA`, with the time the check ended. It cannot go on the `1.` line: the gate refuses a later land that changes any line of the landed block but `9.` and `10.` (`record_kept` in `scripts/build-loop.sh`), and allows this one without a gate change.
+- **Where the result goes:** first on the `10.` line, as `health check passed at SHA` or `failed at SHA`, with the time the check ended. It cannot go on the `1.` line: the gate refuses a later land that changes an existing line of the landed block other than `9.` and `10.` (`record_kept` in `scripts/build-loop.sh`), and allows this one without a gate change.
 - **The skip rule:** the next iteration skips the check as today, or when the previous block's `1.` line reads `running at SHA` and its `10.` line opens with `health check passed at` and the same SHA. Anything else runs the check. A session that dies in between therefore causes a run, never a skip.
 - **The second land always happens** when the `1.` line reads `running at`. Today it is left out when nothing was dispatched, and the result would then join the next block, beside another commit. If it is refused, the result counts as not recorded.
 - **A real red after dispatch:** the fix brief takes the next free slot, ahead of all others. If the fast set was red, the iteration runs `scripts/run-tests.sh --slow` apart before it removes the checkout.
@@ -137,7 +137,7 @@ One option clearly leads on the brief's goal, so this is a decision and not a te
 ## Gotchas
 
 - Failure-pattern grep: FP-174, FP-175 (`grep -niE 'timing|flake|under-load|health-check|parallel' docs/failure-patterns.md`)
-- FP-174 (another process deleting a file mid-listing) and FP-175 (a pipe that breaks under load) are both tests or checks that failed only beside other work. Both were fixed in the code and not by lowering the load, which is also the case against option F.
+- FP-174 (another process deleting a file mid-listing) and FP-175 (a pipe that breaks under load) are both tests or checks that failed only beside other work. Both were fixed in the code and not by lowering the load.
 - The wall clock steps (section 3), so do not time anything short by two readings of it.
 
 ## What exists, invariants, prior art
