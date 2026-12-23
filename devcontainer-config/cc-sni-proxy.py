@@ -19,7 +19,8 @@ below is a convenience for the Python unit tests' loopback splice cases only.
   2. admits the connection only if the SNI matches the allowlist file exactly, or
      is the zone / a subdomain of an entry written as `.zone`;
   3. resolves THE SNI NAME ITSELF and connects to that address on 443, then
-     splices bytes in both directions until either side closes.
+     splices bytes in both directions until both sides have ended, either resets,
+     or the client is gone.
 
 Step 3 is why a forged SNI cannot steer a connection: the original destination
 (SO_ORIGINAL_DST) is read for the log line only and is never connected to. A
@@ -54,6 +55,9 @@ CLIENT_HELLO = 1
 HELLO_MAX = 65536             # a ClientHello larger than this is not a ClientHello
 HELLO_TIMEOUT = 10.0
 CONNECT_TIMEOUT = 10.0
+KEEPALIVE = (30, 30, 29)      # idle s, interval s, probes: under conntrack's 60 s for a half-closed flow; ~15 min in all
+GONE_CHECK = 30.0             # upload(): how often to ask whether a client that stopped sending has gone
+TCP_CLOSE = 7                 # netinet/tcp.h; not exposed by the socket module
 READY_TIMEOUT = 30.0          # daemonize(): how long the parent waits for the child to bind
 LABEL = re.compile(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?$")
 
@@ -172,17 +176,36 @@ def log(msg):
 
 
 async def pump(reader, writer):
-    try:
-        while data := await reader.read(65536):
-            writer.write(data)
-            await writer.drain()
-        if writer.can_write_eof():
-            writer.write_eof()
-    except OSError:
-        pass
+    """Copy one direction, then pass the end of file on. An OSError (a reset) is
+    the caller's: it ends the whole connection, not this direction alone."""
+    while data := await reader.read(65536):
+        writer.write(data)
+        await writer.drain()
+    if writer.can_write_eof():
+        writer.write_eof()
+
+
+async def upload(client_r, up_w, client_sock, download):
+    """Pump the client's side, then stay until `download` ends or the client is gone.
+    After the client's end of file nothing reads its socket, so ask the kernel: a
+    client that only stopped sending stays in CLOSE_WAIT and may wait for its answer
+    as long as it likes; one that closed fully answers a keepalive probe with a reset
+    once its own kernel has dropped the socket, and that marks ours CLOSE."""
+    await pump(client_r, up_w)
+    while not (await asyncio.wait([download], timeout=GONE_CHECK))[0]:
+        if client_sock.getsockopt(socket.IPPROTO_TCP, socket.TCP_INFO, 1)[0] == TCP_CLOSE:
+            raise ConnectionResetError("the client has gone")
+
+
+# Running handle() tasks. The event loop refers to a task only weakly, so hold each one
+# here instead of relying on a socket or a timer that happens to lead back to it.
+RELAYS = set()
 
 
 async def handle(client_r, client_w, allow, upstream_port):
+    task = asyncio.current_task()
+    RELAYS.add(task)
+    task.add_done_callback(RELAYS.discard)
     orig = original_dst(client_w.get_extra_info("socket"))
     up_w = None
     try:
@@ -205,8 +228,18 @@ async def handle(client_r, client_w, allow, upstream_port):
             log(f"FAIL sni={sni} orig_dst={orig}: {e} (name unresolvable, or address not admitted by the ipset)")
             return
         log(f"ALLOW sni={sni} -> {ip}:{upstream_port} orig_dst={orig}")
-        up_w.write(raw)
-        await asyncio.gather(pump(client_r, up_w), pump(up_r, client_w), return_exceptions=True)
+        try:
+            # Inside the try: a peer that reset at once has already left its socket closed.
+            client_sock, up_sock = (w.get_extra_info("socket") for w in (client_w, up_w))
+            for sock in (client_sock, up_sock):
+                sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+                for opt, value in zip((socket.TCP_KEEPIDLE, socket.TCP_KEEPINTVL, socket.TCP_KEEPCNT), KEEPALIVE):
+                    sock.setsockopt(socket.IPPROTO_TCP, opt, value)
+            up_w.write(raw)
+            download = asyncio.ensure_future(pump(up_r, client_w))
+            await asyncio.gather(upload(client_r, up_w, client_sock, download), download)
+        except OSError:
+            pass                # either side reset, or the client is gone: finally closes both
     finally:
         for w in (client_w, up_w):
             if w is not None:
