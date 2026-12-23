@@ -6,7 +6,7 @@ Fact-check runs: 1, 3
 
 **Scope:** main...HEAD on feat/cc-mod-check (pass 1 at c819b753: rows A1-A8, C1-C11; final confirming pass at 27c2635a: rows A9-A19, C12-C18) | **Reviewed:** 2026-12-22 | **Status: ✅ PASSES REVIEW** — single-sample review; absence of findings is not an attestation
 
-Reports: code-fact-check-report, security-review, performance-review, api-consistency-review and tech-debt-triage-review, each `-2026-12-22-feat-cc-mod-check.md`. The files hold the final pass; claim and finding numbers in rows A1-A8 and C1-C11 are those of pass 1, whose reports are in commit 27c2635a.
+Reports: code-fact-check-report, security-review, performance-review, api-consistency-review and tech-debt-triage-review, each `-2026-12-22-cc-mod-check-build.md`. The files hold the final pass; claim and finding numbers in rows A1-A8 and C1-C11 are those of pass 1, whose reports are in commit 27c2635a (named after the branch there).
 
 ---
 
@@ -28,7 +28,6 @@ None.
 | A6 | `test/scripts/cc-mod-check.bats:5`: the stub's PATH also held tools the script does not use | Tests | Mostly accurate | Fact-check claim 28 | for-author | — | ✅ Fixed | a297e7fe |
 | A7 | `scripts/cc-mod-check.sh:94,133`: claude's stderr was printed raw, so a line of it could look like the script's own success line | API consistency | Inconsistent | API F1 | for-author | — | ✅ Fixed | a297e7fe: one line, control bytes replaced, tested. Bash's own "Killed" line stays; hiding it also hid the interrupt message |
 | A8 | `devcontainer-config/Dockerfile:19`: the guide's version hold changes an argument above every heavy layer, so it rebuilds them all | Performance | Medium | Performance 1, tech-debt D3 | for-author | — | ✅ Fixed | a297e7fe: the guide says so. Moving the argument costs one full rebuild; noted for the dev cycle |
-
 | A9 | `guides/devcontainer-setup.md:211`: managed settings that an account's organization sends replace the image's file without a warning, and the logged-out check still passes; the guide did not say so | Security | Medium | Security 1; fact-check claim 52 (verified against the vendor docs) | for-author | — | ✅ Fixed | 4365118b: the guide says so and names `/status`; also in the notes for the launch check |
 | A10 | `guides/devcontainer-setup.md:400`: "treat it as `LOADED`" is wrong for the `--control` step, where a mod being let in is wanted | Docs | Incorrect (high), guide text | Fact-check claims 20, 21; security 2; tech-debt D2 | for-author | — | ✅ Fixed | 4365118b: one row per kind of run |
 | A11 | `docs/working/research-2026-12-22-cc-mod-check-build.md:84,88`: the notes for the launch check asked it to match a message's text and never to do so | API consistency | Inconsistent | API F1 | for-author | — | ✅ Fixed | 4365118b: no text matching |
@@ -58,7 +57,6 @@ None.
 | C9 | The script is on neither gate list | Tech-debt D4 | Advisory | for-orchestrator-synthesis | — | Split: listed for the dev cycle in the research doc |
 | C10 | The verdict depends on debug-log wording | Tech-debt D5 | Advisory | for-orchestrator-synthesis | — | Acknowledged: fails as exit 4, guide says where to fix it |
 | C11 | Commit c819b753 says the sketch changed in eight places; there are a few smaller ones | Fact-check claim 1 | Mostly accurate, loop record | for-author | — | ✅ Fixed a297e7fe in the research doc |
-
 | C12 | Step 1 and the script say to retry a case that a retry cannot mend | API F2 | Minor | for-author | — | ✅ Fixed 4365118b in the guide; the script's line stays, since it points there |
 | C13 | Each refresh re-runs the elan layer; moving the install below it would avoid that | Performance 2 | Low | for-author | — | Acknowledged: small while no toolchain is baked |
 | C14 | The stall test takes over 2 s in a file marked fast | Performance 3 | Informational | for-author | — | Acknowledged: the waits are what it tests |
