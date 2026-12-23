@@ -528,3 +528,12 @@ Trigger: roadmap Now held one item ready for a brief and has changed since the l
 - Measure why a health run takes about 19 minutes beside running loops, then cut that cost without dropping a check for code changes; joins the Idea on docs-only merges and moves to Next 4 (signal: three full runs on 2026-12-22, one of them red from load alone, each holding a free slot)
 - Put the waiting notes for decision records in front of the owner in one paste; already an Idea, given its fourth note (signal: decision 036's re-run drafted new trigger words the cycle may not write)
 - Do nothing about the briefs that misstate a figure they quote (signal: the decision 036 brief read "1 of 43" as the count of commits touching both sides; the loop caught it, and it is the first seen)
+
+## Brainstorm 2026-12-22, second (iteration 2026-12-23-0454 UTC)
+
+Trigger: roadmap Now changed since today's earlier brainstorm and holds no item ready for a brief of its own (one is held by watches, one rides with the next review brief). Signals read: today's four health runs, the load measurement above on the roadmap's Next 4, the last three cycle blocks. `docs/working/feature-ideas.md` has not changed since 2026-03-23 and added nothing. Three ideas; no new direction, since Next holds two ready items.
+
+- A red health check prints how loaded the machine was, inside this container and outside it (signal: two of four full runs on 2026-12-22 were red from load alone)
+- The dispatch land refuses a brief with no `Dispatched:` line (signal: iteration 2026-12-23-0311 left it off, and the re-dispatch cap read 0)
+- Do nothing about the write guard refusing a scratch copy of the whole repository (signal: a spot-check in iteration 2026-12-23-0359 was refused once; reading the code answered it, and a looser guard would cost more than it saves)
+- Re-dispatch a loop that stopped only because a subagent hung, without an owner entry (signal: Q-427, answered [1], and Q-502, the same stop)
