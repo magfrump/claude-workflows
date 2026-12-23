@@ -1334,6 +1334,91 @@ open Q-18446744073709551617" ] || { echo "$output"; return 1; }
     [ "$output" = "skip Q-9: $G:1, a range line, has no commit git blame can name as its last change, so it is not read for Q-9" ] || { echo "$output"; return 1; }
 }
 
+@test "--check-answer: a refused range line with another option than the recorded one is a skip, whatever refused it; with the same option, none, or no reach it counts as prose (brief 2026-12-22-refused-range-line-conflict)" {
+    F=docs/human-author/answers-10-13-26.txt; Q=docs/working/questions.md
+    af_entries Q-1 ANSWERED 'Q-1: [1]' Q-2 ANSWERED 'Q-2: [2]' Q-3 ANSWERED 'Q-3: seen' Q-4 OPEN '' Q-30 ANSWERED 'Q-30: [1]'
+    N="is followed by a line of text (an exception would be written there)"
+    P="answers with something other than one plain option ([1], [2] or [3], nothing after it)"
+    was() { echo "skip $1: its entry in $Q reads $2 but $F:$3 has $4 (a range line that $5)"; }
+    ca() { run --separate-stderr bash "$DC" --check-answer "$@"; [ "$status" -eq 0 ] && [ -z "$stderr" ] || { echo "$output"; echo "$stderr"; return 1; }; }
+    is() { [ "$output" = "$1" ] || { printf 'want: %s\ngot:  %s\n' "$1" "$output"; return 1; }; }
+    put() { printf '%s\n' "$@" > "$F"; af_commit 2026-10-13 answers; }
+    # Each refusal, each naming the entry, the line, both options and the reason. Q-2 holds [2] and Q-3 no option: neither conflicts.
+    # Q-4 is open: today's skip (row 23).
+    put 'Q-1..4: [2]' 'Thanks, all look wrong.'
+    ca Q-1 Q-2 Q-3 Q-4; is "$(was Q-1 keep 1 drop "$N")
+drop Q-2
+unrecognized Q-3
+skip Q-4: $F:1, a range line, $N, so it is not read for Q-4"
+    put '' 'Q-1..2: [2], but not the last one'; ca Q-1 Q-2; is "$(was Q-1 keep 2 drop "$P")
+drop Q-2"
+    put 'Q-1..2: Done - it shipped'; ca Q-1 Q-2; is "$(was Q-1 keep 1 "done" "$P")
+$(was Q-2 drop 1 "done" "$P")"
+    put 'Q-2..Q-1: [2]'; ca Q-1 Q-2; is "$(was Q-1 keep 1 drop "ends below its start")
+drop Q-2"
+    put 'Q-1..30: [2]'; ca Q-1 Q-2 Q-30; is "$(was Q-1 keep 1 drop "spans more than 20 entries")
+drop Q-2
+$(was Q-30 keep 1 drop "spans more than 20 entries")"
+    # No option at the start of its text, the entry's own option, or a span that misses it: the recorded answer stands.
+    for l in 'Q-1..2: hold these' 'Q-1..2: [4] another way' 'Q-1..2: no, [2]' $'Q-1..2:\n[2]' $'Q-1..1: [1]\nthanks' 'Q-1..1: keep, thanks' 'Q-1..40: [1]' 'Q-1..0: [1]' $'Q-2..4: [3]\nshipped'; do
+        put "$l"; ca Q-1; is "keep Q-1" || { echo "$l"; return 1; }
+    done
+    # The conflict comes before row 17 on its own line, whichever line the walk meets first.
+    put 'Q-1: [1]' 'Q-1..2: [2] or so'; ca Q-1; is "$(was Q-1 keep 2 drop "$P")"
+    put 'Q-1..2: [2] or so' 'Q-1: [1]'; ca Q-1; is "$(was Q-1 keep 1 drop "$P")"
+    # A file added and last changed before the entry opened is passed over.
+    rm -- "$F"; printf 'Q-1..2: [2] or so\n' > docs/human-author/answers-old.txt; af_commit 2026-10-11 old; ca Q-1; is "keep Q-1"
+    rm -- docs/human-author/answers-old.txt
+    # No reach: Q-5 came to main, answered, after the line was last changed, so the line is no answer to it; once the line changes, it is.
+    put 'Q-1..5: [2]' 'a note'
+    printf '### Q-5 · x\n**Needs:** you: judgment · **Opened:** 2026-10-13 · **Status:** ANSWERED\n\nq?\n\nQ-5: [1]\n' >> "$Q"; af_commit 2026-10-13 later
+    ca Q-1 Q-5; is "$(was Q-1 keep 1 drop "$N")
+keep Q-5"
+    put 'Q-1..5: DROP' 'a note'; ca Q-5; is "$(was Q-5 keep 1 drop "$N")"
+    # No date for the line (a git whose blame fails): it is not known to miss the entry, so it refuses, saying so; the same option stands.
+    B="$BATS_TEST_TMPDIR/blamefails"; mkdir -p "$B"
+    printf '#!/bin/sh\n[ "$1" = blame ] && exit 128\nexec %s "$@"\n' "$(command -v git)" > "$B/git"; chmod +x "$B/git"
+    U="has no commit git blame can name as its last change"
+    PATH="$B:$PATH" ca Q-5; is "$(was Q-5 keep 1 drop "$N, and $U")"
+    put 'Q-1..5: [2]'; PATH="$B:$PATH" ca Q-1 Q-2; is "$(was Q-1 keep 1 drop "$U")
+drop Q-2"
+    # A questions file that cannot be read at the commit that last changed the line (a fence left open, repaired since; a heading
+    # there twice; a symlink, or a directory above it that is one): the line is not known to miss the entry,
+    # so it refuses, saying so, a plain range too. An open entry is told the same.
+    cp "$Q" "$BATS_TEST_TMPDIR/good"
+    for l in 'Q-1..2: [2] or so' 'Q-1..2: [2]'; do
+        for bad in '```' '### Q-1 · again' symlink dirlink; do
+            case "$bad" in
+                symlink) ln -sfn elsewhere.md "$Q" ;;
+                dirlink) mv docs/working docs/elsewhere; ln -s elsewhere docs/working ;;
+                *) printf '%s\n' "$bad" >> "$Q" ;;
+            esac
+            put "$l"; K="$(git rev-parse --short=12 HEAD)"
+            [[ "$bad" != dirlink ]] || { rm -- docs/working; mv docs/elsewhere docs/working; }
+            rm -- "$Q"; cp "$BATS_TEST_TMPDIR/good" "$Q"; af_commit 2026-10-13 repair
+            ca Q-1
+            if [[ "$l" == *so ]]; then is "$(was Q-1 keep 1 drop "$P, and at its last change (commit $K) a questions file cannot be read, so it may be for Q-1")"
+            else is "skip Q-1: its entry in $Q reads keep but $F:1 has drop (a range line last changed at commit $K, where a questions file cannot be read, so it may be for Q-1)"; fi || { echo "$l after $bad"; return 1; }
+            rm -- "$F"; af_commit 2026-10-13 gone
+        done
+    done
+    # There a plain range backs nothing: an entry closed from it is still row 20's skip, and an entry answered in prose stays so.
+    sed "s|^Q-1: \[1\]\$|Q-1: [1] (from $F:1)|" "$BATS_TEST_TMPDIR/good" > "$BATS_TEST_TMPDIR/cited"
+    { cat "$BATS_TEST_TMPDIR/cited"; echo '```'; } > "$Q"; put 'Q-1..4: [1]'; K="$(git rev-parse --short=12 HEAD)"; cp "$BATS_TEST_TMPDIR/cited" "$Q"; af_commit 2026-10-13 repair
+    ca Q-1; [[ "$output" == "skip Q-1: its entry in $Q records "* ]] || { echo "$output"; return 1; }
+    ca Q-3 Q-4; is "unrecognized Q-3
+skip Q-4: $F:1, a range line, reaches Q-4, but a questions file cannot be read at the commit that last changed that line ($K), so it is not read for Q-4 (a line of its own, Q-4: [N], answers it)"
+    rm -- "$F"; cp "$BATS_TEST_TMPDIR/good" "$Q"; af_commit 2026-10-13 gone
+    # An entry closed from an answers file: another option on the refused line is this skip (it names both options), also when the
+    # closing line cites that very line; the same option, refused, is still row 20's skip.
+    sed -i "s|^Q-1: \[1\]\$|Q-1: [1] (from $F:1)|" "$Q"
+    put 'Q-1..2: [1]'; ca Q-1; is "keep Q-1"
+    put 'Q-1..2: [2]' 'on reflection'; ca Q-1; is "$(was Q-1 keep 1 drop "$N")"
+    put 'Q-1..2: [1]' '' 'Q-1..2: [2] on reflection'; ca Q-1; is "$(was Q-1 keep 3 drop "$P")"
+    put 'Q-1..2: [1]' 'on reflection'; ca Q-1
+    is "skip Q-1: its entry in $Q records \"Q-1: [1] (from $F:1)\", but no line of that answers file on the default branch reads that option for Q-1 now ($F:1, a range line, $N)"
+}
+
 @test "check_answer's contract table names only tests that exist: each row's labels have a legend line, each legend prefix starts exactly one @test title (brief 2026-12-03-check-answer-contract-table)" {
     # The comment from "# check_answer ID:" to the function: rows "#  N | when | prints | tA tB", legend "#   tN  FILE.bats  PREFIX".
     c="$(awk '/^# check_answer ID: /{ on = 1 } /^check_answer\(\) \{/{ on = 0 } on' "$REPO_ROOT/scripts/lib/dev-cycle-read.sh")"

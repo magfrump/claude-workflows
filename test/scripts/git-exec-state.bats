@@ -217,8 +217,8 @@ both() {
     ans 'Q-001: [1] (from docs/human-author/answers-12-9-26.txt:1)'; both "the cycle's close of that range line" w
     afile 12-9-26 'Q-001..002: [2]'; both "the range line changed after the close" r
     entry OPEN "$h"; afile 12-9-26 'Q-001..002: [1] but revert it'; both "an open entry a range line with text after its option answers" r
-    # The reader takes a refused range line as prose, so a recorded [1] stands (the c2 doc's section 9 residual): as it reads.
-    entry ANSWERED "$h"; afile 12-9-26 $'Q-001..002: [2]\nThanks, both look wrong.'; both "a refused range line with another option beside a recorded [1]" -
+    # A refused range line that starts with another option is a conflict (check_answer's row 26), so the baseline is not written.
+    entry ANSWERED "$h"; afile 12-9-26 $'Q-001..002: [2]\nThanks, both look wrong.'; both "a refused range line with another option beside a recorded [1]" r
     [ "$NW" -ge 30 ] || { echo "only $NW cases wrote a baseline: the corpus no longer tests the accept side"; return 1; }
     # The revisit trigger of this test's run time (docs/reviews/override-log.md, 2026-12-15): past 150 cases it moves to its own file.
     [ "$NT" -le 150 ] || { echo "the corpus has $NT cases: move this test to its own file"; return 1; }
