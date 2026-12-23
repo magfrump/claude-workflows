@@ -53,6 +53,17 @@ stub_docker() {
   chmod +x "$STUB/docker"
 }
 
+# stub_date <epoch>: a `date` in $S/clock that tells the installer this time
+# instead of the real clock, which can step back between two installs. It
+# answers the two calls install.sh makes and refuses any other. Put $S/clock
+# first on the installer's PATH only: bats times each test with `date` too.
+stub_date() {
+  mkdir -p "$S/clock"
+  printf '#!/bin/bash\ncase "$*" in "-u +%%s"|"-u +%%Y%%m%%dT%%H%%M%%SZ") exec "%s" -d "@%s" "$@" ;; esac\necho "date stub: unexpected call: $*" >&2; exit 2\n' \
+    "$(command -v date)" "$1" > "$S/clock/date"
+  chmod +x "$S/clock/date"
+}
+
 # path_without <cmd...>: print a PATH (stubs first) under which each named
 # command is absent: every other executable on the current PATH is linked
 # into one directory, then the named ones are removed from it. One `ln` per
@@ -284,7 +295,11 @@ no_host_stage_left() {
 
 @test "T8 hermeticity: a host install writes nothing outside the host destination" {
   need_script; fake_repo; symlink_install
-  touch "$S/stamp"; sleep 1
+  # Fixed times, not "now": the clock can step back between two readings. All
+  # that exists outside the destination is older than the stamp, and anything
+  # the install writes there is newer.
+  find "$HOME" -path "$CLAUDE_HOME_DIR" -prune -o -exec touch -h -d 2001-01-01 {} +
+  touch -d 2002-01-01 "$S/stamp"
   run_pty 'n\ny\n' bash "$INSTALL"
   [ -d "$CLAUDE_HOME_DIR/skills" ] && [ ! -L "$CLAUDE_HOME_DIR/skills" ]
   [ ! -e "$CLAUDE_DEVC_CONFIG_DIR" ]
@@ -780,9 +795,11 @@ installed_then_changed() {
   need_script; fake_repo; symlink_install
   for i in 1 2 3 4; do
     printf 'change %s\n' "$i" >> "$ROOT/workflows/w.md"; commit_all "c$i"
-    run_pty 'n\ny\n' bash "$INSTALL"
+    stub_date $((1700000000 + i * 100))   # each install 100 s after the last
+    run_pty 'n\ny\n' env 'PATH="$HOME/../clock:$PATH"' bash "$INSTALL"
     grep -q "change $i" "$CLAUDE_HOME_DIR/workflows/w.md"
-    sleep 1   # distinct second-resolution stamps
+    # The installer took its time from the stub: the prune orders by it.
+    grep -qx "installed_epoch=$((1700000000 + i * 100))" "$CLAUDE_HOME_DIR"/.claude-workflows-backup/*/.install-stamp
   done
   echo "$output"
   [ "$(find "$CLAUDE_HOME_DIR/.claude-workflows-backup" -mindepth 1 -maxdepth 1 | wc -l)" -eq 3 ]

@@ -721,7 +721,7 @@ shim() {
     # Main's tip with gate code, or an installer, the entry did not describe: each entry in turn, so a path the loop does not compare shows.
     git checkout -q main; T="$(git rev-parse HEAD)"
     for p in $L; do
-        if [[ "$p" == */ ]]; then echo b > "${p}x"; else echo b >> "$p"; fi
+        if [[ "$p" == */ ]]; then echo bb > "${p}x"; else echo b >> "$p"; fi
         commit_all "after M"; both "$R" "$M" nope "$(stale "$p" "$M")"; git reset -q --hard "$T"
     done
     # Reads that fail refuse: a gate file gone (from HEAD, then from both sides), an M this clone lacks (every path),
@@ -766,7 +766,7 @@ shim() {
             "$1" "$v"; [ ! -e "$I" ] || { echo "$st: installed with a break before word $i, ${ws[i]}, and $1"; return 1; }
         done
     }
-    echo b > scripts/lib/x; commit_all "after M"; broken "gate code after M" piped typed; git reset -q --hard "$T"
+    echo bb > scripts/lib/x; commit_all "after M"; broken "gate code after M" piped typed; git reset -q --hard "$T"
     git checkout -q feat; broken "off main's tip" typed piped; git checkout -q main
     # Planted state, as a sandbox session could leave in the host checkout's .git: the paste runs none of it. The same
     # state is live: git status starts the fsmonitor, and a checkout (what the pinned paste asked for) runs the hooks.
