@@ -7,7 +7,7 @@
 **Scope:** main...HEAD, docs/reviews/ left out
 **Checked:** 2026-12-23
 **Total claims checked:** 28 (after clustering; Claims 9 to 28 are summarised together)
-**Summary:** 19 verified, 8 mostly accurate, 0 stale, 1 incorrect, 0 unverifiable
+**Summary:** 20 verified, 7 mostly accurate, 0 stale, 1 incorrect, 0 unverifiable
 
 Merged from the three replicates beside this file (`-r1-`, `-r2-`, `-r3-`), most severe verdict first. Pass 1's single-run report is in git history at 3fa1b1bf under this name. "Doc" is `docs/working/research-2026-12-23-health-check-missing-tools.md`.
 
@@ -126,4 +126,4 @@ Executed by at least two replicates unless marked (static): the header's missing
 
 ## Verdict stability
 
-28 clusters, 23 with every reporting replicate agreeing (agreement 82%). Disagreed: Claim 2's code comment, 5, 7, 8, and `rm -rf` on mode 000 (r1 and r3 Verified by running it, r2 Unverifiable; counted under Claim 7).
+28 clusters, 24 with every reporting replicate agreeing (agreement 86%). Disagreed: Claim 2's code comment, 5, 7, 8, and `rm -rf` on mode 000 (r1 and r3 Verified by running it, r2 Unverifiable; counted under Claim 7).

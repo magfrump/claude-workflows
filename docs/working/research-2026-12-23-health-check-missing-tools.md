@@ -50,7 +50,9 @@ Divergent design, seeded with `docs/constraints.md` and the brief. Hard: a real 
 | 5 | `git ls-files` | Drops untracked files, so the set changes |
 | 6 | Python's `os.walk` with an error handler | Exact, but another order and a second language in the function |
 
-Option 1 dominates (Path A): it is what the repo's earlier review of this race settled on. It does not need to tell the cases apart: an unreadable directory fails every try. What it can get wrong is a listing in which something vanishes on all three tries, which fails the check, the closed side. What it still misses, as the old script did: a file moved during the walk to where `find` has already looked (`x.bats` renamed to `x.sh` between the two calls, or a file moved into a directory already read) is never listed, and the check passes. Reproduced in review. The next run lints it. That is unlikely because `find` no longer enters `.git`, `.worktrees` and the other three skipped directories, where other sessions do their work.
+Option 1 dominates (Path A): it is what the repo's earlier review of this race settled on. It does not need to tell the cases apart: an unreadable directory fails every try. What it can get wrong is a listing in which something vanishes on all three tries, which fails the check, the closed side. That is unlikely because `find` no longer enters `.git`, `.worktrees` and the other three skipped directories, where other sessions do their work.
+
+What it still misses, as the old script did: a file moved during the walk to where `find` has already looked (`x.bats` renamed to `x.sh` between the two calls, or a file moved into a directory already read) is never listed, and the check passes. Reproduced in review. The next run lints it.
 
 One-line choices:
 
