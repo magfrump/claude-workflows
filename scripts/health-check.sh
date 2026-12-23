@@ -520,23 +520,30 @@ check_shellcheck() {
         prune+=(-path "$REPO_ROOT/$d" -prune -o)
     done
 
-    local out try listed="" shell_files=()
+    local out try f listed shell_files=()
     if ! out="$(mktemp -d)"; then
         fail "no temporary directory for shellcheck's output, so nothing was linted"
         return
     fi
 
-    # find fails on a directory it cannot read, and also on one another session
-    # deletes during the walk. Only the first kind fails every try, and only a
-    # listing without any error counts as complete.
+    # Another session can delete or rename things while find walks the tree. find
+    # then fails, as it does for a directory it cannot read, or lists a path that
+    # is gone. So a listing counts only when find reported no error and every
+    # listed file is still there; otherwise wait a moment and list again.
     for try in 1 2 3; do
-        if _list_shell_files "${prune[@]}" >"$out/files" 2>"$out/errors"; then listed=$try; break; fi
+        (( try == 1 )) || sleep 1
+        listed=1
+        _list_shell_files "${prune[@]}" >"$out/files" 2>"$out/errors" || listed=""
+        mapfile -d '' -t shell_files <"$out/files"
+        for f in "${shell_files[@]}"; do
+            [[ -e "$f" ]] || { echo "listed, but gone or out of reach: $f" >>"$out/errors"; listed=""; }
+        done
+        [[ -z "$listed" ]] || break
     done
     if [[ -z "$listed" ]]; then
-        fail "could not list every shell file, so some were not linted — make what find names here readable, or remove it, then rerun:"
+        fail "could not list every shell file in three tries, so some were not linted — make the paths below readable or remove them (if they are gone by now, just rerun):"
         sort -u "$out/errors"
     fi
-    mapfile -d '' -t shell_files <"$out/files"
 
     # A zero-file scan is a broken discovery, not a clean repo: this gate exists
     # in a repo that is mostly shell. Fail rather than pass vacuously.
@@ -573,13 +580,7 @@ check_shellcheck() {
         [[ ! -s "$out/$i" ]] || cat "$out/$i"
         case "$rc" in
             0) pass "$relpath" ;;
-            [1-4])  # the codes shellcheck itself exits with; 2: it could not read the file
-                # stat, not -e: a file behind a permission error still exists, and fails
-                if [[ "$rc" == 2 && "$(LC_ALL=C stat -- "${shell_files[i]}" 2>&1)" == *": No such file or directory" ]]; then
-                    warn "$relpath: deleted while the check ran, so not linted"
-                else
-                    fail "$relpath"
-                fi ;;
+            [1-4]) fail "$relpath" ;;  # the codes shellcheck itself exits with
             *) fail "$relpath: shellcheck could not start or did not finish (exit status: ${rc:-none})" ;;
         esac
     done

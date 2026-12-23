@@ -604,37 +604,32 @@ case "$f" in *13.sh) echo "finding in 13"; exit 1 ;; esac'
   [[ "$output" == *"FAIL=0"* ]]
   mkdir "$root/locked"; chmod 000 "$root/locked"
   PATH="$bin:$PATH" _run_gate "$root" check_shellcheck
-  [[ "$output" == *"✗ could not list every shell file, so some were not linted"* ]]
+  [[ "$output" == *"✗ could not list every shell file in three tries, so some were not linted"* ]]
   [[ "$output" == *"$root/locked"*": Permission denied"* ]]
   [[ "$output" == *"FAIL=1"* ]]
   [ "$(_verdicts | grep -c '✓ f ')" -eq 20 ]   # what could be listed is still linted
 }
 
-@test "gate 6: a directory or file deleted during the check does not fail it" {
+@test "gate 6: a directory deleted, or a file renamed, while the listing runs does not fail it, and the renamed file is linted" {
   local root bin real; real="$(command -v find)"
-  _twenty_files 'case "$f" in *13.sh) rm "$f"; exit 2 ;; esac'
+  _twenty_files ''
   mkdir "$root/doomed"; echo 'echo ok' > "$root/doomed/z.sh"
-  # The real find, deleting doomed/ after reading its name and before entering it.
+  # The real find. The first call deletes doomed/ after reading its name and before
+  # entering it; the second try's first call (the third) renames a file it has listed.
   cat > "$bin/find" <<EOF
 #!/bin/bash
 "$real" "\$1" '(' -name doomed -exec rm -r {} ';' -false ')' -o '(' "\${@:2}" ')'
-rc=\$?; echo "\$rc" >> "$BATS_TEST_TMPDIR/find.log"; exit "\$rc"
+rc=\$?; echo "\$rc" >> "$BATS_TEST_TMPDIR/find.log"
+[ "\$(wc -l < "$BATS_TEST_TMPDIR/find.log")" -ne 3 ] || mv "$root/f 13.sh" "$root/f 99.sh"
+exit "\$rc"
 EOF
   chmod +x "$bin/find"
   PATH="$bin:$PATH" _run_gate "$root" check_shellcheck
-  cat "$BATS_TEST_TMPDIR/find.log"
-  [ "$(head -1 "$BATS_TEST_TMPDIR/find.log")" -eq 1 ]   # the race did happen
-  [[ "$output" == *"⚠ f 13.sh: deleted while the check ran, so not linted"* ]]
+  # Three tries of two calls: the deletion failed the first, the rename the second.
+  [ "$(tr '\n' ' ' < "$BATS_TEST_TMPDIR/find.log")" = "1 0 0 0 0 0 " ]
   [[ "$output" == *"FAIL=0"* ]]
-  [ "$(_verdicts | grep -c '✓ f ')" -eq 19 ]
-}
-
-@test "gate 6: a file shellcheck cannot read, but that still exists, fails the gate" {
-  local root bin
-  _twenty_files 'case "$f" in *13.sh) exit 2 ;; esac'
-  PATH="$bin:$PATH" _run_gate "$root" check_shellcheck
-  [[ "$output" == *"FAIL=1"* ]]
-  diff <(_expected_verdicts "  ✗ f 13.sh") <(_verdicts)
+  [[ "$output" == *"✓ f 99.sh"* && "$output" != *"f 13.sh"* ]]
+  [ "$(_verdicts | grep -c '✓ f ')" -eq 20 ]
 }
 
 @test "gates 2, 4 and 8: finding nothing to check fails the gate" {
