@@ -116,7 +116,7 @@ Failure-pattern grep: FP-197, FP-200, FP-207, FP-208
 
 ## Plan and tests
 
-1. Keep a range line's own option in HINT. 2. Compare it in the refused branch, dating the line there. 3. Table row 26, legend, limits. 4. Tests: the new `dev-cycle.bats` case, the `--approved` case, the corpus case. 5. `dev-cycle.sh` usage text, the skill's one sentence, row 76. About 125 lines added and 17 removed outside `docs/` before review; the review's fixes add about 75 more, half of them tests.
+1. Keep a range line's own option in HINT. 2. Compare it in the refused branch, dating the line there. 3. Table row 26, legend, limits. 4. Tests: the new `dev-cycle.bats` case, the `--approved` case, the corpus case. 5. `dev-cycle.sh` usage text, the skill's one sentence, row 76. About 125 lines added and 17 removed outside `docs/` before review; the review's fixes add about 75 more.
 
 ## For the dev cycle
 
