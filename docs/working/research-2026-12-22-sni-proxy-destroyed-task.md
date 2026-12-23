@@ -109,7 +109,7 @@ The needs: (a) a half-closed client keeps its answer; (b) a reset on either side
 |---|---|---|---|---|---|---|
 | 1 | Leave it, and call the line harmless | ✗ | ✗ | ✓ | ✓ | pruned: the line is not always harmless, and the reset fault stays |
 | 2 | Strong reference in the server only | ✓ | ✗ | ⚠ | ✓ | survives; after a client reset the upstream now hears nothing, where collection used to close it |
-| **3** | **Strong reference, a reset seen on either side ends both, and keepalive on the upstream socket** | ✓ | ✓ with two exceptions, below | ~ | ✓ | **picked** |
+| **3** | **Strong reference, a reset seen on either side ends both, and keepalive on both sockets** | ✓ | ✓ with two exceptions, below | ~ | ✓ | **picked** |
 | 4 | As 3, plus an idle limit on half-closed relays | ✓ | ✓ as 3 | ✓ | ~ | survives; needs a number nobody has measured, and a wrong one cuts off slow answers |
 | 5 | End both sides at the first end of file | ✗ | ✓ | ✓ | ✓ | pruned: a half-closed client always loses its answer, not just sometimes |
 | 6 | Hang the task on the upstream's protocol object | ✓ | ✗ | ~ | ✓ | pruned: sets an attribute on a library object, and leaves the reset fault |
@@ -118,7 +118,7 @@ The needs: (a) a half-closed client keeps its answer; (b) a reset on either side
 Fixes 2, 3, 5 and 6 were built as scratch copies and run through the probe; 1 is today's code; 4 and 7 were judged by reading. [observed]
 
 - **Exceptions to (b).** The other side has stopped reading, so the proxy waits to deliver what it holds. Or the side that resets had already half-closed: the proxy no longer watches it, and the other side has only the end of file it already had. [observed]
-- **A limit on (a) that the probes could not show.** They ran on plain loopback. In the sandbox, the kernel's connection tracker forgets a half-closed connection after 60 quiet seconds (`nf_conntrack_tcp_timeout_close_wait`). `init-firewall.sh:1194` admits inbound packets only for tracked connections, and the client reaches the proxy through a tracked address rewrite (`:1309`). [observed] So a later answer should be lost on both legs, whatever holds the relay [inferred; it needs root to test]. That limits today's code and fixes 2 and 6. Fix 3's keepalive probes come every 30 seconds to keep both entries alive.
+- **A limit on (a) that the probes could not show.** They ran on plain loopback. In the sandbox, the kernel's connection tracker forgets a half-closed connection after 60 quiet seconds (`nf_conntrack_tcp_timeout_close_wait`). `init-firewall.sh:1194` admits packets from outside only for tracked connections, and the client reaches the proxy through a tracked address rewrite (`:1309`). [observed] So a later answer should be lost on both legs, whatever holds the relay [inferred; it needs root to test]. That limits today's code and fixes 2 and 6. Fix 3's keepalive probes come every 30 seconds to keep both entries alive.
 
 **Pick: 3**, on Path A (one option dominates, about 85%). It is the only small one that meets (a) and, with those exceptions, (b).
 
