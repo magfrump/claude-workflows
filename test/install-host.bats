@@ -1638,11 +1638,11 @@ stub_cp_then() {
 
 # in_landlock <cmd...>: exec <cmd> in a Landlock domain of its own. The kernel
 # then refuses it /proc/<pid>/cwd of every process outside the domain, and
-# changes nothing for any other reader. The one right the domain handles
-# (making block devices) is one no test uses; without a handled right the
-# kernel creates no domain. Exits 77, with the errno, where the kernel or a
-# seccomp filter does not offer Landlock. The syscall numbers are the same on
-# every architecture but alpha.
+# changes nothing for any other reader. A domain must handle some right; this
+# one handles making block devices, which no test does. It also refuses renames
+# and links from one directory to another, so an install that goes ahead is not
+# a fair test in here. Exits 77, with the error, where Landlock is not offered
+# (or its syscall numbers differ, as on alpha and MIPS).
 in_landlock() {
   python3 -c '
 import ctypes, os, struct, sys
@@ -1673,12 +1673,16 @@ os.execvp(sys.argv[1], sys.argv[1:])' "$@"
   start_bg "$S"
   # Outside the domain its cwd reads as usual, so no other test is refused over it.
   [ "$(readlink "/proc/$BG/cwd")" = "$(cd "$S" && pwd -P)" ]
-  run in_landlock env -u CLAUDECODE bash "$INSTALL" --yes </dev/null
+  # The second sleep is inside the domain, so the installer can place it: it must
+  # refuse over a process it cannot place, not only when it can place none.
+  run in_landlock bash -c 'setpriv --pdeathsig TERM sleep 300 >/dev/null 2>&1 3>&- & echo "$!" > "$0"
+    "$@"; rc=$?; kill "$!"; exit "$rc"' "$S/inside-pid" env -u CLAUDECODE bash "$INSTALL" --yes </dev/null
   stop_bg
   echo "$output"
   [ "$status" -eq 1 ]
   [[ "$output" == *'working directory cannot be read'*'Q-064'* ]]
   [[ "$output" == *"$BG sleep 300"* ]]
+  [[ "$output" != *" $(cat "$S/inside-pid") "* ]]
   [[ "$output" != *'BLESS-STUB'* ]]
 }
 

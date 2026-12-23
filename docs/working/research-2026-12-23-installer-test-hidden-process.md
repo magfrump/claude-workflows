@@ -19,13 +19,13 @@ not ok 4 T94 ...   `[[ "$output" == *'Nothing to install into'* ]]' failed
 not ok 5 T101 ...  `[ "$(jq -c '[.hooks.PreToolUse[].hooks[].command]' ...)" = ... ]' failed
 ```
 
-**Do not rerun it beside other builds.** Its process is refused by every installer test on the machine while it lives. This build's runs of it, and of the old file, failed tests in three of the dev cycle's runs on main (section 3).
+**Do not rerun it beside other builds.** Its process is refused by every installer test on the machine while it lives. This build's runs of it, and of the old file, failed tests in two of the dev cycle's runs on main, and perhaps in a third (section 3).
 
 ## 2. Why it also happened inside one run
 
 `scripts/run-tests.sh` runs whole files side by side, and the tests of one file one after another. The failing runs called `bats --jobs 8` or `--jobs 4` directly, which also runs the tests **within** a file side by side. T92 then runs at the same time as its neighbours, so T93 and T94 failed in all three of those runs. [observed: the commands are in the transcripts of the reviewers that ran them; the link to T93 and T94 is inferred]
 
-The hidden process lived about 0.3 s in a serial run. [observed, sampled every 0.1 s or so]
+In a serial run the hidden process lived well under half a second: it was seen in at most two samples, 0.1 to 0.2 s apart. [observed]
 
 ## 3. Each test against the cause
 
@@ -34,12 +34,12 @@ The hidden process lived about 0.3 s in a serial run. [observed, sampled every 0
 | T84, T101 | yes | yes |
 | T30, T93, T94 | no: the log does not show the refused install's output | yes |
 
-No test was found to fail for another reason. For T30, T93 and T94 that rests on the reproduction, on the timing in section 2, and on no failure in eight full runs after the change. The old logs alone cannot prove it.
+None of the five was found to fail for another reason. For T30, T93 and T94 that rests on the reproduction, on the timing in section 2, and on no failure in eight full runs after the change. The old logs alone cannot prove it.
 
 The cycle's later logs, all from while this build ran the old test:
 
 - T52 failed in the full health check at 331c608e, and names this build's process.
-- T93, T94, T95 and T100 to T105 failed in its first rerun. The log names this build's process for all but T93 and T94, which printed nothing.
+- T93, T94, T95 and T100 to T105 failed in its first rerun. The log names this build's process for all but T93, which printed nothing, and T94, which printed only its second install. That one went through as a first install, so the one before it had been refused.
 - T93 failed alone in the second rerun. Both its own T92 and this build's were running in that minute; its log shows no output.
 
 T93 and T94 now print the installer's output before their first check, so a later failure will say why.
@@ -80,9 +80,8 @@ Landlock is a Linux feature that lets a process restrict itself without any righ
 
 - That `prctl(PR_SET_DUMPABLE, 0)` makes a process's working directory unreadable to its own user. That is documented kernel behaviour, and the old T92 passed here today.
 - That such a process's `/proc` directory still belongs to the user, which the installer needs in order not to skip it. This too was true today, and no test watches it now.
-- That one unreadable process is refused when all others can be read. In the domain none outside can be read, as in T91, so T92 checks that its own process is named.
 
-This is acceptable because all three are facts about the kernel or about which processes are readable. The installer's own rule, refuse and name what it cannot read, is still tested with a real refusal.
+Both are facts about the kernel, not about the installer, so losing them is acceptable. The installer's own rule is still tested with a real refusal: refuse and name a process it cannot place, even when it can place another. For the second half, T92 puts one more process inside the domain, which the installer can read and must not name.
 
 ## 5. Results
 
@@ -91,23 +90,27 @@ This is acceptable because all three are facts about the kernel or about which p
 | T92 over and over, with 15 installer tests beside it in another run | 12 and 45 passes, no failure |
 | The whole file twice at once at `--jobs 8`, four rounds, load 21 to 27 | 840 passes, no failure, no skip |
 | A watcher for hidden processes during those rounds | saw none |
-| `install.sh` changed to skip an unreadable process; to leave it out of the list; to drop its command line | T92 fails each time |
+| `install.sh` changed to skip an unreadable process; to skip it only when another can be read; to leave it out of the message; to drop its command line | T92 fails each time. T91 misses the second |
+| T92 six times at once, three times | 18 passes |
 | T92 where the Landlock call does not exist | skips: "no Landlock here: Function not implemented" |
 
 All [observed].
 
-**Stopping processes.** T88, T91 and T92 each start one `sleep 300` through a shared helper, `start_bg`. It is stopped by its PID when the test ends, fails or is interrupted. If the test's shell is killed outright, the kernel stops it (`setpriv --pdeathsig`). Tried on T88 and T92 with TERM to bats, TERM and INT to the group, and KILL to the test: nothing was left. Before the helper, TERM to bats alone and KILL left the process running. [observed]
+The first three rows were run before T92 gained its second process. With it, two more rounds of the whole file twice at once gave 420 passes and no failure, at load 25 to 26, and the watcher saw none.
+
+**Stopping processes.** T88, T91 and T92 each start one `sleep 300` through a shared helper, `start_bg`. It is stopped by its PID when the test ends, fails or is interrupted. If the test's shell is killed outright, the kernel stops it (`setpriv --pdeathsig`). Tried on T88 and T92 with TERM to bats, TERM and INT to the group, and KILL to the test: nothing was left. After TERM to bats alone, bats' orphaned test first runs to its end. T92's second process was tried the same way. Before the helper, TERM to bats alone and KILL left the process running. [observed]
 
 **Time**
 
 | | Before | After |
 |---|---|---|
 | Whole file, one test at a time (sum of bats' own times) | 259 s and 254 s, two runs side by side | 280 s |
-| 1-minute load at the start and end of those runs | about 10 and 11 | 9 and 11, up to 18 between |
+| 1-minute load at the start and end of those runs | about 10 and 11 | 9 and 11, with a 5-minute load of 18 at the end |
 | T88, T91 and T92 together, from those runs | 2.7 s and 3.0 s | 1.7 s |
-| Whole file at `--jobs 8` | 58 s, alone, load 9 | 70 to 80 s, two at once, load 21 to 27 |
+| T92 alone | 0.42 s and 0.32 s, from those runs | 0.42 to 0.59 s, three runs, with its second process |
+| Whole file at `--jobs 8` | 58 s, beside a run of the same file at `--jobs 4`, load 9 at the start | 70 to 86 s, two at once, load 21 to 27 |
 
-The machine was busy throughout, so the whole-file rows show load more than the change. Only the three tests in the third row do different work now, and they got no slower. T93 and T94 each gained one `echo`. [observed]
+The machine was busy throughout, so the whole-file rows show load more than the change. Only the three tests in the third row do different work now, and together they got no slower. T93 and T94 each gained one `echo`. [observed]
 
 ## 6. The same leak elsewhere
 
@@ -117,18 +120,18 @@ Tests in `test/cc-isolated-functions.bats` that run the installer were also at r
 
 ## What exists
 
-- `procs_in_checkout` in `devcontainer-config/install.sh` lists every process of this user under `/proc`, and tags one `unknown` when its working directory cannot be read. `agent_gate` refuses on any.
-- `agent_gate` runs at startup and again after each prompt, so an installer test is exposed for its whole length.
+- `procs_in_checkout` in `devcontainer-config/install.sh` scans every process of this user under `/proc`. It lists those working inside the checkout, and those whose working directory cannot be read. `agent_gate` refuses when the list is not empty.
+- `agent_gate` runs at startup, after each prompt and before the host files are staged, so one installer run can meet a short-lived process at any of four points.
 
 ## Invariants
 
 - `install.sh` is unchanged. [observed]
-- Every other test runs the real process check. [observed]
+- No other test's process check is turned off or filtered by this change. T90 and T91 edit theirs, as before. [observed]
 
 ## Prior art
 
 - T91 makes every working directory unreadable by editing the copy of the installer.
-- `setpriv` and `script` both come from util-linux, which the file already needs.
+- The file already uses `script`, from the util-linux project, and skips without it. `setpriv`, from the same project, is a new need of T88, T91 and T92: without it they fail and say so.
 
 ## Plan
 
