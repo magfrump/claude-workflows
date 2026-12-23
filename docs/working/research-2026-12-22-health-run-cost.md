@@ -1,8 +1,8 @@
 # Research: what a health run costs the dev cycle, and what to change first
 
-**Dispatch before the check ends. That is the change to make first.** On 2026-12-22 the cycle's full runs took about 18 minutes each once they had the lock, and one also queued 17 minutes for it. The cycle started its next loops only after each run ended. The check does not protect anything by going first: the code it tests is already on main, and five of the nine red runs in the last ten records were followed by a dispatch anyway. Moving the wait behind the dispatch drops no check and shortens the wait on every run, whatever makes the run slow.
+**Dispatch before the check ends. That is the change to make first.** On 2026-12-22 the cycle's full runs took about 18 minutes each once they had the lock, and one also queued 17 minutes for it. The cycle started its next loops only after each run ended. No rule makes a dispatch depend on the result: the code the check tests is already on main, and five of the nine red runs in the last ten records were followed by a dispatch anyway. Moving the wait behind the dispatch drops no check, and it helps whatever makes a run slow. Its price is that a real failure is found after the iteration has merged and dispatched, not before.
 
-The runs are slow for two reasons. Most of the machine's load comes from outside this container, which the repo cannot change. And a few long test files keep the last workers busy while the rest sit idle. One of those files runs the whole repo's static checks three times, which is cheap to fix and should come second.
+The runs are slow for two reasons. In the busy run measured here, about half of the machine's load came from outside this container, which the repo cannot change. And a few long test files keep the last workers busy while the rest sit idle. One of those files lints the whole repo three times, which is cheap to fix and should come second.
 
 - **Goal**: Say where a full health run's time goes when the dev cycle runs it beside build loops, and pick the change that gives back the most waiting without dropping a check.
 - **Problem framing**: the cost is the waiting, not the compute. Considered and discarded: "make the suites faster". The best schedule priced below still leaves a run of several minutes on a busy machine, and the dispatch would still wait for it.
@@ -15,7 +15,7 @@ The runs are slow for two reasons. Most of the machine's load comes from outside
 
 Two full runs were started for this work, one after the other, from this branch's worktree at 45b5dff4. A sampler read the clock, `/sys/fs/cgroup/cpu.stat` (this container), `/proc/stat` (the whole machine) and the running test files once a second, and stamped each output line. "Share" is the container's part of the CPU the whole machine used over the same span; it counts other loops' work in this container too.
 
-**Run 1: 8 jobs (the default), beside other loops, load average 25 to 35. Green, 2925 tests.**
+**Run 1: 8 jobs (the default), beside other loops. Load average 25 to 35 during the fast suites, then falling to 6. Green, 2925 tests.**
 
 | Part | Time | Of the run | Container's share of busy cores |
 |---|---|---|---|
@@ -27,7 +27,7 @@ Two full runs were started for this work, one after the other, from this branch'
 | Static checks after it (7 to 14) | 1 s | 0.2% | too short to say |
 | **Whole run** | **721 s** | | **47% of 9.7** |
 
-**Run 2: 4 jobs, load average falling to about 4. Red after 370 s**, on one fast test, so the slow suites did not run. The fast suites took 313 s (container's share 81% of 5.7) and shellcheck 55 s (51% of 2.5). Section 3 explains the failure.
+**Run 2: 4 jobs, load average 4 to 8. Red after 370 s**, on one fast test, so the slow suites did not run. The fast suites took 313 s (container's share 81% of 5.7) and shellcheck 55 s (51% of 2.5). Section 3 explains the failure.
 
 **The ten slowest files** are 58% of all file time in run 1. A file's time is from the first sample that saw it running to the last.
 
@@ -44,11 +44,11 @@ Two full runs were started for this work, one after the other, from this branch'
 | `test/scripts/board.bats` (slow) | 126 s | 3.9% | 49% | alone: 147 s | 12% |
 | `test/hooks/guard-trusted-writes.bats` | 102 s | 3.2% | 52% | 44 s | 83% |
 
-"Alone" is the file run by itself with `bats --timing`, because run 2 never reached the slow suites.
+"Alone" is the file run by itself, timed around the call with the same two CPU counters read before and after, because run 2 never reached the slow suites.
 
 What the tables show:
 
-- **Load roughly doubles a file's time.** The seven fast files in the table took 2.2 to 2.5 times as long in run 1. Run 2 also had fewer jobs, so this does not separate the outside load from the run's own.
+- **The fast files took more than twice as long in run 1**: 2.2 to 2.6 times. Run 2 also had fewer jobs, so this does not separate the outside load from the run's own. The slow files, which ran as the load fell, took 0.9 to 1.4 times as long as alone.
 - **One file bounds each set.** `cc-isolated-functions.bats` ran for 358 of the fast set's 398 seconds, and `health-check.bats` for 250 of the slow set's 262. In the slow set fewer than 8 files were running for the last 241 seconds.
 - **`health-check.bats` lints the whole repo three times**: once in its `setup_file`, and once each in "detects skill file with no YAML frontmatter" and "detects skill file with missing description field" (54 s and 57 s alone). Those two only need check 1. With check 6 itself, a health run lints the repo's 400 shell files four times, one file at a time.
 
@@ -72,43 +72,49 @@ Counted by the script in the appendix over the last ten records (2026-12-03 to 2
 - **The three with no change to blame** (2026-12-07-0533, 2026-12-23-0141 and -0359) were read by hand: each failed one test that then passed alone. The other six had three real causes: one broken suite, one shellcheck finding seen in four runs, and another shellcheck finding. Two of those six also had a flaky `board.bats` failure.
 - **A free slot is counted by its result.** The records do not log slot state during the check, so this counts runs whose iteration dispatched afterwards. A slot that was free with no brief ready is not counted.
 
-**The wait.** From an iteration's start to its first dispatch took a median of 13.6 minutes in the 31 iterations that ran the check, and 2.2 in the 24 that did not. Most of the second group were light passes, with less other work, so the gap overstates the check's part. The 2026-12-22 files say it more directly: in all six iterations that dispatched after a run, the dispatch came 18 to 74 seconds after the check (or its re-run) ended. The orchestrator had written its last edit script during the check a median of 15 minutes before that dispatch (3 to 22 minutes, 76 in total). Some of that time may have been thinking rather than idling.
+**The wait.** From an iteration's start to its first dispatch took a median of 13.6 minutes in the 31 iterations that ran the check, and 2.2 in the 24 that did not. Most of the second group were light passes, with less other work, so the gap overstates the check's part. The 2026-12-22 files say it more directly: in all six iterations that dispatched after a run, the dispatch came 17 to 74 seconds after the check (or its re-run) ended. The orchestrator had written its last edit script before that a median of 9 minutes earlier (1 to 17, about 56 of the 139 minutes waited). At 0359 the first run went red and the slow suites were re-run apart; measured to that first run instead, its idle time is 22 minutes, and the total 76. Some of the time may have been thinking rather than idling.
 
 ## 3. A second cause of red runs: the clock steps back
 
 Run 2's failure was not load. `test/scripts/build-loop-dispatch.bats` failed at "`--ended`'s ENDTIME is in the future": the test notes the time, then calls `build-loop.sh`, which refuses a time later than now. The container's wall clock steps back 1.6 s and then forward 4.4 s about every 33 seconds (seen in a 50 s probe and in both runs' samples), and one such step fell in the span when that file was running. The file then passed 3 of 3 alone. That the step caused this failure is inferred from the timing, not caught in the act.
 
-So any test that compares two readings of the wall clock can fail here, on a quiet machine too. It also means a single time in this doc can be off by about 4 seconds.
+So any test that compares two readings of the wall clock can fail here, on a quiet machine too. It also means a single time in this doc can be off by about 4 seconds, and that the wall clock runs about 9% faster than the kernel's own steady clock. Durations here are wall-clock; the shares and proportions do not depend on it.
 
 ## 4. The options
 
 Divergent design, seeded with `docs/constraints.md` and the brief's own limits. The hard lines that bite are H2 (a gate fails closed; a cost-saving step falls through to the full one) and the brief's rule that no check is dropped or thinned for a code change. S7 (measure before budgeting a saving) and S8 (small, revertible units) rank what is left.
 
-The schedule savings come from replaying run 1's file times on N workers. The replay gives 611 s for today's order where the run took 660, so read them as proportions. The two docs-only and dispatch figures come from section 2.
+The schedule savings replay run 1's file times on 8 workers. The replay gives 611 s for today's order where the run took 660, and missed run 2's fast set by 15%, so a saving under about 15% is within its error. It also holds each file's time fixed, so it can compare orders but not job counts.
 
 | Option | Expected saving | What a wrong pick lets through | Drops a check for code? |
 |---|---|---|---|
-| **A. Land and dispatch before the check ends** | About 330 of the 485 minutes the 31 dispatches waited, if a dispatch then comes at 5 minutes | Up to three loops start from a main that turns out red | No: the same run, reported later |
-| B. Skip the rerun when only `docs/` changed since the last green run | 15 of 48 runs, 11 of them with a dispatch waiting (203 minutes, less the checks that must stay) | A docs change that breaks a suite nobody listed as reading `docs/` | No: any other path runs everything |
-| C. Fast and slow sets at once | 8% of suite time; 35% if the longest files also start first | Nothing. A red fast set no longer stops the slow one, so a broken tree takes longer to say so | No: both sets always run |
-| D. Split the slowest files (three in each set, halved) | 25% of suite time | A test lost in the move, unless the count is compared | No, if the test count stays the same |
-| E. Trim `health-check.bats`'s two whole-repo runs | 111 s of its 177 alone; 6% of suite time, because `install-host.bats` then bounds the slow set | Nothing: check 1 still has to report each broken skill | No: the same assertions on check 1 |
-| F. Fewer jobs while loops run | None: 4 jobs is 47% longer in the replay | Longer runs hold the lock longer | No: the same suites |
-| G. Leave it | None | | No |
+| **A. Land and dispatch before the check ends** | About 200 to 330 of the 485 minutes the 31 dispatches waited | Up to three loops, that iteration's merges and any release entry go ahead on a main that turns out red | No: the same run, reported later |
+| B. Skip the rerun when only `docs/` changed since the last green run | 15 of 48 runs, 11 of them with a dispatch waiting (204 minutes, less the checks that must stay) | A docs change that breaks a suite nobody listed as reading `docs/` | No for code outside `docs/`. For the scripts under `docs/`, only if lint stays |
+| C. Fast and slow sets at once, longest files first | 35% of suite time (8%, within error, without the ordering) | Nothing, but a red fast set no longer stops the slow one, so a broken tree takes longer to say so | No: both sets always run |
+| D. Split the slowest files (three in each set, halved) | 25% of suite time; 28% with longest first | A test lost in the move, unless the count is compared | No, if the test count stays the same |
+| E. Stop `health-check.bats` linting the repo in two tests | 111 s of its 177 alone. Only 6% of suite time, within error, because `install-host.bats` then bounds the slow set | The proof that a failed check makes the script exit non-zero, if both whole-script runs go | No: the same assertions |
+| F. Fewer jobs while loops run | Not measured: the only 4-job run was on a quieter machine | Longer runs would hold the lock longer | No: the same suites |
+| G. Lint 8 files at a time | About 42 s in check 6, and about 78 s of the run with the lints inside `health-check.bats` | A lint failure lost if one worker's status is dropped | No: the same files |
+| H. Leave it | None | | No |
+
+A's range: the low end applies the idle share measured on 2026-12-22 (56 of 139 minutes), the high end assumes every dispatch could come 5 minutes in. Six iterations are a thin base for 31.
 
 **Why A.**
 
-- It is the only option whose saving does not depend on the load or the lock. The others make the wait shorter; A takes the dispatch out of it.
-- What it gives up is small. The check runs on main as it was when the iteration began, so it never stood between a bad merge and main. Step 10 has no rule that a red check stops a dispatch, and in practice five of the nine red runs were followed by one.
-- A later red means this for loops already dispatched: a flake changes nothing. For a real failure, they are left running. Their own full run shows the same failure, which they triage as pre-existing, and they merge main once the fix is in. The fix takes the next free slot. In the ten records that would have been three real causes in 48 runs.
-- The cost is load: loops started earlier work beside the check, which could bring more load flakes. The number in section 5 watches for that.
+- It gives back the most at either end of its range, and its saving does not depend on the load or the lock.
+- **It moves more than the dispatch.** Step 7's merges and a release entry also go ahead of the result. No written rule holds them for it today, and the gate that merges runs no tests, so what goes is the orchestrator's knowledge that main is red, not a gate. The merged result is first tested in full by the next iteration, as now.
+- **A real red lasts longer.** Today its fix can take a free slot at once; under A the slots have just been filled, so it waits for one. In the ten records that would have been three causes in 48 runs. Loops already dispatched are left running, and their own full run shows the same failure.
+- **A red fast set stops the slow suites**, in those loops' runs too. So whoever meets a known fast failure has to run the slow set apart, as the cycle did by hand at 2026-12-23-0359.
+- A dispatch that the check itself causes still waits: at 0359 the brief that was dispatched came from that red run.
+- Loops started earlier add load beside the check, and so do steps 2 to 4b, which today wait for it.
 
 **Why not the others first.**
 
-- **B** loses most of its value once A is in: what remains is machine time and a shorter lock queue. It is also the only one that can miss something. Checks that read `docs/` and would have to stay: shellcheck (147 of its files are under `docs/`), doc freshness (11), the questions files (14), and at least five suites: `lever-measurement-drift`, `install-host`, `build-loop-read`, `build-loop-check` and `code-review-factcheck-replication`. Two of those are among the ten slowest, so the kept part is not short. The list came from file access times in run 1 and a search of the tests; it is not proven complete, because files read before the run do not show. None of the 18 docs-only runs found a new real failure.
-- **C and D** are worth a unit each if runs still hurt after A. C with the longest files first gives more than D and moves no tests, but needs an order kept somewhere.
-- **E** is small, tests only, and independent of A. It is the second unit.
-- **F** is pruned. It would lengthen every run to relieve a load that is about half ours.
+- **B** loses its dispatch saving once A is in. What remains is the wait at the end of the iteration, machine time and a shorter lock queue. It is also the option most likely to miss something. Checks that read `docs/` and would have to stay: shellcheck (147 of its files are under `docs/`), doc freshness (11), the questions files (14), and at least six suites: `health-check`, `lever-measurement-drift`, `install-host`, `build-loop-read`, `build-loop-check` and `code-review-factcheck-replication`. Three of those are among the ten slowest, so the kept part is not short. The list came from file access times in run 1 and a search of the tests; it is not proven complete, because files read before the run do not show. None of the 18 docs-only runs found a new real failure.
+- **C and D** are alternatives at 8 jobs, not a pair: C with the longest files first already reaches what 8 workers can do (400 s in the replay), and adding D changes nothing. D with longest first reaches 441 s and keeps the rule that a red fast set stops the slow one.
+- **E** is small, tests only, and independent of A. It is the second unit. **G** overlaps with it and is the third; it edits `scripts/health-check.sh`, so it should be reviewed.
+- **F** is not ruled out, only unmeasured. It is worth a look if A brings more load flakes.
+- **Ending the iteration without waiting at all**, and letting the next one collect the result, would also remove the wait that A leaves. It needs a rule for who owns a running check, so it is not a first unit.
 
 One option clearly leads on the brief's goal, so this is a decision and not a tentative pick. Scores were not taken from separate reviewers.
 
@@ -116,23 +122,29 @@ One option clearly leads on the brief's goal, so this is a decision and not a te
 
 - **Files:** `skills/dev-cycle/SKILL.md` (steps 1, 9 and 10) and `test/scripts/build-loop-orchestrator.bats`, which already pins sentences of that skill.
 - **Policy:** review. `skills/dev-cycle/` is gate code and never self-merges.
-- **Change:** step 1 starts the check as today and does not wait. The first land's `1.` line reads `health check running at SHA`. After step 10's dispatch the iteration waits for the check, triages it, removes the health checkout, writes the result on the `1.` line and lands again (step 10 already has a second land).
-- **It fails safe:** the next iteration skips the check only when that line reads `passed at` or `unchanged since`. A session that dies in between leaves `running at`, so the check runs again.
-- **Tests:** cases pinning the new order, the `running at` wording and that it is not one of the two skip words, and the rule for a red that comes after a dispatch.
-- **The number that would show it did not work:** over the first ten iterations that both run the check and dispatch, the median time from the iteration's start to its first dispatch lock. It is 13.6 minutes over the ten records and 20.8 on 2026-12-22. Above 7, the change did not work. Also count the red runs with no change to blame: more than 1 in those ten (3 in 48 today) means the earlier loops are costing us in flakes.
+- **Change:** step 1 starts the check as today and does not wait. The first land's `1.` line reads `health check running at SHA`. After step 10's dispatch the iteration waits for the check, triages it, removes the health checkout and lands again.
+- **Where the result goes:** first on the `10.` line, as `health check passed at SHA` or `failed at SHA`, with the time the check ended. It cannot go on the `1.` line: the gate refuses a later land that changes any line of the landed block but `9.` and `10.` (`record_kept` in `scripts/build-loop.sh`), and allows this one without a gate change.
+- **The skip rule:** the next iteration skips the check as today, or when the previous block's `1.` line reads `running at SHA` and its `10.` line opens with `health check passed at` and the same SHA. Anything else runs the check. A session that dies in between therefore causes a run, never a skip.
+- **The second land always happens** when the `1.` line reads `running at`. Today it is left out when nothing was dispatched, and the result would then join the next block, beside another commit. If it is refused, the result counts as not recorded.
+- **A real red after dispatch:** the fix brief takes the next free slot, ahead of all others. If the fast set was red, the iteration runs `scripts/run-tests.sh --slow` apart before it removes the checkout.
+- **A release entry** written while the check runs says so, and the second land corrects it if the check fails.
+- **Any stop between steps 2 and 10** ends the check's whole process group and removes the checkout, by step 1's existing rule.
+- **Tests:** cases pinning each rule above in the skill's text, and one that runs the gate on a record whose `10.` line gains the result. The skip rule needs its near misses: another SHA, `failed at`, and `passed at` later in the line.
+- **The number that would show it did not work:** take the first ten iterations that run the check and dispatch a brief the check did not cause. In at least eight, the first dispatch lock should come before the check ends, a median of 5 minutes or more before. It is none of six on 2026-12-22. Fewer or less means it did not work. The time from start to dispatch (median 13.6 minutes over the ten records) is context only, because it also counts the iteration's own work.
+- **Watch, not proof:** red runs with no change to blame, 3 in 48 so far. Two in the ten is a reason to look at what was running, not a verdict.
 - **What it leaves:** the iteration still ends after the check, so a loop that finishes during it waits for the next iteration.
 
 ## Gotchas
 
 - Failure-pattern grep: FP-174, FP-175 (`grep -niE 'timing|flake|under-load|health-check|parallel' docs/failure-patterns.md`)
 - FP-174 (another process deleting a file mid-listing) and FP-175 (a pipe that breaks under load) are both tests or checks that failed only beside other work. Both were fixed in the code and not by lowering the load, which is also the case against option F.
-- The wall clock steps (section 3), so time a run by many samples or by long spans, not by two close readings.
+- The wall clock steps (section 3), so do not time anything short by two readings of it.
 
 ## What exists, invariants, prior art
 
 - `scripts/health-check.sh` takes the lock, runs checks 1 to 4, the suites, shellcheck, then the rest. `scripts/run-tests.sh` gives files to `bats --jobs` in path order and keeps each file's tests serial.
-- Invariants the first unit keeps: the check runs from its own checkout, a red fast set still stops the slow one, one run at a time per repository, and a cycle record only ever changes its own iteration's block.
-- Prior art: `docs/working/research-2026-11-10-cycle-overhead-numbers.md` (a quiet full iteration took 2.4 minutes without the check, which is where the 5-minute assumption for option A comes from, with room added) and decision-log row 61 (run the final test gate on a quiet machine, and re-run a failure alone before blaming a change).
+- Invariants the first unit keeps: the check runs from its own checkout, a red fast set still stops the slow one, one run at a time per repository, and a landed iteration's block changes only in its `9.` and `10.` lines and under its `### Paths landed`.
+- Prior art: `docs/working/research-2026-11-10-cycle-overhead-numbers.md` (a quiet full iteration took 2.4 minutes without the check, which is where the 5 minutes in option A's high end comes from, with room added) and decision-log row 61 (run the final test gate on a quiet machine, and re-run a failure alone before blaming a change).
 
 ## Files read
 
@@ -200,8 +212,9 @@ for k, w in waits.items(): print("with a run" if k else "no run", len(w), "dispa
 
 Nothing here is done yet. In order:
 
-1. **Brief: dispatch before the health check ends** (review unit; section 5 has the files, tests and the number that would show it failed). Text for the brief: "Step 1 starts the health check and goes on without waiting. Steps 2 to 10 run beside it. The first land records `health check running at SHA`; after step 10's dispatch the iteration waits for the check, triages it as today, and lands the result. A red check that is not a flake becomes a fix brief that takes the next free slot, ahead of every other brief. Loops already running are not stopped."
-2. **Brief: stop `test/scripts/health-check.bats` linting the whole repo for two check-1 tests** (self-merge, tests only). Run check 1 alone against the broken copy, as the file's other negative tests do, and keep the assertions that it fails and names the skill. One test should still show that a failed check makes the whole script exit non-zero. It worked if the file takes under 90 s alone (177 s today).
+1. **Brief: dispatch before the health check ends** (review unit; section 5 has the files, tests and the number that would show it failed). The brief should carry section 5 whole: the result goes on the `10.` line because the gate refuses it on the `1.` line. Whether a loop that meets a known fast failure must run the slow set apart belongs in the loop prompt, which is gate code, so that is a unit of its own.
+2. **Brief: stop `test/scripts/health-check.bats` linting the whole repo for two check-1 tests** (self-merge, tests only). Keep both tests running the whole script, with a stub `shellcheck` that exits 0 first on `PATH`, so every assertion stays, the non-zero exit included. It worked if the file takes under 90 s alone (177 s today).
 3. **Brief: the `--ended` test fails when the wall clock steps back** (section 3; self-merge if the fix stays in the test). First step: list the tests that compare two readings of the wall clock. The `2026-12-22-scrub-test-load-flake` brief covers time limits under load, not this.
-4. **Later, only if runs still hurt after 1 and 2:** run both sets at once with the longest files first (option C), then lint files in parallel. Eight at a time took 16 s against 55 to 58 s, on a fairly quiet machine.
-5. **For the roadmap item's text:** the timings in `scripts/health-check.sh` (171 s and 154 s) are from 2026-10-14 and are now well under what a run takes, even on a quiet machine for the fast set at 4 jobs (313 s).
+4. **Brief: lint 8 files at a time in check 6** (option G; review). `xargs -0 -P8 -n1 shellcheck` over the 400 files, with check 6's own options, took 16 s at a load near 7, against 55 to 58 s in the two runs. One measurement; its output was not kept.
+5. **Later, only if runs still hurt:** option C or D, not both.
+6. **For the roadmap item's text:** the timings in `scripts/health-check.sh` (171 s and 154 s) are from 2026-10-14 and are now well under what a run takes, even on a quiet machine for the fast set at 4 jobs (313 s).
