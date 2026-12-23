@@ -51,7 +51,8 @@ narrowed() { [ "${FO_CLAUDE[*]}" = "--setting-sources user" ]; }
 widened() { [ "${#FO_CLAUDE[@]}" -eq 0 ]; }
 # hold_clock, slow: SECONDS as a plain variable that moves only when slow adds the 2 s a slow read would take. The
 # real one follows the wall clock, so 2 s of sleep reads as none when that clock steps back 2 s.
-hold_clock() { unset SECONDS; SECONDS=0; }
+# It starts at 100, so that a script that sets it back to 0 misses the overrun and fails the test.
+hold_clock() { unset SECONDS; SECONDS=100; }
 slow() { SECONDS=$((SECONDS + 2)); }
 digest() { sed -n 's/^Digest: //p' "$OUT"; }
 
@@ -217,6 +218,7 @@ digest() { sed -n 's/^Digest: //p' "$OUT"; }
   printf '{}\n' | tee "$WS/a/.claude/settings.json" "$WS/b/.claude/settings.json" > /dev/null
   # First, the script's own clock runs: a read sees SECONDS move, which it does within a second, or at once on a step.
   fo_jq() {
+    [ ! -e "$TEST_TMPDIR/moved" ] || return 0  # seen in the first file: no second wait
     local from=$SECONDS n=0
     until ((SECONDS != from)); do ((n++ < 40)) || return 1; sleep 0.1; done
     : > "$TEST_TMPDIR/moved"
