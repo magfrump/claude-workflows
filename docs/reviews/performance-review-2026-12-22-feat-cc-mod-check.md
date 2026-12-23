@@ -1,131 +1,152 @@
-Commit: c819b753
+Commit: 27c2635a
 
-# Performance Review — feat/cc-mod-check
+# Performance Review — feat/cc-mod-check (final confirming pass)
 
-**Scope:** `git diff main...HEAD` at c819b753, worktree `/workspace/.worktrees/wt-2026-12-22-cc-mod-check-build`
+**Scope:** `git diff main...HEAD` at 27c2635a, worktree `/workspace/.worktrees/wt-2026-12-22-cc-mod-check-build`
 **Date:** 2026-12-22
-**Based on:** the fact-check results in `shared2.md` of this pass
+**Based on:** the merged fact-check results in `shared4.md`
 
-**Result:** nothing blocks the merge. One Medium and one Low finding, both about layer order in the Dockerfile, and one Informational note.
+**Result:** nothing blocks the merge. There are two Low and two Informational findings, and none needs a code change now. Pass 1's Medium finding (the version hold rebuilds the heavy layers) is now stated in the guide, so I rate what is left as Low.
 
 ### Data Flow and Hot Paths
 
 Every changed path is cold.
 
-- **Image build:** two `RUN` steps at the end each run `cc-mod-check.sh`, which makes two `claude` calls (`--version`, then one logged-out `-p`). They sit below `ARG CC_EGRESS_PROFILE`, `ARG CC_CONFIG_HASH` and the payload `COPY`. So they re-run for each project after each bless, but not on ordinary launches.
-- **Install layer:** it now has its own refresh key.
-- **N is fixed:** four mods. The debug log is grepped once per mod.
-- **Tests:** 21 stubbed cases.
+- **Image build:** two `RUN` steps at the end each run `cc-mod-check.sh`. Each run makes two `claude` calls: `--version`, then one logged-out `-p`. The steps sit below `ARG CC_EGRESS_PROFILE`, `ARG CC_CONFIG_HASH` and the payload `COPY`, so they re-run per project after each bless.
+- **Install layer:** it has its own refresh key, below the Android, Rust and .NET layers.
+- **N is fixed:** four mods, with one `grep` of the debug log per mod.
+- **Tests:** 21 cases with a stub `claude`.
 
-Measurements (my runs on Claude Code 2.1.356, in this container, with load average about 32 at the start):
+My measurements, on Claude Code 2.1.356, 16 cores, with a load average of about 54 to 63 (other work was running):
 
 | What | Result |
 |---|---|
-| `cc-mod-check.sh --control`, 5 runs | 0.66 to 0.78 s wall |
-| Plain check with the long-id stand-in, under the `etcredir` tracer, 3 runs | 1.8, 2.2 and 4.7 s wall (includes tracer overhead) |
-| `bats --timing test/scripts/cc-mod-check.bats` | 21 of 21 pass, 10.9 s wall, 8.2 s CPU |
-| Slowest test (the stall test) | 2.2 s, by design: two 1 s limits |
+| `cc-mod-check.sh --control`, 5 timed runs | 0.88, 1.06, 1.09, 1.14 and 3.76 s wall; all exit 0 |
+| Plain check with the long-id stand-in, under `etcredir`, 3 runs | 1.81, 1.81 and 1.97 s wall (tracer included); all exit 0 |
+| `bats test/scripts/cc-mod-check.bats`, 2 runs | 14.9 and 18.9 s wall; 9.2 s CPU in the first; 21 of 21 passed in the 18.9 s run (I discarded the other run's output) |
+| Installed `claude` binary | 312 MB |
 
-I could not run an image build here (no Docker). Build-time statements below come from the layer order and Docker's documented rule that a `RUN` after an `ARG` depends on its value.
+There is no Docker here, so I could not time an image build. Build statements come from the order of the layers and Docker's documented cache rule for `ARG`.
 
 ### Findings
 
-#### 1. The documented version hold rebuilds every heavy layer, at a time when no container starts
+#### 1. A version hold still rebuilds every heavy layer; the guide now says so
 
-**Severity:** Medium
-**Location:** `devcontainer-config/Dockerfile:19` (existing line), reached through the new steps at `guides/devcontainer-setup.md:408-412`
+**Severity:** Low
+**Location:** `devcontainer-config/Dockerfile:19`; `guides/devcontainer-setup.md:414-415`
 **Evidence:**
 ```
 ARG CLAUDE_CODE_VERSION=latest
 ```
 ```
-3. **If the newest version is the bad one, hold the image at one that works.** In
-   `devcontainer-config/devcontainer.json` set the build arg `CLAUDE_CODE_VERSION` to a
-```
-Against `devcontainer-config/Dockerfile:415-416`:
-```
-# (and the small elan layer below). It sits here and not at the top of the file, where
-# a new value would also rebuild the Android, Rust and .NET layers.
+   the bad version again. This build is slow: the version is an input to every layer, so
+   the Android, Rust and .NET ones are built again too.
 ```
 **Move:** Work in the wrong place; question the cache
-**Classification:** Macro (cache key placed above all heavy layers) / Cold path, raised from Low because it blocks session starts
-**Confidence:** High on the mechanism (the fact-check caveat says the same); Medium on the impact
+**Classification:** Macro (cache key above all heavy layers) / Cold path (rare recovery build)
+**Confidence:** High on the layer order; Medium on the cost
 **Baseline:** no baseline available — flagged as speculative
-**Legibility-target:** for-author
+**Legibility-target:** for-orchestrator-synthesis
 
-The diff puts `CLAUDE_CODE_REFRESH` low in the file to protect the Android, Rust and .NET layers. The recovery step it documents changes the other argument, which is declared at line 19, above all of them. Changing `latest` to `2.1.356` therefore re-runs apt and every toolchain download. This happens when the build is already failing, and each of those downloads can also fail. Undoing the hold rebuilds them again unless the old layers are still in the build cache. The guide does not mention this cost.
+Changing `CLAUDE_CODE_VERSION` re-runs apt and every toolchain download, at a time when no session can start. Undoing the hold does the same unless the old layers are still in the build cache. The guide now warns about this. The research doc ("For the dev cycle") records the fix and when to do it.
 
-**Recommendation:** Move `ARG CLAUDE_CODE_VERSION=latest` down beside `CLAUDE_CODE_REFRESH`; line 418 is its only use in the Dockerfile.
-- The move itself probably costs one full rebuild at the next release, because it changes the cache key of the layers above. It is best paid in a planned release.
-- If that is unwanted now, add one sentence to guide step 3: "This rebuilds the whole image, including the Android, Rust and .NET layers."
-- If the ARG moves, the new test at `test/scripts/cc-mod-check.bats` ("declared right above it") needs `CLAUDE_CODE_REFRESH` to stay directly above the `RUN`. Put the version ARG above the refresh ARG.
+**Recommendation:** No change in this branch. File the recorded follow-up: move the ARG beside `CLAUDE_CODE_REFRESH` with the next change that rebuilds the upper layers anyway. Keep `CLAUDE_CODE_REFRESH` directly above the `RUN`, because a test requires it.
 
-#### 2. Each refresh re-runs the elan layer, which is small only while `LEAN_TOOLCHAINS` is empty
+#### 2. Each refresh re-runs the elan layer and any baked Lean toolchains
 
 **Severity:** Low
-**Location:** `devcontainer-config/Dockerfile:414-418`, `:484`; `guides/devcontainer-setup.md:430-431`
+**Location:** `devcontainer-config/Dockerfile:418-419`, `:485`
 **Evidence:**
 ```
-# CLAUDE_CODE_REFRESH: the command below uses it, so a new value re-runs the install
-# (and the small elan layer below). It sits here and not at the top of the file, where
+ARG CLAUDE_CODE_REFRESH=2026-12-22
+RUN : "$CLAUDE_CODE_REFRESH" && npm install -g @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}
 ```
 ```
     for tc in ${LEAN_TOOLCHAINS}; do elan toolchain install "$tc"; done && \
 ```
 **Move:** Work in the wrong place
 **Classification:** Macro (cost grows with the toolchains baked) / Cold path (image build)
-**Confidence:** High on the ordering; Medium on whether it will matter
+**Confidence:** High on the order; Medium on whether it will matter
 **Baseline:** 13 MB, `du -sh ~/.elan` in this container
 **Legibility-target:** for-author
 
-The elan layer does not depend on Claude Code, but it sits below the install, so each new refresh date fetches elan from GitHub again. That is cheap today. `devcontainer.json` invites the owner to fill `LEAN_TOOLCHAINS`, and then every refresh downloads each listed Lean toolchain again. A GitHub outage would also stop a Claude Code refresh.
+The elan layer does not depend on Claude Code, but it sits below the install. It is cheap today because `LEAN_TOOLCHAINS` is empty, and the comment and guide now say that. If the owner fills it, every refresh downloads each toolchain again.
 
-**Recommendation:** Optional. Move the Claude install block below the elan block, just above the "Everything below is per-project" line. The first build after this merge re-runs both layers anyway, so moving now adds almost nothing. The Dockerfile comment and the guide's two "Lean layer below" passages (lines 430-431 and 481-482) would need rewording. Otherwise, change "small" to "small while `LEAN_TOOLCHAINS` is empty".
+**Recommendation:** Optional. Move the install block below the elan block, either now or together with finding 1's change. The first build after this merge re-runs both layers anyway.
 
-#### 3. The check repeats for each project after each bless; the cost is small and bounded
+#### 3. The stall test cannot meet the "fast" category's limit of under 1 s
 
 **Severity:** Informational
-**Location:** `devcontainer-config/Dockerfile:562-569`; `scripts/cc-mod-check.sh:87-90`
+**Location:** `test/scripts/cc-mod-check.bats:2`, `:316-325` (the stall test); the convention is at `scripts/run-tests.sh:26`
+**Evidence:**
+```
+# @category fast
+```
+```
+  export CC_MOD_CHECK_TIMEOUT=1
+  local how
+  for how in refuse-hangs version-hangs; do
+```
+```
+#   --fast    Run only fast tests (pure function tests, <1s each)
+```
+**Move:** Hidden multiplication
+**Classification:** Micro / Cold path (test run)
+**Confidence:** High
+**Baseline:** 2.58 s for the stall test, `bats -T` run at a load average of about 60
+**Legibility-target:** for-author
+
+The stall test waits out two 1 s limits, so it takes at least 2 s on any machine. Three others also passed 1 s in that run: 3.9, 1.5 and 1.0 s. Those loop over four mods or several modes, and the load inflated them. The file runs its tests one after another even under `--jobs`. It adds about 15 to 19 s on a machine this loaded, and less on an idle one.
+
+**Recommendation:** Leave it. The waits are what the test checks. The wall-clock limits (10 s in the stall and Ctrl-C tests) held at this load.
+
+#### 4. The check repeats per project per bless; the cost is small and bounded
+
+**Severity:** Informational
+**Location:** `devcontainer-config/Dockerfile:563`, `:570`; `scripts/cc-mod-check.sh:91`
 **Evidence:**
 ```
 RUN /opt/claude-workflows/scripts/cc-mod-check.sh --control
+```
+```
+RUN /opt/claude-workflows/scripts/cc-mod-check.sh
 ```
 ```
   local left=$((LIMIT - SECONDS)) rc
 ```
 **Move:** Hidden multiplication; price the deployment environment
 **Classification:** Micro / Cold path
-**Confidence:** High on the count; Medium on the time inside a real build
-**Baseline:** 0.78 s, the slowest of five `--control` runs here
+**Confidence:** High on the count; Medium on the time in a real build
+**Baseline:** 3.76 s, the slowest of five timed `--control` runs here
 **Legibility-target:** for-orchestrator-synthesis
 
-The added cost is two script runs per project per bless, likely a few seconds in all. The limit applies to each script run, so two stalled steps could take about 130 s together. In practice a stalled control step fails the build first, at about 65 s. The slowest run seen (4.7 s, traced, on a loaded machine) used about 8% of the 60 s limit, so false timeouts look unlikely.
+Each project pays for two script runs per bless, probably a few seconds in all. The slowest run used about 6% of the 60 s limit at a load average above 50, so a false timeout looks unlikely. One case is unmeasured: the first start right after the install, when the 312 MB binary may not be in the page cache. A stalled control step stops the build after about 65 s, so the second step's limit is not added to it.
 
-**Recommendation:** No code change. Moving the steps higher to share them between projects would need the script copied separately, which is not worth a few seconds. When the stale guide sentence at `guides/devcontainer-setup.md:484-485` (fact-check claim 21) is corrected, say that the check steps follow the per-project layer and re-run with it.
+**Recommendation:** No change. On the first host build, read the seconds that both success lines print. That gives the real baseline, which unit 2 (the launch check) also needs.
 
 ### Endorsements
 
-- One deadline covers both `claude` calls in a script run, because the second gets only the seconds left. `[read: scripts/cc-mod-check.sh:85-104]`
-- The refresh argument is declared directly above the install and below the Android, Rust and .NET layers, so its position does not add it to their cache keys. `[read: devcontainer-config/Dockerfile:410-418]`
-- A failed check step is not stored as a cached layer, so "launch again" on exit 4 re-runs the check without repeating the install. `[unverified — submitted as claim]`
+- One deadline covers both `claude` calls in a script run, because the second call gets only the seconds left. `[read: scripts/cc-mod-check.sh:90-101]`
+- The refresh argument is declared below the Android, Rust and .NET layers and directly above the install. `[read: devcontainer-config/Dockerfile:354-419]`
+- A failed check step is not kept as a cached layer, so "launch again" on exit 4 re-runs the check without repeating the install. `[unverified — submitted as claim]`
 
 ### Summary Table
 
 | # | Finding | Severity | Location | Confidence |
 |---|---|---|---|---|
-| 1 | The version hold rebuilds every heavy layer | Medium | `devcontainer-config/Dockerfile:19`, `guides/devcontainer-setup.md:408-412` | High (mechanism) |
-| 2 | Refresh re-runs elan and any baked Lean toolchains | Low | `devcontainer-config/Dockerfile:414-418`, `:484` | High (ordering) |
-| 3 | Check repeats per project per bless | Informational | `devcontainer-config/Dockerfile:562-569` | High (count) |
+| 1 | Version hold rebuilds every heavy layer (now documented) | Low | `devcontainer-config/Dockerfile:19` | High (order) |
+| 2 | Refresh re-runs elan and any baked Lean toolchains | Low | `devcontainer-config/Dockerfile:418-419`, `:485` | High (order) |
+| 3 | Stall test exceeds the "fast" limit | Informational | `test/scripts/cc-mod-check.bats:2`, `:316-325` | High |
+| 4 | Check repeats per project per bless | Informational | `devcontainer-config/Dockerfile:563`, `:570` | High (count) |
 
 ### Overall Assessment
 
-The normal path is cheap: under a second per check here, with a wide margin below the limit, and a test file that takes about 11 s on a heavily loaded machine. The weak spot is the recovery path, where the documented version hold loses the cache that the refresh argument was placed to protect. It can be fixed in place by moving one line, or covered by one sentence in the guide. A real image build on the host is needed to put times on findings 1 and 3.
+The normal path is cheap: 1 to 4 s per check on a heavily loaded machine, against a 60 s limit. The refresh argument is placed so that it leaves the heavy layers cached. The one costly path is the version hold. It is rare, now documented, and has a recorded one-line fix. Only a real host build can put times on findings 1 and 4.
 
 ## Goal-Alignment Note
 
 - **Success criterion:** "a report structured per the performance-reviewer skill, returned as your final message."
-- **Answered:** image build time and layer caching (findings 1 to 3), check run time and limits (measured), and test run time (measured, no finding).
-- **Out of scope:** the launch-time check (unit 2), security and correctness of the verdict logic, and the fact-check items already listed, except where they bear on caching.
-- **Escalate:** nothing. No worktree files were written, and no check process of mine is still running.
-- **Decisions:** finding 1 is Medium rather than the cold-path default of Low, because it applies while no container starts. Lower it to Low if a full rebuild during recovery is acceptable.
-- **Questions:** should the one-time full rebuild from moving `CLAUDE_CODE_VERSION` be paid in this release, or should the guide state the cost for now?
+- **Answered:** image build time and layer caching (findings 1, 2 and 4, from layer order only), check run time and limits (measured), and test run time (measured, finding 3).
+- **Out of scope:** the launch-time check (unit 2), security, the correctness of the verdict logic, and the prose fixes the orchestrator already plans.
+- **Escalate:** nothing. I wrote nothing in the worktree, and no process of mine is still running.
+- **Decisions:** I lowered finding 1 from pass 1's Medium to Low, the cold-path default, because the guide now states the cost and the fix is recorded. I read pass 1's performance report before finishing, so this pass is not fully independent of it.
