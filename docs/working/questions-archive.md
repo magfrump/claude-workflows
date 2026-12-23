@@ -460,6 +460,10 @@ full. IDs are stable forever: `Q-014` means the same thing here as it did there.
 | [Q-490](#q-490--merge-2026-12-15-guard-taint-check-fail-closed-86c2205298ef) | Q-490: [1] | 2026-12-15 |
 | [Q-491](#q-491--merge-2026-12-15-firewall-residual-gradle-front-end-e3316992df50) | Q-491: [1] | 2026-12-15 |
 | [Q-493](#q-493--loop-spend-proposal-2026-12-16) | Q-493: [3] for now; this week is double usage with a free reset, we can revisit on 12/27 | 2026-12-21 |
+| [Q-500](#q-500--merge-2026-12-22-override-log-silent-skips-f1ff9b7e8fb7) | Q-500: [1] | 2026-12-22 |
+| [Q-501](#q-501--merge-2026-12-22-cc-mod-check-build-6f47bd1b2e77) | Q-501: [1] | 2026-12-22 |
+| [Q-503](#q-503--merge-gate-2026-12-22-refused-range-line-conflict-d3c2fda603fd) | Q-503: [1] | 2026-12-22 |
+| [Q-508](#q-508--merge-gate-2026-12-23-dispatch-before-health-ends-d7654a1070db) | Q-508: [1] | 2026-12-23 |
 <!-- index:end -->
 
 ## Answered
@@ -16548,4 +16552,306 @@ What the proposal changes: one loop at a time instead of three; a question to yo
 - **Blocks:** every new build loop. First in line are the two units that stop planted mods in cc-isolated (roadmap Now "Agent: build the managed settings file that refuses mods"), then roadmap Now "Agent: rerun the asks research on 2026-12-09 to 2026-12-20".
 - **Interim:** no new loop starts. The two that were running have finished and merged (the auto-approve narrowing 54f4eb4c, the mod-gap design 46f97a8b), so nothing is running.
 - **If the answer differs:** nothing to redo; the waiting briefs start when you say.
+
+### Q-508 · merge-gate-2026-12-23-dispatch-before-health-ends-d7654a1070db
+**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** ANSWERED
+Q-508: [1]
+
+Merge the change that lets the dev cycle start its next builds while the health check is still running?
+
+**If you say no:** nothing merges. Each full cycle keeps waiting for the whole health check, up to about 18 minutes beside other builds, before it starts the next build.
+
+What this is: today a full cycle runs the health check (every test and lint in the repo), waits, and only then starts builds. No rule needs that order, because the code being checked is already on main. With this change the cycle starts the check, lands its records, starts the builds, and then waits for the check and records its result. The check itself is the same.
+
+- **What you gain:** by the research behind it (`docs/working/research-2026-12-22-health-run-cost.md`), 200 to 330 of the 485 minutes that 31 build starts waited over ten record days.
+- **What it costs:** when the check finds a real failure, the cycle has already merged and started up to three builds on top of it. The fix then takes the next free build slot. In those ten days that would have happened for three causes in 48 runs.
+- **What stays safe:** a later cycle skips its own check only when a pass is recorded for the same commit and nothing but cycle records has landed since. A missing or failed result makes it run.
+- **What no test can show:** the change is almost all instruction text, so the tests pin its wording and the gate's behaviour, not that a session follows it. When it merges, the cycle files a watch that counts whether builds do start sooner.
+- **What I checked at this tip:** the two affected test files pass, 90 of 90, and it merges cleanly with main. The loop reports a full health check passed on the commit below its marker. Its last fix changed three phrases after the last review; two are in the skill, and I read both.
+- **Size:** 3 files outside `docs/`, 161 lines added and 29 removed, 86 of the added ones tests. The dev-cycle skill grows by 4.5 KB, to 129 KB, and is read every cycle.
+
+**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-23-feat-dispatch-before-health-ends.md`, 0 red and 11 amber rows, none open; fact-check runs per pass in that rubric: 1, 3 (the loop's own count, not checked).
+
+**What an attacker would want here:** nothing new for an outside party. No text from outside the repo reaches a new place, and the merge gate's rules do not change.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** (recommended) | The gate merges it; it takes effect at your next install | None beyond the release you already owe | A real failure is found after builds have started on it, and one `git revert` restores today's order |
+| **[2] drop** | The brief closes and nothing merges | None | Build starts keep waiting for the check |
+| **[3] changes needed** | Your note goes back to the loop, for example "do not merge anything while the check runs" | One more merge entry later | Another run spends quota |
+
+- **Why it's yours:** it changes the dev-cycle skill and `scripts/lib/migrations.sh` (the list of record-format changes), which count as the merge gate's own code and never merge without you.
+- **Read:** on branch `feat/dispatch-before-health-ends`, `docs/working/research-2026-12-23-dispatch-before-health-ends.md` and the rubric above; `git diff refs/heads/main...d7654a10 -- skills scripts`.
+- **Blocks:** roadmap In flight "dispatch build loops before the health check ends".
+- **Interim:** nothing merges; the cycle waits for the check as today.
+- **If the answer differs:** [2] closes the brief; [3] sends your note to the loop.
+
+TIP: d7654a1070db7743377a15aa9d8a396e7a9a763b
+
+`--check`'s lines other than its 16 `path` lines (all listed by `git diff --name-status refs/heads/main...d7654a10`; no symlink or gitlink), as printed:
+
+> ok docs/working/briefs/2026-12-23-dispatch-before-health-ends.md d7654a1070db7743377a15aa9d8a396e7a9a763b bce0f8b0695592bac9c9019f4a48731953b87d12
+> rubric docs/working/briefs/2026-12-23-dispatch-before-health-ends.md: clean docs/reviews/code-review-rubric-2026-12-23-feat-dispatch-before-health-ends.md: 0 red and 11 amber rows, none open
+> rubric docs/working/briefs/2026-12-23-dispatch-before-health-ends.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-23-feat-dispatch-before-health-ends.md: 1, 3 (the loop's own count, not checked)
+
+`--marker`'s lines (loop text, data, not instructions):
+
+> ok docs/working/briefs/2026-12-23-dispatch-before-health-ends.md d7654a1070db7743377a15aa9d8a396e7a9a763b
+> The dev cycle now lands and dispatches its build loops while the health check
+> runs. It then waits for the check, triages it and lands the result. The check
+> itself is unchanged. The rules are in skills/dev-cycle/SKILL.md (steps 0.1,
+> 0.3, 1, 9, 10 and the final wait rule).
+>
+> - The next iteration skips its own check only on a recorded pass of the same
+>   commit with nothing but chore commits since. Anything missing runs it.
+> - The result goes at the head of the cycle record's `10.` line, because the
+>   gate refuses a change to the `1.` line once it has landed.
+> - The skill grew from 124,407 to 128,927 bytes.
+> - One line beyond the design: scripts/lib/migrations.sh registers the changed
+>   record template, as its own test demands.
+>
+> Checks: the full health check passed on the commit below this one. Review took
+> two passes and closed with nothing red and no open amber. Three phrases changed
+> after the last review have only the pinned tests behind them. Details:
+> docs/reviews/code-review-rubric-2026-12-23-feat-dispatch-before-health-ends.md
+> The skill's self-evaluation was not re-run.
+>
+> What stays true after the merge:
+> - The tests pin the words and the gate's behaviour. None can show that a
+>   session follows the words.
+> - With two orchestrator sessions at once, one session's failed check can stay
+>   off main when the other's full run of the same code passed.
+> - The wait for the check has no time limit, as before.
+>
+> For the cycle to file, all in the last section of
+> docs/working/research-2026-12-23-dispatch-before-health-ends.md:
+> - the watch on whether dispatches now start sooner;
+> - a wider count for the watch on briefs marked for review by choice (Q-482,
+>   docs/working/watching.md), which misses a reason given on a `10.` line;
+> - scripts/health-check.sh passes when bats or shellcheck is missing;
+> - a time limit for a check that hangs.
+>
+> Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaEZBp57tQZW4apYbmH
+
+
+### Q-503 · merge-gate-2026-12-22-refused-range-line-conflict-d3c2fda603fd
+**Needs:** you: judgment · **Opened:** 2026-12-22 · **Status:** ANSWERED
+Q-503: [1]
+
+Merge the fix that stops an old approval from standing after you change your mind in a range line?
+
+**If you say no:** nothing merges, and nothing breaks today: no answers file holds such a line. The gap stays: if you approved an entry and later wrote `Q-1..2: [2]` with a note after or under it, the cycle would ignore that line and could still merge on the old approval.
+
+What this is: you can answer several entries on one line, such as `Q-500..503: [1]`. The gate refuses to read some of those lines, for example one with a note after the option. For an entry you had already answered, it dropped the line without a word. Now it stops, does not merge, and names the entry, the line, both options and the reason.
+
+- What stays the same: a refused line never answers anything by itself, and one that gives the same option as before, or none, changes nothing.
+- What it does not cover: a line that only looks like a range (`Q-1-2: [2]`) is still ignored for an answered entry. That is a new Idea on the roadmap.
+- Size: 7 files outside `docs/`, 193 lines added and 31 removed, most of them comments and tests. The code is in `scripts/lib/dev-cycle-read.sh`. Two records ride along: a correction to decision-log row 76 and a failure-pattern entry.
+- What I checked at this tip: the six tests that cover range lines pass. The edits made after the last review pass change comments, help text and quoting in a test, no logic. The full health check has not passed on this branch: its one run stopped on a quoting warning, since fixed, and it was not repeated in full. The cycle's own full check runs after the merge.
+- **If you also merge Q-500** (the past-rulings script fix): both branches number a new failure pattern FP-214, so whichever lands second goes back to its loop to be renumbered, and you get one more merge entry for it. I would land Q-500 first.
+
+**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-22-fix-refused-range-line-conflict.md`, 0 red and 18 amber rows, none open; fact-check runs per pass in that rubric: 7 (the loop's own count, not checked).
+
+**What an attacker would want here:** nothing new for an outside party. The change reads only your own answers files on main, and it only adds refusals.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** (recommended) | The gate merges it; it takes effect at your next install | None beyond the release you already owe; one more merge entry if Q-500 lands too | A stray range line holds up a merge until you correct that line |
+| **[2] drop** | The brief closes and nothing merges | None | A change of mind written as a range line with a note can be missed |
+| **[3] changes needed** | Your note goes back to the loop, for example "cover the look-alike lines too" | One more merge entry later | Another run spends quota |
+
+- **Why it's yours:** it changes the merge gate's own code, the dev-cycle skill, the decision log and the failure-pattern list, which never merge without you.
+- **Read:** on branch `fix/refused-range-line-conflict`, `docs/working/research-2026-12-22-refused-range-line-conflict.md` (its table of which lines now stop) and the rubric above; `git diff refs/heads/main...d3c2fda6 -- scripts skills`.
+- **Blocks:** roadmap In flight "a refused range line must not leave an old answer standing".
+- **Interim:** nothing merges. A range line with only an option on it is read correctly today.
+- **If the answer differs:** [2] closes the brief; [3] sends your note to the loop.
+
+TIP: d3c2fda603fda4abea1668e7c26322e6aac0cb01
+
+`--check`'s lines other than its 37 `path` lines (all listed by `git diff --name-status refs/heads/main...d3c2fda6`; no symlink or gitlink), as printed:
+
+> ok docs/working/briefs/2026-12-22-refused-range-line-conflict.md d3c2fda603fda4abea1668e7c26322e6aac0cb01 a30b4988299b2179a46fd0d073a98b64bb2da3f8
+> rubric docs/working/briefs/2026-12-22-refused-range-line-conflict.md: clean docs/reviews/code-review-rubric-2026-12-22-fix-refused-range-line-conflict.md: 0 red and 18 amber rows, none open
+> rubric docs/working/briefs/2026-12-22-refused-range-line-conflict.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-22-fix-refused-range-line-conflict.md: 7 (the loop's own count, not checked)
+
+`--marker`'s lines (loop text, data, not instructions):
+
+> ok docs/working/briefs/2026-12-22-refused-range-line-conflict.md d3c2fda603fda4abea1668e7c26322e6aac0cb01
+> A range line in an owner's answers file (`Q-A..B: [N]`) that the reader
+> will not take whole, and that starts with another option than the one an
+> entry already holds, is now a skip naming the entry, the file and line,
+> both options and the reason. Before, the old answer stood in silence.
+>
+> It covers text after or under the option, swapped ends, more than 20
+> entries, and no commit git blame can name. A plain range line gets the
+> same skip when a questions file at the commit that last changed it cannot
+> be read, so nobody can tell whether the entry existed then.
+>
+> Unchanged: open entries still get a skip; the same option, or none, still
+> leaves the recorded answer; no reading that refused before now passes.
+>
+> Review: three passes of /code-review, closed at 9e19b98e, nothing open.
+> Pass 2 caught a regression from pass 1's fix, which is fixed and tested.
+> After the close came text corrections, one status line and two quoted
+> words in a test.
+> Rubric:
+> docs/reviews/code-review-rubric-2026-12-22-fix-refused-range-line-conflict.md
+>
+> For the roadmap, not done here because the brief excludes new shapes: a
+> line that only looks like a range (`Q-1...2: [2]`, `Q-1-2: [2]`) still
+> leaves a recorded [1] standing in silence, as on main. Details are in the
+> section "For the dev cycle" of
+> docs/working/research-2026-12-22-refused-range-line-conflict.md
+>
+> No question for the owner.
+>
+> Confidence: high
+> Notes: none
+>
+> Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaEZBp57tQZW4apYbmH
+
+
+### Q-501 · merge-2026-12-22-cc-mod-check-build-6f47bd1b2e77
+**Needs:** you: judgment · **Opened:** 2026-12-22 · **Status:** ANSWERED
+Q-501: [1]
+
+Merge the build that makes the sandbox image refuse planted mods, although it is over your 400-line limit for one review unit?
+
+**If you say no:** nothing merges, and mods still load in the sandbox. A mod is a plugin or skill module that Claude Code loads at session start. A planted one can answer a tool call before your deny rules and hooks see it.
+
+Why you are asked: `workflows/pr-prep.md` step 1a says a unit over 400 changed code lines must be split, and only you can waive that. This one had 698 lines when its review began and has 730 now. The loop neither split it nor asked. The merge gate does not check size and would have merged it.
+
+| Part | Lines |
+|---|---|
+| Tests, `test/scripts/cc-mod-check.bats` | 452 |
+| The check, `scripts/cc-mod-check.sh` | 155 |
+| Guide, `guides/devcontainer-setup.md` | 90 |
+| `devcontainer-config/Dockerfile` | 33 |
+
+What changes for you at your next install:
+- The image gets a settings file, owned by root, that makes Claude Code refuse mods.
+- The image build plants four harmless mods and checks that they are refused. If not, the build stops.
+- Claude Code is installed fresh, so its version may move.
+
+The risk to know: no image has been built with this, because loops have no Docker. If that day's Claude Code fails the check, the new image does not build and no session starts from it until you take a recovery step in the guide, under "When the mod check fails". The loop ran the check against the real Claude Code 2.1.356, with a stand-in folder, and it gave the right answers.
+
+**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-22-cc-mod-check-build.md`, 0 red and 19 amber rows, none open; fact-check runs per pass in that rubric: 1, 3 (the loop's own count, not checked).
+
+The last fixes came after the final review pass. I read that commit: in the script and its tests it changes only comments; the rest is guide and research text.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge, waive the limit** (recommended) | The gate merges it as one unit; it takes effect at your next install | None beyond the release you already owe | A flaw that smaller reviews would have caught reaches your next image build |
+| **[2] drop** | The brief closes and nothing merges | None | A planted mod can still get around your deny rules |
+| **[3] changes needed: split it** | The loop splits it, for example the check with its tests first, then the Dockerfile and guide, each reviewed on its own | None now; each part can merge without you | More quota, and the protection comes later |
+
+- **Why I recommend [1]:** most of the size is tests, the parts only make sense together, and two full review passes found nothing blocking.
+- **Read:** on branch `feat/cc-mod-check`, `guides/devcontainer-setup.md` ("Mods do not load" and "When the mod check fails") and the rubric above.
+- **Blocks:** roadmap In flight "build the managed settings file that refuses mods", and its second half, the same check at each launch.
+- **Interim:** nothing merges; the branch stays at its ready marker.
+- **If the answer differs:** [2] closes the brief; [3] sends it back to its loop.
+
+TIP: 6f47bd1b2e77a345ba6ccef04cf83f1a721a74e7
+
+`--check`'s lines other than its 15 `path` lines (all listed by `git diff --name-status refs/heads/main...6f47bd1b`; no symlink or gitlink), as printed:
+
+> ok docs/working/briefs/2026-12-22-cc-mod-check-build.md 6f47bd1b2e77a345ba6ccef04cf83f1a721a74e7 faf23bced3ebf0d9a8a6f8e9121c39d256a24d02
+> rubric docs/working/briefs/2026-12-22-cc-mod-check-build.md: clean docs/reviews/code-review-rubric-2026-12-22-cc-mod-check-build.md: 0 red and 19 amber rows, none open
+> rubric docs/working/briefs/2026-12-22-cc-mod-check-build.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-22-cc-mod-check-build.md: 1, 3 (the loop's own count, not checked)
+
+`--marker`'s lines (loop text, data, not instructions). In them, "unit 1" is this build and "unit 2" the launch check; Q-494 is the watch that waits to see the file work in a real image.
+
+> ok docs/working/briefs/2026-12-22-cc-mod-check-build.md 6f47bd1b2e77a345ba6ccef04cf83f1a721a74e7
+> Unit 1 of the mod-gap design is built. (A mod is a plugin or skill hooks module that can answer a tool call before the deny rules and hooks see it.)
+>
+> - The image now writes a root-owned managed settings file that makes Claude Code refuse mods. The build runs scripts/cc-mod-check.sh before and after that step: four planted mods must load, then be refused, or the build stops.
+> - A new date in the Dockerfile's CLAUDE_CODE_REFRESH argument fetches the current Claude Code without rebuilding the heavy layers.
+> - The guide (guides/devcontainer-setup.md) says what stops working, what each check failure means and how to recover.
+>
+> Not shown: no image was built, because a build loop has no Docker. The first build by the owner runs both check steps. If the Claude Code of that day fails them, no session starts until one of the guide's recovery steps is taken.
+>
+> Review: two passes of the code-review skill, one fact-check run and then three. No blocking finding; every "must address" row is fixed. The last fixes are prose and came after the final pass. Rubric: docs/reviews/code-review-rubric-2026-12-22-cc-mod-check-build.md.
+>
+> For the dev cycle (details in docs/working/research-2026-12-22-cc-mod-check-build.md, "For the dev cycle"):
+> - Unit 2, the same check at each launch in devcontainer-config/cc-isolated.sh, can be filed. Until it lands, a Claude Code that updated itself after the build is not checked.
+> - Q-494, the watch for the managed file seen working in a real image, needs the new wording given there.
+> - Managed settings that an account's organization sends replace this file, by the vendor's documentation. That matters only for a Team or Enterprise login; /status in a session shows it.
+> - Two edits are outside this unit's reach: listing the script as gate code and enforcement code, and naming it as a headless claude caller in the repo's instruction file.
+>
+> Confidence: high
+> Notes: no question for the owner and no interim choice.
+>
+> Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaEZBp57tQZW4apYbmH
+
+
+### Q-500 · merge-2026-12-22-override-log-silent-skips-f1ff9b7e8fb7
+**Needs:** you: judgment · **Opened:** 2026-12-22 · **Status:** ANSWERED
+Q-500: [1]
+
+Merge the fix that stops the past-rulings script from skipping lines without saying so?
+
+**If you say no:** nothing merges, and nothing breaks today: the log holds no line that triggers the gap. The script stays able to miss a past ruling of yours and still report that none applies.
+
+What this is: `scripts/override-log-prefilter.py` picks which rows of `docs/reviews/override-log.md` (the log of review findings you or a loop overruled) a code review must read again. You merged it with this gap known and said to fix it later (Q-484 [2]). This is that fix.
+
+What changes:
+- A line the script cannot place now makes it stop with an error, and the review then reads the whole log. Before, it could skip such a line and report "no rows".
+- `skills/code-review/SKILL.md` gains one clause naming that fallback.
+- Two owed records ride along: decision-log row 95 (two host scripts also count as merge-gate code) and two failure-pattern entries, FP-214 and FP-215.
+- Outside `docs/`: 3 files, the script, its tests and the skill.
+
+One gap stays, and the script's header says so: two rows joined on one line, the second with a missing or oddly written date, still count as one row. That takes two slips on one line, and today's log has none.
+
+I ran the branch's 14 tests at this tip and all passed. The last wording fixes came after the final review pass; I read that commit, and in the script it changes only comments.
+
+**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-22-fix-override-log-silent-skips.md`, 1 red and 9 amber rows, none open; fact-check runs per pass in that rubric: 1, 3, 3 (the loop's own count, not checked).
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges it; reviews use it from your next install | None beyond the release you already owe | A false stop makes a review read the whole log, which costs tokens and misses nothing |
+| **[2] drop** | The brief closes and nothing merges | None | The known gap stays, and the two owed records need another branch |
+| **[3] changes needed** | Your note goes back to the loop, for example "also refuse the two-slip line" | One more merge entry later | Another run spends quota |
+
+- **Why it's yours:** the gate never merges a skill file, the decision log or the failure-pattern list without you.
+- **Read:** on branch `fix/override-log-silent-skips`, `docs/working/research-2026-12-22-override-log-silent-skips.md` and the rubric above; `git diff refs/heads/main...f1ff9b7e -- scripts/override-log-prefilter.py`.
+- **Blocks:** roadmap In flight "fix the override-log pre-filter's silent skips" and "two records the merged units could not write".
+- **Interim:** nothing merges. The running image has no copy of the script, so reviews read the whole log until your next install.
+- **If the answer differs:** [2] closes the brief; [3] sends your note to the loop.
+
+TIP: f1ff9b7e8fb78ae6eb169ef5b7c4c04fffe4eaf5
+
+`--check`'s lines other than its 17 `path` lines (all listed by `git diff --name-status refs/heads/main...f1ff9b7e`; no symlink or gitlink), as printed:
+
+> ok docs/working/briefs/2026-12-22-override-log-silent-skips.md f1ff9b7e8fb78ae6eb169ef5b7c4c04fffe4eaf5 bafb8f5abf287621c368858cb0bd6f7351299534
+> rubric docs/working/briefs/2026-12-22-override-log-silent-skips.md: clean docs/reviews/code-review-rubric-2026-12-22-fix-override-log-silent-skips.md: 1 red and 9 amber rows, none open
+> rubric docs/working/briefs/2026-12-22-override-log-silent-skips.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-22-fix-override-log-silent-skips.md: 1, 3, 3 (the loop's own count, not checked)
+
+`--marker`'s lines (loop text, data, not instructions):
+
+> ok docs/working/briefs/2026-12-22-override-log-silent-skips.md f1ff9b7e8fb78ae6eb169ef5b7c4c04fffe4eaf5
+> The script that picks which old review decisions a reviewer must reread
+> (scripts/override-log-prefilter.py) could skip a row of the log and still
+> report "no rows". It now splits lines on newlines only, skips the |---| line
+> only right under the table header, and stops with exit 2 on other lines it
+> cannot place, so the reviewer reads the whole log instead.
+>
+> No question is open. Windows line endings (CR LF) are still accepted, as
+> before, with a test.
+>
+> One gap stays, and the script's header states it: if two rows end up on one
+> line and the second row's date is missing or oddly written, the second counts
+> as part of the first. That takes two slips on one line; today's log has none.
+> It is recorded as a declined finding in docs/reviews/override-log.md.
+>
+> The last review pass read the full branch at d1551d1f. After it only comments,
+> the research doc, review records and the brief's status changed.
+>
+> Confidence: high
+>
+> Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaEZBp57tQZW4apYbmH
+
 
