@@ -41,7 +41,7 @@ None.
 | A12 | A higher recorded rate exists, 10 in at most 281 (line 125) | Accuracy | Mostly accurate | Pass 2 fact-check r2 | for-author | — | 🟡 Fixed | Fixed in c5cf56f0 |
 | A13 | The restart that clears an exhausted proxy erases the log that holds the trigger, and ending the clients does not free it (lines 124, 128, 307) | Security | Medium | Pass 2 security 1 | for-author | — | 🟡 Fixed | Fixed in c5cf56f0 |
 | A14 | The first keepalive probe came at 600 s, but the connection tracker forgets a half-closed connection after 60 s, so later answers would probably still be lost (lines 112, 126, 169) | Performance | Medium | Pass 2 performance 1 | for-author | — | 🟡 Fixed | Fixed in c5cf56f0: probes every 30 s on both sockets, the limit stated as inferred, a live check named |
-| A15 | Two past observations have no kept output (lines 100, 118) | Accuracy | Unverifiable | Pass 2 fact-check r1-r3 | for-author | — | 🟡 Accepted | The doc says the first was not kept and rests nothing on either |
+| A15 | Two past observations have no kept output (lines 100, 118) | Accuracy | Unverifiable | Pass 2 fact-check r1-r3 | for-author | — | 🟡 Acknowledged | The doc says the first was not kept, and rests nothing on either. Revisit if a later doc draws a conclusion from one of them |
 | A16 | The early sign of a pile-up named the wrong sockets: a gone client's leaves `CLOSE_WAIT` after about 70 s while its relay stays held (line 131) | Accuracy | Incorrect (high), doc only | Pass 3 fact-check r2 | for-author | — | 🟡 Fixed | Fixed in 0b7e8bbd: names the upstream sockets in `FIN_WAIT2` |
 | A17 | The gate refuses `Host-tool-tested:` alone for this file (line 163) | Accuracy | Incorrect (high), doc only | Pass 3 fact-check r3 | for-author | — | 🟡 Fixed | Fixed in 0b7e8bbd |
 | A18 | Lost upload bytes are those not yet delivered, not those unread (line 70) | Accuracy | Mostly accurate | Pass 3 fact-check r1 | for-author | — | 🟡 Fixed | Fixed in 0b7e8bbd |
@@ -63,10 +63,10 @@ None.
 | C6 | `natural.py` leaves a temp directory | Security 4 | Informational | for-author | — | 🟢 Fixed in d3354100 |
 | C7 | `setsockopt` outside the `try` logged a traceback when the upstream reset at once | Pass 2 performance 2 | Low | for-author | — | 🟢 Fixed in c5cf56f0 |
 | C8 | The accept-failure log is on the main disk and has no limit | Pass 2 performance 3 | Informational | for-author | — | 🟢 Fixed in c5cf56f0 |
-| C9 | The label pattern accepts a final newline, so a REJECT line can be split (`cc-sni-proxy.py:58`); it exists today and forges nothing | Pass 2 security 2 | Informational | for-author | — | 🟢 Not done here: outside this brief, named in the hand-off |
+| C9 | The label pattern accepts a final newline, so a REJECT line can be split (`cc-sni-proxy.py:58`); it exists today and forges nothing | Pass 2 security 2 | Informational | for-author | — | 🟢 Deferred: outside this brief, named in the hand-off |
 | C10 | Keepalive also ends ordinary idle connections after a 15-minute outage | Pass 3 performance 2 | Low | for-author | — | 🟢 Fixed in 0b7e8bbd |
-| C11 | That the tracker forgets, and that probes prevent it, is not run (needs root) | Pass 3 fact-check r1-r3 | Unverifiable | for-orchestrator-synthesis | — | 🟢 Tagged as inferred, with a live check for the build |
-| C12 | Fixes 5 and 6 have no saved code (line 118) | Pass 3 fact-check r1 | Unverifiable | for-orchestrator-synthesis | — | 🟢 Left: both are pruned, and r3 rebuilt them with the same results |
+| C11 | That the tracker forgets, and that probes prevent it, is not run (needs root) | Pass 3 fact-check r1-r3 | Unverifiable | for-orchestrator-synthesis | — | 🟢 Acknowledged: tagged as inferred, with a live check for the build |
+| C12 | Fixes 5 and 6 have no saved code (line 118) | Pass 3 fact-check r1 | Unverifiable | for-orchestrator-synthesis | — | 🟢 Acknowledged: both are pruned, and r3 rebuilt them with the same results |
 
 ---
 
