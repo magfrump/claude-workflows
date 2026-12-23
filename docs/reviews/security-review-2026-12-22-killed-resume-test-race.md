@@ -1,84 +1,87 @@
-Commit: 2e082865
+Commit: 27a59ed6
 
-# Security Review — fix/killed-resume-test-race
+# Security Review: fix/killed-resume-test-race
 
-**Scope:** `git diff main...HEAD` at 2e082865 (4 files: 1 research doc, 1 report script's text, 2 bats files)
+**Scope:** `git diff main...HEAD`: the test, script and research-doc changes and the commit messages. The first pass's reports under `docs/reviews/` were not opened.
 **Date:** 2026-12-22
-**Based on:** fcsum1.md (code fact-check summary, pass 1)
+**Based on:** fact-check summary, pass 2 (`fcsum2.md`, k=3, at 27a59ed6)
 
 ### Trust Boundary Map
 
 ```
-B1: [test temp path, BATS_TEST_DIRNAME]     → [argv element "$1" of a static bash -c body] → [write of sleep.pid]
-B2: [pid read from $T/sleep.pid]            → [no validation, `|| true`]                   → [kill in teardown()]
-B3: [settings files + command text]         → [auto-approve hook, unchanged]               → [allow decision]
+B1: [$BATS_TEST_DIRNAME, a temp path with a space] → [PARK: quoted "$1" of a static bash -c body] → [redirect target sleep.pid]
+B2: [sleep.pid contents]                           → [teardown: kill "$(cat …)"]                 → [signal to a same-uid process]
+B3: [run log and last-run]                         → [run_log_results / run_log_verdict]         → [report text read by a person or agent]
 ```
 
 ```
-S1: BATS_TEST_DIRNAME      — run-time, set by bats — trusted for the path write; passed as argv, so not parsed by a shell
-S2: $T/sleep.pid contents  — run-time, written by the fixture itself in its own temp dir — trusted for kill
-S3: PARK body              — code-constant — trusted (all sinks)
-S4: settings files in the hook test — written by the test under its own HOME/PROJECT — trusted here (test data)
+S1: $BATS_TEST_DIRNAME    run-time, set by bats from the suite's own temp dir. Trusted as a redirect path; passed as an argv element, never re-parsed.
+S2: $T/sleep.pid          run-time, written by the fixture itself. Trusted for kill (private per-test temp dir, same uid).
+S3: PARK constant         code-constant. Trusted as shell source.
+S4: run log, last-run     run-time, written by bats and the runner. Trusted for display; this diff does not change how it is parsed.
 ```
 
-No outside party's text enters through this diff. The change to `scripts/test-run-report.sh` is two header comment lines and one constant sentence, with no new interpolation. The hook is unchanged; only the name of one of its tests changed.
+No outside party's text enters the changed code. The diff adds no boundary and moves none. The new report text is a constant string with no interpolation.
 
 ### Findings
 
 No findings.
 
-Considered and cleared:
-- **B1, quoting.** `PARK` is spliced into generated bats source, but as a constant. The only variable part reaches the inner shell as `"$1"`, which follows the repo's argv rule.
-- **B2, kill target.** `sleep.pid` now holds the test process's own pid instead of a background child's. After the exec, that process is the `sleep`, so `teardown()` still kills the right process. Some tests leave the file behind after the TERM, so teardown can send a signal to an already dead pid. `main` does the same, and this diff does not widen it.
-- **Direction of error.** The report's new text describes a false *failure*, never a false pass. It points to `--failed`, which re-runs the test. No gate becomes easier to pass, and the "1 or 2 of 3" assertion is tightened to exactly 1.
-- **B3, test rename.** "Bash deny rules" is more accurate than "deny rules". The hook's header says it does read one kind of deny rule, `Edit`, "and only to approve less". The old name could have suggested that Edit denies are ignored too.
-- **H1/S1.** No gate, reviewer or enforcement logic changes, and nothing is newly sourced from agent-writable config.
+Three candidates were examined and dropped:
+- **Could a parked test become a false pass?** `exec` removes bats' EXIT trap, so if nothing kills the sleep, the test ends with status 0 and no result. I ran the same `PARK` form with a 1 s sleep. bats printed `Executed 2 instead of expected 3 tests` and exited 1, so this fails closed.
+- **Does the new "Next:" sentence invite someone to dismiss a real failure?** It says to re-run the test with `--failed`, not to ignore it. The runner's `--failed` completeness rule is not in the diff.
+- **Does the test rename overstate the permission model?** Adding "Bash" narrows the title to what the test's deny rules cover. The test body and the hook are unchanged.
 
 ### Endorsement Claims
 
-- **Claim:** A fixture path containing shell metacharacters is not executed by `PARK`.
+- **Claim:** A parked fixture test whose sleep expires makes its bats run exit non-zero.
   **Location:** `test/scripts/run-tests.bats:107`
   **Evidence:** executed
-  **Verified:** I ran the committed `PARK` line with a directory named `a $(touch pwn) ; b'q`. The pid file was written there and no `pwn` file appeared.
-  **Not verified:** the same path through `fixture()` and a real nested bats run.
-- **Claim:** After `PARK` runs, the pid in `sleep.pid` is the `sleep 20` process, and a TERM to it ends it without running the parent shell's EXIT trap.
+  **Verified:** A three-test suite was generated with the `PARK` text (sleep shortened to 1 s) in a directory with a space in its name. The result was rc=1 with the missing-test warning, and the recorded pid was gone afterwards.
+  **Not verified:** The same expiry through `scripts/run-tests.sh`, or under `--jobs 2`.
+  **route: code-fact-check**
+
+- **Claim:** The pid-file path reaches the inner shell as an argv element and is expanded inside quotes.
   **Location:** `test/scripts/run-tests.bats:107`
   **Evidence:** executed
-  **Verified:** in the same probe, `ps` showed `sleep 20` at the recorded pid, the exit code was 143, a stand-in EXIT trap wrote nothing, and the process was gone afterwards.
-  **Not verified:** bats' own `bats_exit_trap` in my probe. The fact-check ran that case, `--jobs 2` included.
-  **route: code-fact-check** (already verified in fcsum1.md)
-- **Claim:** The renamed test's body is unchanged, and it still asserts approval with Bash deny rules present.
-  **Location:** `test/auto-approve-allowed-commands.bats:188-199`
+  **Verified:** The generated line was `exec bash -c 'echo $$ > "$1"; exec sleep 1' _ "$BATS_TEST_DIRNAME/../sleep.pid"`, and the file landed at the intended path despite the space. This matches the repo's rule for `sh -c` bodies.
+  **Not verified:** Temp paths with characters other than a space.
+
+- **Claim:** The change to `test-run-report.sh` adds two comment lines and one constant sentence, with no new input, command or write.
+  **Location:** `scripts/test-run-report.sh:17-18,142`
   **Evidence:** read-static
-  **Verified:** the diff hunk changes the title line and no other line of the test.
-  **Not verified:** I did not run this test. The fact-check verified by running that Bash deny rules do not change the hook's decision.
+  **Verified:** Read the whole script and the diff.
+  **Not verified:** `run_log_names` in `scripts/lib/run-log.sh`, whose output the script prints. The diff does not touch it.
 
 ### Primitive sweep
 
-Primitive: process exec / `kill` on lines the diff changes, plus the consumer of the changed pid file
+Primitive: shell exec (`bash -c`, `exec`) in changed lines
 
 | Call site | Source | Guard | Disposition |
 |---|---|---|---|
-| `test/scripts/run-tests.bats:107` (`exec bash -c`, `exec sleep`) | S3 body, S1 argument | static body, value as `"$1"` | cleared: probed with metacharacters |
-| `test/scripts/run-tests.bats:114` (`sleeper_fixture` splices `$PARK`) | S3 | constant | cleared |
-| `test/scripts/run-tests.bats:529` (`hang_fixture` splices `$PARK`) | S3 | constant; other `$` escaped | cleared |
-| `test/scripts/run-tests.bats:42` (`kill "$(cat …)"`, unchanged) | S2 | file exists, `\|\| true` | cleared: self-written pid, same exposure as `main` |
+| `test/scripts/run-tests.bats:107` (`PARK`) | S3 body, S1 argument | static body, quoted `"$1"` | cleared: executed with a space in the path |
+| `test/scripts/run-tests.bats:114` (`sleeper_fixture`) | S3 | code constant put into fixture source | cleared: no outside value |
+| `test/scripts/run-tests.bats:529` (`hang_fixture`) | S3 | same | cleared: same |
+
+Primitive: `kill` on a pid read from a file
+
+| Call site | Source | Guard | Disposition |
+|---|---|---|---|
+| `test/scripts/run-tests.bats:42` (`teardown`, unchanged) | S2 | file exists, errors ignored | cleared: the pid still names the sleep, because both execs keep it. After a TERM the file can name a dead pid, as it could before this diff |
 
 ### Summary Table
 
 | # | Finding | Severity | Boundary | Location | Confidence |
 |---|---------|----------|----------|----------|------------|
-| – | No findings | – | – | – | – |
+| n/a | No findings | n/a | n/a | n/a | n/a |
 
 ### Overall Assessment
 
-The change alters test fixtures, explanatory text and a test name. It adds no trust boundary, privilege, network access, secret handling or enforcement logic. I found no findings within the code paths read. The one static claim (the test rename) names its unexecuted hop, and the others were executed. From the security side, nothing blocks the merge.
-
-My probe ended by PID and the checkout is unmodified. The probe left one small directory in `/tmp/claude-1000/s/673972873223/scratchpad/2026-12-22-killed-resume-test-race/sec1`.
+No findings within the code paths read; endorsement claims pending execution verification. This is a test-fixture fix plus help text. It touches no gate, reviewer or enforcement logic, so H1 is not engaged. It also adds no secrets, network use or dependencies. The fact-check's "mostly accurate" points, such as the serial-only wording about the output reader, are documentation precision and have no security consequence. Nothing needs addressing for security before the merge.
 
 ## Goal-Alignment Note
 
 - **Success criterion:** "a security review per the skill, returned as your final message."
-- **Answered:** Yes. All four changed files were reviewed for security, with no findings, so there are no Severity, Location, Evidence, Confidence or Legibility-target entries to give.
-- **Out of scope:** whether the race fix is complete, the research doc's counts, and the four wording points in fcsum1.md. None of them has a security effect.
-- **Escalate:** nothing.
+- **Answered:** Yes. The full diff in scope was reviewed, with no security findings. One probe was run in my scratch directory and has exited; nothing in the checkout was changed.
+- **Out of scope:** Accuracy of the race explanation and the repeat counts (code-fact-check); start-up timeouts under extreme load (the fact-check's `wait_for` note); a deliberately hostile author (constraints S1).
+- **Escalate:** Nothing.

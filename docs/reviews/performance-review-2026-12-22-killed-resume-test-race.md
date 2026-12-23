@@ -1,51 +1,60 @@
-Commit: 2e082865
+Commit: 27a59ed6
 
 # Performance Review — fix/killed-resume-test-race
 
-**Scope:** `git diff main...HEAD` (test fixtures, one report sentence, one test rename, a research doc)
+**Scope:** `git diff main...HEAD`: test, script and research-doc changes. Reports under docs/reviews/ were not read.
 **Date:** 2026-12-22
-**Based on:** fcsum1.md (code fact-check, pass 1: no Incorrect or Stale)
+**Based on:** fcsum2.md (fact-check pass 2, k=3, at 27a59ed6)
 
 ### Data Flow and Hot Paths
-All cold. The only executable change with a process lifecycle is `PARK` in `test/scripts/run-tests.bats`. It is used by `sleeper_fixture` and `hang_fixture`, and seven tests park with it.
 
-- **Before:** the parked test was a bash waiting on a background `sleep 20`.
-- **After:** the test's own process execs into a short `bash -c`, then into `sleep 20`. That is one process while parked instead of two, for one extra bash start per park.
-- **Report script:** `scripts/test-run-report.sh` gains comment lines and a longer constant string, with no added work.
+All of this is cold path. The change is in fixtures of a `slow` suite, two comment lines, one `echo` string in `scripts/test-run-report.sh`, a test name and a doc.
+
+- **Call frequency:** `PARK` (`test/scripts/run-tests.bats:107`) runs once per parked fixture test. Seven tests in the file park a fixture; one of them parks twice.
+- **Processes:** the old fixture parked as a bash plus a child `sleep 20`. The new one parks as a single process: `exec bash -c`, then `exec sleep 20`. The pid written by `echo $$` stays valid across the second exec, so `teardown` (lines 38-44) still kills the right process.
+- **Lock:** `scripts/run-tests.sh` is unchanged. Its fd 9 lock is still inherited by bats and its children, so the parked process holds the lock as before, and it is released when that process ends. The 20 s ceiling on the park is the same.
+
+**Test run time.** I ran the seven parking tests from `git archive` copies of `main` and 27a59ed6, alternating. Machine load average was about 25 at the start.
+
+| Copy | Round 1, sum of 7 | Round 2, sum of 7 | Result |
+|---|---|---|---|
+| main | 10.5 s | 7.3 s | 7/7 pass both rounds |
+| 27a59ed6 | 8.5 s | 7.6 s | 7/7 pass both rounds |
+
+Main's round 1 includes one 4.5 s outlier (the "killed resume" test; 1.6 s in round 2). Two rounds on a loaded machine show no visible slowdown. They do not support a claim of a speedup.
+
+**Processes left behind, normal path.** After each of the four runs, `ps` showed no process from the run's temp directory and no `sleep 20`. The temp directories were empty.
+
+**Processes left behind, failed assertion while parked.** I replaced the `kill -TERM "$pid"` lines with `false` in scratch copies and ran the serial and the `--jobs 2` killed-run tests, so that only `teardown` ended the sleep. Right after bats exited, 5 processes were still winding down on main and 4 on the branch. Both were at 0 one second later. The cleanup path behaves the same as before.
 
 ### Findings
+
 No findings.
 
-### What I measured
-I ran scratch copies of the merge-base and HEAD versions with real bats, at load average about 38 from other sessions. Everything I started has ended, and the checkout is unchanged.
+Considered and not raised: the fact-check notes that `wait_for`'s 10 s limit is unchanged, so an extremely loaded machine could still fail a test on fixture start-up. That limit predates this diff. The extra `exec bash` before the pid file is written adds one short process start to that window, and I measured no effect from it.
 
-- **Run time:** no difference can be told apart from noise.
-  - The 17 tests matching the kill tests plus `--jobs`, two runs each, summed per-test times: before 24.1 s and 27.6 s; after 23.0 s and 20.0 s.
-  - The six kill tests alone went the other way: before 9.0 s and 8.2 s; after 12.2 s and 9.7 s. A later run of the new version took about 6.0 s for the same six, so the spread between runs is larger than any effect.
-  - bats' timer also printed one negative duration in an "old" run (-733 ms, a clock step), so treat these sums as rough.
-- **Processes left behind:** none. I scanned right after all seven parking tests finished (7 of 7 passed), inside the 20 s sleep window, matching processes by their scratch `TMPDIR`. A positive control showed the scan does find such a process.
-- **Lock release on the failure path:** unchanged. `teardown` kills only the pid in `sleep.pid` when an assertion fails before the TERM. I reproduced that kill once per version: the run lock was free after 121 ms before and 115 ms after.
-  - The log differs, as intended: before it recorded s1, s2 and s3; now it records s1 and s3. The run continues to the third test in both.
-- **Upper bounds:** the existing limits (`sleep 20`, `timeout -s TERM 60`, and the 10 s waits) are unchanged.
+### Endorsements (evidence-gated)
 
-### Endorsements
-- The pid written by `PARK` is the pid of the final sleep, because `exec` keeps the pid, so `teardown`'s existing kill still reaches the parked process. `[read: test/scripts/run-tests.bats:38-44,107]`
-- PARK leaves no result under a TERM, `--jobs 2` included. `[fact-check: PARK claim — verified by running]`
-- The parking tests leave no process behind and release the lock when they pass. `[unverified — submitted as claim]` My probes above support this, but the fact-check summary has no verdict on it.
+- A TERM to the run leaves the parked test without a result, both serially and under `--jobs 2`. `[fact-check: "Verified by running: PARK leaves no result under TERM, serial and --jobs 2" — verified; the summary gives no claim number]`
+- The recorded pid is that of the process that becomes the sleep, so `teardown` needs no change. `[read: test/scripts/run-tests.bats:38-44,107]`
 
 ### Summary Table
 
 | # | Finding | Severity | Location | Confidence |
 |---|---------|----------|----------|------------|
-| – | No findings | – | – | – |
+| — | No findings | — | — | — |
 
 ### Overall Assessment
-From the performance and resource-lifecycle side, nothing here needs to change before the merge. The fixture holds one process fewer while parked, and I saw no slowdown, leftover process or longer-held lock. No further profiling is needed.
 
-**Limits:** two timed runs per version on a loaded machine would not reveal a difference of a few milliseconds per test. I did not run the whole `run-tests.bats` file, and I did not check for leftovers after a failed `--jobs` test.
+The change is neutral for run time and slightly simpler for process lifecycle: one parked process instead of two, with the same pid-based cleanup and the same lock-release path. Nothing needs fixing for performance or resource reasons, and no further benchmarking is needed. Limits of my evidence: two timing rounds per version, one run per version of the failed-assertion probe, and only the parking tests, not the whole suite.
+
+Legibility-target: for-orchestrator-synthesis (whole report; there are no individual findings to tag).
+
+Probe state: everything I started has exited, and the reviewed checkout is clean per `git status`. The scratch copies remain in /tmp/claude-1000/s/673972873223/scratchpad/2026-12-22-killed-resume-test-race/perf2.
 
 ## Goal-Alignment Note
+
 - **Success criterion:** "a performance review per the skill, returned as your final message."
-- **Answered:** Yes. Test run time, processes left behind and locks held were each measured before and after, or at HEAD for leftovers. No findings.
-- **Out of scope:** whether the race fix is correct (fact-check stage), and the wording issues in the research doc already listed in fcsum1.md.
+- **Answered:** Yes. Test run time, processes left behind and locks held were each checked by reading, and the first two were also measured against main. Lock release was exercised by the tests' own `wait_unlocked` calls, which passed.
+- **Out of scope:** the fact-check's wording points about `--jobs` and fd 3, the research doc's accuracy, and `wait_for`'s existing 10 s limit.
 - **Escalate:** nothing.

@@ -14,8 +14,8 @@
 # A file's total is counted from the file as it is now, as bats' preprocessor
 # finds tests, running no bats and no test code; after an edit it can differ
 # from the run's. A failed name no longer in its file shows in bats' encoding.
-# A test killed with the run can count as failed: on a TERM bats' exit trap
-# records it unless the process reading bats' output died first.
+# A test killed with the run can count as failed: bats' exit trap runs on the
+# TERM and may record it.
 #
 # Exit status: 0 when a report or a one-line state was printed, 1 when
 # .bats/last-run is missing, 2 for a bad argument.

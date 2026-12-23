@@ -3,15 +3,15 @@
 - Goal: the tests that kill a running test run give the same result whatever the machine's load.
 - Problem framing: a race in the fixtures, whose killed test records its own result. Considered and discarded: "the assertions are too strict", because loosening them would drop what they check (a killed test has no result).
 - Project state: branch `fix/killed-resume-test-race`, dispatched at 0bbf7dab (cite: docs/working/briefs/2026-12-22-killed-resume-test-race.md).
-- Task status: in-progress (implemented and measured, in review)
+- Task status: complete (rubric: docs/reviews/code-review-rubric-2026-12-22-killed-resume-test-race.md)
 
 ## What exists
 
-`runner_bg` in `test/scripts/run-tests.bats` starts the copied runner under `timeout`; a TERM to `timeout` goes to the run's whole process group. bats 1.8.2 runs each test in its own bash (`bats-exec-test`) with an EXIT trap, `bats_exit_trap`. The trap prints the `not ok` line to fd 3, the pipe to the process that reads bats' output, and only after that appends `failed ...` to the run log. bash runs an EXIT trap when a TERM ends it.
+`runner_bg` in `test/scripts/run-tests.bats` starts the copied runner under `timeout`; a TERM to `timeout` goes to the run's whole process group. bats 1.8.2 runs each test in its own bash (`bats-exec-test`) with an EXIT trap, which runs the teardown and then `bats_exit_trap`. That function prints the `not ok` line to fd 3 and only after that appends `failed ...` to the run log. bash runs an EXIT trap when a TERM ends it. In a serial run fd 3 is the pipe to the process that reads bats' output. Under `--jobs` it is GNU parallel's temporary file, and each job has its own process group.
 
 ## Hypothesis log
 
-Reproduction: `slowfile.sh` below (the real bats file, with each nested run's output reader at idle priority beside two busy loops on one CPU).
+Reproduction: a throwaway script, not kept, that repeats the real bats file under `timeout`. A helper puts each nested run's output reader (the process whose stdin is `bats-exec-suite`'s stdout) at idle priority with `chrt -i -p 0` and pins it with `taskset` to one CPU, beside two busy loops there.
 
 - H1: `h2`'s `sleep` dies before the bats process above it, so `h2` returns non-zero and is recorded as failed (the brief's cause) · tested: TERM to the `sleep` alone, the group 0.3 s later, 5 times · result: refuted · learned: `h2` is recorded as **passed**, 5 of 5, since a bare `wait` returns 0, and `h3` then runs. That is not the reported failure.
 - H2: `h2`'s own bash takes the TERM and its EXIT trap runs. If the output reader is already dead, the trap's write to fd 3 ends it by SIGPIPE before it reaches the log; if the reader is still alive, `h2` is recorded as failed · tested: (a) a traced `teardown`, (b) each order forced, (c) a plain group TERM with the reader slowed · result: confirmed · learned: (a) the teardown ran and the write got SIGPIPE; (b) reader first: no result, 5 of 5; test first: failed, 5 of 5; (c) `h2` failed and `h3` without a result in 2 of 15, the reported signature. On the real file the same load gave the report's exact text, "Recorded 4 of 5 tests: 2 passed, 2 failed, 1 without a result".
@@ -28,13 +28,15 @@ One script for before and after, about 55 s a run, two busy loops on one CPU, al
 | Before, the one test, 8 busy processes, 50 s | 11 | 0 |
 | Before, the one test and 3 busy processes on one CPU, 60 s | 9 | 0 |
 
-These counts were read off the terminal; no log is kept in the repo. Plain load did not reproduce it in about two minutes, so the reader was slowed instead. Machine load average was 22 to 35 throughout, from other sessions. The forced orders with the committed `PARK` line, `h2` recorded: none in 15 (slowed reader), 5 (plain), 5 (reader first) and 5 (the sleep killed first).
+These counts were read off the terminal; no log is kept in the repo. Reviewers' smaller re-runs agreed: 7 of 18 failed before, 0 of 30 after. Plain load did not reproduce it in about two minutes, so the reader was slowed instead. Machine load average was 22 to 35 throughout, from other sessions. The forced orders with the committed `PARK` line, `h2` recorded: none in 15 (slowed reader), 5 (plain), 5 (reader first) and 5 (the sleep killed first).
 
 ## What a user who stops a run gets (criterion 2)
 
 Yes, a test that was only killed can be recorded as failed. Shown with the documented `kill -TERM -- -<pgid>`, no `timeout`, and the reader held (SIGSTOP) through the TERM: the report listed `h2` as failed, `--resume` ran only `h3`, and `--failed` then ran `h2` again and it passed.
 
 It is harmless: the false result is a failure, never a pass, and `--failed` clears it. It is not worth a change to the runner, but the report listed the test as failed with no hint. Fix: one sentence in the report's "Next:" text for a stopped run, and two header lines. `scripts/run-tests.sh` is unchanged.
+
+Under `--jobs 2` a killed test of the old form was also recorded as failed in some runs and not in others (reviewers' probes); why it varies was not traced. The `PARK` line left no result there either.
 
 ## Invariants
 
@@ -53,6 +55,7 @@ Failure-pattern skip: one is earned, but docs/failure-patterns.md is out of this
 
 Draft entry: `symptom:killed-test-recorded-as-failed-under-load-bats-exit-trap-races-the-output-reader-on-a-group-term cause:race-condition fix:remove-the-path ref:docs/working/research-2026-12-22-killed-resume-test-race.md`
 
+- A failure at the second `wait_for "$T/sleep.pid"` of the killed-resume test, before the change, is this race and not a slow start: once the first run has recorded `h2`, the resume skips it and nothing parks. Four of four such failures were at that line.
 - The pid file must be written after the first `exec`. Written before it, a TERM could still reach the bash that holds the trap.
 
 ### Prior failures
@@ -85,7 +88,7 @@ Test strategy: the changed tests are the tests; the counts above are the evidenc
 
 ## For the dev cycle
 
-The old test name "deny rules in the settings files no longer change the hook's decision (Q-092)" is still quoted in `docs/reviews/` (four `code-fact-check-report-q092b-*` reports and one `q092a` one) and in `runs/probe-rerun-2-1-348-2026-12-15/` and `runs/probe-rerun-2-1-354-2026-12-22/` (`results/retest/corpus-bats.txt`), in `docs/working/research-2026-12-22-hook-and-egress-text-fixes.md`, which asked for the rename, and in the brief, `docs/working/briefs/2026-12-22-killed-resume-test-race.md`. All are records, left as they are.
+The old test name "deny rules in the settings files no longer change the hook's decision (Q-092)" is still quoted in `docs/reviews/` (four `code-fact-check-report-q092b-*` reports and one `q092a` one) and in `runs/probe-rerun-2-1-348-2026-12-15/` and `runs/probe-rerun-2-1-354-2026-12-22/` (`results/retest/corpus-bats.txt`), in `docs/working/research-2026-12-22-hook-and-egress-text-fixes.md`, which asked for the rename, and in the brief, `docs/working/briefs/2026-12-22-killed-resume-test-race.md`. This branch's own fact-check reports quote it too. All are records, left as they are.
 
 ## Files read
 

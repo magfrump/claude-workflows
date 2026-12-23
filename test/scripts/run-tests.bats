@@ -100,10 +100,10 @@ wait_for() {
 # PARK: the line a fixture test parks with (pid in $T/sleep.pid). The test's
 # process execs into the sleep, so a TERM to the run always leaves the test
 # without a result. Left as a bash waiting for a background sleep, it would run
-# bats' EXIT trap on the TERM, which records the test as failed whenever the
-# process reading bats' output outlives the trap's write to it: a race that a
-# loaded machine loses. The pid is written after the first exec, when that trap
-# is already gone, so once the file exists a TERM is safe.
+# bats' EXIT trap on the TERM, which may record the test as failed: in a serial
+# run, whenever the process reading bats' output outlives the trap's write to
+# it. The pid is written after the first exec, when that trap is already gone,
+# so once the file exists a TERM is safe.
 PARK='exec bash -c '\''echo $$ > "$1"; exec sleep 20'\'' _ "$BATS_TEST_DIRNAME/../sleep.pid"'
 
 # sleeper_fixture <path>: a fast suite whose second test parks and whose third
