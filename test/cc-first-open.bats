@@ -215,6 +215,8 @@ digest() { sed -n 's/^Digest: //p' "$OUT"; }
 @test "reading the matched files past FO_TIMEOUT keeps settings off and names the gap" {
   mkdir -p "$WS/a/.claude" "$WS/b/.claude"
   printf '{}\n' | tee "$WS/a/.claude/settings.json" "$WS/b/.claude/settings.json" > /dev/null
+  # First, the clock the check reads is bash's own running one (integer attribute), not one that stands still.
+  fo_jq() { printf '%s\n' "${SECONDS@a}" > "$TEST_TMPDIR/clock"; }; launch; grep -q i "$TEST_TMPDIR/clock"
   hold_clock; fo_jq() { slow; }  # a slow read; the deadline is checked before the next file
   FO_TIMEOUT=1 launch; narrowed
   grep -q 'check incomplete: reading the matched files took longer than FO_TIMEOUT (1s)' "$OUT"

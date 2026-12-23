@@ -29,6 +29,8 @@ bl_setup() {
 # --renormalize reads every tracked file again: add -A alone trusts the size and
 # the time, in whole seconds, so when the clock steps back it can miss a file
 # overwritten with text of the same size, and the commit would lack the edit.
+# It also runs clean filters on unchanged files and stages edits hidden by
+# --assume-unchanged: a test that needs either left alone sets it up afterwards.
 commit_all() { git add -A && git add --renormalize :/ && git commit -q --allow-empty -m "${1:-fixture}"; }
 
 # settings LINE...: docs/dev-cycle.md holding these lines (printf %s\n each),

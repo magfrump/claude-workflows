@@ -1,6 +1,6 @@
 # Research: steadying the five tests a clock step back can fail
 
-**All five now pass when the clock steps back 2 s, and so do nine more tests that had the fifth one's fault.** Only files under `test/` changed. One of the five, the second `cc-first-open` test, turned out to need a step of 3 s to fail, not 2.
+**All five now pass when the clock steps back 2 s, and so do nine more tests that had the fifth one's fault.** Outside `docs/`, only files under `test/` changed. One of the five, the second `cc-first-open` test, turned out to need a step of 3 s to fail, not 2.
 
 - **Goal**: Make the five tests the brief names pass when the wall clock steps back about 2 s, without loosening what they check.
 - **Problem framing**: the tests compare two readings of a clock that can go back. Considered and discarded: "the scripts under test should tolerate a clock that goes back"; on a real launch or install the effect is harmless, and the brief rules script changes out.
@@ -14,7 +14,7 @@
 | `install-host.bats` T8 | the stamp's file time against the home directory's | both get fixed times (2001 and 2002), so any write by the install is newer than the stamp |
 | `install-host.bats` T38 | the time each of four installs writes | a strict `date` stub, on the installer's `PATH` only, gives each install a time 100 s after the last |
 | `cc-first-open.bats`, two deadline tests | bash's `SECONDS`, across a real 2 s sleep | `SECONDS` is made a plain variable that only the slow stand-in moves, by 2 s |
-| `build-loop-orchestrator.bats`, the release paste | the time git compares to spot an edit | the edits change the file's size, and `commit_all` makes git read every tracked file |
+| `build-loop-orchestrator.bats`, the release paste | the time git compares to spot an edit | the two edits to gate code change the file's size, and `commit_all` makes git read every tracked file |
 
 T38 also gained a check that each backup's stamp holds the stub's time.
 
@@ -59,7 +59,7 @@ The failure in the health run itself was not caught in the act, so that it was t
 
 The last two needed no edit of their own: they commit through `commit_all`. `build-loop-dispatch.bats` 12 also overwrites a file with text of equal size after a direct `git add`; git misses it, but the test passes either way. No test outside the paths is left failing. One edit in `build-loop-check.bats` 10 stages with its own `git add`, so its text got longer.
 
-**Choice.** Two ways were viable, so divergent design was not run: change the size at each edit, or make `commit_all` read every file. The second was taken for the shared case because it also covers suites this branch may not edit and tests not written yet. The fifth test has both, as the brief asks.
+**Choice.** Two ways were viable, so divergent design was not run: change the size at each edit, or make `commit_all` read every file. The second was taken for the shared case because it also covers suites this branch may not edit and tests not written yet. The fifth test's two edits to gate code have both, as the brief asks. Its edit to `docs/d.md` is still equal in size and relies on `commit_all`; the test passed when git missed it.
 
 ## 4. Each new version still fails when the behaviour is broken
 
@@ -71,21 +71,23 @@ In scratch copies, old and new versions side by side: [observed]
 | T38: keeps 4; keeps 2; prunes the newest; never prunes | fail, all four | fail, all four |
 | T38: the stamp's time runs backwards; no stamp written; message gone | fail, all three | fail, all three |
 | Both `cc-first-open` tests: the deadline never due; limit fixed at 60 s; message changed | fail, all three | fail, all three |
-| First `cc-first-open` test: the final check removed | fail | fail |
+| First `cc-first-open` test: the final check removed; the script's clock made to stand still (two ways) | fail; fail | fail; fail |
 | Release paste: a changed gate file is not refused | fail | fail |
 | `build-loop-check.bats` 10: the walk's cache outlives a new main commit | fail | fail |
 
 A first draft of the `cc-first-open` fix moved the clock 100 s instead of 2. It passed with the limit fixed at 60 s, which the old test caught, so it was dropped.
 
+The review found that a script whose own `SECONDS` stands still passed both new deadline tests, since they supply the clock. The first test now also checks, before it takes the clock over, that the script reads bash's own `SECONDS`. The second old test caught that fault too; the second new one does not, and the first covers it.
+
 **Neither version catches** the removal of one of the three deadline checks inside the loops, because the final check reports the overrun anyway. That gap was there before.
 
 ## 5. T93
 
-`install-host.bats` T93 did not fail in 20 runs with the clock alternating 2 s back every 1.5 s, at a load of 5 to 15, with its output kept. It is left as it is, still unexplained. [observed]
+`install-host.bats` T93 did not fail in 20 runs with the clock alternating 2 s back every 1.5 s, with its output kept. The load was read off the screen, between about 5 and 15, and not logged. It is left as it is, still unexplained. [observed]
 
 ## 6. Time
 
-By `CLOCK_MONOTONIC_RAW`, which no step moves: [observed]
+The two whole-file rows are by `CLOCK_MONOTONIC_RAW`, which no step moves. The single tests are bats' own figures, by the wall clock. [observed]
 
 | | Before, at load 9 | Before, again at load 2 | After, at load 3 |
 |---|---|---|---|
