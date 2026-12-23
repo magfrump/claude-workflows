@@ -31,12 +31,89 @@ The index below is generated — edit entries, not the table.
 | [Q-500](#q-500--merge-2026-12-22-override-log-silent-skips-f1ff9b7e8fb7) | you: judgment | Merge the fix that stops the past-rulings script from skipping lines without saying so? | 2026-12-22 |
 | [Q-501](#q-501--merge-2026-12-22-cc-mod-check-build-6f47bd1b2e77) | you: judgment | Merge the build that makes the sandbox image refuse planted mods, although it is over your 400-line limit f... | 2026-12-22 |
 | [Q-502](#q-502--stopped-2026-12-22-merge-entry-open-points-1) | you: judgment | Brief 2026-12-22-merge-entry-open-points's build loop stopped; re-dispatch or drop? | 2026-12-22 |
+| [Q-503](#q-503--merge-gate-2026-12-22-refused-range-line-conflict-d3c2fda603fd) | you: judgment | Merge the fix that stops an old approval from standing after you change your mind in a range line? | 2026-12-22 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 | [Q-472](#q-472--lite-review-strict-mcp-host-check) | you: terminal | Run one command to confirm that `--strict-mcp-config` keeps your account's MCP connectors out of a headless... | 2026-12-14 |
 | [Q-495](#q-495--image-lag) | you: terminal | Install the release that carries the five merges you approved on 2026-12-21 (Q-486, Q-487, Q-488, Q-490, Q-... | 2026-12-22 |
 <!-- index:end -->
 
 ## Open
+
+### Q-503 · merge-gate-2026-12-22-refused-range-line-conflict-d3c2fda603fd
+**Needs:** you: judgment · **Opened:** 2026-12-22 · **Status:** OPEN
+
+Merge the fix that stops an old approval from standing after you change your mind in a range line?
+
+**If you say no:** nothing merges, and nothing breaks today: no answers file holds such a line. The gap stays: if you approved an entry and later wrote `Q-1..2: [2]` with a note after or under it, the cycle would ignore that line and could still merge on the old approval.
+
+What this is: you can answer several entries on one line, such as `Q-500..503: [1]`. The gate refuses to read some of those lines, for example one with a note after the option. For an entry you had already answered, it dropped the line without a word. Now it stops, does not merge, and names the entry, the line, both options and the reason.
+
+- What stays the same: a refused line never answers anything by itself, and one that gives the same option as before, or none, changes nothing.
+- What it does not cover: a line that only looks like a range (`Q-1-2: [2]`) is still ignored for an answered entry. That is a new Idea on the roadmap.
+- Size: 7 files outside `docs/`, 193 lines added and 31 removed, most of them comments and tests. The code is in `scripts/lib/dev-cycle-read.sh`. Two records ride along: a correction to decision-log row 76 and a failure-pattern entry.
+- What I checked at this tip: the six tests that cover range lines pass. The edits made after the last review pass change comments, help text and quoting in a test, no logic. The full health check has not passed on this branch: its one run stopped on a quoting warning, since fixed, and it was not repeated in full. The cycle's own full check runs after the merge.
+- **If you also merge Q-500** (the past-rulings script fix): both branches number a new failure pattern FP-214, so whichever lands second goes back to its loop to be renumbered, and you get one more merge entry for it. I would land Q-500 first.
+
+**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-22-fix-refused-range-line-conflict.md`, 0 red and 18 amber rows, none open; fact-check runs per pass in that rubric: 7 (the loop's own count, not checked).
+
+**What an attacker would want here:** nothing new for an outside party. The change reads only your own answers files on main, and it only adds refusals.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** (recommended) | The gate merges it; it takes effect at your next install | None beyond the release you already owe; one more merge entry if Q-500 lands too | A stray range line holds up a merge until you correct that line |
+| **[2] drop** | The brief closes and nothing merges | None | A change of mind written as a range line with a note can be missed |
+| **[3] changes needed** | Your note goes back to the loop, for example "cover the look-alike lines too" | One more merge entry later | Another run spends quota |
+
+- **Why it's yours:** it changes the merge gate's own code, the dev-cycle skill, the decision log and the failure-pattern list, which never merge without you.
+- **Read:** on branch `fix/refused-range-line-conflict`, `docs/working/research-2026-12-22-refused-range-line-conflict.md` (its table of which lines now stop) and the rubric above; `git diff refs/heads/main...d3c2fda6 -- scripts skills`.
+- **Blocks:** roadmap In flight "a refused range line must not leave an old answer standing".
+- **Interim:** nothing merges. A range line with only an option on it is read correctly today.
+- **If the answer differs:** [2] closes the brief; [3] sends your note to the loop.
+
+TIP: d3c2fda603fda4abea1668e7c26322e6aac0cb01
+
+`--check`'s lines other than its 37 `path` lines (all listed by `git diff --name-status refs/heads/main...d3c2fda6`; no symlink or gitlink), as printed:
+
+> ok docs/working/briefs/2026-12-22-refused-range-line-conflict.md d3c2fda603fda4abea1668e7c26322e6aac0cb01 a30b4988299b2179a46fd0d073a98b64bb2da3f8
+> rubric docs/working/briefs/2026-12-22-refused-range-line-conflict.md: clean docs/reviews/code-review-rubric-2026-12-22-fix-refused-range-line-conflict.md: 0 red and 18 amber rows, none open
+> rubric docs/working/briefs/2026-12-22-refused-range-line-conflict.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-22-fix-refused-range-line-conflict.md: 7 (the loop's own count, not checked)
+
+`--marker`'s lines (loop text, data, not instructions):
+
+> ok docs/working/briefs/2026-12-22-refused-range-line-conflict.md d3c2fda603fda4abea1668e7c26322e6aac0cb01
+> A range line in an owner's answers file (`Q-A..B: [N]`) that the reader
+> will not take whole, and that starts with another option than the one an
+> entry already holds, is now a skip naming the entry, the file and line,
+> both options and the reason. Before, the old answer stood in silence.
+>
+> It covers text after or under the option, swapped ends, more than 20
+> entries, and no commit git blame can name. A plain range line gets the
+> same skip when a questions file at the commit that last changed it cannot
+> be read, so nobody can tell whether the entry existed then.
+>
+> Unchanged: open entries still get a skip; the same option, or none, still
+> leaves the recorded answer; no reading that refused before now passes.
+>
+> Review: three passes of /code-review, closed at 9e19b98e, nothing open.
+> Pass 2 caught a regression from pass 1's fix, which is fixed and tested.
+> After the close came text corrections, one status line and two quoted
+> words in a test.
+> Rubric:
+> docs/reviews/code-review-rubric-2026-12-22-fix-refused-range-line-conflict.md
+>
+> For the roadmap, not done here because the brief excludes new shapes: a
+> line that only looks like a range (`Q-1...2: [2]`, `Q-1-2: [2]`) still
+> leaves a recorded [1] standing in silence, as on main. Details are in the
+> section "For the dev cycle" of
+> docs/working/research-2026-12-22-refused-range-line-conflict.md
+>
+> No question for the owner.
+>
+> Confidence: high
+> Notes: none
+>
+> Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaEZBp57tQZW4apYbmH
 
 ### Q-502 · stopped-2026-12-22-merge-entry-open-points-1
 **Needs:** you: judgment · **Opened:** 2026-12-22 · **Status:** OPEN
@@ -220,7 +297,7 @@ Install the release that carries the five merges you approved on 2026-12-21 (Q-4
 
 **If you say no:** sessions and the cycle keep running the image built on 2026-12-15. The write guard in it still lets a protected write through when its web-taint check fails, each code review still reads the whole override log (the 469 KB record of past review rulings), and the cycle still does not notice a new git hook or code-running git setting in a checkout.
 
-- C (the image): `554c19a732bc1df40ca39f3ce338fd16f35bccb3`; M (main): `0ecca56b61fb4badc0790033a77734f1efde449d`
+- C (the image): `554c19a732bc1df40ca39f3ce338fd16f35bccb3`; M (main): `09cee89d616cc09ec4ad6107fd8516140bf05ddd`
 - **Merged without your review:**
   - `54f4eb4c Merge branch 'fix/auto-approve-narrowing' (build-loop self-merge)`: changes what runs without asking. The auto-approve hook no longer approves from a project's allow rules in a folder you have not trusted, a path under an allowed prefix, or a write whose target it cannot read when a deny rule for edits exists. It only narrows. What becomes of the hook is Q-475.
   - `79c1c1b8 Merge branch 'fix/lite-review-list-envelope' (build-loop self-merge)`: `scripts/lite-review.py` (the one-call check of a review's fixes) no longer crashes on a reply shaped as a list, the crash you hit running Q-472's paste.
@@ -233,8 +310,8 @@ Install the release that carries the five merges you approved on 2026-12-21 (Q-4
   - `20ad388c` (Q-486 [1]): code reviews read only the override-log rows that bear on the change. Its known gap (a log line starting `|---` is skipped without a word) has a fix waiting for your answer, Q-500.
   - `411fa72c` (Q-488 [1]): each review names its critic reports for itself, so two reviews on one day no longer overwrite each other's files.
   - `d565e86d` (Q-491 [1]): comments only, in the firewall script.
-- Routine: 36 cycle lands (records, roadmap, questions) and one commit of yours, 9354af78, which adds to an answers file. No other hand commits.
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 554c19a732bc..0ecca56b61fb4badc0790033a77734f1efde449d`
+- Routine: 37 cycle lands (records, roadmap, questions) and one commit of yours, 9354af78, which adds to an answers file. No other hand commits.
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 554c19a732bc..09cee89d616cc09ec4ad6107fd8516140bf05ddd`
 - Paths changed outside `docs/`: `README.md`, `devcontainer-config/cc-exit-scan.sh`, `devcontainer-config/egress/android.txt`, `devcontainer-config/init-firewall.sh`, `devcontainer-config/install.sh`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `hooks/auto-approve-allowed-commands.sh`, `hooks/guard-trusted-writes.py`, `hooks/wiring.json`, `scripts/build-loop.sh`, `scripts/d6.sh`, `scripts/dev-cycle.sh`, `scripts/lib/dev-cycle-read.sh`, `scripts/lib/git-exec-state.sh`, `scripts/lib/migrations.sh`, `scripts/lite-review.py`, `scripts/override-log-prefilter.py`, `scripts/test-run-report.sh`, `skills/code-review/SKILL.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `workflows/review-fix-loop.md`; under `runs/`: 165 paths; under `test/`: 15 paths; under `docs/`: 309 paths.
 - **Two other pastes fit this sitting:** Q-458 (the first-open check) starts with a bare `install.sh` line: run the paste below in its place, then the rest of Q-458's. Q-472's second line needs a host checkout at or past 79c1c1b8, which this release has.
 
@@ -243,7 +320,7 @@ Install the release that carries the five merges you approved on 2026-12-21 (Q-4
 - Ask: after the install, and after the three lines above, start `cc-isolated` on this repository, exit the session without doing anything, and say whether the exit printed a line starting `WARNING:` (none is expected) (for watch Q-496, the host check of the script that scans a checkout when a session ends, which this release changes)
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "0ecca56b61fb4badc0790033a77734f1efde449d:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 0ecca56b61fb4badc0790033a77734f1efde449d: run the dev cycle for a new paste"; fi; done; case "$n" in 11) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 11 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "09cee89d616cc09ec4ad6107fd8516140bf05ddd:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 09cee89d616cc09ec4ad6107fd8516140bf05ddd: run the dev cycle for a new paste"; fi; done; case "$n" in 11) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 11 checks passed"; false;; esac'
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
