@@ -585,3 +585,11 @@ Trigger: roadmap Now changed since the last brainstorm and holds no item ready f
 - Compare the failure-pattern numbers of the branches waiting to merge before asking the owner (signal: Q-500 and Q-503 both took FP-214, so an approved merge was refused and asked again as Q-510)
 - Clear or retire the three persona-age warnings in the health check (signal: printed on every run, 234 days against a limit of 180)
 - Do nothing to add work now: all three slots are full, and the two items held for the owner need only Q-510 (signal: this digest's section 5)
+
+## Brainstorm 2026-12-23, fifth (iteration 2026-12-23-1852 UTC)
+
+Trigger: Now holds no item ready for a brief and has changed since the fourth, and one of three build slots is free. Read: this digest, the Ideas, the last three builds' "For the dev cycle" sections; the idea source in `docs/dev-cycle.md` has not changed since 2026-03-23. Three ideas.
+
+- Close three small test gaps in one build: the in-loop deadline checks of the first-open check, the network profiles' comment lines, the scrub test's long line (signal: three finished builds each named one and none was large enough for a brief alone)
+- Give each health run a view of only its own processes, or make every test that needs a real hidden process take a shared lock (signal: a build's reproduction of the T92 leak failed the cycle's own health check at 331c608e; the running fix may settle this, so nothing is filed yet)
+- Do nothing about the persona-age warnings until a session with web access is free: re-sampling needs it, and builds share this session's web-fetch mark (signal: three warnings on every health run)
