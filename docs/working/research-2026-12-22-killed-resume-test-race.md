@@ -28,7 +28,7 @@ One script for before and after, about 55 s a run, two busy loops on one CPU, al
 | Before, the one test, 8 busy processes, 50 s | 11 | 0 |
 | Before, the one test and 3 busy processes on one CPU, 60 s | 9 | 0 |
 
-Plain load did not reproduce it in about two minutes, so the reader was slowed instead. Machine load average was 22 to 35 throughout, from other sessions. The forced orders with the new fixture, `h2` recorded: none in 15 (slowed reader), 5 (plain), 5 (reader first) and 5 (the sleep killed first).
+These counts were read off the terminal; no log is kept in the repo. Plain load did not reproduce it in about two minutes, so the reader was slowed instead. Machine load average was 22 to 35 throughout, from other sessions. The forced orders with the committed `PARK` line, `h2` recorded: none in 15 (slowed reader), 5 (plain), 5 (reader first) and 5 (the sleep killed first).
 
 ## What a user who stops a run gets (criterion 2)
 
@@ -59,7 +59,7 @@ Draft entry: `symptom:killed-test-recorded-as-failed-under-load-bats-exit-trap-r
 
 Pattern: `flake|race-condition|run-tests|under-load|sigpipe`.
 
-- FP-009, FP-175: SIGPIPE deciding a result under load. Here SIGPIPE hid the race: the usual pass depended on it.
+- FP-009, FP-175: SIGPIPE deciding a result, for FP-175 under load. Here SIGPIPE hid the race: the usual pass depended on it.
 - FP-174: a gate that flakes under parallel load because of another process. Not the same cause.
 
 ## Design choice: how a killed fixture test stays without a result
@@ -68,7 +68,7 @@ Constraints: H3 (hermetic tests), S8 (small), and the brief's "do not weaken a c
 
 | Option | Verdict |
 |---|---|
-| Park by `exec` into the sleep, so no EXIT trap is left | **Chosen.** Four lines, one place, and the runs are still stopped by the TERM the report documents |
+| Park by `exec` into the sleep, so no EXIT trap is left | **Chosen.** One definition, used by both fixtures, and the runs are still stopped by the TERM the report documents |
 | KILL the group instead of TERM | No trap runs either, but the tests would no longer use the documented stop, and GNU parallel puts jobs in their own groups, which a group KILL misses |
 | Stop the group, kill the test, TERM, continue | Keeps TERM, but takes several steps in every test |
 | Accept either count | Pruned: weakens the check |
@@ -85,7 +85,7 @@ Test strategy: the changed tests are the tests; the counts above are the evidenc
 
 ## For the dev cycle
 
-The old test name "deny rules in the settings files no longer change the hook's decision (Q-092)" is still quoted in `docs/reviews/` (four `code-fact-check-report-q092b-*` reports and one `q092a` one) and in `runs/probe-rerun-2-1-348-2026-12-15/` and `runs/probe-rerun-2-1-354-2026-12-22/` (`results/retest/corpus-bats.txt`). All are records of past runs, left as they are.
+The old test name "deny rules in the settings files no longer change the hook's decision (Q-092)" is still quoted in `docs/reviews/` (four `code-fact-check-report-q092b-*` reports and one `q092a` one) and in `runs/probe-rerun-2-1-348-2026-12-15/` and `runs/probe-rerun-2-1-354-2026-12-22/` (`results/retest/corpus-bats.txt`), in `docs/working/research-2026-12-22-hook-and-egress-text-fixes.md`, which asked for the rename, and in this brief. All are records, left as they are.
 
 ## Files read
 
