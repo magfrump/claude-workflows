@@ -3,9 +3,11 @@ Fact-check runs: 1
 
 # Code Review Rubric
 
-**Scope:** `main...HEAD` (research/dev-cycle-skill-split) | **Reviewed:** 2026-12-23 | **Status: 🟡 PASSES WITH NOTES** — 0 red; every amber fixed, awaiting the next pass. Single-sample review; absence of findings is not an attestation
+**Scope:** `main...HEAD` (research/dev-cycle-skill-split) | **Reviewed:** 2026-12-23 | **Status: 🟡 PASSES WITH NOTES** — 0 red; every amber fixed. Pass 2 is unfinished, so its fixes and the critics' second look are still owed. Single-sample review; absence of findings is not an attestation
 
-Pass 1 (130192be, a loop pass over the whole branch: one new design doc) ran one fact-check (34 claims) and the security, performance and tech-debt critics. The agents returned their reports as messages, so this rubric is the record. "Doc" below is `docs/working/research-2026-12-22-dev-cycle-skill-split-design.md`.
+Pass 1 (130192be, a loop pass over the whole branch: one new design doc) ran one fact-check (34 claims) and the security, performance and tech-debt critics. The agents returned their reports as messages, so this rubric is the record.
+
+Pass 2 (5a906451, the whole branch, no `--loop-pass`) is **unfinished**. Two of its three fact-checks reported (35 and 37 claims); the other passed the build loop's 30-minute limit, and no critic was started. The two reports' findings are rows A17 to A25, fixed in the commit that holds this text. The `Commit:` and `Fact-check runs:` lines still describe pass 1, the last complete pass. "Doc" below is `docs/working/research-2026-12-22-dev-cycle-skill-split-design.md`.
 
 ---
 
@@ -24,7 +26,7 @@ None in any pass.
 |---|---|---|---|---|---|---|---|---|
 | A1 | Unit 1 read back "from the first missing heading", which skips the rest of the section the cut landed in | Accuracy | Incorrect (high), doc only | Fact-check claim 3 | for-author | — | ✅ Fixed | Reads from the last heading present |
 | A2 | The reader test was needed in 21 of 121 iterations, not 10, and "the patterns lean towards needed" was false | Accuracy | Incorrect (high), doc only | Fact-check claims 4, 16 | for-author | — | ✅ Fixed | Script corrected, every figure that used it recomputed |
-| A3 | A moved range held a core line ("Write the record"), and others split sentences | Accuracy | Incorrect (high), doc only | Fact-check claim 14 | for-author | — | ✅ Fixed | Range is 1183-1297; both picked blocks start and end at a paragraph edge; the split edges are listed |
+| A3 | A moved range held a core line ("Write the record"), and others split sentences | Accuracy | Incorrect (high), doc only | Fact-check claim 14 | for-author | — | ✅ Fixed | Range is 1183-1297; both picked blocks start and end at a line edge (see A20); the split edges are listed |
 | A4 | The step 10 setup pointer dropped "Only after step 9's land is verified" | Accuracy | Incorrect (high), doc only | Fact-check claim 20 | for-author | — | ✅ Fixed | That block stays in the core |
 | A5 | Appendix B's median load mixed session starts with reloads, so it could not test unit 3 | Accuracy | Incorrect (high), doc only | Fact-check claims 7, 28 | for-author | — | ✅ Fixed | Session starts left out; the test is replaced |
 | A6 | What the cut removes, the 25 of 33, payback, a Window pointer, the core's size, the unnamed test filter, and missing rows in the list of what names the file | Accuracy | Mostly accurate | Fact-check claims 1b, 1c, 5, 21, 23b, 24, 27 | for-author | — | ✅ Fixed | Reworded, recounted or added |
@@ -37,7 +39,16 @@ None in any pass.
 | A13 | The later units' tests had too few chances and no stated duration | Performance | Medium | Performance 3; Tech debt 2 | for-author | — | ✅ Fixed | Counted in pointer uses, with duration and power |
 | A14 | The 110,000-character limit would trip within days, on unrelated work | Performance | Medium | Performance 4; Tech debt 3 | for-author | — | ✅ Fixed | A warning with an instruction |
 | A15 | The put-back helper would print a file with two pointers twice | Tech debt | Medium | Tech debt 1 | for-author | — | ✅ Fixed | One pointer and one block per file, checked |
-| A16 | The unit tests had no lasting instrument and no owner | Tech debt | Medium | Tech debt 2 | for-author | — | ✅ Fixed | Appendix B takes a checkout and a start day and lists reference reads; the watch to file is written out |
+| A16 | The unit tests had no lasting instrument and no owner | Tech debt | Medium | Tech debt 2 | for-author | — | ✅ Fixed | Appendix B takes a checkout and a start day; the watch to file is written out. It could not answer the tests yet: see A18, A19 |
+| A17 | The replay dropped six reloads that fell in the first iteration after a compaction, so "today" was priced too low | Accuracy | Incorrect (high), doc only | Fact-check pass 2 (r1) | for-author | — | ✅ Fixed | Reloads charged; today is 139,800 weighted tokens, and the pick saves 14,300 against it. No other option's row moved in rank |
+| A18 | Appendix B crashed when no reload happens, which is the state unit 1 aims for | Accuracy | Incorrect (high), doc only | Fact-check pass 2 (r1) | for-author | — | ✅ Fixed | Empty medians handled; run on a synthetic transcript with none |
+| A19 | Appendix B gave totals of reference reads, so it could not answer unit 2's test, and counted any mention as a read | Accuracy | Incorrect (high), doc only | Fact-check pass 2 (r1, r3) | for-author | — | ✅ Fixed | Lists the files read since the last compaction, by iteration; a synthetic Read counts and a grep does not. The test is reworded |
+| A20 | The git-state block is two lines inside one paragraph, so it failed B1 as worded and a paragraph-based helper would take core text with it | Accuracy | Incorrect (high), doc only | Fact-check pass 2 (r1, r3) | for-author | — | ✅ Fixed | Line edges in B1, section 4 and the helper |
+| A21 | The open branches add about 60 characters to option 5's core, not 4,600 | Accuracy | Incorrect (high), doc only | Fact-check pass 2 (r1, r3) | for-author | — | ✅ Fixed | Rests on pointers, unit 1's rule and growth |
+| A22 | "Needed in 0 of 121" for the git-state block reflects a section no released image has | Accuracy | Incorrect (high), doc only | Fact-check pass 2 (r1) | for-author | — | ✅ Fixed | Said beside the table and in unit 2 |
+| A23 | Option 5 costs more than unit 1 on one price scale only; its pointer count was against the wrong baseline | Accuracy | Mostly accurate | Fact-check pass 2 (r1, r3) | for-author | — | ✅ Fixed | Both scales given; 3.9 |
+| A24 | Which steps the observed cuts lost, the four migrations cases, the mean conversation, four of five pointers, the template's size, three files that mention the skill, "a few" for two | Accuracy | Mostly accurate | Fact-check pass 2 (r1, r3) | for-author | — | ✅ Fixed | Reworded or added |
+| A25 | The watch counted the release day's iterations under the old image, and named the wrong output line | Accuracy | Mostly accurate | Fact-check pass 2 (r1, r3) | for-author | — | ✅ Fixed | The day after the release; the line is named by its label |
 
 ---
 
