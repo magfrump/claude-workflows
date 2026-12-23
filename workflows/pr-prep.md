@@ -151,7 +151,7 @@ Skip if the project doesn't use CI or if you're the sole contributor and prefer 
 
 #### 3. Review-fix loop
 
-Run review skills and iterate until clean. This is required, not optional.
+Run review skills and iterate until the loop ends (step e). This is required, not optional.
 
 **Before running the review-fix loop, verify the change end-to-end: run the affected flow and observe the behavior (the `/verify` skill covers this), not just tests or typecheck.** Analytical critique from the loop's critic ensemble is not a substitute for executed evidence. Verification must run first; if it fails (tests don't pass, claims can't be backed by output), do not proceed to the critic ensemble — fix the underlying issue first.
 
@@ -232,7 +232,7 @@ either fixed something silently or waived something silently.
 
 (In claude-workflows itself, `scripts/lite-review.py` is the same file.) Besides comment/doc drift, the check fact-checks prose the fix commits add or change, in the same lite call. Fix any finding immediately as part of the fix batch, including an `unverified claim` (check it, then correct the prose if it is wrong); do not triage it through the tier table. What the check reports, why it is this narrow, and how the call is made are in [review-fix-loop.md § Fix-commit drift check](review-fix-loop.md#fix-commit-drift-check-lite).
 
-**d. Re-review.** On the first iteration, run full review skills against the complete diff vs main. On iterations 2+, scope the re-review to reduce redundant work:
+**d. Re-review.** On the first iteration, run full review skills against the complete diff vs main (a loop that a later session continues takes the range the skill's Step 1 gives). On iterations 2+, scope the re-review to reduce redundant work:
 
 1. **Diff only the fixes.** Run `/code-review --loop-pass --range <sha>..HEAD`, where `<sha>` is the `Commit:` stamp at the top of this unit's previous rubric (`docs/reviews/code-review-rubric-*.md`). Unchanged code has already been reviewed. Brief any other review skill (and any hand-written fact-check brief) on the same range, not on "every claim in the diff". `--loop-pass` also sets the fact-check replicate count and the short-circuit; code-review's SKILL.md owns both (decisions 031, 032 #4).
 2. **Verify prior Must Fix findings.** Walk the prior review's Must Fix and Must Address items and confirm each is resolved in the new diff. Mark each, by ID, in its rubric Status cell: `Fixed` with the fixing commit, or left open. This is a targeted check, not a full re-read of surrounding code.
@@ -242,7 +242,7 @@ If a fix touched code broadly enough that the narrower diff covers most of the P
 
 **First-red short-circuit on intermediate passes (decision 032 #4).** Pass `--loop-pass` to
 `/code-review` on any pass you expect to be followed by a fix — i.e., every pass except the one
-you run to *confirm* the branch is clean — and run that final confirmation pass **without** it
+you run to *confirm* the branch is clean, which the loop's last allowed pass always is — and run that final confirmation pass **without** it
 and without `--range`, so the full panel runs over the whole diff and the amber inventory is complete. In a run with no user, a pass started without the flag does not become a loop pass when its fact-check finds errors; the skill's Fact-Check Gate says what runs next. The mechanics, the measured savings
 and why recall is not at risk are owned by code-review's SKILL.md ("First-red short-circuit").
 
@@ -257,13 +257,13 @@ and why recall is not at risk are owned by code-review's SKILL.md ("First-red sh
 **Tracking:** Record the loop's outcome in the PR description (the merge commit message on the local-merge path):
 
 - **Converged cleanly:** `Review converged in N iterations; M Must Fix resolved, K Must Address acknowledged.`
-- **Any other end:** the known issues, the third pass's fixes that no pass read, or the escalation summary, per review-fix-loop.md.
+- **Fixes after the last pass:** `Review ended at the cap in N iterations; no pass read the fixes to M Must Fix and K Must Address findings.`
+- **Known issues or the cap gate:** the known issues or the escalation summary, per review-fix-loop.md, beside the line above when both apply.
 
 **Completion criteria:**
 - [ ] Every declined finding has a matching row in `docs/reviews/override-log.md` (counts equal)
 - [ ] Review artifacts exist in `docs/reviews/` for each review skill run
-- [ ] No Must Fix findings remain open
-- [ ] All Must Address findings are resolved or acknowledged with a discoverable TODO or a concrete revisit trigger, and listed in the PR description
+- [ ] Every Must Address finding that ships unfixed is listed in the PR description
 - [ ] The loop ended on one of the [exit conditions](review-fix-loop.md#exit-conditions-iterations-13), or on the cap gate's written decision
 - [ ] The size re-check ran after each iteration (the before-merge run is step 6c's): the unit is at most 800 changed code lines (step 1a's command, `BASE` as in step 1a), OR the user waived it, the unit is within the waiver's limit, and the PR description records the waiver with its `Q-NNN` entry, as step 1a describes
 - [ ] Diff's files-touched match the plan's declared scope; if not, drift is flagged to the human for explicit acknowledgment

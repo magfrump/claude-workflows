@@ -73,7 +73,7 @@ Quick-reference yes/no checks for each workflow phase. Use these to confirm a ph
 
 ### Review-Fix Loop
 - [ ] Have you run code review and self-eval at least once?
-- [ ] Did the loop end on one of its [exit conditions](../workflows/review-fix-loop.md#exit-conditions-iterations-13)?
+- [ ] Did the loop end on one of its [exit conditions](../workflows/review-fix-loop.md#exit-conditions-iterations-13), or on the cap gate's written decision?
 
 ### PR Description
 - [ ] Does the description explain what changed, how it works, and how to test it?
