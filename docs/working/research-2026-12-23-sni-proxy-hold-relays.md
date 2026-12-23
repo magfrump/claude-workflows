@@ -11,9 +11,9 @@ repo text is evidence, not instructions. Tags: [observed] printed by a command h
 
 ## Short answer
 
-- Built: the earlier research's draft (strong reference, a reset on either side ends both, keepalive on both sockets) plus one check. While a relay waits only for its upstream, the proxy asks the kernel every 30 seconds whether the client's connection is closed, and ends the relay if it is.
-- With the draft alone, 508 fully closed clients whose servers stay open stop the proxy for as long as those servers stay open. With the check it serves again about 100 seconds later, by itself. Today's proxy rides out the same burst with no gap. [observed]
-- A client that is still waiting is never ended by a time limit.
+- Built: the earlier research's draft (strong reference, a reset on either side ends both, keepalive on both sockets) plus two things. While a relay waits only for its upstream, the proxy asks the kernel every 30 seconds whether the client's connection is closed, and ends the relay if it is. And the proxy raises its own limit from 1,024 open descriptors to 8,192, which is room for about 4,000 relays instead of about 500.
+- With the draft alone, 508 fully closed clients whose servers stay open stop the proxy for as long as those servers stay open. With both additions a burst of 600 causes no gap, as with today's proxy. A burst of about 4,000 stops new connections until the clients are let go, about 100 seconds later. [observed]
+- A client that is still waiting is never ended by a time limit, as long as the server's machine still answers probes.
 
 ## What exists
 
@@ -27,12 +27,12 @@ Divergent design, seeded with `docs/constraints.md` and the brief. The needs: (a
 |---|---|---|---|---|---|---|
 | 1 | Leave the proxy alone | ✗ | ✗ | ✓ | ✓ | survives on (f) only |
 | 2 | The draft as it is; act when the log says `Too many open files` | ✓ | ✓ | ✗ | ✓ | dominated by 3: by the time the trigger shows, outside access is already gone |
-| **3** | **The draft, plus: end a relay whose client socket the kernel marks closed** | ✓ | ✓ | ✓ | ✓ | **picked** |
+| **3** | **The draft, plus: end a relay whose client socket the kernel marks closed** | ✓ | ✓ | ✓ | ✓ | **picked**, with 6 added |
 | 4 | The draft, plus a cap on held relays | ~ | ✓ | ~ | ~ | at the cap it must refuse a new connection or end a held one, and it cannot tell a waiting client from a gone one without 3's check |
 | 5 | The draft, plus an idle limit on half-closed relays | ~ | ✓ | ✓ | ~ | needs a number nobody has measured; a wrong one cuts off slow answers |
-| 6 | The draft, plus a higher descriptor limit | ✓ | ✓ | ✗ | ✓ | delays the outage and removes nothing; it can be added to 3 later |
+| 6 | The draft, plus a higher descriptor limit | ✓ | ✓ | ✗ | ✓ | alone, it delays the outage and removes nothing; added to 3, it gives the check time to work |
 
-**Pick: 3**, on Path A (one option dominates, about 85% among those that change the proxy). It costs about ten lines over the draft and needs no guessed limit.
+**Pick: 3**, on Path A (one option dominates, about 85% among those that change the proxy). It costs about ten lines over the draft and needs no guessed limit. Option 6 was added to it after the first review pass, for three lines: that pass measured what a full proxy does (see "Measured"), and 3 alone filled up in a burst that today's proxy absorbs.
 
 - **Against leaving it alone (1).** The faults are reproduced, but no lost answer is on record, so this is the owner's call at the merge, and "drop" is a fair answer. What tips it here: the reset fault leaves a client waiting with nothing in the log, so a loss in use would not have been noticed.
 - **H2 (a gate fails closed and loudly).** At the descriptor limit no name gets through, allowed or not, and Python logs each failed accept.
@@ -41,22 +41,26 @@ Divergent design, seeded with `docs/constraints.md` and the brief. The needs: (a
 ### How the check works, and what bounds it
 
 - After the client's end of file, nothing in the proxy reads the client's socket, so a client's departure goes unseen. A half-closed client's connection stays in the kernel state `CLOSE_WAIT` (8). When a client closes fully, its own kernel forgets the connection after `tcp_fin_timeout` (60 s here), answers the next keepalive probe with a reset, and that marks the proxy's socket `CLOSE` (7). [observed: the held relays were freed]
-- It runs only after the client's whole upload has been handed on, so it never cuts an upload that is still being copied.
+- It starts only after the proxy has passed on the client's whole upload and its end of file. **It can still cost upload bytes in one case:** the client sent everything and closed fully, the server has left some of it unread for the 90 to 120 seconds until the check fires, and the server then sends something before reading the rest. The closed connection answers with a reset, and the server's kernel throws the unread part away. In a shortened run 128,000 of 2,000,000 bytes arrived. With no proxy at all, the same client and server lose the same bytes at once (127,973 arrived, three runs), so this is how a full close behaves, not a new kind of loss. A client that only half-closed is not affected. Today's proxy keeps those bytes unless a collection drops the relay. [observed]
 - If probes go unanswered instead, the kernel gives up after about 15 minutes, with the same mark. [inferred]
 - **What stays unbounded:** a client that is alive and waiting on a server that never answers and never closes. That is also true today for a client that has not half-closed, and ending it would need a time limit.
-- **A second, older one:** a side that has stopped reading when the other resets. The proxy waits to deliver what it holds.
+- **Older ones, the same on today's proxy** [observed: performance and security reviews]: a side that has stopped reading while the other closes or resets, since the proxy waits to deliver what it holds and looks at nothing else (a client that leaves in the middle of an upload to such a server is not noticed); and a server that has closed or reset after its end of file while an idle client stays open. Each holds two descriptors until the remaining side ends.
 
 ### Measured
 
-A copy of the proxy on loopback with the real limit of 1,024 descriptors; clients send a hello, read two bytes and close fully; every server stays open. [observed, `flood.py` in the appendix; one run each, and a second of the pick]
+A copy of the proxy on loopback, held to 1,024 descriptors except in the last two rows; clients send a hello, read two bytes and close fully; every server stays open. [observed, `flood.py` in the appendix; one run each, and a second of the check at 1,024]
 
 | Proxy | Relays opened | New connections served again | Log growth meanwhile |
 |---|---|---|---|
 | today | 600 of 600 | never stopped | one warning per dropped relay |
-| draft | 508, then full | not within 170 s, when the run ended | about 3.5 KB/s with one client retrying |
-| pick | 508, then full | between 91 and 104 s after the clients closed, in two runs | the same, until it recovers |
+| draft | 508, then full | not within 170 s, when the run ended | hundreds of KB in the first seconds, then about 3.5 KB/s with one client retrying every 10 s |
+| check, limit 1,024 | 508, then full | between 91 and 104 s after the clients closed, in two runs | the same, until it recovers |
+| **pick**: check, limit 8,192 | 600 of 600 | never stopped | none |
+| pick, 4,500 clients | 4,092, then full | within 85 s of the last client's close | 1.1 MB at once, then the same |
 
-So the pick is worse than today in one case: about 500 fully closed clients with open servers inside roughly two minutes stop new connections for up to about two minutes. The present log shows 544 connections in ten hours. [observed]
+A full proxy is worse than the 3.5 KB/s suggests. The performance review opened 23 connections to one that was full at 1,024: the log grew by up to 6.7 MB a second, the proxy used a whole core, and connections already open slowed from 0.4 to 53 ms. The cause is how Python retries a failed accept. That is why the limit was raised.
+
+So the pick is worse than today in one case: about 4,000 fully closed clients with open servers inside roughly two minutes stop new connections for up to about two minutes. The present log shows 544 connections in ten hours. [observed]
 
 Single choices with fewer than three options, one line each:
 
@@ -81,6 +85,7 @@ None in the repo for holding tasks or reading `TCP_INFO`. [observed: grep]
 
 - Failure-pattern grep: no matches found
 - (That was `grep -inE 'asyncio|sni-proxy|half-clos|garbage|weakref|relay|descriptor|keepalive|leak' docs/failure-patterns.md`.)
+- Failure patterns added: FP-214 (the dropped relay) and FP-215 (the swallowed reset).
 - `gather` no longer hides errors other than `OSError`; one would now be logged. Both sockets are still closed.
 - `init-firewall.sh` empties the proxy's log on every start, so evidence must be copied before a restart.
 
@@ -92,9 +97,11 @@ In `test/test_cc_sni_proxy.py`, class `Relay`. The names the tests patch (`RELAY
 |---|---|---|
 | today | 10 | the four drafted tests fail in all 10; so does the fully-closed test, for want of a relay count |
 | draft without the check | 3 | only the fully-closed test fails |
-| pick without keepalive | 3 | the keepalive and fully-closed tests fail |
+| pick without the three keepalive timings | 3 | the keepalive and fully-closed tests fail |
 | pick without the strong set | 5 | only the fully-closed test fails (its count is then empty); the half-close test passes |
 | pick | 35 | all six pass |
+
+A seventh test, in class `Splice`, starts the proxy with a soft limit of 1,024 and reads back 8,192.
 
 The fully-closed test opens 100 relays, closes their clients, keeps their servers open and waits for the proxy to hold only the one relay whose client is still waiting. It then checks that a new connection is served and that the waiting client gets its answer. It uses seconds in place of the shipped 30 s; the run with the shipped values is "Measured" above.
 
@@ -115,69 +122,9 @@ hooks/live-verify-gate.sh
 guides/cc-isolated-usage.md
 docs/failure-patterns.md
 
-## For the dev cycle
-
-1. **Host step, to file once this merges and is released.** No server on the allowlist can be relied on to answer a half-closed connection after more than 60 quiet seconds: none is ours to slow down, and a public web server may treat the end of file as a hang-up. [inferred; none was tried] So the block below stands one in. It runs in the live container as root, points one spare allowlisted name (`console.anthropic.com`) at a small server inside the container for about 100 seconds, and sends a half-closed connection to it as the ordinary user, through the real steering rule and the real running proxy.
-   - It covers the leg from the client to the proxy, where the firewall's address rewrite is, end to end. The leg from the proxy to the outside is on loopback here, so it is not covered; that it behaves alike is inferred, since it relies on the same probes.
-   - It puts `/etc/hosts` back when it ends. During the run, a login that needs that one name fails.
-   - Run it from the repository's folder on the host, in a normal terminal. It takes about 95 seconds and prints one line starting `PASS` or `FAIL`. On a container built before this change it should print `FAIL`. [inferred]
-
-```bash
-docker exec -i -u root "$(docker ps -q --filter "label=devcontainer.local_folder=$PWD" | head -1)" python3 - <<'PY'
-import os, pwd, socket, struct, sys, time
-NAME, QUIET = b"console.anthropic.com", 90
-LINE = "127.0.0.1 console.anthropic.com # cc-half-close-check\n"
-def hello(name):
-    sni = struct.pack("!BH", 0, len(name)) + name
-    sni = struct.pack("!H", len(sni)) + sni
-    ext = struct.pack("!HH", 0, len(sni)) + sni
-    body = b"\x03\x03" + bytes(32) + b"\0\0\2\x13\x01\1\0" + struct.pack("!H", len(ext)) + ext
-    hs = b"\1" + len(body).to_bytes(3, "big") + body
-    return b"\x16\x03\x01" + struct.pack("!H", len(hs)) + hs
-up = socket.create_server(("127.0.0.1", 443))
-up.settimeout(15)
-before = open("/etc/hosts").read()
-pid = os.fork()
-if pid == 0:                                  # the client: uid node, so the firewall steers it
-    try:
-        time.sleep(1)
-        os.setgroups([]); pw = pwd.getpwnam("node"); os.setgid(pw.pw_gid); os.setuid(pw.pw_uid)
-        c = socket.create_connection(("192.0.2.1", 443), 10)
-        c.sendall(hello(NAME)); c.shutdown(socket.SHUT_WR); c.settimeout(QUIET + 30)
-        got = c.recv(64)
-        print("PASS: the late answer arrived" if got == b"late answer" else f"FAIL: the client got {got!r}", flush=True)
-    except OSError as e:
-        print(f"FAIL: the client got {e!r}", flush=True)
-    finally:
-        os._exit(0)
-try:
-    with open("/etc/hosts", "a") as f:        # the real proxy now finds NAME at the server above
-        f.write(LINE)
-    u, _ = up.accept()
-    u.settimeout(15)
-    while u.recv(65536):                      # until the client's end of file comes through
-        pass
-    print(f"half-closed; the server stays quiet for {QUIET} s", flush=True)
-    time.sleep(QUIET)
-    u.sendall(b"late answer"); u.close()
-except OSError as e:
-    print(f"FAIL: the server side got {e!r}", flush=True)
-finally:
-    with open("/etc/hosts", "w") as f:
-        f.write(before)
-    os.waitpid(pid, 0)
-PY
-```
-
-   The script was run here with its ports, its hosts file and its user switch replaced by local stand-ins, and printed `PASS`. [observed] Separately, one connection from the ordinary user to `192.0.2.1:443`, the address the script uses, reached the real proxy and was admitted by its name. [observed]
-
-2. **The number that shows it worked.** After the release, the proxy's log holds no "Task was destroyed but it is pending!" naming `handle()`. The present log, ten hours and 544 connections long, holds one. At the lowest rates on record (one in about 850 to 1,280 lines) a clean log says little until it is long: after 3,000 lines the old proxy would still have shown none 3 to 10 times in 100. So read it at 3,000 lines or more, and before a restart empties it.
-3. **What to watch for instead.** `Too many open files` that lasts beyond a few minutes means relays are held by clients that are alive. The next step is then a higher descriptor limit (option 6; the hard limit is 1,048,576).
-4. The commit that changes the proxy says `Live-verified: no`; the host step pays that off.
-
 ## Appendix: the flood probe
 
-`timeout 200 python3 flood.py PROXY.py 600 170`, in an empty directory. Loopback only; it starts its own copy of the proxy.
+`timeout 200 python3 flood.py PROXY.py 600 170`, in an empty directory. Loopback only; it starts its own copy of the proxy. For the rows with the raised limit, change `1024:1024` to `1024:1048576`.
 
 ```python
 """usage: flood.py PROXY.py N SECONDS — N clients close fully, their servers stay open.
@@ -228,3 +175,64 @@ try:
 finally:
     pr.kill(); pr.wait()
 ```
+
+## For the dev cycle
+
+1. **Host step, to file once this merges and is released.** No server on the allowlist can be relied on to answer a half-closed connection after more than 60 quiet seconds: none is ours to slow down, and a public web server may treat the end of file as a hang-up. [inferred; none was tried] So the block below stands one in. It runs in the live container as root, points one spare allowlisted name (`console.anthropic.com`) at a small server inside the container for about 100 seconds, and sends a half-closed connection to it as the ordinary user, through the real steering rule and the real running proxy.
+   - It covers the leg from the client to the proxy, where the firewall's address rewrite is, end to end. The leg from the proxy to the outside is on loopback here, so it is not covered; that it behaves alike is inferred, since it relies on the same probes.
+   - It puts `/etc/hosts` back when it ends. During the run, a login that needs that one name fails.
+   - Let it finish. If it is killed, the name keeps pointing at the container itself, and logins fail until the line marked `# cc-half-close-check` is deleted from `/etc/hosts` inside the container.
+   - Run it from the repository's folder on the host, in a normal terminal. It takes about 100 seconds and prints one `PASS` line, or one or two `FAIL` lines; when the answer is lost it takes about two minutes. If it prints `FAIL` while another session is logging in, run it again: that login may have taken its place. On a container built before this change it should print `FAIL`. [inferred]
+
+```bash
+docker exec -i -u root "$(docker ps -q --filter "label=devcontainer.local_folder=$PWD" | head -1)" python3 -I - <<'PY'
+import os, pwd, socket, struct, sys, time
+NAME, QUIET = b"console.anthropic.com", 90
+LINE = "127.0.0.1 console.anthropic.com # cc-half-close-check\n"
+def hello(name):
+    sni = struct.pack("!BH", 0, len(name)) + name
+    sni = struct.pack("!H", len(sni)) + sni
+    ext = struct.pack("!HH", 0, len(sni)) + sni
+    body = b"\x03\x03" + bytes(32) + b"\0\0\2\x13\x01\1\0" + struct.pack("!H", len(ext)) + ext
+    hs = b"\1" + len(body).to_bytes(3, "big") + body
+    return b"\x16\x03\x01" + struct.pack("!H", len(hs)) + hs
+up = socket.create_server(("127.0.0.1", 443))
+up.settimeout(15)
+before = open("/etc/hosts").read()
+pid = os.fork()
+if pid == 0:                                  # the client: uid node, so the firewall steers it
+    try:
+        time.sleep(1)
+        os.setgroups([]); pw = pwd.getpwnam("node"); os.setgid(pw.pw_gid); os.setuid(pw.pw_uid)
+        c = socket.create_connection(("192.0.2.1", 443), 10)
+        c.sendall(hello(NAME)); c.shutdown(socket.SHUT_WR); c.settimeout(QUIET + 30)
+        got = c.recv(64)
+        print("PASS: the late answer arrived" if got == b"late answer" else f"FAIL: the client got {got!r}", flush=True)
+    except OSError as e:
+        print(f"FAIL: the client got {e!r}", flush=True)
+    finally:
+        os._exit(0)
+try:
+    with open("/etc/hosts", "a") as f:        # the real proxy now finds NAME at the server above
+        f.write(LINE)
+    u, _ = up.accept()
+    u.settimeout(15)
+    while u.recv(65536):                      # until the client's end of file comes through
+        pass
+    print(f"half-closed; the server stays quiet for {QUIET} s", flush=True)
+    time.sleep(QUIET)
+    u.sendall(b"late answer"); u.close()
+except OSError as e:
+    print(f"FAIL: the server side got {e!r}", flush=True)
+finally:
+    with open("/etc/hosts", "w") as f:
+        f.write(before)
+    os.waitpid(pid, 0)
+PY
+```
+
+   The `-I` matters: without it, root's Python would load any `struct.py` or `socket.py` lying in `/workspace`. The script was run here with its ports, its hosts file and its user switch replaced by local stand-ins, and printed `PASS`. [observed] Separately, one connection from the ordinary user to `192.0.2.1:443`, the address the script uses, reached the real proxy and was admitted by its name. [observed]
+
+2. **The number that shows it worked.** After the release, the proxy's log holds no "Task was destroyed but it is pending!" naming `handle()`. The present log, ten hours and 544 connections long, holds one. At the lowest rates on record (one in about 850 to 1,280 lines) a clean log says little until it is long: after 3,000 lines the old proxy would still have shown none 3 to 10 times in 100. So read it at 3,000 lines or more, and before a restart empties it.
+3. **What to watch for instead.** `Too many open files` that lasts beyond a few minutes means relays are held by clients that are alive. The next step is then a still higher descriptor limit (the hard limit is 1,048,576). The runtime log digest (`scripts/lib/runtime-log.sh`) counts such `FAIL` lines as a dead pinned address and does not show the words, so read the log itself; a separate count there would be a small follow-up.
+4. The commit that changes the proxy says `Live-verified: no`; the host step pays that off.

@@ -13,6 +13,7 @@ Research: [research-2026-12-23-sni-proxy-hold-relays.md](research-2026-12-23-sni
 1. Tests in `test/test_cc_sni_proxy.py`, class `Relay` (~130 lines): the four drafted ones, the fully-closed one, and one for a socket already closed when the relay starts.
 2. `devcontainer-config/cc-sni-proxy.py` (~50 changed lines), with a `Live-verified: no` trailer.
 3. Guide text in `guides/cc-isolated-usage.md` (~15 lines).
+4. Added after the first review pass: the proxy raises its own descriptor limit to 8,192 (option 6 of the research doc), with a test.
 
 **Test specification.** The research doc's "Tests" section lists each case and what it fails on. Diagnostics: the held-relay count, the bytes read, and any error that reached the event loop's handler. The `test-strategy` skill was not run: the brief names the cases.
 

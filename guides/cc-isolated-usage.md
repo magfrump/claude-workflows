@@ -1185,15 +1185,17 @@ different hostname). Add the exact name to the profile.
 **Held connections and `Too many open files`:** when a program ends its sending side
 but may still be waiting for the answer, the proxy holds the connection until the
 server finishes. If the program has in fact gone, the proxy notices within about two
-minutes and lets the connection go. Each held connection uses two of the proxy's
-1,024 file descriptors, so at about 500 connections of any kind it can accept no
-more, and *every* name fails, allowed or not. The log then shows `Too many open
-files`, in a Python traceback or in a `FAIL` line whose own text wrongly blames the
-name or the address. If it was a burst of programs that have gone, it clears by
-itself within a few minutes. If it does not clear, programs that are still running
-are waiting on servers that never answer: end those programs. Restarting the proxy
-(`sudo /usr/local/bin/init-firewall.sh`) also clears it, but cuts every open
-connection in the container and empties the log, so copy
+minutes and lets the connection go, unless the server has stopped reading what was
+sent. Each held connection uses two of the proxy's 8,192 file descriptors (1,024 in
+older containers), so at about 4,000 connections of any kind it can accept no more,
+and *every* name fails, allowed or not. The log then shows `Too many open files`, in
+a Python traceback or in a `FAIL` line whose own text wrongly blames the name or the
+address. If it was a burst of programs that have gone, it clears by itself within a
+few minutes. If it does not clear, programs that are still running hold the
+connections, usually waiting on servers that never answer: end those programs. Do
+not leave it: a full proxy can write megabytes of log a second. Restarting the proxy
+(inside the container: `sudo /usr/local/bin/init-firewall.sh`) also clears it, but
+cuts every open HTTPS connection and empties the log, so copy
 `/run/cc-sni-proxy/proxy.log` first.
 
 ## Troubleshooting
@@ -1213,7 +1215,7 @@ connection in the container and empties the log, so copy
 | `PROBE FAIL (firewall): init-firewall.sh did not complete` | The baked firewall script aborted and failed closed: egress is denied *and* `node` has no DNS/HTTPS. Read the `devcontainer up` output for the `ERROR:` line, or run `sudo /usr/local/bin/init-firewall.sh` inside to see it. If it cannot bootstrap any more, recreate it from the host with the launcher: `cc-isolated --probe-only <repo>` (recreates the container from the blessed config and re-probes), then `cc-isolated <repo>`. Not a bare `devcontainer up --remove-existing-container …` from your own shell: it drops the variables the launcher exports, and each one dropped has its own effect (among them base-only egress and an empty config hash, see the "newly registered profile has no effect" row below; a `~/.claude` volume shared across projects; and a build pointed at `/Dockerfile`), and the launcher's probe never runs. |
 | `OAuth error: getaddrinfo …` at `/login`, launch probe passed | Historically the steering-to-loopback bug (decision log #44); the firewall-complete check now catches that class at launch. If it recurs with the check passing, suspect a host missing from `egress/base.txt` — including a subdomain of a listed name. |
 | Artifact tool: `EAI_AGAIN … <uuid>.frame.claudeusercontent.com`, or an "update" publishes a second artifact | The container predates decision log #55 (the `.frame.claudeusercontent.com` zone in `base`). Re-install, re-bless, `--probe-only`. Resolver refusals are not logged, so this shows as a DNS error, not a proxy REJECT. |
-| `Network is unreachable` mid-session for a CDN host (e.g. openrouter.ai), or `FAIL sni=<name> … not admitted by the ipset` in `/run/cc-sni-proxy/proxy.log` | Exact names are pinned in the resolver to the addresses admitted at start (decision 039), so this means a pinned address went out of service, or the name is under a `.zone` entry, which cannot be pinned. Inside the container: `sudo /usr/local/bin/init-firewall.sh` re-resolves. If it recurs for an exact name within hours, record it against decision 039's revisit trigger. |
+| `Network is unreachable` mid-session for a CDN host (e.g. openrouter.ai), or `FAIL sni=<name> … not admitted by the ipset` in `/run/cc-sni-proxy/proxy.log` (if that line says `Too many open files`, see the next row) | Exact names are pinned in the resolver to the addresses admitted at start (decision 039), so this means a pinned address went out of service, or the name is under a `.zone` entry, which cannot be pinned. Inside the container: `sudo /usr/local/bin/init-firewall.sh` re-resolves. If it recurs for an exact name within hours, record it against decision 039's revisit trigger. |
 | Every outside host fails at once, and `/run/cc-sni-proxy/proxy.log` shows `Too many open files` | The proxy holds too many connections. Copy the log before any restart: see "Held connections" under "SNI filtering" above. |
 | `docker`/probe fails only inside a Claude Code session | Expected — CC blocks AF_UNIX sockets. Run `cc-isolated` from a normal host terminal. |
 | Claude Code auto-update fails every launch in ONE project (`.last-update-result.json` shows `install_failed`; npm log shows `ENOTEMPTY … rename … .claude-code-XXXXXXXX`) | An earlier update was interrupted (e.g. session exited mid-update), leaving npm's retire-staging dir behind in that project's container. The staging name is derived from the path, so every later update collides with the same leftover. Inside the container: `rm -rf /usr/local/share/npm-global/lib/node_modules/@anthropic-ai/.claude-code-*`, then `claude update`. |
