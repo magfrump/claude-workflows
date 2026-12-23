@@ -38,7 +38,7 @@ When adding freshness tracking to a new document type, follow the same pattern: 
 Both formats carry the same two fields:
 
 - **Last verified** — the date someone (human or agent) last confirmed the document's accuracy against the current codebase.
-- **Relevant paths** — repo-relative file paths or directory globs. Changes to these paths are the primary staleness signal.
+- **Relevant paths** — repo-relative file paths or directory globs. Changes to these paths are the primary staleness signal. In a glob, `*` also matches across `/`, as in `git log -- '<glob>'`.
 
 Use YAML frontmatter for review artifacts (it is parseable by tooling and clearly separated from document content). Use inline bold fields for other document types.
 
@@ -58,6 +58,8 @@ git log --oneline --since="2026-03-23" -- workflows/ skills/
 
 - **Non-empty output** → the document is **potentially stale**. Read the commits to determine if the changes affect the document's claims.
 - **Empty output** → the document is **fresh**. No changes to tracked paths since last verification.
+
+In this repo, check 11 of `scripts/health-check.sh` runs this for spike records, onboarding docs and the shared thoughts that carry the fields. It reads the `Relevant paths:` line only, takes the words on it that hold a `/`, a `.` or a `*` (list `Makefile` as `./Makefile`), and warns about a path outside parentheses that git never tracked.
 
 ## Which documents to track
 

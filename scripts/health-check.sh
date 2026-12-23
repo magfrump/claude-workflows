@@ -58,15 +58,18 @@
 #   3. CLAUDE.md/AGENTS.md/GEMINI.md reference the same workflows and skills
 #   4. All test fixtures have corresponding expected-verdicts entries
 #   5. BATS tests pass: run-tests.sh --fast, then --slow only if fast is green,
-#      both with --jobs $HEALTH_CHECK_JOBS (default 8, or nproc when lower)
+#      both with --jobs $HEALTH_CHECK_JOBS (default 8, or nproc when lower).
+#      A red set also prints how loaded the machine was when its tests failed;
+#      that is for the reader's triage and changes no verdict
 #   6. shellcheck passes on all .sh/.bash/.bats files
 #   7. Workflow value-justification frontmatter is present
 #   8. Hook scripts in hooks/ are executable, and are wired into the live
 #      settings.json with their targets present (decision 023)
 #   9. Skill test-fixture coverage report (soft warning, not a gate)
 #  10. (Retired with the self-improvement loop; later checks keep their numbers.)
-#  11. Document freshness: flag stale spikes, onboarding and thoughts docs (soft warning;
-#      only a directory it cannot read fails)
+#  11. Document freshness: flag stale spikes, onboarding and thoughts docs, a listed
+#      path or glob that git never tracked, and a date that is no real day (soft
+#      warning; only a directory it cannot read fails)
 #  12. Persona freshness: flag persona critique skills last sampled >~6 months ago
 #  13. MD file semantic divergence: diff CLAUDE.md/AGENTS.md/GEMINI.md (soft warning)
 #  14. Running-questions doc: entry grammar, unique ids, index freshness (gate)
@@ -89,6 +92,8 @@ source "$REPO_ROOT/scripts/lib/log-format.sh"
 source "$REPO_ROOT/scripts/lib/md-utils.sh"
 # shellcheck source=lib/skill-paths.sh
 source "$REPO_ROOT/scripts/lib/skill-paths.sh"
+# shellcheck source=lib/run-log.sh
+source "$REPO_ROOT/scripts/lib/run-log.sh"
 
 pass() { green "  ✓ $*"; }
 fail() { red   "  ✗ $*"; FAIL=1; }
@@ -440,6 +445,83 @@ check_fixture_verdicts() {
 # the runner's usage error mid-gate. Falling back to serial without GNU
 # parallel is the runner's job.
 
+# Where the load is read, and the seconds between two looks at the run log.
+# Plain variables, so a test can point them at stub files after sourcing this.
+LOAD_PROC=/proc LOAD_CGROUP=/sys/fs/cgroup LOAD_POLL=2
+
+# _cpu_pressure <file>: the share of time in which some thread waited for a CPU.
+_cpu_pressure() {
+    local text
+    text="$(cat "$1" 2>/dev/null)" || text=""
+    if [[ "$text" =~ some\ avg10=([0-9.]+)\ avg60=([0-9.]+) ]]; then
+        printf 'CPU pressure %s%% over 10 s and %s%% over 60 s' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"
+    else
+        printf 'CPU pressure not read (%s)' "$1"
+    fi
+}
+
+# _load_reading: the load now, in two lines. Outside a container both describe
+# the machine. The count can include the thread that takes it.
+_load_reading() {
+    local n text
+    # A thread can end between the glob and the read, so cat's status says nothing.
+    # The state follows the last ")": a thread's name can hold blanks and ")".
+    n="$({ cat "$LOAD_PROC"/[0-9]*/task/[0-9]*/stat 2>/dev/null || true; } \
+        | awk '{ sub(/^.*\) /, "") } $1 == "R" { n++ } END { if (NR) print n + 0 }')" || n=""
+    printf '      this container: %s; %s\n' "$(_cpu_pressure "$LOAD_CGROUP/cpu.pressure")" \
+        "${n:-running threads not read ($LOAD_PROC/<pid>/task)}${n:+ running thread(s)}"
+    text="$(cat "$LOAD_PROC/loadavg" 2>/dev/null)" || text=""
+    n=""
+    [[ ! "$text" =~ ^([0-9.]+\ ){3}([0-9]+)/ ]] || n="${BASH_REMATCH[2]}"
+    printf '      system-wide: %s; %s\n' "$(_cpu_pressure "$LOAD_PROC/pressure/cpu")" \
+        "${n:-running threads not read ($LOAD_PROC/loadavg)}${n:+ running thread(s)}"
+}
+
+# _note_load <dir>: adds a reading to <dir>/load when the newest run log holds
+# more failed tests than at the last call, up to three readings. The first call
+# only notes what is there. bats writes a test's line as the test ends, also
+# under --jobs, where its output comes much later.
+_note_load() {
+    local logs="$REPO_ROOT/.bats/.bats/run-logs" log n seen="" seen_log=""
+    log="$(run_log_newest "$logs")"
+    n="$(grep -c '^failed ' "$logs/$log" 2>/dev/null)" || n="${n:-0}"
+    [[ ! -f "$1/seen" ]] || read -r seen seen_log <"$1/seen" || true
+    [[ "$log" == "$seen_log" || -z "$seen" ]] || seen=0
+    if (( n > ${seen:-$n} )) && [[ "$(grep -c 'system-wide' "$1/load" 2>/dev/null)" != 3 ]]; then
+        printf '    %(%H:%M:%S)T, %s failed so far:\n%s\n' -1 "$n" "$(_load_reading)" >>"$1/load"
+    fi
+    echo "$n $log" >"$1/seen"
+}
+
+# _run_suites <dir> <runner and its arguments...>: runs them, noting the load at
+# each failure, and returns the runner's status.
+_run_suites() {
+    local dir="$1" rc=0 watcher
+    shift
+    rm -f "$dir/seen" "$dir/load"
+    _note_load "$dir"
+    # Ends by itself if this script is killed. Holds no output of the caller's
+    # open (3 is bats' own), so nothing waits for its last sleep.
+    while sleep "$LOAD_POLL" && kill -0 "$$"; do _note_load "$dir"; done >/dev/null 2>&1 3>&- &
+    watcher=$!
+    HEALTH_CHECK_SKIP_BATS=1 "$@" || rc=$?
+    kill "$watcher" 2>/dev/null || true
+    wait "$watcher" 2>/dev/null || true
+    (( rc == 0 )) || _note_load "$dir"   # a failure since the last look
+    return "$rc"
+}
+
+# _say_load <dir>: what _run_suites noted, for the person who triages the failure.
+_say_load() {
+    if [[ -s "$1/load" ]]; then
+        echo "    How loaded the machine was as tests failed (for triage only; at most the first three readings):"
+        cat "$1/load"
+    else
+        echo "    The run log shows no failed test. How loaded the machine was after the run (for triage only):"
+        _load_reading
+    fi
+}
+
 check_bats() {
     section "BATS tests"
 
@@ -471,20 +553,22 @@ check_bats() {
     local nr_dir fast_nr slow_nr
     nr_dir="$(mktemp -d)"
 
-    if ! HEALTH_CHECK_SKIP_BATS=1 RUN_TESTS_NOT_RUN_FILE="$nr_dir/fast" "$runner" --fast --jobs "$jobs"; then
+    if ! RUN_TESTS_NOT_RUN_FILE="$nr_dir/fast" _run_suites "$nr_dir" "$runner" --fast --jobs "$jobs"; then
         fail "Fast BATS suites failed — slow suites not run (fix fast first)"
+        _say_load "$nr_dir"
         rm -rf "$nr_dir"
         return
     fi
     fast_nr="$(_not_run_count "$nr_dir/fast")"
     pass "Fast BATS suites passed$(_not_run_note "$fast_nr")"
 
-    if HEALTH_CHECK_SKIP_BATS=1 RUN_TESTS_NOT_RUN_FILE="$nr_dir/slow" "$runner" --slow --jobs "$jobs"; then
+    if RUN_TESTS_NOT_RUN_FILE="$nr_dir/slow" _run_suites "$nr_dir" "$runner" --slow --jobs "$jobs"; then
         slow_nr="$(_not_run_count "$nr_dir/slow")"
         pass "Slow BATS suites passed$(_not_run_note "$slow_nr")"
     else
         slow_nr="$(_not_run_count "$nr_dir/slow")"
         fail "Slow BATS suites failed"
+        _say_load "$nr_dir"
     fi
     rm -rf "$nr_dir"
 
@@ -817,7 +901,7 @@ check_skill_fixture_coverage() {
 
 # _freshness_field <name> <file>: the value of a "Last verified" / "Relevant
 # paths" field outside code fences. Accepts the three spellings the docs use:
-# **Name:** value · Name: value · `Name`: value.
+# **Name:** value · Name: value · `Name`: value. Keeps a "*" in the value: a glob.
 _freshness_field() {
     awk -v name="$1" '
         /^```/ { in_code = !in_code; next }
@@ -826,12 +910,22 @@ _freshness_field() {
             line = $0
             gsub(/[*`]/, "", line)
             if (index(line, name ":") == 1) {
-                sub("^" name ":[[:space:]]*", "", line)
+                line = $0
+                sub(/^[^:]*:[*]*[[:space:]]*/, "", line)
+                gsub(/`/, "", line)
                 print line
                 exit
             }
         }
     ' "$2"
+}
+
+# _listed_paths: the path-like words of the field on stdin, one per line: those
+# with a "/", a "." or a "*" ("dir/" and globs too), less closing punctuation.
+# Separators and commentary vary between docs.
+_listed_paths() {
+    { grep -oE '[A-Za-z0-9_./*?-]+' || [[ $? -eq 1 ]]; } \
+        | sed -E 's/[.?-]+$//; /[A-Za-z0-9_]/!d; \,[/.*],!d'
 }
 
 check_doc_freshness() {
@@ -879,12 +973,9 @@ check_doc_freshness() {
         last_verified="$({ grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}' <<< "$raw_verified" || [[ $? -eq 1 ]]; } | head -1)"
         [[ -n "$raw_verified" && -z "$last_verified" ]] && last_verified="$raw_verified"
 
-        # Path-like tokens only (contain / or a file extension, and more after
-        # it: "dir/" alone is dropped); separators and parenthetical commentary
-        # vary between docs.
-        local relevant_paths
-        relevant_paths="$(_freshness_field "Relevant paths" "$doc" \
-            | { grep -oE '[A-Za-z0-9_.-]*[/.][A-Za-z0-9_./-]*[A-Za-z0-9_/]' || [[ $? -eq 1 ]]; } | tr '\n' ' ')"
+        local raw_paths relevant_paths
+        raw_paths="$(_freshness_field "Relevant paths" "$doc")"
+        relevant_paths="$(_listed_paths <<< "$raw_paths")"
 
         if [[ -z "$last_verified" || -z "$relevant_paths" ]]; then
             missing_fields=$((missing_fields + 1))
@@ -892,21 +983,40 @@ check_doc_freshness() {
             continue
         fi
 
-        # Validate date format (YYYY-MM-DD)
-        if ! [[ "$last_verified" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+        # A real day, written YYYY-MM-DD
+        if [[ "$(date -u -d "$last_verified" +%F 2>/dev/null)" != "$last_verified" ]]; then
             warn "$relpath: 'Last verified' is not a valid date: $last_verified"
             missing_fields=$((missing_fields + 1))
             continue
         fi
 
-        # Split relevant_paths on commas and/or spaces into an array
         local -a paths=()
-        IFS=', ' read -ra paths <<< "$relevant_paths"
+        mapfile -t paths <<< "$relevant_paths"
 
         # Run git log --since against tracked paths
         local git_output
         if ! git_output="$(git -C "$REPO_ROOT" log --oneline --since="$last_verified" -- "${paths[@]}" 2>/dev/null)"; then
             warn "$relpath: git log failed for its tracked paths, so its freshness was not checked"
+            continue
+        fi
+
+        # A path that git does not track and never did cannot make the doc stale,
+        # so it is named, and the doc is not called fresh. Words in parentheses
+        # are likely commentary ("e.g."), so none of them is named.
+        local path found unknown=""
+        while IFS= read -r path; do
+            [[ -n "$path" ]] || continue
+            if ! found="$(git -C "$REPO_ROOT" ls-files -- "$path" 2>/dev/null \
+                    && git -C "$REPO_ROOT" log -1 --full-history --format=%h -- "$path" 2>/dev/null)"; then
+                warn "$relpath: git could not look up the listed path $path"
+                unknown=1
+            elif [[ -z "$found" ]]; then
+                warn "$relpath: lists $path, which matches nothing git tracks or ever tracked"
+                unknown=1
+            fi
+        done <<< "$(sed 's/([^)]*)//g' <<< "$raw_paths" | _listed_paths)"
+        if [[ -n "$unknown" && -z "$git_output" ]]; then
+            missing_fields=$((missing_fields + 1))
             continue
         fi
 

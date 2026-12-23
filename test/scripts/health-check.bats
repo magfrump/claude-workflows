@@ -365,6 +365,57 @@ _run_check_bats() {
   [ "$(wc -l < "$STUB_LOG")" -eq 2 ]
 }
 
+# _run_with_load <runner line...>: check_bats in a throwaway repo, with stub load
+# files in $LOAD and a runner that runs the lines. $LOGS is the run-log directory.
+# load_of <avg10> <running threads> sets the machine's load, for the runner too.
+_run_with_load() {
+  export LOAD="$BATS_TEST_TMPDIR/load" LOGS="$BATS_TEST_TMPDIR/repo/.bats/.bats/run-logs"
+  mkdir -p "$LOAD/proc/pressure" "$LOAD/proc/7/task/7" "$LOAD/proc/7/task/8" "$LOAD/cgroup" "$LOGS"
+  echo '7 (a) S b) R 1 7' > "$LOAD/proc/7/task/7/stat"
+  echo '8 (R x) S 1 7' > "$LOAD/proc/7/task/8/stat"
+  echo 'some avg10=3.50 avg60=4.50 avg300=0.00 total=1' > "$LOAD/cgroup/cpu.pressure"
+  load_of() {
+    echo "some avg10=$1 avg60=2.00 avg300=0.00 total=1" > "$LOAD/proc/pressure/cpu"
+    echo "1.0 1.0 1.0 $2/900 12345" > "$LOAD/proc/loadavg"
+  }
+  export -f load_of
+  load_of 1.25 2
+  [ -z "${NO_LOAD_FILES:-}" ] || rm -r "$LOAD"
+  # A failed test in the log of an earlier run is not this run's.
+  printf 'failed /old.bats\tt\n' > "$LOGS/2026-01-01 00:00:00 UTC.log"
+  printf '%s\n' '#!/usr/bin/env bash' "$@" > "$BATS_TEST_TMPDIR/runner"
+  chmod +x "$BATS_TEST_TMPDIR/runner"
+  run env -u HEALTH_CHECK_SKIP_BATS -u HEALTH_CHECK_JOBS HEALTH_CHECK_RUN_TESTS="$BATS_TEST_TMPDIR/runner" \
+    bash -c 'source "$1"; REPO_ROOT="$2" LOAD_PROC="$3/proc" LOAD_CGROUP="$3/cgroup" LOAD_POLL=0.1
+      check_bats; echo "FAIL=$FAIL"' _ "$SCRIPT" "$BATS_TEST_TMPDIR/repo" "$LOAD"
+  echo "$output"
+}
+
+@test "gate 5: a red set prints the load at the time of the failure, not after the run" {
+  # The runner lowers the load only once the failure's reading is there.
+  _run_with_load 'log="$LOGS/2026-01-02 00:00:00 UTC.log"; load_of 88.00 40' \
+    'printf "passed /a.bats\tt\nfailed /a.bats\tu\n" > "$log"' \
+    'for i in {1..200}; do [ -s "${RUN_TESTS_NOT_RUN_FILE%/*}/load" ] && break; sleep 0.1; done' \
+    'load_of 1.25 2; exit 1'
+  [[ "$output" == *"✗ Fast BATS suites failed"*"as tests failed"*", 1 failed so far:"* ]]
+  [[ "$output" == *"this container: CPU pressure 3.50% over 10 s and 4.50% over 60 s; 1 running thread(s)"* ]]
+  [[ "$output" == *"system-wide: CPU pressure 88.00% over 10 s and 2.00% over 60 s; 40 running thread(s)"* ]]
+  [[ "$output" != *"1.25%"* && "$output" == *"FAIL=1"* ]]
+}
+
+@test "gate 5: with no failed test in the log the load is read after the run; files it cannot read are named; a green set prints none" {
+  _run_with_load '[ "$1" = --fast ]'
+  [[ "$output" == *"✗ Slow BATS suites failed"*"shows no failed test"*"system-wide: CPU pressure 1.25%"* ]]
+  [[ "$output" == *"FAIL=1"* ]]
+  _run_with_load 'exit 0'
+  [[ "$output" != *"CPU pressure"* && "$output" == *"FAIL=0"* ]]
+  NO_LOAD_FILES=1 _run_with_load 'exit 1'
+  local l="$BATS_TEST_TMPDIR/load"
+  [[ "$output" == *"this container: CPU pressure not read ($l/cgroup/cpu.pressure); running threads not read ($l/proc/<pid>/task)"* ]]
+  [[ "$output" == *"system-wide: CPU pressure not read ($l/proc/pressure/cpu); running threads not read ($l/proc/loadavg)"* ]]
+  [[ "$output" == *"FAIL=1"* ]]
+}
+
 @test "gate 5: HEALTH_CHECK_SKIP_BATS=1 skips the runner with a warning, not a pass" {
   local stub
   stub="$(_stub_runner)"
@@ -889,6 +940,39 @@ STUB
   [[ "$output" == *"⚠ docs/spikes/bad-date.md: 'Last verified' is not a valid date: someday"* ]]
   [[ "$output" == *"Freshness: 0 checked, 0 fresh, 0 stale, 4 missing fields"* ]]
   [[ "$output" == *"FAIL=0"* ]]
+}
+
+@test "gate 11: dir/ and globs are followed; a path git never tracked and a date that is no real day are warned about" {
+  local root doc; root="$(_fixture_repo)"
+  mkdir -p "$root/docs/spikes" "$root/src/sub"
+  export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_{AUTHOR,COMMITTER}_{NAME,EMAIL}=t
+  git -C "$root" init -q
+  echo a > "$root/src/a.sh"; echo b > "$root/src/sub/b.sh"; echo g > "$root/gone.sh"
+  git -C "$root" add -A
+  GIT_COMMITTER_DATE=2020-01-01T00:00:00 git -C "$root" commit -qm init
+  git -C "$root" rm -q gone.sh
+  GIT_COMMITTER_DATE=2020-06-01T00:00:00 git -C "$root" commit -qm gone
+  echo a2 >> "$root/src/a.sh"
+  GIT_COMMITTER_DATE=2022-01-01T00:00:00 git -C "$root" commit -qam touch-a
+  _doc() { printf '**Last verified:** %s\n**Relevant paths:** %s\n' "$2" "$3" > "$root/docs/spikes/$1.md"; }
+  _doc dir 2021-01-01 'src/'
+  _doc glob 2021-01-01 '`src/*.sh`'
+  _doc star 2021-01-01 '**/a.sh'
+  _doc quiet 2021-01-01 'src/sub/, src/s*/b.sh, gone.sh (e.g. was/here.sh)'
+  _doc typo 2021-01-01 'src/sub/, scr/'
+  _doc noglob 2021-01-01 'src/*.py, src/a.sh'
+  _doc noday 2021-02-30 'src/a.sh'
+  _run_gate "$root" check_doc_freshness
+  for doc in dir glob star noglob; do
+    [[ "$output" == *"⚠ docs/spikes/$doc.md: STALE — 1 commit(s)"* ]]
+  done
+  # A deleted path was tracked once, and what is in parentheses is commentary.
+  [[ "$output" == *"✓ docs/spikes/quiet.md: fresh"* && "$output" != *"quiet.md: lists"* ]]
+  [[ "$output" == *"⚠ docs/spikes/typo.md: lists scr/, which matches nothing git tracks or ever tracked"* ]]
+  [[ "$output" != *"typo.md: fresh"* ]]
+  [[ "$output" == *"⚠ docs/spikes/noglob.md: lists src/*.py, which matches nothing"* ]]
+  [[ "$output" == *"⚠ docs/spikes/noday.md: 'Last verified' is not a valid date: 2021-02-30"* ]]
+  [[ "$output" == *"Freshness: 5 checked, 1 fresh, 4 stale, 2 missing fields"* && "$output" == *"FAIL=0"* ]]
 }
 
 # A frontmatter without a key, a file without references and a verdicts file without
