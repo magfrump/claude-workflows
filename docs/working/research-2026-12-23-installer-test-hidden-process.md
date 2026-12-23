@@ -74,7 +74,7 @@ Soft: little added time; nothing left behind; small (repo S8); as close to the k
 
 Landlock is a Linux feature that lets a process restrict itself without any rights. A process in a Landlock domain may not inspect processes outside it, so its read of `/proc/<pid>/cwd` fails. Nobody else is affected.
 
-**8 dominates 7**, so no question goes to the owner: both use the unmodified installer and leak nothing, but in 8 the refusal comes from the kernel. Its cost is that T92 skips, with the error, on a kernel without Landlock. If it holds, no installer test log names a process started by T92 again; one that does is counter-evidence.
+**8 dominates 7**, so no question goes to the owner: both use the unmodified installer and leak nothing, but in 8 the refusal comes from the kernel. Its cost is that T92 skips, with the error, on a kernel without Landlock. If it holds, no installer test other than T91 and T92 is refused over a process started by T92 again; a log that shows one is counter-evidence. Those two list every process they cannot place, on purpose.
 
 **What T92 no longer shows**
 
@@ -89,7 +89,7 @@ Both are facts about the kernel, so losing them is acceptable. The installer's o
 |---|---|
 | T92 over and over, with 15 installer tests beside it in another run | 12 and 45 passes, no failure |
 | The whole file twice at once at `--jobs 8`, four rounds, load 21 to 27 | 840 passes, no failure, no skip |
-| A watcher for hidden processes during those rounds | saw none |
+| A watcher for hidden processes during those rounds | saw none (its log for these four was overwritten later) |
 | `install.sh` changed to skip an unreadable process; to skip it only when another can be read; to leave it out of the message; to drop its command line | T92 fails each time. T91 misses the second |
 | `install.sh` changed to ask who owns a file in the `/proc` directory instead of the directory | T92 fails, on its check of that line. T91 misses it |
 | T92 six times at once, three times | 18 passes |
@@ -101,7 +101,7 @@ The first three rows were run before T92 gained its second process. With it, two
 
 **Stopping processes.** T88, T91 and T92 each start one `sleep 300` through a shared helper, `start_bg`. It is stopped by its PID when the test ends, fails or is interrupted. If the test's shell is killed outright, the kernel stops it (`setpriv --pdeathsig`). Tried on T88 and T92 with TERM and INT to the group, and KILL to the test: nothing was left. T92's second process was tried the same way.
 
-TERM to bats alone is harder. bats deletes the test's temp directory at once, and its orphaned test runs on to its end. The helper first kept the PID in a file there, so T88 could lose it and wait on its own `sleep` for up to 300 s. Review saw this in 8 of 30 runs. The PID is now in a shell variable, and 52 runs of T88, T91 and T92, with the signal at different moments, left nothing. Before the helper, TERM to bats alone and KILL left the process running. [observed]
+TERM to bats alone is harder. bats deletes the test's temp directory at once, and its orphaned test runs on, to its end or to the first step that needs the directory. The helper first kept the PID in a file there, so T88 could lose it and wait on its own `sleep` for up to 300 s. Review saw this in 8 of 30 runs. The PID is now in a shell variable, and 52 runs of T88, T91 and T92, with the signal at different moments, left nothing. Before the helper, KILL left the process running, and TERM to bats alone could, if it came before the installer started. [observed]
 
 **Time**
 

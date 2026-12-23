@@ -1,150 +1,129 @@
-# Security Review — T92 isolation, `fix/installer-test-hidden-process`
+# Security Review — T92 isolation, `fix/installer-test-hidden-process` (pass over the last fixes)
 
-**Scope:** `git diff main...HEAD` (`test/install-host.bats`, the research doc and the fact-check report)
+**Scope:** `git diff main...HEAD` (code: `test/install-host.bats`; also the research doc)
 **Date:** 2026-12-23
-**Based on:** docs/reviews/code-fact-check-report-2026-12-23-installer-test-hidden-process.md (at 9eb17b46, one commit before the reviewed one)
+**Based on:** the three fact-check reports `docs/reviews/code-fact-check-report-2026-12-23-installer-test-hidden-process-r{1,2,3}.md` (at 628d7ae5), the rubric and the earlier security review (at 9d0ab767)
 **User goal:** a review of this branch before it lands.
-Commit: 9d0ab767
+Commit: cbfac005
 
 **Summary**
-- **Protection:** T92 still catches the two important ways to break the installer's unreadable-cwd rule. It loses one narrower check (finding 3).
-- **Wrong reason:** I found no wrong-reason pass on the current installer. T92 can skip for a wrong reason (finding 1), and it can fail because of another session's command line (finding 2).
-- **Harm to other sessions:** I found none from the processes it starts.
-- Three Low findings and one Informational. None shows a flaw in the installer.
+- **Protection:** T92 still fails when the installer ignores unreadable processes, and when it refuses only if it can read no other process. Two narrower installer changes get past it (findings 1 and 2). Neither exists in the installer today.
+- **Wrong reason:** I found no wrong-reason pass on the current installer. A broken Landlock helper now fails T92 instead of skipping it.
+- **Harm to other sessions, or outliving the test:** none seen. In 12 interrupt runs, every `sleep 300` was gone within 3 s.
+- One Low finding and one Informational. Neither has to block landing.
 
 ## Trust Boundary Map
 
 ```
-B1: [other same-uid processes: /proc/PID/cwd, cmdline]  → [procs_in_checkout / agent_gate]    → [installer refuses or goes ahead]
-B2 (new): [T92's Landlock domain, kernel ptrace check]  → [readlink /proc/PID/cwd refused]    → [installer's "unknown" branch]
-B3 (new): [Landlock helper exit code 77]                → [T92 skip decision]                 → [test gate counts T92 as ok]
-B4 (moved): [T88/T91/T92 background processes]          → [start_bg / stop_bg, --pdeathsig]   → [machine-wide /proc other sessions scan]
-B5: [installer output, with every unplaced command line] → [T92's substring assertions]       → [pass or fail, and the failure log]
+B1: [other same-uid processes: /proc/PID/cwd, cmdline] → [procs_in_checkout / agent_gate]    → [installer refuses or goes ahead]
+B2 (new): [T92's Landlock domain]                      → [kernel refuses readlink cwd]       → [installer's "unknown" branch]
+B3 (new): [Landlock helper exit code 77]               → [T92 skip decision]                 → [test gate counts T92 as ok]
+B4 (moved): [T88/T91/T92 background processes]         → [start_bg / stop_bg, --pdeathsig]   → [machine-wide /proc other sessions scan]
+B5: [installer output, listing others' command lines]  → [T91/T92 assertions]                → [pass or fail, and the failure log]
 ```
 
 ```
-S1: other processes' command lines  — runtime-mutable — UNTRUSTED for text matching (any session writes them);
-                                                        not used by T92 as exec input
-S2: Landlock syscall result, errno  — runtime         — trusted for "is the domain on"; NOT trusted for
-                                                        "is Landlock absent", since any errno gives 77
-S3: $S/bg-pid, $S/inside-pid        — runtime-mutable — trusted for kill and compare: private bats temp dir
-S4: syscall numbers, attr, python body — code-constant — trusted (all sinks)
+S1: other processes' command lines   — runtime-mutable — UNTRUSTED for text matching; never executed by these tests
+S2: Landlock syscall result, errno   — run time        — trusted for "is the domain on"; three errnos trusted for "not offered"
+S3: $BG, $BG_RUNNING, wrapper's $!   — run time        — trusted for kill: PIDs this test started
+S4: $S/inside-pid                    — runtime-mutable — trusted for comparison only; never used for kill
+S5: syscall numbers, python and bash bodies — code-constant — trusted (all sinks)
 ```
 
-The installer reads other processes' state from `/proc`. The change moves the "cannot read" condition from a machine-wide process property into a domain around one installer. The main new trust step is B3: the test believes exit 77 means "this kernel has no Landlock".
+The "cannot read" condition used to be a property every reader on the machine saw. It now sits on one installer. The PID to stop no longer passes through the filesystem, so deleting the temp directory cannot lose it.
 
 ## Findings
 
-#### 1. Any failure to create the Landlock ruleset becomes a skip, including a broken helper
+#### 1. T92's ownership check looks for a line of text, so a second ownership filter gets past it
 
 **Severity:** Low
-**Location:** `test/install-host.bats:1651-1654`, `:1670`
-**Boundary:** B3
-**Move:** 3 (error path)
-**Confidence:** High (executed)
-**Legibility-target:** the author, and whoever later edits `in_landlock`
-**Evidence:** `if fd < 0:` … `sys.exit(77)`, then `[ "$status" -ne 77 ] || skip "$output"`
-
-- `landlock_create_ruleset` can fail for reasons other than "not offered". Examples are EINVAL from a wrong attribute and EMFILE.
-- I changed the attribute in a scratch copy to an invalid bit (`1 << 62`). T92 reported `ok 1 … # skip no Landlock here: Invalid argument`, and bats exited 0.
-- An honest slip in the helper would therefore switch off T92 under a green result. The message would also be false, because the kernel here does have Landlock.
-- The research doc (`:138`) says "any other failure of the Landlock helper fails the test". That is not true for this call.
-- It is Low because the helper is right today, the skip prints the errno, and T91 still covers the fully blind scan.
-
-**Recommendation:** Exit 77 only for `ENOSYS` and `EOPNOTSUPP`, plus `EPERM` if a seccomp filter should count as "not offered". Exit 1 otherwise. Or correct the sentence at `:138`.
-
-#### 2. Another session's command line can fail T92
-
-**Severity:** Low
-**Location:** `test/install-host.bats:1686`, also `:1685`; the same pattern was already in T91 at `:1636`
-**Boundary:** B5
-**Move:** 2 (implicit sanitization assumption)
-**Confidence:** High (executed)
-**Legibility-target:** the author, and anyone reading a red T92 during parallel work
-**Evidence:** `[[ "$output" != *'BLESS-STUB'* ]]`
-
-- Inside the domain every outside process is "unknown", so the installer prints the command line of every other process of this uid. My failing run listed 36.
-- T92 then searches that whole text for `BLESS-STUB`. A grep, editor or agent shell in another session with that word on the first line of its command makes T92 fail, although the installer refused correctly.
-- I proved it with a private marker instead of the real word, so no other session was affected. The control run passed. With one ordinary process carrying the marker in its arguments, T92 failed at that assertion.
-- The old T92 listed only processes that were really unreadable, so this exposure is new to T92. It is a smaller form of the cross-session failure this branch removes.
-- `:1685` has the same shape: `" <pid> "` can match inside another command's arguments. That is much less likely.
-- It fails closed, so it costs a false red and never a false pass.
-
-**Recommendation:** Match installer output only, not the listed processes. For example, assert that no line *starts* with `BLESS-STUB`, after checking how the stub prints it. Anchor the PID check to the start of a listed line. T91 deserves the same fix.
-
-#### 3. T92 no longer catches an installer that decides ownership from a file a hidden process does not own
-
-**Severity:** Low
-**Location:** `test/install-host.bats:1666-1687`; `docs/working/research-2026-12-23-installer-test-hidden-process.md:82-84`
+**Location:** `test/install-host.bats:1678-1680`
 **Boundary:** B1, B2
 **Move:** 11 (bypasses of a guardrail)
-**Confidence:** Medium: the new test's miss was executed; that the old test would have caught it is inferred from kernel behaviour, because running it is barred
-**Legibility-target:** the owner, who accepts this loss by merging
-**Evidence:** "Both are facts about the kernel, not about the installer, so losing them is acceptable."
+**Confidence:** High that T92 passes (executed). Medium that a truly hidden process would then be skipped: inferred from kernel behaviour, because that run is barred.
+**Legibility-target:** the author, and whoever later edits `procs_in_checkout`
+**Evidence:** `grep -qF '[ -O "$d" ] || continue' "$INSTALL"`
 
-- For a truly hidden (non-dumpable) process, the kernel gives most files under `/proc/<pid>` to root. The `/proc/<pid>` directory itself keeps the user's id.
-- The installer's filter is `[ -O "$d" ] || continue`. If someone changed it to `[ -O "$d/cmdline" ]`, the installer would silently skip exactly the hidden process Q-064 is about.
-- I made that change in a scratch copy: T88, T91 and T92 all passed. A Landlock refusal does not change file ownership, so T92 cannot see it.
-- Which path the installer tests is installer behaviour, so the doc's sentence is too strong.
-- It is below Medium because the current installer uses the right path. A future edit is needed before anything is exposed.
+- Replacing the line with a check on `"$d/cmdline"` now fails T92, so rubric row C3's fix works.
+- Keeping the line and adding `[ -O "$d/cmdline" ] || continue` below it passes T88, T91 and T92.
+- The kernel gives the files under a hidden process's `/proc` directory to root. The added filter would therefore skip exactly the process Q-064 is about.
+- It is Low because the installer has no such filter, and someone would have to add one.
+- The test comment ("No process here shows that") and the research doc (`:82`) already state that this is only a text check.
 
-**Recommendation:** Do not bring the hidden process back. Reword the doc, and either accept the loss explicitly or add a cheap check that the installer copy still contains `[ -O "$d" ] || continue`.
+**Recommendation:** Accept as is. If you want it tighter, also assert that `[ -O ` appears exactly once inside `procs_in_checkout`. Do not bring the hidden process back.
 
-#### 4. On failure, T92 writes every same-uid command line to the test log
+#### 2. T92 misses an installer that stops listing unreadable processes after the first one it can read
 
 **Severity:** Informational
-**Location:** `test/install-host.bats:1681` (`echo "$output"` after the installer run)
-**Boundary:** B5
-**Move:** 6 (follow the secrets)
-**Confidence:** High for the mechanism; I did not look for a real secret
+**Location:** `test/install-host.bats:1684-1687`
+**Boundary:** B1, B2
+**Move:** 11 (bypasses of a guardrail)
+**Confidence:** High (executed)
 **Legibility-target:** the author
-**Evidence:** `echo "$output"`
+**Evidence:** `# refuse over a process it cannot place, not only when it can place none.`
 
-A failing T92 prints the first line of each other process's command line, so a token passed as an argument would land in a saved log. The same user can already read these through `/proc`, and T91 already does this. It matters only if a log is committed or shared.
+- The scan walks `/proc/[0-9]*` in name order. T92's unreadable process starts first, so it normally comes before the readable one.
+- I changed the scan to skip unreadable processes once it had read any other. T92 passed.
+- When the same decision is made after the whole scan, T92 fails, as the comment says it should.
+- This needs an unusual, order-dependent edit, so it is a limit of the test and not a flaw.
 
-**Recommendation:** No change needed. Do not paste a failing T91 or T92 log into a tracked file unread.
+**Recommendation:** No change needed.
 
 ## Untested bypass candidates
 
-- **A truly hidden process against the current installer.** Not run: the brief bars it.
-- **A process that changes its cwd or hides between the scan and the install.** Outside this diff; T92 tests a static state.
-- **Landlock present but blocked by a seccomp filter (EPERM).** By reading, T92 would skip. No such environment was available.
+- **A truly hidden process against the current installer.** Barred by the brief.
+- **Landlock refused by a seccomp filter (EPERM).** By reading, T92 skips and prints the error. I had no such environment.
+- **A process that hides or moves after the scan.** Outside this diff.
+- **An unreadable process that appears only at a later `agent_gate` call.** T92 exercises the first call only; that was already so.
 
-Installer changes I tested in a scratch copy:
+Changes tested in a scratch copy of cbfac005:
 
-| Change | T91 | T92 |
-|---|---|---|
-| Skip every process whose cwd cannot be read | fails | fails |
-| Refuse only when no other process can be read | passes | **fails** |
-| Test ownership on `cmdline` instead of the directory | passes | passes (finding 3) |
+| Change | T88 | T91 | T92 |
+|---|---|---|---|
+| None (control) | pass | pass | pass |
+| Installer skips every unreadable process | pass | fails | fails |
+| `agent_gate` leaves unreadable processes out of its decision | pass | fails | fails |
+| Installer refuses only if it could read no other process | pass | pass | **fails** |
+| Same, but decided during the scan | pass | pass | pass (finding 2) |
+| Ownership asked of `cmdline` instead of the directory | pass | pass | **fails** |
+| The same filter added, original line kept | pass | pass | pass (finding 1) |
+| Helper passes an invalid Landlock attribute | pass | pass | **fails** (it skipped before) |
+| Helper never enters the domain | pass | pass | **fails** |
+| Landlock call does not exist | pass | pass | skips: "Function not implemented" |
 
 ## Endorsement Claims
 
-The unreadable-cwd check itself is not endorsed, because of the untested candidates above.
+The installer's unreadable-cwd check as a whole is not endorsed, because of the candidates above.
 
-- **Claim:** At 9d0ab767, T92 fails when the installer skips every unreadable process, and when it refuses only if it can read no other process.
-  **Location:** `test/install-host.bats:1666-1687`
+- **Claim:** At cbfac005, T92 fails when the installer skips every unreadable process, and when it refuses only if a completed scan read no other process.
+  **Location:** `test/install-host.bats:1671-1696`
   **Evidence:** executed
-  **Verified:** both changed installers in a `git archive` copy; T92 failed at `[ "$status" -eq 1 ]` each time, and the unchanged installer passed.
-  **Not verified:** the same changes with the installer run through a pty, as T93 does.
+  **Verified:** both changed installers in a `git archive` copy; T92 failed at `[ "$status" -eq 1 ]` each time, and the control passed.
+  **Not verified:** the later `agent_gate` calls in the same installer run.
   **route: code-fact-check**
-- **Claim:** A process inside such a Landlock domain keeps a cwd that an outside process of the same uid can read.
-  **Location:** `test/install-host.bats:1159-1171` in the diff's `in_landlock`, now `:1647-1660`
+- **Claim:** A Landlock helper that passes an invalid attribute, or never enters the domain, makes T92 fail and not skip.
+  **Location:** `test/install-host.bats:1650-1677`
   **Evidence:** executed
-  **Verified:** 200 outside reads of a `sleep` in a domain built by `ll2.py` (same syscalls and attribute): 200 readable, 0 unreadable.
-  **Not verified:** the short moment between entering the domain and the exec.
+  **Verified:** both changes made in the copy; bats exited 1 each time.
+  **Not verified:** the EPERM path, which skips by design.
   **route: code-fact-check**
-- **Claim:** Killing T92's test shell and its inner wrapper with SIGKILL leaves neither `sleep 300` running.
-  **Location:** `test/install-host.bats:82-97`, `:1678-1679`
+- **Claim:** After TERM to bats alone, INT or KILL to the group, or KILL to the test's shell, no `sleep 300` started by T88, T91 or T92 remains 3 s later.
+  **Location:** `test/install-host.bats:93-109`, `:1686-1687`
   **Evidence:** executed
-  **Verified:** one run with the installer slowed by 6 s; both sleeps were alive before the kill and gone 2 s after.
-  **Not verified:** a kill in the instant before `setpriv` sets the death signal. A survivor would end within 300 s and have a readable cwd.
+  **Verified:** one run of each of the 12 combinations, with the scan slowed by 3 s so the signal landed while the sleeps were alive (two in T92). The slowest took 3.0 s.
+  **Not verified:** a kill in the instant before `setpriv` sets the death signal. By reading, a survivor would have a readable cwd and end within 300 s.
   **route: code-fact-check**
-- **Claim:** The PIDs that `stop_bg` and T92's wrapper signal are ones the same test recorded, not ones found by name.
-  **Location:** `test/install-host.bats:93-97`, `:1678-1679`
+- **Claim:** An outside process of the same uid can read the cwd of a process inside such a Landlock domain.
+  **Location:** `test/install-host.bats:1650-1662`
+  **Evidence:** executed
+  **Verified:** one outside `readlink` of a `sleep` started through `ll2.py`, which makes the same system calls. The earlier security review made 200 such reads.
+  **Not verified:** the moment between entering the domain and the exec.
+  **route: code-fact-check**
+- **Claim:** `stop_bg` and T92's wrapper signal PIDs taken from `$!` in the same shell.
+  **Location:** `test/install-host.bats:93-109`, `:1686-1687`
   **Evidence:** read-static
-  **Verified:** both bodies read whole; `$BG` comes from `$!`, and `$!` is used directly in the wrapper.
-  **Not verified:** PID reuse if the sleep ends before `stop_bg` runs, for example after 300 s on a stalled machine.
+  **Verified:** both bodies read whole.
+  **Not verified:** PID reuse if a `sleep` ends by itself after 300 s, before the stop.
 
 ## Primitive sweep
 
@@ -152,29 +131,28 @@ Primitive: process exec and kill in the changed code
 
 | Call site | Source | Guard | Disposition |
 |---|---|---|---|
-| `start_bg`: `exec setpriv … sleep 300` | S4, `$1` a test path | quoted `cd "$1"` | cleared: fixed command |
-| `stop_bg`: `kill "$(cat "$S/bg-pid")"` | S3 | file must exist | cleared: own recorded PID |
-| `in_landlock`: `python3 -c '…' "$@"`, `os.execvp` | S4 | static body, argv passed separately | cleared: matches record 018 |
-| T92: `bash -c '…' "$S/inside-pid" env …` | S3, S4 | static body, values as `$0` and `"$@"` | cleared |
-| T92 wrapper: `kill "$!"` | S3 | own child | cleared |
+| `:94` `exec setpriv … sleep 300` | S5; `$1` is a test path | quoted `cd "$1"` | cleared: fixed command |
+| `:99` `kill -0 "$BG"` | S3 | own child | cleared: sends no signal |
+| `stop_bg`: `kill "$BG_RUNNING"` | S3 | empty check, cleared after use | cleared |
+| `in_landlock`: `python3 -c '…' "$@"`, `os.execvp` | S5 | static body, separate argv | cleared: fits record 018 |
+| `:1686` `bash -c '…' "$S/inside-pid" env …` | S4, S5 | static body, values as `$0` and `"$@"` | cleared |
+| `:1687` `kill "$!"` | S3 | own child | cleared |
 
 ## Summary Table
 
 | # | Finding | Severity | Boundary | Location | Confidence |
 |---|---|---|---|---|---|
-| 1 | Any ruleset failure becomes a skip | Low | B3 | `test/install-host.bats:1651-1654`, `:1670` | High |
-| 2 | Another session's command line can fail T92 | Low | B5 | `test/install-host.bats:1686` | High |
-| 3 | Ownership-path regression no longer caught | Low | B1, B2 | `test/install-host.bats:1666-1687` | Medium |
-| 4 | Failing T92 logs all command lines | Informational | B5 | `test/install-host.bats:1681` | High |
+| 1 | Ownership check matches text, so an added filter passes | Low | B1, B2 | `test/install-host.bats:1678-1680` | High / Medium |
+| 2 | A skip decided during the scan passes | Informational | B1, B2 | `test/install-host.bats:1684-1687` | High |
 
 ## Overall Assessment
 
-The design is sound: the restriction sits on the reader, so other sessions see only ordinary processes. All findings can be fixed in place. Finding 1 matters most, because it is the one way T92 can go quiet while the gate stays green. Finding 2 is worth fixing in the same edit, because it leaves a small version of the problem this branch exists to remove. I found nothing above Low within the code paths read. The endorsement claims marked for routing still await the fact-checker's verdict.
+The design is sound: the restriction sits on the reader, so other sessions see only ordinary processes. The earlier review's findings 1 to 3 (rubric C1 to C3) are fixed as described. Its finding 4 stands as the rubric records it: a failing T91 or T92 prints other sessions' command lines, so do not commit such a log unread. The most important remaining limit is finding 1, which the test and the doc already disclose. No finding above Low within the code paths read; endorsement claims are pending execution verification by the fact-checker.
 
-**Not run:** the whole test file, the old T92, and any process with a hidden cwd. The last `ps` checks after my probes showed none of my processes left, and `git status` in the worktree is clean. My scratch copy and logs are in `/tmp/claude-1000/s/660792527168/scratchpad/2026-12-23-installer-test-hidden-process/sec1`.
+**Not run:** the whole test file, the old T92, and any process with a hidden cwd. A final `/proc` scan found no process still working in my scratch directory, and the worktree's `git status` is clean. My scripts are `mut.py`, `mut2.py` and `kill.py` in `/tmp/claude-1000/s/660792527168/scratchpad/2026-12-23-installer-test-hidden-process/sec2`.
 
 ## Goal-Alignment Note
 
-- **Answers the goal:** yes. It covers all three questions asked: protection kept, wrong-reason pass or skip, and harm to other sessions.
-- **Out of scope, left alone:** `install.sh`, the test runner and `docs/failure-patterns.md`. T91's copy of finding 2 predates this branch.
-- **For the merging agent:** nothing here has to block landing by severity. Findings 1 and 2 are small edits to the test; finding 3 needs at least a wording fix in the research doc.
+- **Answers the goal:** yes. It covers protection kept, wrong-reason pass or skip, and harm or leftovers.
+- **Out of scope, left alone:** `install.sh`, the test runner, `docs/failure-patterns.md`.
+- **For the merging agent:** neither finding needs another fix round. Finding 1 can be accepted as a disclosed limit.

@@ -1,13 +1,16 @@
-Commit: 628d7ae5
-Fact-check runs: 1, 3
+Commit: cbfac005
+Loop closed at cbfac005
+Fact-check runs: 1, 3, 3
 
 # Code Review Rubric
 
-**Scope:** main...HEAD (full branch) | **Reviewed:** 2026-12-23 | **Status: 🟡 CONDITIONAL PASS** — every row fixed; a last pass over the fixes is next
+**Scope:** main...HEAD (full branch) | **Reviewed:** 2026-12-23 | **Status: ✅ PASSES REVIEW** — no red; every amber row is fixed or accepted
 
 Iteration 1 of 3 (`--loop-pass`): one fact-check run at 9eb17b46, then the security and performance critics, in parallel, at 9d0ab767, which already held the fact-check's fixes. All read one shared block.
 
-Iteration 2 of 3 (full branch): three fact-check runs at 628d7ae5, saved as `-r1`, `-r2` and `-r3`. One found A7, so this could not be the closing pass. The security and performance critics read the commit that fixes it.
+Iteration 2 of 3 (full branch): three fact-check runs at 628d7ae5, saved as `-r1`, `-r2` and `-r3`. One found A7, which was fixed before any critic ran. Those three reports are in git history at cbfac005; the files now hold iteration 3's.
+
+Iteration 3 of 3 (full branch, closing): the security and performance critics, then three fact-check runs, all at cbfac005. The critics ran first here, so they had iteration 2's fact-check, and the claims they wanted relied on went to iteration 3's. After it only the research doc's wording changed (A13 to A15).
 
 ---
 
@@ -33,6 +36,9 @@ None.
 | A10 | The doc's 1.7 s was measured before T92 had its second process | Docs | Mostly accurate | Pass 2 fact-check, run 3, 24 | for-author | — | ✅ Fixed | |
 | A11 | The scan leaves out the installer's own ancestors and descendants; the doc said every process | Docs | Mostly accurate | Pass 2 fact-check, run 1, 17 | for-author | — | ✅ Fixed | |
 | A12 | 62197a5a's message says the skip prints the errno; it prints the error's text | Commit message | Mostly accurate | Pass 2 fact-check, run 3, 30b | for-author | — | Accepted | Commit messages are not rewritten here |
+| A13 | The doc said TERM to bats alone left the process before the helper; it only could | Docs | Mostly accurate | Pass 3 fact-check, claim 22 | for-author | — | ✅ Fixed | |
+| A14 | The doc said bats' orphaned test always runs to its end; it can stop at a step that needs the deleted directory | Docs | Mostly accurate | Pass 3 fact-check, claim 40 | for-author | — | ✅ Fixed | |
+| A15 | The doc's counter-evidence test forgot that T91 and T92 list T92's process on purpose | Docs | Mostly accurate | Pass 3 fact-check, claim 39 | for-author | — | ✅ Fixed | |
 
 ---
 
@@ -46,6 +52,9 @@ None.
 | C4 | The wait for the started process fell from 60 s to 10 s | performance 2 | Low | for-author | L844 | ✅ Fixed: 60 s, and it ends at once if the process dies |
 | C5 | A failing T91 or T92 prints other processes' command lines | security 4 | Informational | for-author | — | Won't-Fix: the critic asks for no change, and T91 did so before |
 | C6 | T92's time grows with the number of processes | performance 3 | Informational | for-author | L199 | ✅ Fixed: the research doc says so |
+| C7 | T92 only checks that the ownership line is in the installer; a second, wrong filter added below it would pass | security 1, pass 3 | Low | for-author | — | Won't-Fix: showing it needs the hidden process this change removes. The test and the research doc say so |
+| C8 | T92 passes an installer that stops listing unreadable processes once its scan has read another | security 2, pass 3 | Informational | for-author | — | Won't-Fix: the critic asks for no change |
+| C9 | KILL to the test's shell in the first milliseconds, before `setpriv` has run, leaves its `sleep` for up to 300 s | performance 2, pass 3; fact-check claim 35 | Informational | for-author | — | Won't-Fix: its working directory is readable, so no other test is refused over it |
 
 Declined rows stay here: a self-merge branch cannot edit `docs/reviews/override-log.md`.
 
@@ -73,4 +82,18 @@ Scan: pre-filter, 78 of 1114 rows
 
 ## ✅ Confirmed Good
 
-Written by the confirming pass.
+Each was run at cbfac005 by three fact-check runs.
+
+| Claim | Fact-check |
+|---|---|
+| T92's process makes no other test's installer refuse | Claim 36, Verified |
+| T92 fails when the installer skips every unreadable process, and when it refuses only if it read no other | Claim 33, Verified |
+| A broken Landlock helper fails T92 and does not skip it | Claim 34, Verified |
+| `start_bg` returns at once when `setpriv` or the directory is missing | Claim 37, Verified |
+| T92s running at the same time do not break each other | Claim 38, Verified |
+
+---
+
+## ⚠️ Unverified Findings
+
+None. Four statements have no log left (fact-check claims 13, 18, 24 and 41): job counts, loads and timings, and one watcher log.

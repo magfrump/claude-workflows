@@ -1,659 +1,861 @@
 # Code Fact-Check Report
 
-Commit: 9eb17b46
-**Replication:** k=1 (loop pass, decision 031)
-
-**Repository:** claude-workflows, worktree /workspace/.worktrees/wt-2026-12-23-installer-test-hidden-process
-**Scope:** branch diff main...HEAD: `test/install-host.bats`, `docs/working/research-2026-12-23-installer-test-hidden-process.md`, commit messages 62197a5a and 9eb17b46
+**Commit:** cbfac005
+**Replication:** k=3
+**Repository:** claude-workflows, branch fix/installer-test-hidden-process
+**Scope:** main...cbfac005: comments in `test/install-host.bats`, the six commit messages, `docs/working/research-2026-12-23-installer-test-hidden-process.md`, and six claims submitted by the critics (Claims 33 to 38)
 **Checked:** 2026-12-23
-**Total claims checked:** 35
-**Summary:** 23 verified, 8 mostly accurate, 0 stale, 4 incorrect, 0 unverifiable
+**Total claims checked:** 41
+**Summary:** 31 verified, 6 mostly accurate, 0 stale, 0 incorrect, 4 unverifiable
 
-The change's central claims hold. T92 runs the unmodified installer, and the installer refuses because of the Landlock domain. Without the domain, the same test installs normally. The four Incorrect claims are three in the research doc and one in a code comment.
-
-Conventions:
-- `RD` = `docs/working/research-2026-12-23-installer-test-hidden-process.md`.
-- `SP` = `/tmp/claude-1000/s/660792527168/scratchpad`. `BL` = `SP/2026-12-23-installer-test-hidden-process` (the build's logs). `FC` = `BL/fc1` (my logs).
-- My mutant, control and interruption runs used `FC/tree`, a `git archive` of 9eb17b46. Nothing in the worktree was changed.
-- I never ran the old T92 or a non-dumpable process. My last check found none of the background sleeps my probes start (60 s and 300 s).
-- `docs/reviews/hallucination-patterns.md` was read. No claim matches a logged pattern, and none of the Incorrect verdicts is a fabricated symbol, so no entry is due.
+Merged from `-r1`, `-r2` and `-r3` beside this file: run 1's text, the most severe verdict of the three, and the scope notes of the other two. "E1" and the like, and the short path names, are run 1's (see its header) unless a claim was found by run 2 or run 3 alone. A claim number inside a claim's text is that run's own number.
 
 ---
 
-## Claim 1: "With the old file, all five failed" (the reproduction and its five assertions)
-
-**Location:** `RD:12-20`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the match between the doc and the kept log and script; does not establish a fresh reproduction, which this pass was barred from running.
-
-`BL/repro.sh` starts the `prctl(4,0,0,0,0)` process and runs `timeout 50 bats --jobs 8 -f '^T(30|84|93|94|101) ' "$1"`. `BL/r1.log` holds `1..5` and five `not ok` lines. The failing assertions are the ones quoted in the doc, for example ``#   `chmod a-w "$CLAUDE_HOME_DIR/scripts"' failed`` for T30. T84, T94 and T101 print the refusal and name PID 2532490 `.../repro.7e95/t92-hidden`.
-
-**Evidence:** `BL/repro.sh`, `BL/r1.log`
-
----
-
-## Claim 2: "This build's runs of it, and of the old file, failed tests in three of the dev cycle's runs on main"
-
-**Location:** `RD:22`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers attribution of the three dev-cycle logs; does not establish which process refused T93 in the third.
-
-- Two runs are proven. `health15.txt:2947` names `.../2026-12-23-installer-test-hidden-process/bats-run-opRNcE/test/92/t92-hidden`. `install15-1.txt` names the reproduction's PID 2532490.
-- The third is not. `install15-2.txt:94-96` has only T93's assertion line and names no process.
-- The doc says so itself at `RD:43`: "Both its own T92 and this build's were running in that minute; its log shows no output."
-
-Precise version: "in two of the dev cycle's runs, and possibly a third".
-
-**Evidence:** `SP/dev-cycle-orchestrator/health15.txt:2938-2947`, `SP/dev-cycle-orchestrator/install15-1.txt:591`, `SP/dev-cycle-orchestrator/install15-2.txt:94-96`
-
----
-
-## Claim 3: "`scripts/run-tests.sh` runs whole files side by side ... The failing runs called `bats --jobs 8` or `--jobs 4` directly, which also runs the tests within a file side by side ... T93 and T94 failed in all three of those runs"
-
-**Location:** `RD:26`
-**Type:** Behavioral / Architectural
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the runner's flags, bats 1.8.2's within-file branch, the three commands and their T93/T94 results; does not establish that the runs' own T92 caused T93 and T94, which the doc marks as inferred.
-
-- The runner passes `bats_args+=(--jobs "$jobs" --no-parallelize-within-files)` (`scripts/run-tests.sh:517`).
-- bats' `bats-exec-file:294-296` reads `if [[ "$num_jobs" != 1 && "${BATS_NO_PARALLELIZE_WITHIN_FILE-False}" == False ]]; then ... bats_run_tests_in_parallel` (excerpt ends :296; the enclosing `bats_run_tests()` goes on to a serial `else` branch, read to :300 only).
-- The reviewers' transcripts hold `timeout 150 bats --jobs 4 test/$f.bats` (fcr3), and `timeout 280 bats --jobs 8 test/$f.bats` and `timeout 250 bats --jobs 8 test/install-host.bats` (fcr1).
-- T93 and T94 are `not ok` in all three logs.
-
-**Evidence:** `scripts/run-tests.sh:105-109`, `scripts/run-tests.sh:517`, `SP/2026-12-23-mod-check-at-launch/fcr3/other-bats.log:373-378`, `SP/2026-12-23-mod-check-at-launch/fcr1/o-install-host.log:94-99`, `SP/2026-12-23-mod-check-at-launch/fcr1/install-host-rerun.log:35-40`
-
----
-
-## Claim 4: "The hidden process lived about 0.3 s in a serial run. [observed, sampled every 0.1 s or so]"
-
-**Location:** `RD:28`
-**Type:** Performance
-**Verdict:** Mostly accurate
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** Covers what the samples and test times bound; does not establish the lifetime itself.
-
-No process appears in more than two samples of `BL/mon.log`. The gaps between paired samples are 0.196 s, 0.134 s and 0.190 s (for example `10:14:16.888` and `10:14:17.084`, PID 2214967). The whole of T92 took 422 ms and 315 ms in the two serial runs (`pA.log`, `pB.log`). So 0.3 s is an inference near the upper bound, not an observed value. Precise version: "roughly 0.1 to 0.3 s".
-
-**Evidence:** `BL/mon.log`, `BL/mon.sh`, `BL/pA.log`, `BL/pB.log`
-
----
-
-## Claim 5: The table: T84 and T101 name the hidden process; T30, T93 and T94 do not show the refused install's output; all fail at the same assertion in the reproduction
-
-**Location:** `RD:32-35`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the five tests in the older logs against `r1.log`; does not establish the cause for T30, T93 and T94, which the doc says rests on inference.
-
-- T84: `other-bats.log:362` names `2626446 python3 ... /tmp/bats-run-tgqxZj/test/92/t92-hidden`.
-- T101: `o-install-host.log:460` names `2665431 ... fcr3/bats-run-C2zbED/test/92/t92-hidden`, a process of another run.
-- T30, T93 and T94 have no such line. All five assertion lines match those in `r1.log`.
-
-**Evidence:** `SP/2026-12-23-mod-check-at-launch/fcr3/other-bats.log:302-378`, `SP/2026-12-23-mod-check-at-launch/fcr1/o-install-host.log:94-99`, `SP/2026-12-23-mod-check-at-launch/fcr1/o-install-host.log:274-460`, `BL/r1.log`
-
----
-
-## Claim 6: "No test was found to fail for another reason ... no failure in eight full runs after the change"
-
-**Location:** `RD:37`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the five named tests and the eight pair runs; does not hold for every test in the cited logs.
-
-- The eight runs check out: each `pair*.log` has 105 `ok` and 0 `not ok`.
-- As worded, "No test" is contradicted by one of the logs. `install-host-rerun.log:20` has `not ok 9 T9`, with `# fatal: not a git repository (or any of the parent directories): .git`. That came from running in an archive copy without `.git`.
-
-Precise version: "None of the five was found to fail for another reason".
-
-**Evidence:** `SP/2026-12-23-mod-check-at-launch/fcr1/install-host-rerun.log:20-23`, `BL/pairs.log`
-
----
-
-## Claim 7: "T52 failed in the full health check at 331c608e, and names this build's process"
-
-**Location:** `RD:41`
-**Type:** Behavioral / Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the commit, the test and the process named; does not establish anything about other checks in that health run.
-
-`health15.txt:1` is `start 2026-12-23T18:07:48Z 331c608e0a1f...`. Line 2938 is `not ok 121 T52`. Line 2947 names PID 2214967 in this build's scratch directory, the same PID as in `mon.log`.
-
-**Evidence:** `SP/dev-cycle-orchestrator/health15.txt:1`, `SP/dev-cycle-orchestrator/health15.txt:2938-2947`, `BL/mon.log`
-
----
-
-## Claim 8a: "T93, T94, T95 and T100 to T105 failed in its first rerun. The log names this build's process for all but T93 and T94"
-
-**Location:** `RD:42`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the failing set and which failures name PID 2532490; does not cover the "printed nothing" clause (8b).
-
-`install15-1.txt` has nine `not ok` lines: T93, T94, T95, T103, T100, T102, T104, T105 and T101. Each of the last seven is followed by a line naming `2532490 ... repro.7e95/t92-hidden`.
-
-**Evidence:** `SP/dev-cycle-orchestrator/install15-1.txt:94-851`
-
----
-
-## Claim 8b: "... all but T93 and T94, which printed nothing"
-
-**Location:** `RD:42`
-**Type:** Behavioral
-**Verdict:** Incorrect
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers T93's and T94's output in `install15-1.txt`; does not affect the inferred cause.
-
-- T93 printed nothing.
-- T94 printed about 160 lines, from `:100` to `:263`: `# n`, `# y`, `# Checking for running cc-isolated containers`, then `# First install — ...` and `# Installed into /tmp/bats-run-NDYXZu/test/94/home/.claude.`
-- That is the **second** install succeeding as a first install, which is useful evidence that the first one had been refused. The old T94 echoed only after its second run.
-
-The table at `RD:35` words this correctly ("does not show the refused install's output"). Fix: "T93 printed nothing, and T94 printed only its second, successful install".
-
-**Evidence:** `SP/dev-cycle-orchestrator/install15-1.txt:94-263`
-
----
-
-## Claim 9: "T93 failed alone in the second rerun. Both its own T92 and this build's were running in that minute; its log shows no output"
-
-**Location:** `RD:43`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** Covers the single failure, the missing output and the overlap of the two whole-file runs; does not establish the exact moment either T92 ran.
-
-- `install15-2.txt` has one `not ok`, T93, with two comment lines.
-- That run was `bats --jobs 4`, between 10:18:25 and 10:19:46 (the end times of the two rerun logs).
-- This build's old-file run, `f1.log`, took 57.6 s and ended at 10:19:22, so it lies inside that window.
-
-**Evidence:** `SP/dev-cycle-orchestrator/install15-2.txt:94-96`, `BL/f1.log`
-
----
-
-## Claim 10: "T93 also has one earlier unexplained failure (`research-2026-12-23-clock-step-tests.md`, section 5)"
-
-**Location:** `RD:47`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the reference; does not establish that this cause explains that failure, or that no log of it exists.
-
-Section 5 of that doc says "It is left as it is, still unexplained", and its line 152 says "**T93 stays a watch**: one unexplained failure, then 44 clean runs across the two loops."
-
-**Evidence:** `docs/working/research-2026-12-23-clock-step-tests.md:87-89`, `docs/working/research-2026-12-23-clock-step-tests.md:152`
-
----
-
-## Claim 11: The options table and the Landlock paragraph
-
-**Location:** `RD:62-77`
-**Type:** Behavioral / Architectural
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** Covers the factual reasons for options 2, 3, 5, 7, 8 and 9 and the Landlock description; does not cover the weighting, the pruning-grep line, or options 4, 6 and 10 beyond plausibility.
-
-- Option 2: `test/cc-isolated-functions.bats:887` and later lines run `bash "$root/devcontainer-config/install.sh"`, and that file is not in the brief's `Paths:`.
-- Option 3: `unshare -Upf --mount-proc true` gave "Operation not permitted", exit 1. I saw this in the terminal and did not log it.
-- Option 5: `[ -O "$d" ] || continue                     # this uid's processes only` (`devcontainer-config/install.sh:1333`; excerpt of `procs_in_checkout`, which continues to :1345 — read).
-- Option 8: executed under claims 24 and 29.
-
-**Evidence:** `devcontainer-config/install.sh:1328-1345`, `test/cc-isolated-functions.bats:881-1000`, `docs/working/briefs/2026-12-23-installer-test-hidden-process.md`
-
----
-
-## Claim 12a: "What T92 no longer shows": the three bullets
-
-**Location:** `RD:81-83`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers all three stated losses, the third by mutant; does not establish that the list is complete.
-
-- Bullets 1 and 2 follow from the old T92 passing in `pA.log` and `pB.log`. The installer skips a directory that fails `-O`, so naming the process required the `/proc` directory to be owned by the user.
-- Bullet 3 I ran. I changed `install.sh` to refuse only when **no** outside working directory is readable, and otherwise skip the unreadable ones. T91 and T92 both still pass.
-
-Command: `python3 ../mut.py blindonly; timeout 100 bats -f '^T(91|92) ' test/install-host.bats`. cwd `FC/tree`, exit 0, batch started 2026-12-23T18:41:43Z.
-
-**Evidence:** `FC/mut-blindonly.log`, `FC/mut.py`, `BL/pA.log`, `BL/pB.log`
-
----
-
-## Claim 12b: "This is acceptable because all three are facts about the kernel or about which processes are readable. The installer's own rule, refuse and name what it cannot read, is still tested"
-
-**Location:** `RD:85`
-**Type:** Invariant
-**Verdict:** Incorrect
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers whether the third loss is a fact about the environment or about the installer; does not judge whether the loss is acceptable.
-
-- The third loss is installer behaviour. "One unreadable process among readable ones is refused" is decided by `procs_in_checkout`'s per-process branch: `else` / `kind=unknown` (`devcontainer-config/install.sh:1336-1337`; excerpt, function continues to :1345 — read).
-- The mutant in 12a breaks exactly that rule, and T91 and T92 both miss it. It would let an install proceed past a single hidden process, the case Q-064 [2] is about.
-- By reading, the old T92 would have caught it: its process was hidden while the others were readable. I did not run that, as instructed.
-- The rule is still tested only for the case where nothing outside is readable. I ran only T91 and T92 against the mutant, so another test could still catch it.
-
-Fix: say the third is installer behaviour no longer covered by T91 or T92, and give a reason for accepting that, or cover it. Command, cwd, exit code and time as in 12a.
-
-**Evidence:** `devcontainer-config/install.sh:1328-1345`, `FC/mut-blindonly.log`
-
----
-
-## Claim 13: The section 5 checks table (12 and 45 passes; 840 passes at load 21 to 27; watcher saw none; three changed installers fail T92; skip message)
-
-**Location:** `RD:89-97`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the kept logs for rows 1 to 3 and my own runs for rows 4 and 5; does not establish behaviour on other kernels or loads.
-
-- Row 1: `n92.log` has 12 `ok`; `n5.log` has 45 `ok` (15 tests, 3 times).
-- Row 2: 8 logs of 105 `ok`, no failure and no skip, which is 840. The loads were 21.58, 26.60, 23.38 and 22.52.
-- Row 3: `mon2.log` is empty. The same script did record hidden processes in `mon.log`, so the watcher works.
-- Row 4: my versions of the three changes (skip, leave out of the list, drop the command line) each gave `not ok` for T92, exit 1.
-- Row 5: with the syscall number changed to 999, T92 printed `# skip no Landlock here: Function not implemented`. I saw this in the terminal; the build's equivalent file is `BL/new/test/nolandlock.bats`.
-- The build's test copy differs from the commit only in T92's comment, so rows 1 and 2 apply to the committed code.
-
-Command: `python3 ../mut.py <skip|noprint|nocmd>; timeout 100 bats -f '^T(91|92) ' test/install-host.bats`. cwd `FC/tree`, exit 1 each, batch started 2026-12-23T18:41:43Z.
-
-**Evidence:** `BL/n92.log`, `BL/n5.log`, `BL/pairs.log`, `BL/mon2.log`, `FC/mut-skip.log`, `FC/mut-noprint.log`, `FC/mut-nocmd.log`
-
----
-
-## Claim 14: "Stopping processes": stopped on end, failure, interruption; kernel stops it if the shell is killed; before the helper, TERM to bats alone and KILL left it running
-
-**Location:** `RD:99`
-**Type:** Behavioral / Error-handling
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers T88 and T92 under four signals, and main's T88 under all four; does not cover T91, or the old T92, which was not run.
-
-- **New file:** TERM and INT to the group, and KILL to the test, left nothing at once.
-- **New file, TERM to bats alone:** the process is not stopped at once. The orphaned test runs on, and the process goes when that test ends. In my runs, parked for 25 s, that took 24.4 s and 24.6 s. The doc does not mention this delay.
-- **Main's T88:** TERM to bats alone left `sleep 300` running after 45 s, and KILL left it running after 8 s.
-
-Commands, cwd `FC/tree`:
-- `python3 ../intr2.py test/park.bats T88 T92` and `python3 ../intr2.py test/oldpark.bats T88`, 2026-12-23T18:42:34Z. The exit code was not recorded, because the output went through `tee`.
-- `python3 ../intr3.py <file> <test> <pipe|null>`, 2026-12-23T18:44:03Z. These ran in the background, so the exit code was not recorded either.
-
-**Evidence:** `FC/intr-new.log`, `FC/intr-old.log`, `FC/intr3.log`
-
----
-
-## Claim 15a: Time table: 259 s, 254 s and 280 s serial; 2.7 s, 3.0 s and 1.7 s for the three tests; 70 to 80 s for two at once
-
-**Location:** `RD:105-108`
-**Type:** Performance
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the sums of bats' own times and the pair times; does not establish a like-for-like comparison, which the doc disclaims.
-
-Summing the `in Nms` fields gives 258.668 s (`pA.log`), 254.217 s (`pB.log`) and 279.578 s (`serial.log`). T88, T91 and T92 sum to 2.727 s, 2.991 s and 1.737 s. The pair times run from 69.8 to 79.6 s.
-
-**Evidence:** `BL/pA.log`, `BL/pB.log`, `BL/serial.log`, `BL/pairs.log`
-
----
-
-## Claim 15b: "Whole file at `--jobs 8` | 58 s, alone, load 9"
-
-**Location:** `RD:108`
-**Type:** Performance
-**Verdict:** Incorrect
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers "alone"; the 58 s (57.578 s) and a load near 9 just before the run (8.87 at 10:18:19) are right.
-
-- The run was not alone. `f1.log` took 57.6 s and ended at 10:19:22, so it started at about 10:18:24.
-- The dev cycle's `install15-2` ran the same whole file at `--jobs 4` from 10:18:25 to 10:19:46, which covers almost all of it.
-- `RD:43` relies on that same overlap, so the doc contradicts itself.
-
-Fix: "58 s, beside another whole-file run at `--jobs 4`, load 9 at the start".
-
-**Evidence:** `BL/f1.log`, `SP/dev-cycle-orchestrator/install15-1.txt`, `SP/dev-cycle-orchestrator/install15-2.txt` (file times)
-
----
-
-## Claim 15c: "1-minute load at the start and end of those runs | about 10 and 11 | 9 and 11, up to 18 between"
-
-**Location:** `RD:106`
-**Type:** Performance
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers where each number comes from; does not establish the actual peak.
-
-The start and end figures match: 9.80 and 10.93 before, 9.34 and 10.76 after. The "18" is not a 1-minute reading. `serial.load` is `9.34 16.63 14.19` and `10.76 17.75 15.83`, and 17.75 is the **5-minute** average at the end. The 1-minute load must have reached at least that at some point, but no log shows the peak. Precise version: "5-minute load 18 at the end".
-
-**Evidence:** `BL/serial.load`
-
----
-
-## Claim 16: "No other test starts a process the installer's check would refuse in another test"
-
-**Location:** `RD:114`
-**Type:** Invariant
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** Covers a grep of the `.bats`, `.bash`, `.py` and `.sh` files under `test/` for the doc's terms; does not establish that no program a test calls ever makes itself non-dumpable.
-
-- The other hits are ordinary processes, for example `sleep 60` at `test/cc-isolated-functions.bats:2969`, `setsid` at `:2975`, and `setsid bash "$FW"` at `test/init-firewall-rules.bats:908`.
-- Outside `test/install-host.bats` no test file mentions `prctl`, `dumpable` or `ssh-agent` (paraphrased — no quote available because the claim covers absence of matches).
-- The empty `mon2.log` agrees, for this file.
-
-**Evidence:** `test/cc-isolated-functions.bats:2969-2975`, `test/init-firewall-rules.bats:904-908`, `BL/mon2.log`
-
----
-
-## Claim 17: "at least the five tried failed when their view of other processes was blocked. They needed no edit"
-
-**Location:** `RD:116`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers five `cc-isolated-functions.bats` installer tests; my filter may not pick exactly the build's five, and it does not count how many tests in the file are exposed in all.
-
-Inside a Landlock domain, 5 of 5 failed. Outside it, the same 5 passed.
-
-Command: `timeout 110 python3 BL/ll2.py bats -f '^install.sh (names every|assembles|stages committed|review diff shows the|treats a payload)' test/cc-isolated-functions.bats`, then the same without `ll2.py`. cwd `FC/tree`, about 2026-12-23T18:42Z. Exit codes were not recorded; the verdict rests on the `ok` and `not ok` lines.
-
-**Evidence:** `FC/ccland.log`, `FC/ccplain.log`
-
----
-
-## Claim 18: "`procs_in_checkout` ... lists every process of this user under `/proc`, and tags one `unknown` ... `agent_gate` refuses on any"; "runs at startup and again after each prompt, so an installer test is exposed for its whole length"
-
-**Location:** `RD:120-121`
-**Type:** Architectural
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers what the function prints and where the gate is called; does not cover the gate's pgrep and docker branches.
-
-- The function **scans** every process of the user but **prints** only those inside the checkout or unreadable: `case "$cwd" in "$root"|"$root"/*) kind=in ;; *) continue ;; esac` (`devcontainer-config/install.sh:1335`; excerpt, function continues to :1345 — read). It also skips the installer's own lineage and processes with no command line. As written, "lists every process ... refuses on any" would mean it always refuses.
-- The gate runs at four points: startup (`:1506`), after the first prompt (`:574`), before the host target stages (`:848`), and after the host prompt (`:1130`). A test is exposed at those points, not continuously.
-
-**Evidence:** `devcontainer-config/install.sh:574`, `devcontainer-config/install.sh:848`, `devcontainer-config/install.sh:1130`, `devcontainer-config/install.sh:1313-1345`, `devcontainer-config/install.sh:1506`
-
----
-
-## Claim 19: "Every other test runs the real process check. [observed]"
-
-**Location:** `RD:126`
-**Type:** Invariant
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers whether other tests edit the process check; that this change alters no other test's check is right.
-
-T90 and T91 both run an edited check, as they did before this change:
-- T90: `sed -i 's|\[ -d /proc/self \] \|\| return 2|[ -d /nonexistent/self ] \|\| return 2|' "$INSTALL"`
-- T91: `sed -i 's|readlink "\$d/cwd"|readlink "\$d/cwd-hidden"|' "$INSTALL"`
-
-`RD:130` says so for T91. Precise version: "This change turns off or filters no other test's process check".
-
-**Evidence:** `test/install-host.bats` (T90 and T91 bodies), `git diff main...HEAD`
-
----
-
-## Claim 20: "`setpriv` and `script` both come from util-linux, which the file already needs"
-
-**Location:** `RD:131`
-**Type:** Configuration
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the source of both tools and how the file treats their absence; does not cover other distributions' packaging.
-
-- Both are util-linux tools upstream. Here Debian ships them in two packages: `util-linux: /usr/bin/setpriv` and `bsdutils: /usr/bin/script`.
-- "Already needs" is too strong. Tests that use `script` skip without it: `command -v script >/dev/null || skip "util-linux script not installed (needed for a pty)"`.
-- `setpriv` is a new hard need for T88, T91 and T92. Without it, `start_bg` returns 1 and the test fails. T88 and T91 needed neither tool before.
-
-**Evidence:** `test/install-host.bats:86-102`, `test/install-host.bats` (`need_script`)
-
----
-
-## Claim 21: Gotchas: the grep finds FP-174 only; the override log foresaw this flake on 2026-09-28 (branch `review/q086`, finding C5)
-
-**Location:** `RD:139-142`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the grep result and the cited row; does not establish that no other pattern is relevant under other words.
-
-The quoted grep returns one line, FP-174 (`docs/failure-patterns.md:316`). `docs/reviews/override-log.md:111` reads: "C5: `bats --jobs N` in 1.8.2 also parallelises within each file (`bats-exec-file:294-296`), and `install-host.bats`'s real-/proc scan in `install.sh` `procs_in_checkout` may flake under concurrency".
-
-**Evidence:** `docs/failure-patterns.md:316`, `docs/reviews/override-log.md:111`
-
----
-
-## Claim 22: The drafted failure-pattern entry; "Both category words are already in that file's lists"
-
-**Location:** `RD:160-166`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the schema form and both word lists; does not judge whether `race-condition` is the best category, or check any script that parses the file.
-
-The entry has the form `- **FP-NNN** YYYY-MM-DD symptom: cause: fix: ref:` with hyphenated values and no spaces. The lists hold `race-condition` (`docs/failure-patterns.md:39`, starter set) and `remove-the-path` (`docs/failure-patterns.md:99`). The `ref:` path exists.
-
-**Evidence:** `docs/failure-patterns.md:16-39`, `docs/failure-patterns.md:99`
-
----
-
-## Claim 23: start_bg's comment ("set BG to its PID once it is running ... teardown does that for a test that failed or was interrupted, and the kernel stops the process if the test's shell dies without a teardown (--pdeathsig)")
+## Claim 1: start_bg/stop_bg: "set BG to its PID once it is running … teardown does that for a test that failed or was interrupted, and the kernel stops the process if the test's shell dies without a teardown (--pdeathsig)"
 
 **Location:** `test/install-host.bats:86-90`
 **Type:** Behavioral / Error-handling
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers start-up, teardown and parent death for T88 and T92; does not cover a shell that dies before `setpriv` has set the signal, and "interrupted" by TERM to bats alone means stopped when the orphaned test ends, not at once.
+**Scope:** Covers normal end, failure, INT, TERM and KILL once `setpriv` has run, and a process that dies early; does not cover the test's shell being killed before `setpriv` has set the signal (Claim 31).
+**Legibility-target:** none needed
 
-`(cd "$1" && exec setpriv --pdeathsig TERM sleep 300) >/dev/null 2>&1 3>&- &` (`:92`) keeps the PID in `$!` through both execs, and the test's shell is the parent. The loop returns 0 only when the command line equals `'sleep 300 '` (`:96`). `teardown` calls `stop_bg` first. The KILL and group-signal runs of claim 14 left nothing. T88, T91 and T92 pass as committed.
+- `teardown() { stop_bg` (`:142-143`) runs in the test's shell, where `BG_RUNNING=$BG` was set (`:96`).
+- Early death: `kill -0 "$BG" 2>/dev/null || break` (`:100`). It returned 1 with its message in about 0.01 s.
+- E3: 45 runs of the unmodified T88, T91 and T92 under five signals were all clean.
 
-Command: `timeout 200 bats -f '^T(88|91|92) ' test/install-host.bats`. cwd the worktree, exit 0, 2026-12-23T18:40:25Z. The interruption runs are those of claim 14.
+**Evidence:** `test/install-host.bats:86-148`; E1 (`G/run1.log`, `## edge`); E3 (`G/intr.log`)
 
-**Evidence:** `test/install-host.bats:86-112`, `FC/run.log`, `FC/intr-new.log`, `FC/intr3.log`
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers start, early death, stop, a killed parent and a deleted `$S`; T92's second process is not started by this helper (Claim 21)." · r3: "Covers start, early death, teardown and `--pdeathsig` for the `start_bg` process; does not cover a KILL in the moment between the fork and `setpriv`'s prctl, or T92's second process (Claim 5)."
 
 ---
 
-## Claim 24: "The kernel then refuses it /proc/<pid>/cwd of every process outside the domain, and changes nothing for any other reader"
+## Claim 2: "The PID to stop is kept in a variable, not in $S: TERM to bats deletes $S while the test runs on. fd 3 is closed so bats does not wait on the process."
 
-**Location:** `test/install-host.bats:1638-1640`
+**Location:** `test/install-host.bats:91-92`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers reads of an outside process, reads of a child inside the domain, and an outside reader before and after; does not cover kernels other than 6.18 (Landlock ABI 7).
+**Scope:** Covers bats 1.8.2 as installed here; does not establish other bats versions.
+**Legibility-target:** none needed
 
-- Inside the domain, `readlink` of an outside process's cwd failed (rc 1). Its `/proc` directory was still owned by the user and its `cmdline` still readable, which the installer needs in order to name it.
-- A child inside the domain could be read.
-- The outside reader got the same path before and after.
+- bats' exit trap runs `rm -rf "$BATS_RUN_TMPDIR"` (`/usr/libexec/bats-core/bats:304`). `P/f1/hang.log` shows a live test whose helper's cwd is "(deleted)".
+- fd 3: a test with a background `sleep 6` took 6 s with fd 3 open and 0 s with it closed.
 
-Command: `timeout 60 bash a.sh`. cwd `FC/t`, exit 0; the log's first line has the time.
+**Evidence:** `/usr/libexec/bats-core/bats:291-310`; `P/f1/hang.log`; E2 (`G/kern.log`)
 
-**Evidence:** `FC/landlock.log`, `FC/t/a.sh`
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers start, early death, stop, a killed parent and a deleted `$S`; T92's second process is not started by this helper (Claim 21)." · r3: "Covers the deletion and the test shell being alive after it; does not establish that the test then reaches its last line (Claim 21b). The fd 3 half is by reading (`3>&-`) and by the tests ending promptly."
 
 ---
 
-## Claim 25: "The one right the domain handles (making block devices) is one no test uses"
+## Claim 3: T91's and T92's last check: "The output lists other sessions' command lines, so judge by what was staged" (nothing staged means nothing installed)
 
-**Location:** `test/install-host.bats:1640-1641`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
+**Location:** `test/install-host.bats:1639-1640`, `:1695`
+**Type:** Behavioral / Invariant
+**Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the right requested, its use here, and the domain's implicit limits; does not list every Landlock restriction (mounts, for example).
+**Scope:** Covers the `--yes` path on a fresh fake repo; "staged" means the mirror `devcontainer-config/claude-home`, not the private temp stage, which is written slightly earlier.
+**Legibility-target:** none needed
 
-- The bit is right: `LANDLOCK_ACCESS_FS_MAKE_BLOCK (1ULL << 11)` (`/usr/include/linux/landlock.h:162`). No `mknod` appears in the test file or in `install.sh` (paraphrased — no quote available because the claim covers absence of matches).
-- It is not the only right the domain enforces. The kernel header calls `LANDLOCK_ACCESS_FS_REFER` "always implicitly handled" (`:29-30`), so that "reparenting a file hierarchy is always denied by default".
-- Inside the domain, `rename` and `link` from one directory to another failed with errno 18, `EXDEV`. A rename within a directory worked. `mv` across directories still succeeded by copying.
-- For T92 as written this has no effect, because the installer refuses before it moves anything. It would matter to anyone reusing `in_landlock` for an install that proceeds, since `install.sh` moves files between directories (`:296`, `:1171`).
-- The helper also sets NO_NEW_PRIVS, which the comment beside the call says.
+- `mkdir "$SRC/claude-home"` (`devcontainer-config/install.sh:518`) precedes `mkdir -p "$DEST" "$BIN_DIR"` in the same function. The host target runs after that function.
+- E6 logged every `cp`: the first had the mirror and no destination, and none had a destination without the mirror.
+- Output listing: one T92-style refusal listed 33 processes, 32 of them not the test's.
 
-Precise version: add "it also refuses renames and links from one directory to another (EXDEV), which `mv` works around by copying".
+**Evidence:** `devcontainer-config/install.sh:481-600`, `:1506-1514`; E1; E6
 
-Command: `timeout 60 bash a.sh`. cwd `FC/t`, exit 0; the log's first line has the time.
-
-**Evidence:** `/usr/include/linux/landlock.h:27-32`, `/usr/include/linux/landlock.h:121-138`, `FC/landlock.log`, `devcontainer-config/install.sh:296`, `devcontainer-config/install.sh:1171`
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers `--yes` runs from the fixture repo, where the directory starts absent; does not hold for an installer changed to stop making the mirror." · r3: "Covers "nothing staged means nothing installed" for a `--yes` run without a terminal; an installer that stopped for another reason before staging would also leave nothing staged, which the status and message checks cover."
 
 ---
 
-## Claim 26: "without a handled right the kernel creates no domain"
+## Claim 4: in_landlock: "The kernel then refuses it /proc/<pid>/cwd of every process outside the domain, and changes nothing for any other reader"
 
-**Location:** `test/install-host.bats:1641-1642`
+**Location:** `test/install-host.bats:1643-1645`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the 8-byte filesystem-only structure this helper passes; does not cover a longer structure that sets only network rights or scopes.
+**Scope:** Covers cwd reads on this kernel (6.18, Landlock ABI 7); "every" rests on the kernel's ptrace rule as known, not on a sweep.
+**Legibility-target:** none needed
 
-`landlock_create_ruleset` with a zero mask returned -1 with errno 42 (`ENOMSG`).
+Inside the domain: `readlink: /proc/4011353/cwd: Permission denied`. An outside reader read the same link, and the domain could read its own child.
 
-Command: `timeout 60 bash a.sh`. cwd `FC/t`, exit 0; the log's first line has the time.
+**Evidence:** E2 (`G/kern.log`)
 
-**Evidence:** `FC/landlock.log`
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers this kernel (6.18, Landlock ABI 7) and this 8-byte ruleset; a ruleset with only a newer `scoped` field was also accepted, so "must handle some right" is strict only for the form used here." · r3: "Covers this kernel (6.18). The refusal is wider than the comment says: `exe`, `root`, `fd/*`, `environ` and `maps` are refused too, while `cmdline`, `status` and `stat` stay readable. Does not establish behaviour on other kernels."
 
 ---
 
-## Claim 27: "Exits 77, with the errno, where the kernel or a seccomp filter does not offer Landlock"
+## Claim 5: "A domain must handle some right; this one handles making block devices, which no test does"
 
-**Location:** `test/install-host.bats:1642-1643`
+**Location:** `test/install-host.bats:1645-1646`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the 8-byte ruleset used here; as a statement about Landlock in general it needs "or a scope", since a scope-only ruleset was accepted on ABI 7.
+**Legibility-target:** none needed
+
+A zero-rights ruleset fails with "No message of desired type"; `1 << 11` succeeds. No `mknod` or `makedev` in the file (paraphrased — no quote available because the claim is an absence of matches).
+
+**Evidence:** `test/install-host.bats:1655`; E2
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers this kernel (6.18, Landlock ABI 7) and this 8-byte ruleset; a ruleset with only a newer `scoped` field was also accepted, so "must handle some right" is strict only for the form used here." · r3: "Covers this kernel (6.18). The refusal is wider than the comment says: `exe`, `root`, `fd/*`, `environ` and `maps` are refused too, while `cmdline`, `status` and `stat` stay readable. Does not establish behaviour on other kernels."
+
+---
+
+## Claim 6: "It also refuses renames and links from one directory to another"
+
+**Location:** `test/install-host.bats:1646-1647`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers rename(2) and link(2); `mv` still succeeds because it falls back to copying.
+**Legibility-target:** none needed
+
+`rename [Errno 18] Invalid cross-device link`; `ln` failed the same way. A rename within one directory worked.
+
+**Evidence:** E2
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers this kernel (6.18, Landlock ABI 7) and this 8-byte ruleset; a ruleset with only a newer `scoped` field was also accepted, so "must handle some right" is strict only for the form used here." · r3: "Covers this kernel (6.18). The refusal is wider than the comment says: `exe`, `root`, `fd/*`, `environ` and `maps` are refused too, while `cmdline`, `status` and `stat` stay readable. Does not establish behaviour on other kernels."
+
+---
+
+## Claim 7: "Exits 77, with the error, only where the kernel or a seccomp filter does not offer Landlock"
+
+**Location:** `test/install-host.bats:1648-1649`
 **Type:** Error-handling
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** static
-**Scope:** Covers a failing first call, whatever the errno; a filter that blocks only `landlock_restrict_self` exits 1 and fails T92 instead of skipping.
+**Verification mode:** executed
+**Scope:** Covers the helper's own exits; a wrong syscall number would also give ENOSYS and so 77, and EPERM was read, not provoked.
+**Legibility-target:** none needed
 
-`if fd < 0:` prints `"no Landlock here:", os.strerror(ctypes.get_errno())` and calls `sys.exit(77)` (`:1652-1654`; excerpt, `in_landlock` continues to :1658 — read). T92 then runs `[ "$status" -ne 77 ] || skip "$output"`. The printed text is the errno's message, not its number. With a nonexistent syscall number, T92 skipped with "Function not implemented" (seen in the terminal; see claim 13).
+`sys.exit(77 if err in (errno.ENOSYS, errno.EOPNOTSUPP, errno.EPERM) else 1)` (`:1660`). E1: a missing syscall skips; ENOMSG and EINVAL fail.
 
-**Evidence:** `test/install-host.bats:1646-1658`, `BL/new/test/nolandlock.bats`
+**Evidence:** `test/install-host.bats:1651-1664`; E1
 
----
-
-## Claim 28: "The syscall numbers are the same on every architecture but alpha"
-
-**Location:** `test/install-host.bats:1643-1644`
-**Type:** Configuration
-**Verdict:** Incorrect
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** Covers the numbers user space passes to `syscall()`; the numbers 444 and 446 are right for x86-64 and the generic table (arm64, riscv).
-
-- Local headers confirm 444 and 446 for x86-64 and the generic table.
-- MIPS also differs. Its table entry is 444, but user space adds a base of 4000, 5000 or 6000. A web search summary of a syscall reference gives mips64 5444, mipsn32 6444, mipso32 4444 and alpha 554. I did not open the page, and no MIPS header is installed here, hence Medium.
-- The effect is small: by inference, on MIPS call 444 would not exist and T92 would skip.
-
-Fix: "the same on x86-64, arm64 and most others; alpha and MIPS differ, and there the test skips".
-
-**Evidence:** `/usr/include/asm-generic/unistd.h:869-873`, `/usr/include/x86_64-linux-gnu/asm/unistd_64.h:359-361`, https://syscall.sh/x64/landlock_create_ruleset/ (search summary only)
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers the helper's own exits; a wrapped command that itself exits 77 would look the same, but T92 probes with `true`." · r3: "Covers the helper's own exits; ENOSYS was run, EOPNOTSUPP and EPERM were read only. A command that itself exits 77 would pass through, but T92 tests 77 only with `true`."
 
 ---
 
-## Claim 29: T92's comment and inline comment ("only this test's installer is kept from reading ... the unmodified installer runs where the kernel refuses it the read"; "Outside the domain its cwd reads as usual, so no other test is refused over it")
+## Claim 8: T92's header: it used to hide its cwd from every reader, so other tests were refused; now only this test's unmodified installer is kept from reading, because of the domain
 
-**Location:** `test/install-host.bats:1660-1690`
+**Location:** `test/install-host.bats:1666-1671`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers that the installer is unmodified, that the domain causes the refusal, and that the process is readable outside; does not establish that a lone unreadable process among readable ones is refused (claim 12b).
+**Scope:** The old behaviour rests on saved logs; the new behaviour was run.
+**Legibility-target:** none needed
 
-- `fake_repo` runs `cp "$CONFIG_SRC/install.sh" "$cfg/install.sh"` (`:126`), and T92 never edits it. `devcontainer-config/install.sh` is not in the branch diff.
-- Control: with `in_landlock` removed from the install line only, T92 fails at `[ "$status" -eq 1 ]`, and the output reaches `BLESS-STUB --bless`, so the install went through. The refusal therefore comes from the domain.
-- T92 asserts that the outside `readlink` equals the real path before it runs the installer.
+- Old: `P/r1.log` shows other tests refused over a hidden process.
+- New: T92 never edits `$INSTALL`, and `fake_repo` copies it from the checkout. With the domain never entered, T92's installer went ahead and the test failed. So the refusal comes from the domain.
 
-Commands:
-- As committed: `timeout 200 bats -f '^T(88|91|92) ' test/install-host.bats`, cwd the worktree, exit 0, 2026-12-23T18:40:25Z.
-- Control: `timeout 100 bats -f '^T92 ' test/ctl.bats`, cwd `FC/tree`, exit 1, batch started 2026-12-23T18:41:43Z.
+**Evidence:** `P/r1.log`; `test/install-host.bats:1672-1696`; E1 (`h_never`)
 
-**Evidence:** `test/install-host.bats:121-146`, `test/install-host.bats:1660-1690`, `FC/run.log`, `FC/ctl.log`
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers readers of the same user without special rights ("every reader" leaves out root); the old behaviour is from logs." · r3: "Covers the unmodified installer, the refusal's cause and other readers; "used to" rests on main's code and the old logs, not a rerun."
 
 ---
 
-## Claim 30: Commit message 62197a5a
+## Claim 9: "A process with a truly hidden cwd owns its /proc directory but not the files in it, so the scan must ask about the directory. No process here shows that."
 
-**Location:** commit 62197a5a
+**Location:** `test/install-host.bats:1678-1679`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** Medium
+**Verification mode:** static
+**Scope:** Rests on knowledge of Linux `task_dump_owner()` in `fs/proc/base.c`; not reproduced, as the brief requires. A few mode-0555 subdirectories also stay the user's.
+**Legibility-target:** none needed
+
+The kernel gives a non-dumpable task's `/proc` entries to root, except directories with mode 0555, such as `/proc/<pid>` (paraphrased — no quote available because the kernel source is not in this sandbox). The scan asks `[ -O "$d" ] || continue` with `$d` as the directory (`devcontainer-config/install.sh`, `procs_in_checkout`).
+
+**Evidence:** `devcontainer-config/install.sh:1328-1345`; `test/install-host.bats:1680`
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Rests on proc(5) and the kernel's `task_dump_owner` as I know them, as the brief directs; not tested on such a process." · r3: "Rests on kernel knowledge plus indirect log evidence; not tried live, as the brief requires."
+
+---
+
+## Claim 10: "The second sleep is inside the domain, so the installer can place it: it must refuse over a process it cannot place, not only when it can place none"; the wrapper starts and stops it
+
+**Location:** `test/install-host.bats:1684-1687`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** static
-**Scope:** Covers each sentence, resting on claims 14, 23, 24, 27 and 29; "T92 no longer shows that prctl ... hides a cwd" is true but is only one of the three losses the doc lists.
+**Verification mode:** executed
+**Scope:** Covers the running case and all five signals with the installer delayed; does not establish that T92 notices if the second sleep itself dies early.
+**Legibility-target:** none needed
 
-T93 gained `echo "$output"` directly after its first run. T94 gained one after its first install, which comes before its first assertion.
+An installer changed to refuse only when it read no other process passed T91 and failed T92. The wrapper ends with `kill "$!"; exit "$rc"` (`:1687`). E3's delayed runs saw both sleeps, and both went.
 
-**Evidence:** `git diff main...HEAD -- test/install-host.bats`, `FC/intr-new.log`, `FC/ctl.log`
+**Evidence:** E1 (`m_onlynone`); E3 (`slow.bats` rows)
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers normal runs and the signals in Claim 8a; after KILL to the test's shell it lives until the installer ends, not less." · r3: "Covers placement, the start and stop by the wrapper, and the reason for the second process; "must not name" is checked by PID only."
 
 ---
 
-## Claim 31: Commit message 9eb17b46 ("Landlock chosen over a readlink stub and a shared lock; the reasons are in the doc's section 4")
+## Claim 11: RD section 1 and intro: five tests failed in the reproduction, at the quoted assertions; the build disturbed two of the cycle's runs, perhaps a third
 
-**Location:** commit 9eb17b46
+**Location:** RD:12-22
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers that section 4 holds both reasons; does not judge them.
+**Scope:** Read from saved logs; the reproduction was not rerun, as the brief requires.
+**Legibility-target:** none needed
 
-Row 2 rejects the lock because "`cc-isolated-functions.bats` also runs the installer and is outside this build's paths". `RD:77` gives "**8 dominates 7** ... in 8 the refusal comes from the kernel".
+`P/r1.log` has the five failures and assertions. `O/health15.txt` and `O/install15-1.txt` name this build's processes. `O/install15-2.txt` shows only T93 and no output.
 
-**Evidence:** `RD:65-77`
+**Evidence:** `P/repro.sh`; `P/r1.log`; `O/health15.txt:2938-2947`; `O/install15-1.txt`; `O/install15-2.txt:94`
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers the logged run and the names in the cycle's logs; the reproduction was not rerun (forbidden here)." · r3: "Covers the saved log and script; not rerun, by instruction."
+
+---
+
+## Claim 12: RD section 2: files run side by side with each file's tests serial; `--jobs` alone also runs tests within a file side by side; T93 and T94 failed in all three runs; the hidden process was seen in at most two samples, 0.1 to 0.2 s apart
+
+**Location:** RD:26-28
+**Type:** Behavioral / Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the behaviour and the three logs; not the commands that produced them (12b).
+**Legibility-target:** none needed
+
+- `bats_args+=(--jobs "$jobs" --no-parallelize-within-files)` (`scripts/run-tests.sh:517`).
+- T93 and T94 are "not ok" in all three logs. `P/mon.log` pairs are 0.13 to 0.20 s apart.
+- One of the three also shows T9, T85 and T86 failing, which the doc does not mention. T9 failed for another reason ("not a git repository").
+
+**Evidence:** `M/fcr1/o-install-host.log:94-97`; `M/fcr1/install-host-rerun.log:35-38`; `M/fcr3/other-bats.log:373-376`; `P/mon.log`
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers the runner's flags and the logs; does not establish the exact lifetime of the old process." · r3: "Covers these three facts; not the `--jobs` values (10b)."
+
+---
+
+## Claim 13: "The failing runs called `bats --jobs 8` or `--jobs 4` directly"
+
+**Location:** RD:26
+**Type:** Reference
+**Verdict:** Unverifiable
+**Confidence:** Medium
+**Verification mode:** static
+**Scope:** Covers the three reviewers' commands only; the cycle's own reruns are recorded as `--jobs 4` in `O/iter16.py:90`.
+**Legibility-target:** for-author
+
+The doc says the commands are in transcripts, which this brief excludes. The logs do not record them (paraphrased — no quote available because the claim is an absence in the logs).
+
+**Evidence:** the three logs in Claim 12a
+
+**Replicate verdicts:** r1=Unverifiable · r2=Unverifiable · r3=Unverifiable
+**Replicate annotations:** r2: "Covers only the commands used; the effect of `--jobs` within a file is not in doubt." · r3: "Covers the commands only; the doc itself cites transcripts, which I was told not to search."
+
+---
+
+## Claim 14: RD section 3: the table, the cycle's later logs, and T93's earlier failure
+
+**Location:** RD:30-47
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers what the logs show; the cause of T30, T93 and T94 stays inferred, as the doc says.
+**Legibility-target:** none needed
+
+- T84 and T101 name a `t92-hidden` process; T30, T93 and T94 do not show the refusal.
+- T52 failed at 331c608e and names this build. In the first rerun T93, T94, T95 and T100 to T105 failed; T94 printed "First install" from its second run.
+- "Eight full runs" is now a floor: the logs hold 16 side-by-side runs and one serial run, all clean.
+
+**Evidence:** `O/health15.txt:1`, `:2938-2947`; `O/install15-1.txt:94-851`; `docs/working/research-2026-12-23-clock-step-tests.md` section 5
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers what the logs show; does not prove the cause for T30, T93 and T94, which the doc says itself." · r3: "Covers which tests failed and what they printed; that both T92s ran "in that minute" is supported by file times only."
+
+---
+
+## Claim 15: RD section 4: constraints, options table, Landlock paragraph
+
+**Location:** RD:49-77
+**Type:** Architectural / Behavioral
+**Verdict:** Verified
+**Confidence:** Medium
+**Verification mode:** executed
+**Scope:** Covers the checkable cells; "8 dominates 7" is judgment, and the "prior pruning grep" names no files, so it was not checked.
+**Legibility-target:** none needed
+
+`unshare` fails here with "Operation not permitted". `[ -O "$d" ] || continue` skips other users. `test/cc-isolated-functions.bats` runs the installer in eight tests and is outside the brief's paths.
+
+**Evidence:** E2; `devcontainer-config/install.sh:1328-1345`; `test/cc-isolated-functions.bats:881-1000`
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers the factual cells I could test (options 3, 5, 7, 8 and 9); does not judge the choice, and the "prior pruning grep" names no file, so it was not repeated." · r3: "Covers the checkable cells; options 4, 6, 7 and 10 are design reasoning, and the "no matches found" grep was not reproduced."
+
+---
+
+## Claim 16: RD "What T92 no longer shows"
+
+**Location:** RD:79-84
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** The kernel half carries Claim 9's limit; "the old T92 passed here today" is from logs.
+**Legibility-target:** none needed
+
+`P/pA.log` and `P/pB.log` show the old T92 "ok". T92 checks only that the ownership line exists: `grep -qF '[ -O "$d" ] || continue' "$INSTALL"` (`test/install-host.bats:1680`).
+
+**Evidence:** `P/pA.log`; `P/pB.log`; E1
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers what T92 checks now, and the kernel facts from known documentation; the kernel facts were not tested on a hidden process." · r3: "Covers the two losses and the remaining proof; the kernel facts themselves are as in Claim 7."
+
+---
+
+## Claim 17: RD section 5 results table (except the first watcher row) and the later rounds
+
+**Location:** RD:88-100
+**Type:** Behavioral / Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Whole-file rounds are from logs, not rerun; the changed installers, the skip and six-at-once were rerun at cbfac005.
+**Legibility-target:** none needed
+
+- 12 passes in `n92.log`, 45 in `n5.log`. `pairs.log`: 8 × 105 = 840, load 21.58 to 26.60.
+- `pairs2.log`: 420, load 24.93 and 25.86. `pairs3.log`: 420, load 16.69 and 19.28. Its watcher log is empty.
+- All five changed installers fail T92. T91 misses "only when another can be read" and the file-owner one.
+- Six at once, three times: 18 ok. The skip text matches word for word.
+
+**Evidence:** `P/n92.log`; `P/n5.log`; `P/pairs.log`; `P/pairs2.log`; `P/pairs3.log`; `P/mon2.log`; E1; E4
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers all rows except the two in Claim 7b; the whole-file rounds were read from logs, not rerun." · r3: "Covers pass, fail and skip counts and loads; for "six at once, three times" only the last round's logs remain, so 6 of 18 are on record, and my own 24 passes support the rest."
+
+---
+
+## Claim 18: "A watcher for hidden processes during those rounds | saw none" (the first four rounds)
+
+**Location:** RD:92
+**Type:** Reference
+**Verdict:** Unverifiable
+**Confidence:** Medium
+**Verification mode:** static
+**Scope:** Covers only the first four rounds; the two later watcher logs exist and are empty.
+**Legibility-target:** for-author
+
+`pairs.sh` writes `> mon2.log` on every call, so later runs overwrote that log.
+
+**Evidence:** `P/pairs.sh`; `P/mon2.log`; `P/mon2-9d0ab767.log`
+
+**Replicate verdicts:** r1=Unverifiable · r2=Unverifiable · r3=Unverifiable
+**Replicate annotations:** r2: "Covers only the recorded figures; the behaviour itself holds in later evidence." · r3: "The later two pairs of rounds are confirmed; the first four rounds are not, because their watcher log was overwritten."
+
+---
+
+## Claim 19: RD "Stopping processes": TERM and INT to the group and KILL to the test left nothing; the second process the same
+
+**Location:** RD:102
+**Type:** Error-handling
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers all three tests and T92's second process; same gap as Claim 1 for a KILL before `setpriv` takes effect.
+**Legibility-target:** none needed
+
+E3 was clean in every such run. After KILL to T92's shell with the installer delayed, the second sleep went after 3.3 s, when its wrapper finished.
+
+**Evidence:** E3; `P/f3/logs/intr.log`
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers T88, T91 and T92 under TERM, INT and KILL to the group, TERM to bats, and KILL to the test's shell; does not cover a KILL landing in the instant between the fork and `setpriv` taking effect." · r3: "Covers the `start_bg` process and, in the runs, both of T92's; after KILL to the test's shell the second one lives until its wrapper ends (up to 1.5 s in my held runs)."
+
+---
+
+## Claim 20: RD "TERM to bats alone is harder…": PID file, wait of up to 300 s, 8 of 30 runs, 52 runs left nothing
+
+**Location:** RD:104
+**Type:** Behavioral / Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers signals sent after the sleep first appears; not signals sent before it.
+**Legibility-target:** none needed
+
+- `P/f1/hang.log`: 8 LEFT and 22 clean among the unmodified runs.
+- `P/term52.log`: 52 lines, all "clean" (34 for T88, 9 each for T91 and T92). Six of them had a 2 s pause added.
+- The file those runs used is byte-identical to cbfac005's. `term52.log` is a copy of `hang2.log`, not a second set of runs.
+- E3: 16 more TERM runs were clean.
+
+**Evidence:** `P/term52.log`; `P/hang2.py`; `P/h/base/test/install-host.bats`; `P/f1/hang.log`; E3
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers T88, T91 and T92 under TERM, INT and KILL to the group, TERM to bats, and KILL to the test's shell; does not cover a KILL landing in the instant between the fork and `setpriv` taking effect." · r3: "Covers these four facts. Six of the 52 used an edited copy with a 2 s pause, and in two (T92 at 0.30 and 0.35 s) the process was already gone at the first look after the signal."
+
+---
+
+## Claim 21: "Before the helper, … KILL left the process running"
+
+**Location:** RD:104
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers main's T88 and T91; the old T92 was not run.
+**Legibility-target:** none needed
+
+KILL to the test left the sleep in 4 of 4 runs, watched for 6 s each.
+
+**Evidence:** E4 (`G/run2.log`)
+
+**Replicate verdicts:** r1=Verified · r2=Verified (part of a compound claim) · r3=Verified (part of a compound claim)
+**Replicate annotations:** r2: "Covers main's T88 and T91; the old T92 was not run." · r3: "Covers main's T88 only; the old T91 and T92 were not run."
+
+---
+
+## Claim 22: "Before the helper, TERM to bats alone … left the process running"
+
+**Location:** RD:104
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers main's T88 and T91; does not establish why the old test ends early in the failing case.
+**Legibility-target:** for-author
+
+It happens only if the signal lands before the installer run starts.
+- **Unmodified:** 0 of 17 T88 runs and 0 of 5 T91 runs left it. The old test kept its PID in a variable too: `kill "$helper"`.
+- **Pause added before the installer run:** left (1 of 1). The earlier reviewers' "left" results also used such a pause (`sleep 25`, `sleep 6`).
+- **Pause added after the installer run:** clean.
+
+Precise version: "could leave the process running, if the signal came before the installer started; KILL always did."
+
+**Evidence:** E4; E5 (`G/run3.log`); `P/fc1/tree/test/oldpark.bats`; `P/f3/o/test/old88.bats`
+
+**Replicate verdicts:** r1=Mostly accurate · r2=Mostly accurate · r3=Mostly accurate
+**Replicate annotations:** r2: "Covers main's T88 and T91; the old T92 was not run." · r3: "Covers main's T88 only; the old T91 and T92 were not run."
+
+---
+
+## Claim 23: RD time table: sums, end loads, before-times, 1.7 s, 58 s and 63 to 86 s
+
+**Location:** RD:106-116
+**Type:** Performance / Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers figures with a log; not those in 21b.
+**Legibility-target:** none needed
+
+- Sums 258.7, 254.2 and 279.6 s. Three tests together 2.73, 2.99 and 1.74 s. Old T92 422 and 315 ms.
+- `serial.load`: 9.34, then 10.76 with a 5-minute 17.75.
+- `f1.log`: 57.6 s, inside the time of the cycle's `--jobs 4` rerun. Pairs: 62.7 to 86.2 s.
+
+**Evidence:** `P/pA.log`; `P/pB.log`; `P/serial.log`; `P/serial.load`; `P/f1.log`; `P/pairs*.log`; `O/iter16.py:90`
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers the sums, the single-test times from the whole-file runs, the "after" loads and the 58 s and 63 to 86 s rows; supports no before/after speed claim, which the doc also disclaims." · r3: "Covers the figures below; not those in Claim 23."
+
+---
+
+## Claim 24: load "about 10 and 11" before; T92 "0.42 to 0.59 s, three runs"; "load 9 at the start"
+
+**Location:** RD:111, :113, :114
+**Type:** Performance / Reference
+**Verdict:** Unverifiable
+**Confidence:** Medium
+**Verification mode:** static
+**Scope:** Covers these three figures only.
+**Legibility-target:** for-author
+
+No log holds them. They are plausible: my T92 took 370 ms on a quiet start, and other logs show up to about 1.9 s under load.
+
+**Evidence:** E1 (`## base`); absence in `P/*.log`
+
+**Replicate verdicts:** r1=Unverifiable · r2=Unverifiable · r3=Unverifiable
+**Replicate annotations:** r2: "Covers the figures with no log; does not suggest they are wrong." · r3: "Covers figures no log I found holds. The overlap is supported by file times, and the earlier reports derive 57.6 s and loads near these from sources I did not open."
+
+---
+
+## Claim 25: RD section 6: no other test starts a process the check would refuse in another test; at least five `cc-isolated-functions.bats` tests failed when blocked
+
+**Location:** RD:118-122
+**Type:** Architectural
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the doc's search terms over `test/`; the blocked runs are from a reviewer's saved log.
+**Legibility-target:** none needed
+
+The hits are `setsid` and long sleeps with readable cwds outside any other test's fake repo (paraphrased — no quote available because it covers some 15 hits in 9 files). `P/f1/run3.log` shows all eight blocked tests failing.
+
+**Evidence:** `test/init-firewall-rules.bats:908`; `test/cc-isolated-functions.bats:2975`; `test/scripts/run-tests.bats:107`; `P/f1/run3.log`
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers the listed search words under `test/`; does not cover a helper program that hides its own cwd without them." · r3: "Covers the listed words in `test/` and eight installer tests; a process hidden by some other means would not be found by these words."
+
+---
+
+## Claim 26: RD "What exists", "Invariants" and "Prior art"
+
+**Location:** RD:124-137
+**Type:** Architectural / Invariant
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the scan's exemptions, the four gate calls, the unchanged installer and the `setpriv` need.
+**Legibility-target:** none needed
+
+`agent_gate` is called at `install.sh:1506` (startup), `:574` and `:1130` (after prompts), and `:848` (before host staging). The diff of `devcontainer-config` against main is empty. Without `setpriv`, `start_bg` fails and names it.
+
+**Evidence:** `devcontainer-config/install.sh:574`, `:848`, `:1130`, `:1328-1345`, `:1506`; `test/install-host.bats:150-152`; E1
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers the branch diff and `setpriv` being absent; does not cover a `setpriv` too old for `--pdeathsig` beyond "it fails with the message"." · r3: "Covers the diff and the missing-`setpriv` message for all three tests."
+
+---
+
+## Claim 27: RD Plan and Gotchas, and the drafted failure-pattern entry
+
+**Location:** RD:139-172
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the skip conditions, the FP-174 grep, the override-log citation and the entry's grammar and vocabulary.
+**Legibility-target:** none needed
+
+The grep gives one hit, FP-174 (`docs/failure-patterns.md:316`). `race-condition` is at `:39` and `remove-the-path` at `:99`. Override log row 111 is `review/q086`, C5, dated 2026-09-28.
+
+**Evidence:** `docs/failure-patterns.md:39`, `:99`, `:316`; `docs/reviews/override-log.md:111`; `test/install-host.bats:1674-1676`
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers the grep, FP-174, override-log C5 and the two category words; does not judge whether the entry is worth adding." · r3: "Covers the form and both words; not whether they are the best fit."
+
+---
+
+## Claim 28: Commit 62197a5a: "it skips, with the errno"
+
+**Location:** commit 62197a5a
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers this phrase; the rest of the message is true at the branch tip. At that commit "stopped when … interrupted" had the T88 exception that cbfac005 fixes.
+**Legibility-target:** for-author
+
+It prints the error's text ("Function not implemented"), not the number. Already accepted as rubric row A12.
+
+**Evidence:** `test/install-host.bats:1659`; E1
+
+**Replicate verdicts:** r1=Mostly accurate · r2=Mostly accurate · r3=Mostly accurate
+**Replicate annotations:** r2: "Covers these two phrases at that commit; the message's other statements hold (Claims 1, 15, 19), and the first phrase is true at cbfac005." · r3: "Covers what the skip prints. Already accepted as rubric A12."
+
+---
+
+## Claim 29: Commits 9eb17b46, 9d0ab767, 628d7ae5 and cbfac005
+
+**Location:** the four commit messages
+**Type:** Behavioral / Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers their behaviour and figures; "found by the fix-drift check" has no log here.
+**Legibility-target:** none needed
+
+Size at 628d7ae5: 84 + 33 = 117 lines. The 52 runs and 8 of 30 are in Claim 19. The "read no other process" installer is in Claim 10.
+
+**Evidence:** `git diff --numstat main 628d7ae5 -- test/install-host.bats`; E1; `P/term52.log`; `P/f1/hang.log`
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers the mechanism, "up to 300 s", 52 runs and 8 of 30; the 300 s bound follows from `sleep 300` and was not waited out." · r3: "Covers the size, the counts and the mechanism; not that a drift check found the plan line."
+
+---
+
+## Claim 30: Commit db6ed989, except its statement on skipping
+
+**Location:** commit db6ed989
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers "judge by effect", the 60 s wait, the early stop, and five changed installers failing T92.
+**Legibility-target:** none needed
+
+`seq 600` with `sleep 0.1` gives at least 60 s (`test/install-host.bats:98-101`). All five changed installers fail T92 and the real one passes.
+
+**Evidence:** E1
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified (part of a compound claim)
+**Replicate annotations:** r2: "Covers the effect check, the ownership check, the wait and "each of five changed installers"." · r3: "Covers this sentence; the rest of the message is Verified. Already noted as rubric A9."
+
+---
+
+## Claim 31: "T92 skips only on the three errors that mean Landlock is not offered"
+
+**Location:** commit db6ed989
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the commit message only; the research doc already names the extra case.
+**Legibility-target:** for-author
+
+T92 also skips without `ctypes`: `|| skip "python3 ctypes unavailable"` (`test/install-host.bats:1674`). Already rubric row A9.
+
+**Evidence:** `test/install-host.bats:1674-1676`
+
+**Replicate verdicts:** r1=Mostly accurate · r2=Mostly accurate · r3=Mostly accurate
+**Replicate annotations:** r2: "Covers T92's skip conditions; RD:141 states them correctly." · r3: "Covers this sentence; the rest of the message is Verified. Already noted as rubric A9."
+
+---
+
+## Claim 32: T93 and T94 print the installer's output before their first check
+
+**Location:** RD:45; commit 62197a5a
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the first installer run of each test.
+**Legibility-target:** none needed
+
+Each has `echo "$output"` directly after its first `run_pty`.
+
+**Evidence:** `test/install-host.bats`, T93 and T94
+
+**Replicate verdicts:** r1=Verified · r2=— · r3=— · single-replicate detection
+**Replicate annotations:** none
+
+---
+
+## Claim 33: S1. "T92 fails when the installer skips every unreadable process, and when it refuses only if a completed scan read no other process"
+
+**Submitted by:** critic not named in the brief
+**Location:** `test/install-host.bats:1672-1696`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers one implementation of each change; not every possible wrong installer.
+**Legibility-target:** none needed
+
+Both failed at `[ "$status" -eq 1 ]`.
+
+**Evidence:** E1 (`m_skip`, `m_onlynone`)
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers one implementation of each change, with the installer's own lineage left out of "other"; not every way to write them." · r3: "Covers both changes, the second with the installer's own lineage not counted as "other"; not every other way to weaken the scan."
+
+---
+
+## Claim 34: S2. "A Landlock helper that passes an invalid attribute, or never enters the domain, makes T92 fail and not skip"
+
+**Submitted by:** critic not named in the brief
+**Location:** `test/install-host.bats:1651-1664`
+**Type:** Error-handling
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers a zero right, an unknown bit, a short size and a skipped restrict call; a wrong syscall number does skip (ENOSYS).
+**Legibility-target:** none needed
+
+All four broken helpers gave "not ok".
+
+**Evidence:** E1 (`h_zero`, `h_badbit`, `h_short`, `h_never`, `h_nosys`)
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers an unknown right, a short size, an empty attribute, no restrict call, a bad descriptor and no `NO_NEW_PRIVS`; a wrong syscall number does skip (ENOSYS)." · r3: "Covers an empty attribute, an unknown right and a skipped `landlock_restrict_self`; a wrong size was tried on the helper alone. A wrong call number that does not exist does skip."
+
+---
+
+## Claim 35: S3. "After TERM to bats alone, INT or KILL to the group, or KILL to the test's shell, no `sleep 300` … outlives the installer run it accompanies"
+
+**Submitted by:** critic not named in the brief
+**Location:** `test/install-host.bats:93-140`, `:1686-1687`
+**Type:** Error-handling
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Holds for every signal sent once the sleep is running; not for KILL to the test's shell before `setpriv` has set its death signal.
+**Legibility-target:** for-author
+
+- **Real file:** clean in all runs. No sleep was ever seen without an installer process beside it.
+- **The gap:** I slowed `setpriv` with a stub and killed the test's shell in that window. The sleep survived with parent 1. The real window is short: `start_bg` normally finishes in milliseconds.
+- **Effect:** an ordinary process with a readable cwd, gone within 300 s. No other test is refused over it.
+
+Precise version: add "once `setpriv` has run".
+
+**Evidence:** E3 (`G/intr.log`, `win.bats` row)
+
+**Replicate verdicts:** r1=Mostly accurate · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers 69 runs sampled about every 0.05 s, so "outlives" means by more than about 0.06 s; does not cover a KILL in the instant before `setpriv` takes effect." · r3: "Covers signals sent once the sleep, or `setpriv` starting it, was visible; not a KILL in the moment before `--pdeathsig` takes effect. After TERM or KILL to the shell, T92's second sleep lives until its installer run ends."
+
+---
+
+## Claim 36: S4. "A process of the same uid outside the domain can read the cwd of a process inside it, so T92 makes no other test's installer refuse"
+
+**Submitted by:** critic not named in the brief
+**Location:** `test/install-host.bats:1682-1687`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers ordinary readers; another T92's installer, in its own domain, cannot read it but is meant to refuse anyway.
+**Legibility-target:** none needed
+
+An outside `readlink` returned the cwd of a `sleep` inside a domain. `n5.log` and the paired rounds show no refusals beside T92.
+
+**Evidence:** E4; `P/n5.log`; `P/pairs3.log`
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers installers running outside any domain; T91 and other T92s refuse over it, as they are meant to." · r3: "Covers this kernel and eight installer tests beside a held T92; not checkouts that still have the old T92."
+
+---
+
+## Claim 37: S5. "start_bg returns at once, with its message, when setpriv is missing or the directory does not exist"
+
+**Submitted by:** critic not named in the brief
+**Location:** `test/install-host.bats:93-135`
+**Type:** Error-handling
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers both cases; for a missing directory the message still asks about `setpriv`.
+**Legibility-target:** none needed
+
+Both returned 1 with the message, in 0.013 s and 0.010 s.
+
+**Evidence:** E1 (`ZA`, `ZB`)
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers both cases, run outside bats; for a missing directory the message still suggests `setpriv`, not the directory." · r3: "Covers both cases in all three tests; the message suggests `setpriv` in both, which is not the cause when the directory is missing."
+
+---
+
+## Claim 38: S6. "T92s running at the same time do not break each other"
+
+**Submitted by:** critic not named in the brief
+**Location:** `test/install-host.bats:1672-1696`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers six at once, three times, from one checkout.
+**Legibility-target:** none needed
+
+18 ok, no skip.
+
+**Evidence:** E4 (`G/six11.log` to `G/six36.log`)
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers six at once, twice, in separate bats runs; not higher numbers." · r3: "Covers up to eight at once on this machine."
+
+---
+
+## Claim 39: "If it holds, no installer test log names a process started by T92 again; one that does is counter-evidence."
+
+**Location:** RD:77
+**Type:** Invariant
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the literal wording; the intended point, that no other test is refused over T92's process, holds (Claim 35).
+
+Two installer tests still name such a process by design, and print it when they fail:
+- T92's own output names its `sleep 300`: `#            183979 sleep 300`.
+- T91's scan is blind, so it lists every process of the user. It named an unrelated `183382 sleep 77` whose cwd is readable.
+
+A log of either kind would be read as counter-evidence and is not. Precise version: "no installer test other than T91 and T92 is refused over a process started by T92".
+
+**Evidence:** `G/show.log`, `test/install-host.bats:1626-1641`, `:1671-1696`
+
+**Replicate verdicts:** r1=— · r2=Mostly accurate · r3=— · single-replicate detection
+**Replicate annotations:** none
+
+---
+
+## Claim 40: "its orphaned test runs on to its end"
+
+**Location:** RD:104
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** Medium
+**Verification mode:** executed
+**Scope:** Covers how far T88 gets after the signal; does not affect the fix, since `stop_bg` or `teardown` stops the process either way.
+**Legibility-target:** for-author
+
+The test does outlive bats, but it does not always reach its end. With T88's installer held for 2 s, the test stopped at the end of that `run`. My trace line before the `run` was written and the one after it was not, and the process was gone 1.8 s after the signal. Without the hold, T88 did go past `stop_bg`. Precise version: "its orphaned test runs on until a step needs the deleted directory, or to its end".
+
+**Evidence:** E10 (screen output, no file); E7
+
+**Replicate verdicts:** r1=— · r2=— · r3=Mostly accurate · single-replicate detection
+**Replicate annotations:** none
+
+---
+
+## Claim 41: "found by the fix-drift check over 9eb17b46..db6ed989"
+
+**Location:** commit 628d7ae5
+**Type:** Reference
+**Verdict:** Unverifiable
+**Confidence:** Low
+**Verification mode:** static
+**Scope:** Covers only how the change was found, not its content.
+
+I found no record of that check outside the message. A saved output would settle it.
+
+**Evidence:** commit 628d7ae5
+
+**Replicate verdicts:** r1=— · r2=Unverifiable · r3=— · single-replicate detection
+**Replicate annotations:** r1: "found by the fix-drift check has no log here" · r3: "not that a drift check found the plan line"
 
 ---
 
 ## Claims Requiring Attention
 
 ### Incorrect
-- **Claim 8b** (`RD:42`): T94 did not print nothing. It printed its second install, about 160 lines. Say "T93 printed nothing, and T94 printed only its second, successful install".
-- **Claim 12b** (`RD:85`): the third loss is installer behaviour, not a fact about the kernel or about which processes are readable. An installer that refuses only when every outside cwd is unreadable passes both T91 and T92. Correct the reason, or cover the case.
-- **Claim 15b** (`RD:108`): the 58 s run was not alone. The dev cycle's second rerun of the same file overlapped nearly all of it.
-- **Claim 28** (`test/install-host.bats:1643-1644`): MIPS syscall numbers differ too, not only alpha's. The test would skip there.
+None.
 
 ### Stale
-- None.
+None.
 
 ### Mostly Accurate
-- **Claim 2** (`RD:22`): two dev-cycle runs are proven, the third is only possible.
-- **Claim 4** (`RD:28`): 0.3 s is inferred; the samples support roughly 0.1 to 0.3 s.
-- **Claim 6** (`RD:37`): limit it to "none of the five"; T9 failed for another reason in one of those logs.
-- **Claim 15c** (`RD:106`): the "18" is a 5-minute average.
-- **Claim 18** (`RD:120-121`): the function scans every process but lists only those inside the checkout or unreadable; exposure is at four points, not continuous.
-- **Claim 19** (`RD:126`): T90 and T91 run an edited check, as before.
-- **Claim 20** (`RD:131`): tests that need `script` skip without it; `setpriv` is a new hard need for T88, T91 and T92.
-- **Claim 25** (`test/install-host.bats:1640-1641`): the domain also refuses renames and links between directories. No effect on T92 as written.
+- **Claim 22: "Before the helper, TERM to bats alone … left the process running"**
+- **Claim 28: Commit 62197a5a: "it skips, with the errno"**
+- **Claim 31: "T92 skips only on the three errors that mean Landlock is not offered"**
+- **Claim 35: S3. "After TERM to bats alone, INT or KILL to the group, or KILL to the test's shell, no `sleep 300` … outlives the installer run it accompanies"**
+- **Claim 39: "If it holds, no installer test log names a process started by T92 again; one that does is counter-evidence."**
+- **Claim 40: "its orphaned test runs on to its end"**
 
 ### Unverifiable
-- None.
+- **Claim 13: "The failing runs called `bats --jobs 8` or `--jobs 4` directly"**
+- **Claim 18: "A watcher for hidden processes during those rounds | saw none" (the first four rounds)**
+- **Claim 24: load "about 10 and 11" before; T92 "0.42 to 0.59 s, three runs"; "load 9 at the start"**
+- **Claim 41: "found by the fix-drift check over 9eb17b46..db6ed989"**
 
-## Goal-Alignment Note
+What was done about each is in the rubric beside this file.
 
-- **Goal served:** a review of this branch before it lands. Every item in the brief's five-point list was checked. `SKILL.md` defines no Goal-Alignment Note, so this section follows your request.
-- **What matters most for landing:** claim 12b. The other three Incorrect claims are wording or record fixes that change no behaviour. Claim 12b is a gap in what T91 and T92 cover, and the doc gives a wrong reason for accepting it. The brief's criterion 3 asks for "why that is acceptable".
-- **Not done:** the old T92 and the hidden-process reproduction were not run, as instructed, so claims about them rest on logs. The whole test file was not run. Some exit codes were not recorded (claims 14 and 17). The MIPS numbers come from a search summary.
+## Escalations
+
+None. All three runs report nothing that should hold the merge.
+
+## Verdict stability
+
+41 claims. 36 had the same verdict in every run that gave one, 4 came from one run alone, and 1 differed:
+
+- Claim 35 (r1 numbering: 31): r1=Mostly accurate · r2=Verified · r3=Verified
