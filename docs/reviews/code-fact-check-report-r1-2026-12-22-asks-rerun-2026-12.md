@@ -1,414 +1,362 @@
 # Code Fact-Check Report
 
-**Commit:** bbf646dc
+**Commit:** 4547453a
 
-**Repository:** /workspace/.worktrees/wt-2026-12-22-asks-rerun-2026-12 (claude-workflows)
-**Scope:** `git diff main...HEAD -- docs/working/`, one file: `docs/working/research-2026-12-22-asks-rerun-2026-12.md` (called DOC below), read whole at bbf646dc. Data read at cd7435d0.
-**Checked:** 2026-12-22 (runs 2026-12-23 00:54 to 01:03 UTC)
-**Total claims checked:** 22
-**Summary:** 20 verified, 2 mostly accurate, 0 stale, 0 incorrect, 0 unverifiable
+**Repository:** /workspace/.worktrees/wt-2026-12-22-asks-rerun-2026-12 (HEAD 4547453a; data read at cd7435d0; main now 2468c24c)
+**Scope:** `docs/working/research-2026-12-22-asks-rerun-2026-12.md` ("the doc"), whole file
+**Checked:** 2026-12-22 (runs at 2026-12-23 01:11 to 01:17 UTC)
+**Total claims checked:** 24
+**Summary:** 22 verified, 1 mostly accurate, 0 stale, 1 incorrect, 0 unverifiable
 
-As the brief asked, the claims that need attention come first and in full, and Verified claims are short. Verified claims without a quote are `paraphrased — no quote available because the evidence is counts computed over many entries or commits`; the command or output file is named.
+The findings come first, as the brief asks, so claim numbers do not follow line order. I compared the claims with `docs/reviews/hallucination-patterns.md` (its first entries only) and found no match. I did not read this loop's own review records.
 
-**Provenance for every `executed` claim.** The working directory was the checkout above and every run was under `timeout`. All runs exited 0 between 00:54 and 01:03 UTC. Outputs are in `S` = `/tmp/claude-1000/s/673972873223/scratchpad/2026-12-22-asks-rerun-2026-12/fc2-r1/`:
-- `S/a.out`: appendix A, copied from DOC:351-373 (`python3 S/a.py`)
-- `S/counts.out`: `scripts/questions.sh counts` on eight windows
-- `S/b.out`: the window's entries with their `Blocks:` lines. This run hit its 110 s limit after printing the list; its waits were redone in `w.py`.
-- `S/w.out`: waits, per-day table, landings
-- `S/floor.out`: appendix B on all 26 entries
-- `S/floor-briefs.txt`: the drafted `floor` line on the Q-490 and Q-491 briefs
+**Provenance for every `executed` claim.** The working directory was the checkout. Outputs are in `/tmp/claude-1000/s/673972873223/scratchpad/2026-12-22-asks-rerun-2026-12/fc3-r1/` ("S/"):
 
-Appendix C, the reask scan and the `git log -S` line were run inline; their results are quoted here and not saved to a file.
+| Command | Exit | Output |
+|---|---|---|
+| `python3 S/A.py` (appendix A, extracted verbatim), 01:11 UTC | 0 | S/A.out |
+| `scripts/questions.sh counts --since D1 --until D2`, nine windows, 01:11 UTC | not recorded per window; every table printed | S/counts.out |
+| `bash S/B.sh STEM TIP` (appendix B, verbatim), all 26 entries, 01:13 UTC | 0 for 24; 1 for Q-468 and Q-483 | S/B-all.out |
 
-`docs/reviews/hallucination-patterns.md` was read in part (first 60 lines requested). No claim was matched to a logged pattern.
+Other short commands are quoted where used. Their output was read in session and not saved to a file.
 
 ---
 
-## Claim 1: "list the paths its acceptance criteria tell the loop to change, leaving out paths it only reads, cites or puts out of scope, and the brief's own working docs and review files … every path free and matched by no glob: the brief fires this watch"
+## Claim 1: "Other `refused: review` lines do not count, because a self-merge loop would have named those files correctly." (second watch, "The check"), and so an entry with nothing else refused is `nothing forced`
 
-**Location:** `docs/working/research-2026-12-22-asks-rerun-2026-12.md:409-411`
+**Location:** `docs/working/research-2026-12-22-asks-rerun-2026-12.md:430`, `:432`
+**Type:** Behavioral
+**Verdict:** Incorrect
+**Confidence:** High on the mechanism; Medium on how often it will happen
+**Verification mode:** static
+**Scope:** Covers what the drafted check returns for an entry whose brief was self-merge and fell through to review, and for `docs/reviews/override-log.md`. Does not establish that such an entry has occurred: none of the 26 is one (Claim 2).
+
+The watch never reads the brief's own `Policy:` line, but not every merge entry comes from a review brief. `skills/dev-cycle/SKILL.md:899-910` says of a ready self-merge brief:
+
+> A refusal of the paths ("K of N changed paths refused", `deny` lines following) falls through to review: a merge entry as below
+
+`docs/dev-cycle.md` (Policy bullet, about `:20-27`) adds a second cause. A self-merge lands "only when every changed path is listed in the brief's `Paths:` line or is one of the brief's own files", and "A self-merge refused for a path falls through to review".
+
+So a self-merge brief can correctly produce a merge entry in two ways that the check reads as `nothing forced`:
+
+- **A misnamed or shared review file.** Appendix B prints only `refused: review`, which the watch discards. The stated reason, that a self-merge loop would have named the file correctly, is false in exactly this case.
+- **A changed path missing from `Paths:`.** Appendix B prints `free`, because it runs `floor` only and never reads `Paths:`.
+
+The reason also fails for `docs/reviews/override-log.md`, a fixed shared name that no loop can rename. `ownfile` accepts a review only when it is added and named by the stem (`scripts/lib/dev-cycle-read.sh:1053`):
+
+```
+[[ "$3" == A && "$1" == docs/reviews/* && "$b" != */* && ( "$b" == "$2.md" || "$b" == *"-$2.md" ) ]]
+```
+
+A direct `floor` call printed `refused review docs/reviews/override-log.md`. The doc itself treats that file as a real refusal: "Q-469 also changes the shared override log, which stays refused" (`:221`).
+
+**Consequence:** the watch fires on "the first `nothing forced`" and moves the Idea "Flag a review brief that nothing forces to review" to Now. A correct self-merge brief would trigger that, although candidate [16] only looks at review briefs and would not have flagged it.
+
+**Suggested correction:**
+- In "When it is read", or as the first test, add: "Only entries whose brief says `Policy: review` are checked. One whose brief says `Policy: self-merge` fell through at the gate, and its line says `forced`, naming the refused path."
+- In "The check", add: "`refused: review docs/reviews/override-log.md` does count: it is a shared file that no loop can rename."
+
+**Evidence:** `skills/dev-cycle/SKILL.md:899-910`, `docs/dev-cycle.md:20-27`, `scripts/lib/dev-cycle-read.sh:1049-1054`, `scripts/lib/dev-cycle-read.sh:1091-1108`
+
+---
+
+## Claim 2: "Each gets one dated line: its ID, `forced` with the path, `by choice` with the reason, `nothing forced`, or `cannot tell`" together with "A brief that watch Q-482 fires on is left to Q-482"
+
+**Location:** `docs/working/research-2026-12-22-asks-rerun-2026-12.md:429-433`
 **Type:** Behavioral
 **Verdict:** Mostly accurate
-**Confidence:** High
+**Confidence:** Medium
 **Verification mode:** executed
-**Legibility-target:** the later dev-cycle agent that reads watch Q-482
-**Scope:** Covers whether the drafted test, followed literally, matches the Q-490 and Q-491 briefs and none of the nine later ones; does not establish how a future agent will read "own working docs".
+**Scope:** Covers the watch followed literally over the 26 entries, by one reader. Does not establish behavior for fallen-through self-merge briefs (Claim 1).
 
-The test gives the intended result only if the reader also drops the brief file itself, and the text does not say to.
+**What works.** None of the 26 is wrongly fired on as forced or unforced:
 
-Every brief's acceptance criteria end with an instruction to change the brief. For example, the Q-490 brief at caba75bb says: "In the change that merges this work, change this brief's status line from open to done." That brief's `Paths:` line lists the brief file too. The floor refuses that path (`S/floor-briefs.txt`):
+| Result | Entries |
+|---|---|
+| Skipped (`merge-gate-`) | the 8 gate entries |
+| `forced` | Q-442 (its brief's criterion 2 edits another unit's rubric), Q-452, Q-460, Q-469, Q-470, Q-471, Q-473, Q-486, Q-488 |
+| `nothing forced`, so it fires | Q-453, Q-490, Q-491 |
+| No label defined (below) | Q-464, Q-465, Q-466, Q-467, Q-480 |
+| `cannot tell` today | Q-468 (`check failed`); read as Q-480, as the appendix says |
 
-```
-free hooks/guard-trusted-writes.py
-free test/hooks/guard-trusted-writes.bats
-free guides/bare-host-hook-wiring.md
-free docs/working/research-2026-12-15-guard-taint-check-fail-closed.md
-refused: cycle  docs/working/briefs/2026-12-15-guard-taint-check-fail-closed.md
-free devcontainer-config/init-firewall.sh
-free devcontainer-config/egress/android.txt
-free docs/working/research-2026-12-15-firewall-residual-gradle-front-end.md
-refused: cycle  docs/working/briefs/2026-12-15-firewall-residual-gradle-front-end.md
-```
+Q-490's and Q-491's briefs contain "not held for review by choice" without the colon form, so the `review by choice:` test does not catch them. That is right.
 
-A reader who lists the brief therefore gets one refused path. "Every path free" is then false, and both known slips are cleared. The same would happen to every future brief, so the watch could never fire.
+**What is imprecise.** A brief that says `review by choice:` with an excluded reason (the Q-464 to Q-468 shape) has nothing forcing it and is not `by choice`. "Left to Q-482" is not one of the four labels. One agent would write `nothing forced` and fire the watch; another would write nothing, and the entry would be read again at every step 3. Section 7 (`:286`) says two follow-ups for one brief is what the design avoids. Q-482 can also close before this watch, since it is older and also covers ten records, and then nobody owns such a brief.
 
-"The brief's own working docs" does not clearly cover the brief file. In the code, a brief's own files are only these (`scripts/lib/dev-cycle-read.sh`, `ownfile`; excerpt is one line, whole function read):
+**Suggested correction:** add a fifth label: "`left to Q-482` when the brief says `review by choice:` with a reason the rule excludes; it does not fire this watch while Q-482 is open, and counts as `nothing forced` once Q-482 has closed."
 
-```
-^docs/working/(research|plan|checkpoint|handoff|test-strategy)-(.+)\.md$
-```
-
-DOC's own appendix B names the exemption separately: "except the brief itself" (DOC:376).
-
-With the brief file left out, the test works as claimed:
-- Every path the Q-490 and Q-491 briefs name to change is free.
-- Both briefs say `Policy: review`, and neither holds the string `review by choice:` with its colon.
-- Eight of the nine later briefs are `Policy: self-merge`.
-- The ninth, `override-log-silent-skips`, gives `refused: instr`, `refused: record` and `refused: record` on three of its paths.
-
-**Suggested correction** (DOC:409): "…leaving out the brief file itself (the floor always answers `refused: cycle` for it), paths it only reads, cites or puts out of scope, and the brief's own working docs and review files."
-
-**Evidence:** `S/floor-briefs.txt`, `scripts/lib/dev-cycle-read.sh:1091-1108`, DOC:376, DOC:409-411
+**Evidence:** S/B-all.out, `docs/working/watching.md` (Q-482), first committed versions of the briefs (`git log --diff-filter=A`)
 
 ---
 
-## Claim 2: "the cycle lets an Idea ride with another unit only if it is a few lines and no open watch names it, and [16] is neither"
+## Claim 3: Table 3.1 and its derived rates
 
-**Location:** `docs/working/research-2026-12-22-asks-rerun-2026-12.md:288`
-**Type:** Behavioral / Reference
-**Verdict:** Mostly accurate
+**Location:** the doc `:67-77`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers every count, the per-day and per-cycle-day rates, answers (23/22, 10/4, 6/2) and sittings (11 on 3 dates, 16 on 7); does not re-derive the November row at 16480344, which I matched to that doc's own table instead.
+
+Today's counter gives 33 merges for 11-20 to 11-25. The doc's 32 is labelled as the November figure, so it stands.
+**Evidence:** S/A.out, S/counts.out, `docs/working/research-2026-11-25-rerun-040-asks-research.md:85-89`
+
+## Claim 4: Table 3.2, the days with no commit, gate against non-gate counts, and decision 040's trigger read by day
+
+**Location:** the doc `:83-94`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers all rows, 18 of 26 / 11 of 27 / 12 of 36, and 12, 13, 11 asks on 12-01 to 12-03; does not cover other readings of "cycle".
+**Evidence:** S/A.out; command A's parser rerun per day
+
+## Claim 5: Table 3.3 and its ratios (1.00, 0.84, 0.72, 0.65, 0.71)
+
+**Location:** the doc `:100-110`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers landings, approved shares, the five approved landings at 19:51 on 12-21 and the five self-merges that day; does not establish cause.
+**Evidence:** S/A.out; `git log --first-parent` at cd7435d0
+
+## Claim 6: 22 of 26 entries landed; Q-462 dropped; Q-464, Q-468 and Q-483 refused for a conflict; Q-480, Q-487 and Q-479 follow them
+
+**Location:** the doc `:111`
+**Type:** Reference
+**Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Legibility-target:** the later agent deciding whether [16] may ride with the `Open points` unit
-**Scope:** Covers the rider rule in step 8 and [16]'s standing under it at cd7435d0; does not establish how large [16] would be once built.
+**Scope:** Covers the outcome of each entry; does not cover what Q-479 will become.
+**Evidence:** `docs/working/cycles/cycle-2026-12-14.md:805`, `docs/working/cycles/cycle-2026-12-15.md:19`, `:22`, `:97`, `:599`
 
-The conclusion holds: [16] cannot ride. One of the two stated reasons is not yet true, and a deciding test is missing.
+## Claim 7: The wait table, and "archived as answered in under 12 hours" for the rest
 
-The rule has four tests (`skills/dev-cycle/SKILL.md`, step 8, "Riders", within :1069-1151). An Idea may ride if its own text:
-- "(a) says it rides with, or waits for, a unit that touches a path this brief changes"
-- "(b) calls its change one sentence, clause, line, field or table row, or a few lines"
-- "(c) names only paths inside the brief's `Paths:`…"
-- "(d) asks for no owner call, host step or new file, and is named by no open entry or watch"
-
-Against the Idea's text (`docs/roadmap.md:112`):
-- **(a) fails.** The Idea names no unit it rides with or waits for. DOC does not mention this test.
-- **(b) fails.** The text describes "a check that runs the floor and the never globs over a review brief's paths". DOC is right here.
-- **(d), the watch half, does not fail today.** No open watch names the Idea. Searching `docs/working/watching.md` for its title finds nothing, and Q-482's current text points to "the research doc's candidate 6" instead. The Idea names Q-482, not the reverse. A watch will name it only once DOC's own amendment is filed.
-
-**Suggested correction:** "…only if the Idea's own text says it rides with such a unit and calls its change a few lines, and no open watch names it. [16]'s text says neither of the first two, and the amended Q-482 will name it."
-
-**Evidence:** `skills/dev-cycle/SKILL.md:1069-1151`, `docs/roadmap.md:112`, `docs/working/watching.md` (Q-482)
-
----
-
-## Claim 3: Table 3.1 (counts, per-day and per-cycle-day rates, answers, sittings)
-
-**Location:** DOC:65-77
+**Location:** the doc `:117-124`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Legibility-target:** any reader of the load figures
-**Scope:** Covers every row, the ratios, the 23/22, 10/4 and 6/2 answers, and the 11 and 16 sittings; does not establish that cycle days are the fairer measure.
+**Scope:** Covers commit author dates for every judgment entry of the window; does not establish when the owner actually answered.
 
-All figures reproduce. The 11-20 to 11-25 row matches the November doc's own (32 merges at 16480344). Today's counter gives 33 for it, because the November count was taken on a part day, as DOC says.
+I computed 111.2 h (Q-453) and 110.0 h (Q-454). The longest of the rest is 10.3 h (Q-480).
+**Evidence:** `docs/working/questions.md`, `docs/working/questions-archive.md` (history at cd7435d0)
 
-**Evidence:** `S/a.out`, `S/counts.out`, `docs/working/research-2026-11-25-rerun-040-asks-research.md:85-89`
+## Claim 8: The six counted entries; `Blocks:` lines at 6/20, 4/36, 13/27, 26/26; four of six hold other work
 
-## Claim 4: Table 3.2, the days with no commits, gate shares, decision 040's trigger
-
-**Location:** DOC:79-94
+**Location:** the doc `:127-136`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Legibility-target:** any reader
-**Scope:** Covers each day's row, 18/26, 11/27 and 12/36, and 12, 13, 11 against 11, 2, 22, 11; does not establish why the gap happened.
+**Scope:** Covers the counts and the cited `8.` line; "holds other work" stays one reader's judgment, as the doc says.
+**Evidence:** S/A.out, `docs/working/cycles/cycle-2026-12-21.md:218`, `docs/working/watching.md` (Q-381)
 
-**Evidence:** `S/w.out`, `docs/decisions/040-questions-doc-owner-only.md:96`
+## Claim 9: The 3.5 table: 8 gate, 3 skill prompt, 4 `workflows/`, 2 another unit's record, 9 with no path rule
 
-## Claim 5: Table 3.3 and its reading (1.00, 0.72, 0.65; 22 of 26 landed; the other four)
-
-**Location:** DOC:96-111
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** any reader
-**Scope:** Covers all rows, the five 12-21 landings, Q-462 `[2]`, and the chains Q-468→Q-480, Q-483→Q-487 and Q-464→Q-479; does not establish hand merges outside the two subjects.
-
-**Evidence:** `S/a.out`, `S/w.out`, `docs/working/questions-archive.md` (Q-462, Q-464, Q-468, Q-480, Q-483, Q-487), `docs/working/questions.md` (Q-479)
-
-## Claim 6: Waits, the six counted entries, "under 12 hours" for the rest
-
-**Location:** DOC:113-127
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** any reader
-**Scope:** Covers the 111 h, 110 h, about 6 days and over 7 days figures, and the longest other wait (Q-480, 10.3 h); does not establish when the owner actually read an entry.
-
-The landings are at 19:51 on 12-21. Q-475 is also open, but its `Blocks:` line says "nothing now", so the wording excludes it correctly.
-
-**Evidence:** `S/w.out`, `docs/working/watching.md` (Q-381, 2026-12-21 reading)
-
-## Claim 7: `Blocks:` lines by window (6/20, 4/36, 13/27, 26/26), and which of the six hold other work
-
-**Location:** DOC:129-136
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** any reader
-**Scope:** Covers the counts, Q-479's later trim, and Q-486, Q-487 and Q-491 in the 0208 record; does not establish that no other item was held unrecorded.
-
-`docs/working/cycles/cycle-2026-12-21.md:218` reads: "the pre-filter fix on Q-486; the Gradle note on Q-491; the `Open points` line on Q-487".
-
-**Evidence:** `S/a.out`, `S/b.out`, `docs/working/cycles/cycle-2026-12-21.md:198-218`
-
-## Claim 8: Why each of the 26 reached the owner; nine held by no path rule
-
-**Location:** DOC:138-148
+**Location:** the doc `:140-148`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Legibility-target:** any reader, and agents reusing the classification
-**Scope:** Covers `floor` and the never line on each branch's changed paths, with misnamed review files set aside as DOC states; does not establish that each of the nine would have self-merged.
+**Scope:** Covers `floor` plus the never line, with misnamed review files set aside as the doc states; does not say the nine would have merged unaided.
+**Evidence:** S/B-all.out
 
-The nine are exactly Q-453, 464, 465, 466, 467, 468, 480, 490 and 491. Two notes, neither changing a count:
-- Q-452's branch also changes `docs/reviews/override-log.md`, which its row does not list.
-- For Q-468 and Q-483 the printed BASE is the tip itself, as appendix B warns.
+## Claim 10: The briefs' quoted reasons, and none of the twelve meets the bound
 
-**Evidence:** `S/floor.out`, `docs/dev-cycle.md` ("Self-merge never: workflows/")
-
-## Claim 9: The quoted brief reasons; none of the twelve meets the bound; seven of nine predate it
-
-**Location:** DOC:150-161
-**Type:** Reference / Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** any reader, and the owner
-**Scope:** Covers each brief's first committed version read against step 8's text; does not establish the entries' own merits (Q-470's entry held a real model pick, though its brief's reason is one the bound excludes).
-
-- Q-464's brief: "the run spends the owner's model quota".
-- Q-490's and Q-491's briefs: "It is not held for review by choice."
-- Q-453's brief has a bare `Policy: review`.
-- Q-480 was filed at 00:18 on 12-15; the bound merged at 00:58.
-- Q-464, Q-466 and Q-468 do overwrite shared fact-check reports.
-
-**Evidence:** briefs at 7536a05e, dfcea810, c32b1c9c, 84f3e83a, fcee528b, caba75bb, 259ad177, 0859857d8, 6473b5d7, c7a09232, 88770d8b; `skills/dev-cycle/SKILL.md:1113-1135`
-
-## Claim 10: Timings of the two slips, and "nine briefs, no slip"
-
-**Location:** DOC:162-163
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** the agent reading Q-482
-**Scope:** Covers 12:57, 13:22, 15:37, the one plus eight later briefs, eight self-merge and one refused by the floor; does not establish that those briefs' finished branches will stay on free paths.
-
-The two on the same kinds of file are `auto-approve-narrowing` (`hooks/`) and `cc-mod-check-build` (`devcontainer-config/Dockerfile`).
-
-**Evidence:** `git log --diff-filter=A` over `docs/working/briefs/`; `docs/working/cycles/cycle-2026-12-21.md:53`
-
-## Claim 11: Worth of the bound (17, 37, 9.3) and table 3.6
-
-**Location:** DOC:165-176
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** any reader
-**Scope:** Covers the arithmetic and the alternate readings; does not establish that all nine would have landed alone, which DOC calls a ceiling.
-
-**Evidence:** `S/a.out`, `S/w.out`
-
-## Claim 12: Section 4: kinds table, eight send-backs, loop picks against answers
-
-**Location:** DOC:178-195
+**Location:** the doc `:150-161`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Legibility-target:** the owner and the roadmap reader
-**Scope:** Covers the 39-entry sort, the review-cap subject of all eight, and the picks; does not establish that Q-384 caused the growth (tagged inferred).
+**Scope:** Covers the briefs' first committed text against `skills/dev-cycle/SKILL.md:1114-1134`; the application of the rule is my reading, and it agrees with the doc's. Includes that Q-464, Q-466 and Q-468 overwrote shared fact-check reports.
+**Evidence:** first committed versions of the briefs; S/B-all.out; `git diff` at 0525e2f6
 
-- Picks named and answered: Q-449 [1]→[3], Q-459 lean [1]→[3], Q-463 [1]→[1], Q-484 [1]→[2]. That is one followed and three overruled.
-- Q-448, Q-451 and Q-454 name no pick. Q-479 names one and is open, so "5 name one today" (DOC:231) is right.
+## Claim 11: The timings around the bound, and "nine briefs, no slip"
 
-**Evidence:** `docs/working/questions-archive.md`, `docs/working/questions.md` (Q-479)
-
-## Claim 13: Section 5: overlap with the single-live-option doc
-
-**Location:** DOC:197-202
+**Location:** the doc `:160-163`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Legibility-target:** any reader
-**Scope:** Covers 11 of 26, the five overlapping entries, the six held by path rules, and the statement that the line cannot catch the slip; does not re-judge that doc's count (a second reader got 10, per `docs/roadmap.md:544`).
+**Scope:** Covers 00:58 (bound), 12:57, 13:22 and 15:37, seven of nine filed before the bound, and the nine later briefs up to cd7435d0; does not cover briefs after it.
 
-That doc says the bound "reaches 4 of the 11". DOC's five adds Q-491, filed after the bound, which "when followed" covers. It also says the line "cannot catch the slip, because for a review brief `--check` prints no floor verdict".
+Eight of the nine are self-merge. Two of those are on the same kinds of file (`hooks/auto-approve-allowed-commands.sh`, `devcontainer-config/Dockerfile`). The ninth is `2026-12-22-override-log-silent-skips`.
+**Evidence:** `git log --diff-filter=A` per brief; `docs/working/cycles/cycle-2026-12-15.md:635`; `docs/working/cycles/cycle-2026-12-22.md:118`
 
-**Evidence:** `docs/working/research-2026-12-22-single-live-option-entries.md:10,46-71,84`
+## Claim 12: 17, 37 and 9.3 with all nine as self-merges; table 3.6
 
-## Claim 14: Section 6.1: what each candidate would have removed
+**Location:** the doc `:165-176`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the arithmetic and each alternative reading; the ceiling caveat is the doc's own.
+**Evidence:** S/A.out
 
-**Location:** DOC:212-236
+## Claim 13: The section 4 table (39 judgment entries by kind)
+
+**Location:** the doc `:182-191`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers totals, membership and the November columns; the sort by kind is one reader's.
+**Evidence:** S/entries.txt; `docs/working/research-2026-11-25-rerun-040-asks-research.md:217-221`
+
+## Claim 14: The eight re-dispatch asks, the loop's picks and the owner's answers
+
+**Location:** the doc `:193-195`, `:231-232`, `:255-256`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers picks and answers as recorded; does not establish the inferred link to Q-384.
+
+- **Pick named and answered:** Q-449 (pick [1], answer [3]), Q-459 ("Its lean is [1]", answer [3]), Q-463 ([1], [1]), Q-484 ([1], [2]).
+- **Pick named, still open:** Q-479, which makes five that name one.
+- **No pick named:** Q-448, Q-451, Q-454.
+- **Extra pass granted:** Q-448, Q-454, Q-463, so 3 right and 4 wrong of 7.
+
+**Evidence:** S/entries.txt
+
+## Claim 15: Section 5, the overlap with the single-live-option doc
+
+**Location:** the doc `:199-202`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers 11 of 26, the five shared entries, the six held by a path rule, and "the line would not have stopped the two slips"; does not re-judge that doc's reading.
+**Evidence:** `docs/working/research-2026-12-22-single-live-option-entries.md` (Criterion 1)
+
+## Claim 16: What each candidate would have removed
+
+**Location:** the doc `:216-236`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Legibility-target:** any reader weighing the options
-**Scope:** Covers 2b+2c = 2 (Q-470, Q-488), 2e = 1 (Q-473), their sum of 3, and rows 1, 2a, 8, 9, 16, 17, 18 and 20; does not establish owner behaviour under any of them.
+**Scope:** Covers 2a, 2b+2c, 2d, 2e, 8, 16, 17, 18 and 20 against the floor output; "would have" remains inference.
 
-- Taking 2b+2c and 2e together frees nothing more: Q-471 also changes `CLAUDE.md`, Q-486 the override log, and Q-460 decision 012.
-- The reask scan printed `would-carry=0`, with Q-480 as `code-changed`.
-- The Q-453 wait (111 h) is under five days, so row 20's count of 5 holds.
+- **2b+2c = 2:** Q-470 and Q-488 have only a `SKILL.md` refused.
+- **2e = 1:** only Q-473. Q-460 also changes decision 012, and Q-471 also changes `CLAUDE.md`.
+- **Together = 3:** Q-486 stays held by the override log.
+- **8:** the scan printed `would-carry=0` (exit 0).
 
-**Evidence:** `S/floor.out`; `scripts/approval-reask-scan.sh --since 2026-12-02` (inline)
+**Evidence:** S/B-all.out; `scripts/approval-reask-scan.sh --since 2026-12-02`
 
-## Claim 15: Prune table, stress test and quoted owner answers
+## Claim 17: Quoted owner answers (Q-323 [2], Q-384 [1], Q-444 [2], Q-477 [1], Q-493 [3]) and 6d147331's opening words
 
-**Location:** DOC:238-282
+**Location:** the doc `:35`, `:125`, `:246-249`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Legibility-target:** any reader
-**Scope:** Covers Q-323 [2], Q-444 [2], Q-384 [1], Q-477 [1], Q-484 [2] and Q-493 [3], "asked for by hand", and the 5-of-12 and 17 figures for 12-14; does not judge the ✓/⚠ scores, which are opinion.
+**Scope:** Covers answer text and dates; does not establish why the cycle paused, which the doc marks as inferred.
+**Evidence:** `docs/working/questions-archive.md`; `git show 6d147331`
 
-- Q-477 says "It is the unit you asked for by hand on 2026-12-14".
-- Q-493 reads "[3] for now; this week is double usage with a free reset, we can revisit on 12/27".
+## Claim 18: The rider rule, and that the Idea's text meets neither test
 
-**Evidence:** `docs/working/questions-archive.md`, `docs/constraints.md:3-23`
-
-## Claim 16: The Idea "Check whether the fix discipline cut review passes" asks about this and has not been run
-
-**Location:** DOC:290
+**Location:** the doc `:288`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Legibility-target:** the roadmap reader
-**Scope:** Covers the Idea's text; does not establish that running it would reduce send-backs.
+**Scope:** Covers rider tests (a) and (b) against the Idea; tests (c) and (d) are not claimed.
+**Evidence:** `skills/dev-cycle/SKILL.md:1136-1150`, `docs/roadmap.md:112`
 
-The Idea says "nothing has checked whether they did".
+## Claim 19: The section 8 back-test table, and "no window met any"
 
-**Evidence:** `docs/roadmap.md:136`
-
-## Claim 17: Section 8 back-test table and "highest value so far is 3"
-
-**Location:** DOC:296-310
+**Location:** the doc `:300-309`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Legibility-target:** the agent reading the new watch
-**Scope:** Covers all 21 cells at the seven digests and the Q-422/Q-424 maximum; does not establish that the bars are well chosen.
+**Scope:** Covers all 21 cells, the maximum of 3 cycle days (Q-422, Q-424), and Q-475 at three and Q-479 at two so far; does not predict the next digest.
+**Evidence:** S/A.out; appendix C rerun over the seven digests
 
-**Evidence:** `S/a.out`, `S/counts.out`, appendix C as described (inline)
+## Claim 20: Appendix B's behavior and failure output
 
-## Claim 18: Appendix commands A, B and C run and do what the text says
-
-**Location:** DOC:346-378
+**Location:** the doc `:376-390`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Legibility-target:** a later rerun
-**Scope:** Covers A as printed and B and C built from their descriptions; does not establish behaviour at another revision.
+**Scope:** Covers landed tips, unlanded tips (Q-462, Q-464), tips inside a later one (Q-468, Q-483), an unknown tip and a wrong directory; does not cover `refused: walk` or `refused: case`, which never appeared.
 
-**Evidence:** `S/a.out`, `S/floor.out`
+The two failure probes printed `check failed` and exited 1. Git's or bash's own error also appears on stderr.
+**Evidence:** S/B-all.out; `git merge-base --is-ancestor` for the four tips
 
-## Claim 19: The drafted `floor` line runs; `walk` and `case` mean a failed check
+## Claim 21: The first watch's commands
 
-**Location:** DOC:376, 406, 410
+**Location:** the doc `:407-412`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Legibility-target:** the agent reading Q-482
-**Scope:** Covers the command from the checkout's root and the meaning of its words; does not cover the brief-file gap (Claim 1), or rules the gate applies outside `floor` (symlinks, `Paths:`).
+**Scope:** Covers the digest-commit command, the date pair, the landing count (26), the `counts` columns, condition 3's count and the `git log -S` dating command (tried on a phrase of Q-493's answer, giving 2026-12-22); does not cover an owner sentence that is later reworded.
+**Evidence:** S/counts.out; `docs/working/weekly/2026-12-21.md:1`
 
-- In a scratch repo with no default branch it printed `refused: walk`.
-- `floor` sets `case` when it cannot lower-case a path. It lower-cases first, so an ordinary upper-case path does not trigger it.
-- The other words are `instr`, `dot`, `cycle`, `user`, `record`, `gate`, `working`, `review`, `imported` and `below`. All are real refusals.
+## Claim 22: What Q-381, Q-446 and Q-482 say
 
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1009-1019`, `:1091-1108`, and `floor_why` just after
-
-## Claim 20: Conditions 1 to 4 of the drafted watch: the commands work and the histories are right
-
-**Location:** DOC:386-402
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** the agent reading the new watch
-**Scope:** Covers the digest-commit, landing, `counts` and `git log -S` commands and the "so far" figures; does not establish the first future reading.
-
-- All seven digests' first lines hold a `(D1 to D2)` pair.
-- `git log -S` on Q-493's sentence dates it 2026-12-22.
-- Note: for a sentence that has moved to the archive, the command on that file gives the archiving date, not the first-written date.
-
-**Evidence:** `docs/working/weekly/*.md:1`, `S/counts.out`, `S/a.out`
-
-## Claim 21: What Q-381, Q-446 and Q-482 say, and that Q-482's `rg` misses both slips
-
-**Location:** DOC:22, 33, 246, 309, 400, 406
+**Location:** the doc `:22`, `:33`, `:246`, `:308-309`, `:414`, `:420`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Legibility-target:** the dev cycle
-**Scope:** Covers the watches' text and the two `8.` lines; does not establish the state after filing.
+**Scope:** Covers conditions, bars, closing rules and Q-482's `rg` pattern missing the two briefs' `8.` lines; does not judge whether Q-482 should change.
 
-- The lines are `cycle-2026-12-15.md:513`, "(review: an enforcement file)", and `:784`, "(review: an enforcement file, `devcontainer-config/init-firewall.sh`)". The second is longer than DOC quotes, but the search misses it all the same.
-- Q-482's window starts after the release, so "Before the window" is right for both.
+Note: Q-491's line reads `(review: an enforcement file, `devcontainer-config/init-firewall.sh`)`, a little longer than quoted.
+**Evidence:** `docs/working/watching.md`; `docs/working/cycles/cycle-2026-12-15.md:513`, `:784`
 
-**Evidence:** `docs/working/watching.md`, `docs/working/cycles/cycle-2026-12-15.md:513,784`
+## Claim 23: The sections agree with each other (condition numbers, which watch does what, the roadmap notes)
 
-## Claim 22: Roadmap notes, final message and failure-pattern references
+**Location:** the doc, sections 1, 7, 8 and "For the dev cycle"
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers cross-references and repeated figures; excludes the override-log inconsistency reported in Claim 1.
 
-**Location:** DOC:53-59, 415-427
+Note (wording only): "the four working days from 2026-12-09 to 12-15" means cycle days, since Friday 12-11 had none.
+**Evidence:** the doc `:21-28`, `:286-310`, `:396-450`
+
+## Claim 24: The pruning and failure-pattern greps, decision 040's trigger text, and the constraint glosses
+
+**Location:** the doc `:32`, `:55-59`, `:206-210`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Legibility-target:** the owner and the roadmap reader
-**Scope:** Covers both Idea titles, none→seven→eight, three of four, nine and two, and FP-084, 153, 176 and 212; does not establish other failure patterns that might apply.
-
-**Evidence:** `docs/roadmap.md:112,136`, `docs/failure-patterns.md:226,295,318,354`
+**Scope:** Covers that the commands run and return the cited items, and the wording of H1 to H4, S1, S3 to S6 and S10; does not check completeness of the prior art.
+**Evidence:** `docs/failure-patterns.md:226`, `:295`, `:318`, `:354`; `docs/constraints.md:3-23`; `docs/decisions/040-questions-doc-owner-only.md:96`
 
 ---
 
 ## Claims Requiring Attention
 
 ### Incorrect
-None.
+- **Claim 1** (`docs/working/research-2026-12-22-asks-rerun-2026-12.md:430`): the second watch would fire falsely on a self-merge brief that the gate sent to review for a review file or an unlisted path. Limit it to `Policy: review` briefs, and count `override-log.md` as a real refusal.
 
 ### Stale
-None.
+- None.
 
 ### Mostly Accurate
-- **Claim 1** (DOC:409-411): the drafted Q-482 test does not say to leave out the brief file itself. The floor answers `refused: cycle` for it, so a literal reader clears Q-490, Q-491 and every later slip. Add the exemption. This matters most, because the watch is the doc's main deliverable.
-- **Claim 2** (DOC:288): the rider rule also needs the Idea's own text to say it rides with such a unit, which [16]'s does not. "An open watch names it" becomes true only once this doc's amendment is filed.
+- **Claim 2** (`docs/working/research-2026-12-22-asks-rerun-2026-12.md:429-433`): a brief with an excluded by-choice reason has no label and an unclear outcome. Add `left to Q-482`, and say what happens once Q-482 closes.
 
 ### Unverifiable
-None.
+- None.
 
 ## Goal-Alignment Note
 
-- **Success criterion, restated:** a report in the code-fact-check format, returned whole, so the research doc can be trusted on main.
-- **Answered:** all six weighted areas. The tables, ratios, timings, entry lists, quoted answers and drafted commands reproduce from the data. Two sentences need a fix, one of which would stop a drafted watch from firing.
-- **Out of scope:** whether "no change" is the right pick, how the bars were chosen, and the branch's own review records, which I did not open.
-- **Escalate:** nothing for the owner.
+- **Success criterion:** a report in the code-fact-check format, returned whole as the final message.
+- **Answered:** all six weighted areas. The numbers, the decision and the first watch hold up. Both findings are in the drafted text of the second watch, and neither changes a count or the pick.
+- **Out of scope:** whether "no change" is the right pick, the wording, and this loop's own review records.
+- **Escalate:** nothing for the owner. The loop can fix both findings in the draft.
 - **Decisions I made:**
-  - I rated Claim 1 Mostly accurate, not Incorrect, because "own working docs" can be read to include the brief, and on that reading the test works.
-  - I accepted the one-reader judgments DOC labels as such where the text supports them.
-  - I wrote nothing to the repo. No finding was a fabricated symbol, so the hallucination log needs no entry.
-  - None of my processes is left running.
+  - I rated Claim 1 Incorrect, not Mostly accurate, because its stated reason fails in the case that matters and a later agent would move a roadmap item on it. No such entry exists in the window.
+  - I put findings before verified claims, as the brief asks, instead of in line order.
+  - I wrote nothing to `docs/reviews/hallucination-patterns.md`: the checkout is read-only for this task, and neither finding is a fabricated symbol.
+  - All processes ended. The checkout is unchanged.

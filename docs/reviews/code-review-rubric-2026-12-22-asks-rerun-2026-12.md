@@ -1,11 +1,11 @@
-Commit: bbf646dc
-Fact-check runs: 1, 3
+Commit: 4547453a
+Fact-check runs: 1, 3, 3
 
 # Code Review Rubric
 
-**Scope:** `main...HEAD` (research/asks-rerun-2026-12) | **Reviewed:** 2026-12-22 | **Status: 🟡 CONDITIONAL PASS** — 0 red; all 18 amber fixed, the last 8 not yet re-reviewed
+**Scope:** `main...HEAD` (research/asks-rerun-2026-12) | **Reviewed:** 2026-12-22 | **Status: 🟡 CONDITIONAL PASS** — 3 of 3 passes run, no red in any; the last pass's fixes are not reviewed (A28)
 
-Pass 1 (9be64be4, a loop pass) ran one fact-check, the security critic and the API-consistency critic. Pass 2 (bbf646dc, full branch) ran three fact-checks and the same two critics; A11 to A18 and C9 to C14 are its findings. The drafted Q-482 lines that A2, A6, A7 and A13 to A18 are about were then replaced by a separate watch.
+Pass 1 (9be64be4, a loop pass) ran one fact-check, the security critic and the API-consistency critic. Pass 2 (bbf646dc, full branch) and pass 3 (4547453a, full branch, the last) each ran three fact-checks and the same two critics. A11 to A18 and C9 to C14 are pass 2's, A19 to A27 and C15 to C18 pass 3's. Every count was reproduced in all seven fact-check runs. The findings of the last two passes are nearly all in drafted watch text. The branch is at its review cap.
 
 ---
 
@@ -40,6 +40,16 @@ None in any pass.
 | A16 | The Q-482 lines give one brief two follow-ups, and one firing would end both counts | API | Inconsistent | API 1 | for-author | — | 🟡 Fixed | Q-482 is left unchanged; a separate watch instead |
 | A17 | A by-choice brief with a plain record label is seen by neither test | API | Inconsistent | API 2, Security 2 | for-author | — | 🟡 Fixed | The new watch reads every merge entry, whatever the labels |
 | A18 | "Every brief an `8.` line names" pulls in old briefs; the window's start is unstated | API | Inconsistent | API 3, Security 3 | for-author | — | 🟡 Fixed | The new watch counts merge entries opened on or after its own date |
+| A19 | The second watch ignores the shared override log for a reason that is false | Accuracy | Incorrect (high), doc only | Fact-check 1 of pass 3 (3 of 3 runs) | for-author | — | 🟡 Fixed | The true reason given; none of 89 self-merges changed it. Section 6.1 gives both counts |
+| A20 | The second watch would read a self-merge brief that fell through as a slip | Accuracy | Incorrect (high), doc only | Fact-check 2 (2 of 3 runs) | for-author | — | 🟡 Fixed | Limited to `Policy: review` |
+| A21 | An excluded by-choice reason has no label | Accuracy | Mostly accurate | Fact-check 3 | for-author | — | 🟡 Fixed | `left to Q-482` added, with what follows once Q-482 closes |
+| A22 | Table 3.2 cites a command that lacks three of its columns | Accuracy | Mostly accurate | Fact-check 4 | for-author | — | 🟡 Fixed | Second command named |
+| A23 | An incidental failure-pattern entry reads as `forced` | Security | Medium | Security 1 | for-author | — | 🟡 Fixed | Counts only when the brief asks for it |
+| A24 | A failed `--settings` call reads as `forced` | Security | Medium | Security 2 | for-author | — | 🟡 Fixed | Now `cannot tell` |
+| A25 | Condition 5 contradicts Q-446 and cannot be carried out | API | Inconsistent | API 1 | for-author | — | 🟡 Fixed | Deleted; section 8 says what is then unseen |
+| A26 | The rule for windows longer than a week was dropped | API | Inconsistent | API 2 | for-author | — | 🟡 Fixed | Restored |
+| A27 | Section 3.5 does not set November's numbers beside its own (criterion 1) | API | Inconsistent | API 3 | for-author | — | 🟡 Fixed | Paragraph added: 5 of 32 against 9 of 26 |
+| A28 | The fixes for A19 to A27 and C15 to C18 came after the third and last pass, so no review pass has read them | Process | Unreviewed | Orchestrator | for-author | — | 🟡 Acknowledged | Wording in one document; the loop re-ran the check over the 18 non-gate entries, the table commands and the questions grammar afterwards. Revisit trigger: the dev cycle reads both drafts when it files them, and a wrong one shows at the first dated line |
 
 ---
 
@@ -61,6 +71,10 @@ None in any pass.
 | C12 | Condition 1 lost two clarifying clauses | API 6 | Minor | for-author | — | 🟢 Fixed |
 | C13 | Conditions 3 and 4 swap meaning against Q-381 | API 7 | Minor | for-author | — | 🟢 Fixed |
 | C14 | The decision 040 fallback is in no pasted text | API 8 | Minor | for-author | — | 🟢 Fixed |
+| C15 | The second watch can close having seen nothing | Security 3 | Low | for-author | — | 🟢 Fixed |
+| C16 | `free` does not cover symlinks and gitlinks | Security 4 | Informational | for-author | — | 🟢 Fixed (said in appendix B) |
+| C17 | The second watch can close before a slip from its window surfaces | API 4 | Minor | for-author | — | 🟢 Fixed |
+| C18 | The go-ahead exclusion is vague against its history | API 5 | Minor | for-author | — | 🟢 Fixed |
 
 ---
 
