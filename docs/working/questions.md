@@ -28,175 +28,273 @@ The index below is generated — edit entries, not the table.
 |---|---|---|---|
 | [Q-475](#q-475--auto-approve-hook-keep-retire-or-narrow) | you: judgment | What should become of the auto-approve hook (`hooks/auto-approve-allowed-commands.sh`, a 1,073-line hook th... | 2026-12-14 |
 | [Q-479](#q-479--blocked-2026-12-15-no-workflow-baseline-arm-1) | you: judgment | Brief 2026-12-15-no-workflow-baseline-arm's build loop asks: should the no-workflow baseline arm go ahead a... | 2026-12-15 |
-| [Q-500](#q-500--merge-2026-12-22-override-log-silent-skips-f1ff9b7e8fb7) | you: judgment | Merge the fix that stops the past-rulings script from skipping lines without saying so? | 2026-12-22 |
-| [Q-501](#q-501--merge-2026-12-22-cc-mod-check-build-6f47bd1b2e77) | you: judgment | Merge the build that makes the sandbox image refuse planted mods, although it is over your 400-line limit f... | 2026-12-22 |
+| [Q-502](#q-502--stopped-2026-12-22-merge-entry-open-points-1) | you: judgment | Brief 2026-12-22-merge-entry-open-points's build loop stopped; re-dispatch or drop? | 2026-12-22 |
+| [Q-504](#q-504--review-loop-exit-rule) | you: judgment | When a build's final review pass finds only fixable problems and they get fixed, may the build stop, or doe... | 2026-12-22 |
+| [Q-505](#q-505--stopped-2026-12-22-dev-cycle-skill-split-design-1) | you: judgment | Brief 2026-12-22-dev-cycle-skill-split-design's build loop stopped; re-dispatch or drop? | 2026-12-23 |
+| [Q-506](#q-506--stopped-2026-12-23-loops-stuck-on-approval-1) | you: judgment | Brief 2026-12-23-loops-stuck-on-approval's build loop stopped; re-dispatch or drop? | 2026-12-23 |
+| [Q-507](#q-507--blocked-2026-12-23-sni-proxy-hold-relays-1) | you: judgment | Brief 2026-12-23-sni-proxy-hold-relays's build loop asks: may the network proxy fix go on to a merge questi... | 2026-12-23 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 | [Q-472](#q-472--lite-review-strict-mcp-host-check) | you: terminal | Run one command to confirm that `--strict-mcp-config` keeps your account's MCP connectors out of a headless... | 2026-12-14 |
-| [Q-495](#q-495--image-lag) | you: terminal | Install the release that carries the five merges you approved on 2026-12-21 (Q-486, Q-487, Q-488, Q-490, Q-... | 2026-12-22 |
+| [Q-495](#q-495--image-lag) | you: terminal | Install the release that carries the eight merges you approved on 2026-12-21 (Q-486, Q-487, Q-488, Q-490, Q... | 2026-12-22 |
 <!-- index:end -->
 
 ## Open
 
-### Q-501 · merge-2026-12-22-cc-mod-check-build-6f47bd1b2e77
-**Needs:** you: judgment · **Opened:** 2026-12-22 · **Status:** OPEN
+### Q-507 · blocked-2026-12-23-sni-proxy-hold-relays-1
+**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
 
-Merge the build that makes the sandbox image refuse planted mods, although it is over your 400-line limit for one review unit?
+Brief 2026-12-23-sni-proxy-hold-relays's build loop asks: may the network proxy fix go on to a merge question with one known way it does worse than today's proxy, written down but not fixed?
 
-**If you say no:** nothing merges, and mods still load in the sandbox. A mod is a plugin or skill module that Claude Code loads at session start. A planted one can answer a tool call before your deny rules and hooks see it.
+**If you say no:** today's proxy stays. A program that has finished sending can still, rarely, lose the answer it waits for, and one whose server resets can be left waiting. Nobody has reported either; the proxy's log shows one connection dropped that way in 544, and not whether an answer was lost.
 
-Why you are asked: `workflows/pr-prep.md` step 1a says a unit over 400 changed code lines must be split, and only you can waive that. This one had 698 lines when its review began and has 730 now. The loop neither split it nor asked. The merge gate does not check size and would have merged it.
+- **What is worse, by the loop's tests:** a server hangs up without reading all that a program sent, while that program is still sending and slow to read. The program can then lose up to about 64 KB more of the end of the answer: 128,000 of 200,000 bytes arrived, against 193,536 today. With no proxy at all, a similar test also gave 128,000.
+- **Which outside names the sandbox may reach does not change.** The cycle read the diff: nothing between reading a connection's name and allowing it is touched.
+- **[1] is not the merge.** It lets the loop finish its review; a merge question follows, where you can still drop it.
 
-| Part | Lines |
-|---|---|
-| Tests, `test/scripts/cc-mod-check.bats` | 452 |
-| The check, `scripts/cc-mod-check.sh` | 155 |
-| Guide, `guides/devcontainer-setup.md` | 90 |
-| `devcontainer-config/Dockerfile` | 33 |
-
-What changes for you at your next install:
-- The image gets a settings file, owned by root, that makes Claude Code refuse mods.
-- The image build plants four harmless mods and checks that they are refused. If not, the build stops.
-- Claude Code is installed fresh, so its version may move.
-
-The risk to know: no image has been built with this, because loops have no Docker. If that day's Claude Code fails the check, the new image does not build and no session starts from it until you take a recovery step in the guide, under "When the mod check fails". The loop ran the check against the real Claude Code 2.1.356, with a stand-in folder, and it gave the right answers.
-
-**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-22-cc-mod-check-build.md`, 0 red and 19 amber rows, none open; fact-check runs per pass in that rubric: 1, 3 (the loop's own count, not checked).
-
-The last fixes came after the final review pass. I read that commit: in the script and its tests it changes only comments; the rest is guide and research text.
+The options are the loop's, in its words:
 
 | Option | What it means | Cost to you | If it's wrong |
 |---|---|---|---|
-| **[1] merge, waive the limit** (recommended) | The gate merges it as one unit; it takes effect at your next install | None beyond the release you already owe | A flaw that smaller reviews would have caught reaches your next image build |
-| **[2] drop** | The brief closes and nothing merges | None | A planted mod can still get around your deny rules |
-| **[3] changes needed: split it** | The loop splits it, for example the check with its tests first, then the Dockerfile and guide, each reviewed on its own | None now; each part can merge without you | More quota, and the protection comes later |
+| **[1] Accept it as written down** (the loop recommends it, and so does the cycle) | One more short review of the last two document commits, then the branch is offered for merge as it is | None beyond the merge decision | A slow program now and then gets a shorter answer than today; TLS or HTTP lengths should show it as incomplete |
+| **[2] Fix it in the code first** | The proxy waits for the program's next send before ending such a connection, with a test and a new review | A later merge | More code in a security file for a case nobody has reported |
+| **[3] Drop the change** | Today's proxy stays | None | The two faults stay: a rare lost answer, and silence after a server's reset |
 
-- **Why I recommend [1]:** most of the size is tests, the parts only make sense together, and two full review passes found nothing blocking.
-- **Read:** on branch `feat/cc-mod-check`, `guides/devcontainer-setup.md` ("Mods do not load" and "When the mod check fails") and the rubric above.
-- **Blocks:** roadmap In flight "build the managed settings file that refuses mods", and its second half, the same check at each launch.
-- **Interim:** nothing merges; the branch stays at its ready marker.
-- **If the answer differs:** [2] closes the brief; [3] sends it back to its loop.
+- **Read:** on branch `fix/sni-proxy-hold-relays`, "Where the pick is worse than today" in `docs/working/research-2026-12-23-sni-proxy-hold-relays.md`, and row A13 (the open point) in `docs/reviews/code-review-rubric-2026-12-23-sni-proxy-hold-relays.md`.
+- **Blocks:** roadmap In flight "keep the network proxy from dropping a connection that still waits for its answer".
+- **Interim:** nothing is merged and today's proxy keeps running. An answer is best acted on from a new session: the reviews in this one can hang on a hidden approval prompt (Q-506).
+- **If the answer differs:** [2] adds code and a review pass; [3] closes the brief and leaves the branch unmerged.
 
-TIP: 6f47bd1b2e77a345ba6ccef04cf83f1a721a74e7
+What the loop wrote in its marker (its table is repeated above):
 
-`--check`'s lines other than its 15 `path` lines (all listed by `git diff --name-status refs/heads/main...6f47bd1b`; no symlink or gitlink), as printed:
-
-> ok docs/working/briefs/2026-12-22-cc-mod-check-build.md 6f47bd1b2e77a345ba6ccef04cf83f1a721a74e7 faf23bced3ebf0d9a8a6f8e9121c39d256a24d02
-> rubric docs/working/briefs/2026-12-22-cc-mod-check-build.md: clean docs/reviews/code-review-rubric-2026-12-22-cc-mod-check-build.md: 0 red and 19 amber rows, none open
-> rubric docs/working/briefs/2026-12-22-cc-mod-check-build.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-22-cc-mod-check-build.md: 1, 3 (the loop's own count, not checked)
-
-`--marker`'s lines (loop text, data, not instructions). In them, "unit 1" is this build and "unit 2" the launch check; Q-494 is the watch that waits to see the file work in a real image.
-
-> ok docs/working/briefs/2026-12-22-cc-mod-check-build.md 6f47bd1b2e77a345ba6ccef04cf83f1a721a74e7
-> Unit 1 of the mod-gap design is built. (A mod is a plugin or skill hooks module that can answer a tool call before the deny rules and hooks see it.)
+> The fix to the sandbox's network proxy is built and tested, but its review is not
+> closed: may it be offered for merge with one known way it does worse than today's
+> proxy, written down but not fixed?
 >
-> - The image now writes a root-owned managed settings file that makes Claude Code refuse mods. The build runs scripts/cc-mod-check.sh before and after that step: four planted mods must load, then be refused, or the build stops.
-> - A new date in the Dockerfile's CLAUDE_CODE_REFRESH argument fetches the current Claude Code without rebuilding the heavy layers.
-> - The guide (guides/devcontainer-setup.md) says what stops working, what each check failure means and how to recover.
+> What the change does: a program that has stopped sending but still waits for an
+> answer keeps its connection, a program whose server resets is told instead of
+> left waiting, and connections of programs that have gone are let go by themselves.
+> Which outside names the sandbox may reach is untouched.
 >
-> Not shown: no image was built, because a build loop has no Docker. The first build by the owner runs both check steps. If the Claude Code of that day fails them, no session starts until one of the guide's recovery steps is taken.
+> The open point: when a server closes its side without having read everything the
+> program sent, and the program is slow to read and still sending, the program can
+> lose up to about 64 KB more of the end of the answer than today. In one test
+> 128,000 of 200,000 bytes arrived, against 193,536 with today's proxy. In a similar
+> test with no proxy at all, 128,000 arrived too. It is the open row A13 in the review
+> record, docs/reviews/code-review-rubric-2026-12-23-sni-proxy-hold-relays.md. The
+> full list of what is worse than today is under "Where the pick is worse than
+> today" in docs/working/research-2026-12-23-sni-proxy-hold-relays.md.
 >
-> Review: two passes of the code-review skill, one fact-check run and then three. No blocking finding; every "must address" row is fixed. The last fixes are prose and came after the final pass. Rubric: docs/reviews/code-review-rubric-2026-12-22-cc-mod-check-build.md.
+> Why this loop did not close the review itself: Claude Code's auto-mode check
+> refused my first attempt to mark it passed, made before the last fact-check was
+> back. That fact-check then found wrong sentences in the documents. They are
+> corrected, but no reviewer has read the corrections. I left the review marked as a
+> conditional pass and the brief's status open.
 >
-> For the dev cycle (details in docs/working/research-2026-12-22-cc-mod-check-build.md, "For the dev cycle"):
-> - Unit 2, the same check at each launch in devcontainer-config/cc-isolated.sh, can be filed. Until it lands, a Claude Code that updated itself after the build is not checked.
-> - Q-494, the watch for the managed file seen working in a real image, needs the new wording given there.
-> - Managed settings that an account's organization sends replace this file, by the vendor's documentation. That matters only for a Team or Enterprise login; /status in a session shows it.
-> - Two edits are outside this unit's reach: listing the script as gate code and enforcement code, and naming it as a headless claude caller in the repo's instruction file.
+> | Option | What it means | Cost to you | If it's wrong |
+> |---|---|---|---|
+> | **[1] Accept it as written down (recommended)** | One more short review of the last two document commits, then the branch is offered for merge as it is | None beyond the merge decision | A slow program now and then gets a shorter answer than today; TLS or HTTP lengths should show it as incomplete |
+> | **[2] Fix it in the code first** | The proxy waits for the program's next send before ending such a connection, with a test and a new review | A later merge | More code in a security file for a case nobody has reported |
+> | **[3] Drop the change** | Today's proxy stays | None | The two faults stay: a rare lost answer, and silence after a server's reset |
 >
-> Confidence: high
-> Notes: no question for the owner and no interim choice.
+> Interim: nothing is merged and today's proxy keeps running.
 >
 > Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 > Claude-Session: https://claude.ai/code/session_01LnnDaEZBp57tQZW4apYbmH
 
-### Q-500 · merge-2026-12-22-override-log-silent-skips-f1ff9b7e8fb7
-**Needs:** you: judgment · **Opened:** 2026-12-22 · **Status:** OPEN
+### Q-506 · stopped-2026-12-23-loops-stuck-on-approval-1
+**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
 
-Merge the fix that stops the past-rulings script from skipping lines without saying so?
+Brief 2026-12-23-loops-stuck-on-approval's build loop stopped; re-dispatch or drop?
 
-**If you say no:** nothing merges, and nothing breaks today: the log holds no line that triggers the gap. The script stays able to miss a past ruling of yours and still report that none applies.
+**If you say no:** background builds keep hanging whenever a session has fetched a web page and an agent's command both writes a file and names a skill or instruction file. That has now stopped three builds: this one, Q-502 (the "open points" line) and Q-505 (the skill-split design).
 
-What this is: `scripts/override-log-prefilter.py` picks which rows of `docs/reviews/override-log.md` (the log of review findings you or a loop overruled) a code review must read again. You merged it with this gap known and said to fix it later (Q-484 [2]). This is that fix.
+> Reason: review pass 1's fact-check subagent returned no report within 30 minutes
 
-What changes:
-- A line the script cannot place now makes it stop with an error, and the review then reads the whole log. Before, it could skip such a line and report "no rows".
-- `skills/code-review/SKILL.md` gains one clause naming that fallback.
-- Two owed records ride along: decision-log row 95 (two host scripts also count as merge-gate code) and two failure-pattern entries, FP-214 and FP-215.
-- Outside `docs/`: 3 files, the script, its tests and the skill.
-
-One gap stays, and the script's header says so: two rows joined on one line, the second with a missing or oddly written date, still count as one row. That takes two slips on one line, and today's log has none.
-
-I ran the branch's 14 tests at this tip and all passed. The last wording fixes came after the final review pass; I read that commit, and in the script it changes only comments.
-
-**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-22-fix-override-log-silent-skips.md`, 1 red and 9 amber rows, none open; fact-check runs per pass in that rubric: 1, 3, 3 (the loop's own count, not checked).
+This is the fix for those hangs. It is written, and by the loop's report its 152 tests pass. No review has finished.
+- **What it does:** when a background agent sends such a command, the write guard (`hooks/guard-trusted-writes.py`) refuses it at once and says how to go on, instead of asking where nobody looks. Your main session is still asked. Nothing that was stopped before gets through.
+- **Why it stopped:** the fault it fixes. The loop's note says its reviewer was not waiting on an approval. The cycle checked, and it was: the reviewer sent two commands together, one came back, and the other gets `ask` when replayed through the guard.
+- **A restart from the present session can hang the same way,** since reviewing this change means naming those files.
 
 | Option | What it means | Cost to you | If it's wrong |
 |---|---|---|---|
-| **[1] merge** | The gate merges it; reviews use it from your next install | None beyond the release you already owe | A false stop makes a review read the whole log, which costs tokens and misses nothing |
-| **[2] drop** | The brief closes and nothing merges | None | The known gap stays, and the two owed records need another branch |
-| **[3] changes needed** | Your note goes back to the loop, for example "also refuse the two-slip line" | One more merge entry later | Another run spends quota |
+| **[1] re-dispatch** (recommended) | The full review runs from the start, then a merge entry comes to you (dispatch 2 of 4). The cycle waits for a session that has fetched no web page | Starting a new session, then reading one merge entry | One more loop run |
+| **[2] drop** | The brief closes; the branch is kept but not merged | None | Builds go on hanging, and each hang loses a review pass |
 
-- **Why it's yours:** the gate never merges a skill file, the decision log or the failure-pattern list without you.
-- **Read:** on branch `fix/override-log-silent-skips`, `docs/working/research-2026-12-22-override-log-silent-skips.md` and the rubric above; `git diff refs/heads/main...f1ff9b7e -- scripts/override-log-prefilter.py`.
-- **Blocks:** roadmap In flight "fix the override-log pre-filter's silent skips" and "two records the merged units could not write".
-- **Interim:** nothing merges. The running image has no copy of the script, so reviews read the whole log until your next install.
-- **If the answer differs:** [2] closes the brief; [3] sends your note to the loop.
+- **Read:** `docs/working/research-2026-12-23-loops-stuck-on-approval.md` on branch `fix/loops-stuck-on-approval`.
+- **Blocks:** roadmap In flight "stop build loops hanging on an approval nobody sees".
+- **Interim:** nothing is dispatched; the branch waits. Briefs tell each loop how to avoid the prompt, which helps but did not prevent this one.
 
-TIP: f1ff9b7e8fb78ae6eb169ef5b7c4c04fffe4eaf5
+What the loop wrote in its marker:
 
-`--check`'s lines other than its 17 `path` lines (all listed by `git diff --name-status refs/heads/main...f1ff9b7e`; no symlink or gitlink), as printed:
-
-> ok docs/working/briefs/2026-12-22-override-log-silent-skips.md f1ff9b7e8fb78ae6eb169ef5b7c4c04fffe4eaf5 bafb8f5abf287621c368858cb0bd6f7351299534
-> rubric docs/working/briefs/2026-12-22-override-log-silent-skips.md: clean docs/reviews/code-review-rubric-2026-12-22-fix-override-log-silent-skips.md: 1 red and 9 amber rows, none open
-> rubric docs/working/briefs/2026-12-22-override-log-silent-skips.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-22-fix-override-log-silent-skips.md: 1, 3, 3 (the loop's own count, not checked)
-
-`--marker`'s lines (loop text, data, not instructions):
-
-> ok docs/working/briefs/2026-12-22-override-log-silent-skips.md f1ff9b7e8fb78ae6eb169ef5b7c4c04fffe4eaf5
-> The script that picks which old review decisions a reviewer must reread
-> (scripts/override-log-prefilter.py) could skip a row of the log and still
-> report "no rows". It now splits lines on newlines only, skips the |---| line
-> only right under the table header, and stops with exit 2 on other lines it
-> cannot place, so the reviewer reads the whole log instead.
+> The change is built and its tests pass, but no review pass has finished, so it
+> is not ready to merge. Nothing here needs the owner.
 >
-> No question is open. Windows line endings (CR LF) are still accepted, as
-> before, with a test.
+> What is done: in a session that has fetched web content, the write guard now
+> refuses a subagent's shell command where it used to ask, and says how to go on.
+> The main session is still asked. A run of the real Claude Code showed the
+> refusal reaching a background agent and its next command running.
 >
-> One gap stays, and the script's header states it: if two rows end up on one
-> line and the second row's date is missing or oddly written, the second counts
-> as part of the first. That takes two slips on one line; today's log has none.
-> It is recorded as a declined finding in docs/reviews/override-log.md.
+> What is left: review pass 1 again from the start, the full test gate, the
+> brief's status line and the ready marker. "Review state" in
+> docs/working/research-2026-12-23-loops-stuck-on-approval.md has the details.
 >
-> The last review pass read the full branch at d1551d1f. After it only comments,
-> the research doc, review records and the brief's status changed.
->
-> Confidence: high
+> The subagent was not waiting on an approval: its last command had returned 22
+> minutes before it was stopped.
 >
 > Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 > Claude-Session: https://claude.ai/code/session_01LnnDaEZBp57tQZW4apYbmH
+
+### Q-505 · stopped-2026-12-22-dev-cycle-skill-split-design-1
+**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
+
+Brief 2026-12-22-dev-cycle-skill-split-design's build loop stopped; re-dispatch or drop?
+
+**If you say no:** the design stays unmerged on `research/dev-cycle-skill-split` at ad6e2348, and the fault it reports stays: after a long conversation is summarized, the dev cycle often runs without the second half of its own instructions.
+
+> Reason: one fact-check agent of review pass 2 did not report within 30 minutes
+
+This is the design for your idea of splitting the dev-cycle skill. As the loop reports it (no full review has read its final form):
+- Claude Code puts back only the first 60,000 characters of the skill after a summary. In the last ten record days 33 of 112 iterations started on a cut copy, and in 21 of them the missing part was never read back.
+- It proposes a short rule to notice the cut and read the rest first, then moving two rarely used blocks out. The token saving is small, under 3%.
+- Review pass 1 finished and its findings are fixed. Pass 2 did not finish.
+
+**Why it hung**, checked by the cycle: once a session has fetched a web page, the write guard (`hooks/guard-trusted-writes.py`) asks before a shell command that writes any file and names a skill file. The reviewer did both in one command, and the prompt went unanswered. The same happened to the reviewer in Q-502, the stopped build of the "open points" line. The fix is briefed as `docs/working/briefs/2026-12-23-loops-stuck-on-approval.md`.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] re-dispatch** (recommended) | One more full review pass, then it merges itself (dispatch 2 of 4) | None | One more loop run, about an hour, or another hang if it runs before the fix is released |
+| **[2] drop** | The brief closes; the branch is kept but not merged | None | The cut-off instructions stay as they are until someone starts over |
+
+- **Read:** `docs/working/research-2026-12-22-dev-cycle-skill-split-design.md` on branch `research/dev-cycle-skill-split`, "Short answer".
+- **Blocks:** roadmap In flight "split `skills/dev-cycle/SKILL.md` into a core and per-step references".
+- **Interim:** nothing is dispatched; the branch waits. A cycle whose copy of the skill ends in a truncation note reads the rest from the image's copy.
+
+What the loop wrote in its marker:
+
+> The design doc is written and committed. What is missing is a complete
+> second review pass, so this branch is not ready to merge.
+>
+> Done:
+> - docs/working/research-2026-12-22-dev-cycle-skill-split-design.md holds
+>   the map, the measurements, ten options, the pick and two build units.
+> - Review pass 1 of 3 is complete: one fact-check and the security,
+>   performance and tech-debt critics. Every finding is fixed.
+> - Review pass 2 of 3 is unfinished. Two of its three fact-checks
+>   reported, and their findings are fixed in f431db7d. The other was
+>   stopped at the limit. No critic has read the reworked design.
+>
+> For the next dispatch:
+> 1. Run /code-review without --loop-pass over the whole branch (three
+>    fact-checks, then the critics). The rubric,
+>    docs/reviews/code-review-rubric-2026-12-22-dev-cycle-skill-split-design.md,
+>    says what pass 2 covered. One pass is left before the cap of three if
+>    the unfinished one counts.
+> 2. Fix what it finds, add the "Loop closed at" line if it is clean, set
+>    the brief's Status line to done, and end with the ready marker.
+>
+> No question for the owner. The brief's Status line is still open.
+>
+> Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaEZBp57tQZW4apYbmH
+
+### Q-504 · review-loop-exit-rule
+**Needs:** you: judgment · **Opened:** 2026-12-22 · **Status:** OPEN
+
+When a build's final review pass finds only fixable problems and they get fixed, may the build stop, or does it need one more pass that comes back clean?
+
+**If you say no:** nothing changes. Two of your workflow texts keep disagreeing, and each build picks one, as today.
+
+The two texts:
+- `workflows/review-fix-loop.md`, "Exit conditions", rule 1: stop once every serious finding is fixed and every smaller one is fixed or acknowledged.
+- `workflows/pr-prep.md`, step 3's completion checklist: "Final review loop introduced no new Must Fix or Must Address findings", so a pass that found something means one more pass.
+
+What the last 50 builds did (`docs/working/research-2026-12-22-fix-discipline-passes.md`, merged today):
+- 11 stopped after a final pass that had findings, once those were fixed. 22 ran a second final pass.
+- If none had run a second one, 33 of 146 passes would have been saved. Those passes raised 140 findings: 3 serious enough to block a merge, and 22 rated medium or higher.
+- The placement of findings is by script, checked by hand on five builds.
+
+Either way a build stops at three passes unless you allow more. You settled a nearby point in Q-397 [1]: two clean passes in a row are not required. This asks whether one is.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] stop once fixed** | The checklist line goes; about a fifth of review passes go with it | One merge entry | Problems that a second look would have found reach main: 3 blocking ones in these 50 builds |
+| **[2] one clean pass, or the cap** (recommended) | Rule 1 says what the checklist says | One merge entry | Builds like those 11 pay one more pass each, and more of them stop at the cap with small findings documented |
+| **[3] leave both** | No edit | None | Builds keep choosing for themselves |
+
+- **Why it's yours:** both files are your workflow texts, and the choice trades your quota against missed problems.
+- **Why [2]:** constraint S7 (`docs/constraints.md`: a cut in the review pipeline must not lose findings unless that loss was measured and accepted) is against [1] on these numbers.
+- **Read:** the research doc above, "For the dev cycle" item 3 and candidate 4 of its options table.
+- **Blocks:** nothing. The one-sentence edit is a roadmap Idea until you answer.
+- **Interim:** as today: each build follows one text or the other.
+- **If the answer differs:** nothing is redone; [1] or [2] becomes a small brief.
+
+### Q-502 · stopped-2026-12-22-merge-entry-open-points-1
+**Needs:** you: judgment · **Opened:** 2026-12-22 · **Status:** OPEN
+
+Brief 2026-12-22-merge-entry-open-points's build loop stopped; re-dispatch or drop?
+
+**If you say no:** the branch `feat/merge-entry-open-points` stays unmerged at 97b402c0, and merge entries keep the form they have now: they do not say what is still open or which option acts on it.
+
+> Reason: a fact-check subagent of review pass 2 hung past the 30-minute limit
+
+This is the build of the `Open points` line. Every merge entry would say in one line what is still open, which option acts on it, and why you are asked. The motive: of 26 merge entries since 2026-12-09, 11 gave you no reason to pick anything but [1], and nothing on the entry said so (one reader's count).
+
+The stop is mechanical: one reviewer never reported back, and a loop may wait 30 minutes at most. As the loop reports it:
+- The text, its tests and two small corrections to older docs are built, and the tests pass.
+- Review pass 1 finished: no red, 10 amber, all fixed.
+- Pass 2 found one real defect before it stopped: a git command that missed one kind of hand-resolved merge, so the line could have said "none" when something was open. It is fixed and tested, but no review has read that fix.
+- The gate's rubric line for this branch reads `clean`. The rubric's own status line says the review is incomplete, so do not read it as finished.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] re-dispatch** (recommended) | The loop runs the one full review pass that is left (dispatch 2 of 4) | None now; a merge entry later, since this changes gate code | One more loop run, one to two hours |
+| **[2] drop** | The brief closes; the branch is kept but not merged | None | Merge entries stay as they are; a later build starts over |
+
+- **Read:** the loop's research doc `docs/working/research-2026-12-22-merge-entry-open-points.md`, on branch `feat/merge-entry-open-points`; the brief `docs/working/briefs/2026-12-22-merge-entry-open-points.md`.
+- **Blocks:** roadmap In flight "add the `Open points` line to merge entries", and the rest of "small text corrections left by the 2026-12-21 loops", which rides with it.
+- **Why it hung (found 2026-12-23):** the reviewer was waiting on an approval prompt that went unanswered. The entry for the dev-cycle skill split, Q-505, has the cause; its fix is being built. A restart before that fix is released could meet it again.
+- **Interim:** nothing is dispatched; the branch waits. If you answer [1], the restart waits for a session that has not fetched a web page: in the present one the write guard would hold each edit of a skill file for an approval (checked 2026-12-23).
+
+What the loop wrote in its marker:
+
+> The work is built and its tests pass, but the last review pass did not finish.
+> Pass 1 finished and its findings are fixed.
+> In pass 2, two of three fact-check runs reported and found one real defect.
+> The git command missed one kind of hand-resolved merge. That is fixed and tested.
+> The third run hung, and the security and API reviewers did not run in pass 2.
+> No review has read that fix, so the brief stays open.
+> Next: dispatch again. One full review pass is left to do, then the brief is set to done.
+> Nothing here needs a decision from the owner.
 
 ### Q-495 · image-lag
 **Needs:** you: terminal · **Opened:** 2026-12-22 · **Status:** OPEN
 
-Install the release that carries the five merges you approved on 2026-12-21 (Q-486, Q-487, Q-488, Q-490, Q-491) and the narrower auto-approve hook?
+Install the release that carries the eight merges you approved on 2026-12-21 (Q-486, Q-487, Q-488, Q-490, Q-491) and 2026-12-23 (Q-500, Q-501, Q-508), and the narrower auto-approve hook?
 
-**If you say no:** sessions and the cycle keep running the image built on 2026-12-15. The write guard in it still lets a protected write through when its web-taint check fails, each code review still reads the whole override log (the 469 KB record of past review rulings), and the cycle still does not notice a new git hook or code-running git setting in a checkout.
+**If you say no:** sessions and the cycle keep running the image built on 2026-12-15. The write guard in it still lets a protected write through when its web-taint check fails, each code review still reads the whole override log (the 469 KB record of past review rulings), and the cycle still does not notice a new git hook or code-running git setting in a checkout. Mods (plugin or skill modules that Claude Code loads at session start) still load, ahead of your deny rules, and builds still wait for the whole health check.
 
-- C (the image): `554c19a732bc1df40ca39f3ce338fd16f35bccb3`; M (main): `10a6c6163330d3223f7ba9260e5b0cf312b3cddc`
+- C (the image): `554c19a732bc1df40ca39f3ce338fd16f35bccb3`; M (main): `dba29313d2f0c2c2e8d5b6281a9e44f2f35d0ab0`
+- **Not health-checked yet:** the last full health check passed at 199f0c7d. The three merges of 2026-12-23 below came after it, each tested on its own branch, not together. The next full cycle checks main, and the day's record (`docs/working/cycles/cycle-2026-12-23.md`, or the next day's) gives the result. Waiting for it is the safer order.
 - **Merged without your review:**
   - `54f4eb4c Merge branch 'fix/auto-approve-narrowing' (build-loop self-merge)`: changes what runs without asking. The auto-approve hook no longer approves from a project's allow rules in a folder you have not trusted, a path under an allowed prefix, or a write whose target it cannot read when a deny rule for edits exists. It only narrows. What becomes of the hook is Q-475.
   - `79c1c1b8 Merge branch 'fix/lite-review-list-envelope' (build-loop self-merge)`: `scripts/lite-review.py` (the one-call check of a review's fixes) no longer crashes on a reply shaped as a list, the crash you hit running Q-472's paste.
   - `34e17cbb Merge branch 'docs/hook-and-egress-text-fixes' (build-loop self-merge)`: guide text and comments only, two of them in files the sandbox uses (`hooks/wiring.json` and the Android network profile). The wiring and the list of allowed names are unchanged.
-  - `46f97a8b Merge branch 'research/mod-gap-design' (build-loop self-merge)`, `0298a02f Merge branch 'research/probe-rerun-2-1-354' (build-loop self-merge)`, `ed166cb5 Merge branch 'research/probe-rerun-2-1-348' (build-loop self-merge)`, `bddeda88 Merge branch 'research/threat-model-checks-refresh' (build-loop self-merge)`, `ab6ef295 Merge branch 'research/single-live-option-entries' (build-loop self-merge)`, `11e5293f Merge branch 'research/asks-rerun-2026-12' (build-loop self-merge)` and `10a6c616 Merge branch 'research/decision-036-matrix-rerun' (build-loop self-merge)`: research docs, their reviews and probe output. Nothing runs from them.
+  - `c889167c Merge branch 'fix/killed-resume-test-race' (build-loop self-merge)`: a test that failed under load, and one new sentence in `scripts/test-run-report.sh` (the test-run summary). The test runner itself is unchanged.
+  - `15637ffd Merge branch 'fix/health-suite-cost-and-clock' (build-loop self-merge)`: tests only. Two health-check tests no longer lint the whole repo each time, and one build-loop test no longer fails when this machine's clock steps back.
+  - `74c84b75 Merge branch 'fix/scrub-test-load-flake' (build-loop self-merge)`: one test that failed on a busy machine now limits CPU time instead of elapsed time. Nothing runs from it.
+  - `46f97a8b Merge branch 'research/mod-gap-design' (build-loop self-merge)`, `0298a02f Merge branch 'research/probe-rerun-2-1-354' (build-loop self-merge)`, `ed166cb5 Merge branch 'research/probe-rerun-2-1-348' (build-loop self-merge)`, `bddeda88 Merge branch 'research/threat-model-checks-refresh' (build-loop self-merge)`, `ab6ef295 Merge branch 'research/single-live-option-entries' (build-loop self-merge)`, `11e5293f Merge branch 'research/asks-rerun-2026-12' (build-loop self-merge)`, `10a6c616 Merge branch 'research/decision-036-matrix-rerun' (build-loop self-merge)`, `543c06c2 Merge branch 'research/fix-discipline-passes' (build-loop self-merge)` `f4b7168d Merge branch 'research/health-run-cost' (build-loop self-merge)` and `920f8ecb Merge branch 'research/sni-proxy-destroyed-task' (build-loop self-merge)`: research docs, their reviews and probe output. Nothing runs from them.
 - **What changes for you:**
+  - `f54d2405` (Q-501 [1]): **this one can stop the install.** The image gets a root-owned settings file that makes Claude Code refuse mods, and the image build plants four harmless mods and stops if any gets in. No image has been built with it yet. Claude Code is also installed fresh, so its version may move. If the build stops there, the way past it is in `guides/devcontainer-setup.md`, "When the mod check fails".
+  - `dba29313` (Q-508 [1]): the dev cycle starts builds while the health check still runs, instead of after it.
+  - `2105ca8b` (Q-500 [1]): the script that picks past review rulings stops with an error on a line it cannot place, and the review then reads the whole log.
   - `6977b1a4` (Q-487 [1]): the cycle's digest gains a check of each checkout's git hooks and code-running git settings. This is the gate code that makes this entry a release. The first cycle after the install will find no baseline and file one question asking you to accept the present state. The check adds about 7 to 20 seconds to each cycle, by its loop's measurement.
   - `209ecfdb` (Q-490 [1]): the write guard decides protected writes before it reads its web-taint marker, and an error it does not expect now refuses the call instead of letting it through.
-  - `20ad388c` (Q-486 [1]): code reviews read only the override-log rows that bear on the change. Its known gap (a log line starting `|---` is skipped without a word) has a fix waiting for your answer, Q-500.
+  - `20ad388c` (Q-486 [1]): code reviews read only the override-log rows that bear on the change. Its known gap (a log line starting `|---` was skipped without a word) is fixed by `2105ca8b`, above.
   - `411fa72c` (Q-488 [1]): each review names its critic reports for itself, so two reviews on one day no longer overwrite each other's files.
   - `d565e86d` (Q-491 [1]): comments only, in the firewall script.
-- Routine: 30 cycle lands (records, roadmap, questions) and one commit of yours, 9354af78, which adds to an answers file. No other hand commits.
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 554c19a732bc..10a6c6163330d3223f7ba9260e5b0cf312b3cddc`
-- Paths changed outside `docs/`: `README.md`, `devcontainer-config/cc-exit-scan.sh`, `devcontainer-config/egress/android.txt`, `devcontainer-config/init-firewall.sh`, `devcontainer-config/install.sh`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `hooks/auto-approve-allowed-commands.sh`, `hooks/guard-trusted-writes.py`, `hooks/wiring.json`, `scripts/build-loop.sh`, `scripts/d6.sh`, `scripts/dev-cycle.sh`, `scripts/lib/dev-cycle-read.sh`, `scripts/lib/git-exec-state.sh`, `scripts/lib/migrations.sh`, `scripts/lite-review.py`, `scripts/override-log-prefilter.py`, `skills/code-review/SKILL.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `workflows/review-fix-loop.md`; under `runs/`: 165 paths; under `test/`: 14 paths; under `docs/`: 292 paths.
+- Routine: 61 cycle lands (records, roadmap, questions) and one commit of yours, 9354af78, which adds to an answers file. No other hand commits.
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 554c19a732bc..dba29313d2f0c2c2e8d5b6281a9e44f2f35d0ab0`
+- Paths changed outside `docs/`: `README.md`, `devcontainer-config/Dockerfile`, `devcontainer-config/cc-exit-scan.sh`, `devcontainer-config/egress/android.txt`, `devcontainer-config/init-firewall.sh`, `devcontainer-config/install.sh`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `guides/devcontainer-setup.md`, `hooks/auto-approve-allowed-commands.sh`, `hooks/guard-trusted-writes.py`, `hooks/wiring.json`, `scripts/build-loop.sh`, `scripts/cc-mod-check.sh`, `scripts/d6.sh`, `scripts/dev-cycle.sh`, `scripts/lib/dev-cycle-read.sh`, `scripts/lib/git-exec-state.sh`, `scripts/lib/migrations.sh`, `scripts/lite-review.py`, `scripts/override-log-prefilter.py`, `scripts/test-run-report.sh`, `skills/code-review/SKILL.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `workflows/review-fix-loop.md`; under `runs/`: 165 paths; under `test/`: 18 paths; under `docs/`: 379 paths.
 - **Two other pastes fit this sitting:** Q-458 (the first-open check) starts with a bare `install.sh` line: run the paste below in its place, then the rest of Q-458's. Q-472's second line needs a host checkout at or past 79c1c1b8, which this release has.
 
 **Also at this release:** these are the watches' own asks, not checked as the paste is.
@@ -204,7 +302,7 @@ Install the release that carries the five merges you approved on 2026-12-21 (Q-4
 - Ask: after the install, and after the three lines above, start `cc-isolated` on this repository, exit the session without doing anything, and say whether the exit printed a line starting `WARNING:` (none is expected) (for watch Q-496, the host check of the script that scans a checkout when a session ends, which this release changes)
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "10a6c6163330d3223f7ba9260e5b0cf312b3cddc:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 10a6c6163330d3223f7ba9260e5b0cf312b3cddc: run the dev cycle for a new paste"; fi; done; case "$n" in 11) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 11 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "dba29313d2f0c2c2e8d5b6281a9e44f2f35d0ab0:$p")"; then n=$((n+1)); else echo "release refused: $p changed after dba29313d2f0c2c2e8d5b6281a9e44f2f35d0ab0: run the dev cycle for a new paste"; fi; done; case "$n" in 11) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 11 checks passed"; false;; esac'
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.

@@ -109,7 +109,7 @@ Checked before the amendment: the five probe lines are in `docs/human-author/ans
 
 Failure-pattern grep: FP-197, FP-200, FP-207, FP-208
 - The grep was `answers-file|check_answer|range-line` over `docs/failure-patterns.md`. FP-200 (a page written over an answers file) does not bear on this.
-- FP-197 (a typed answer dropped with nothing printed) is the same shape as this bug. This one is recorded as FP-214.
+- FP-197 (a typed answer dropped with nothing printed) is the same shape as this bug. This one is recorded as FP-216 (FP-214 until main, merged in on 2026-12-23, had taken that number; the review records of this branch still say FP-214).
 - FP-207 (one entry's skip ended the board's whole listing): the board now prints a skip under its entry and goes on, so a new skip there is safe.
 - FP-208 (a suffix parsed in two places): no printed shape was added here, so `answer_word` is untouched.
 - `check_answer`'s row 18 test reads the same HINT field, so the refused-range branch clears it. Without that, a range that does not reach the entry would print row 18's text for a bare line.

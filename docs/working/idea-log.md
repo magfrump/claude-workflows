@@ -528,3 +528,52 @@ Trigger: roadmap Now held one item ready for a brief and has changed since the l
 - Measure why a health run takes about 19 minutes beside running loops, then cut that cost without dropping a check for code changes; joins the Idea on docs-only merges and moves to Next 4 (signal: three full runs on 2026-12-22, one of them red from load alone, each holding a free slot)
 - Put the waiting notes for decision records in front of the owner in one paste; already an Idea, given its fourth note (signal: decision 036's re-run drafted new trigger words the cycle may not write)
 - Do nothing about the briefs that misstate a figure they quote (signal: the decision 036 brief read "1 of 43" as the count of commits touching both sides; the loop caught it, and it is the first seen)
+
+## Brainstorm 2026-12-22, second (iteration 2026-12-23-0454 UTC)
+
+Trigger: roadmap Now changed since today's earlier brainstorm and holds no item ready for a brief of its own (one is held by watches, one rides with the next review brief). Signals read: today's four health runs, the load measurement above on the roadmap's Next 4, the last three cycle blocks. `docs/working/feature-ideas.md` has not changed since 2026-03-23 and added nothing. Three ideas; no new direction, since Next holds two ready items.
+
+- A red health check prints how loaded the machine was, inside this container and outside it (signal: two of four full runs on 2026-12-22 were red from load alone)
+- The dispatch land refuses a brief with no `Dispatched:` line (signal: iteration 2026-12-23-0311 left it off, and the re-dispatch cap read 0)
+- Do nothing about the write guard refusing a scratch copy of the whole repository (signal: a spot-check in iteration 2026-12-23-0359 was refused once; reading the code answered it, and a looser guard would cost more than it saves)
+- Re-dispatch a loop that stopped only because a subagent hung, without an owner entry (signal: Q-427, answered [1], and Q-502, the same stop)
+- A line that only looks like a range is a skip for an answered entry too (signal: the refused-range-line loop, review pass 1)
+- Remove the stray `.apir5-probe*.sh` files from the repo root (signal: the same loop's report)
+- The scrub test's 1200-line run asserts its output holds no control sequence (signal: the scrub-test-load-flake loop's review)
+
+## Brainstorm 2026-12-22, third (iteration 2026-12-23-0709 UTC)
+
+Trigger: roadmap Now changed since the last brainstorm and holds no item ready for a brief of its own, and one build slot is empty. Signals read: this cycle's digest, the roadmap's Ideas, today's stopped loop. `docs/working/feature-ideas.md` has not changed since 2026-03-23 and added nothing. Three ideas.
+
+- Find out whether the sandbox's network proxy drops a live connection (signal: two lines new in this digest's reading of the proxy log, "Task was destroyed but it is pending!" on a connection handler)
+- Take the owner's Idea of splitting the dev-cycle skill into a core and per-step files into Next (signal: the skill loads whole at every wakeup, and most of today's iterations were light passes that skip four of its steps)
+- Do nothing yet about hung review subagents beyond the re-dispatch Idea (signal: Q-427 and Q-502; the proxy brief may find a cause first)
+- A confirming review pass runs its critics even when its fact-check finds errors (signal: the fix-discipline-passes research, 4 of 50 loops)
+- Make the two review-exit texts agree (signal: the same research, item 3; Q-504)
+- Lint 8 files at a time in the health check (signal: the health-run-cost research, 16 s against 55 to 58 s)
+
+## Brainstorm 2026-12-23 (iteration 2026-12-23-0846 UTC)
+
+Trigger: roadmap Now changed since the last brainstorm and holds one item ready for a brief. Signals read: this cycle's digest, the stopped design loop, the transcripts of this session's subagents. `docs/working/feature-ideas.md` has not changed since 2026-03-23 and added nothing. Three ideas.
+
+- Stop build loops hanging on an approval nobody sees (signal: 12 commands held 10 to 87 minutes on 2026-12-23 UTC, two loops lost; replaying them through the write guard gives "ask" for each)
+- Name an agent that has waited over ten minutes on one tool call (signal: watch Q-346 met; the cycle listed those loops as running)
+- Do nothing yet about the clock that steps every 30 seconds (signal: the health-run-cost research; the brief in flight lists which tests it can break first)
+
+## Brainstorm 2026-12-23, second (iteration 2026-12-23-0938 UTC)
+
+Trigger: roadmap Now changed since the last brainstorm and holds no item ready for a brief in this session. Signals read: the stopped guard loop, this session's subagent transcripts, the digest. Three ideas.
+
+- Build briefs that need no web page say "fetch nothing" (signal: one session-wide mark held 13 commands and stopped three builds)
+- The check for a waiting agent looks for any call with no result, not at the last line (signal: the loop in Q-506 misread a pending call as finished)
+- Do nothing to fill the free slot: three finished units already wait for the owner's merge answer, and each review unit adds another (signal: Q-500, Q-501 and Q-503 open since 2026-12-22)
+- The gate's review line says how many ambers it closed only on a revisit note, instead of "none open" (signal: Q-507's rubric has row A13 marked Open, and `--check` printed "0 red and 13 amber rows, none open")
+- The runtime-log digest counts `Too many open files` lines on their own, not as a dead pinned address (signal: the held-relays research doc, "For the dev cycle" item 3; only worth it if that change merges)
+
+## Brainstorm 2026-12-23, third (iteration 2026-12-23-1611 UTC)
+
+Trigger: roadmap Now holds no item ready for a brief and has changed since the last brainstorm (its two ready items were briefed at iteration 2026-12-23-1536). Signals read: this session's agents and their session IDs, the two builds in progress, the open entries, the Ideas, the seeds below the last heading; the idea source in `docs/dev-cycle.md` was not re-read, since nothing has changed it today. Three ideas.
+
+- Fill the free slot with the parallel lint, already in Ideas (signal: it is measured, needs no owner answer and merges itself; ten finished or stopped units and choices already wait for the owner)
+- Say that `/clear` ends the write guard's web-fetch mark, and check it by the current session ID (signal: two builds held for "a new session" were released by the owner's `/clear`; the task folder still names the old, marked ID)
+- Do nothing to add review units while the owner's queue is this long (signal: ten open judgment entries, the oldest from 2026-12-14)

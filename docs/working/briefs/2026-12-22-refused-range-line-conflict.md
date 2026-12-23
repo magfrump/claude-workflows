@@ -39,3 +39,6 @@ Review is not a choice here: `scripts/lib/` and `skills/dev-cycle/` are gate cod
 - New range shapes, or a wider span than 20 entries.
 - What a prose line of an entry's own does to its recorded option.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`.
+
+Dispatched: 2
+Applied: Q-503=redispatch

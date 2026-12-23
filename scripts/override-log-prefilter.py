@@ -23,9 +23,14 @@ Each row printed is verbatim after `L<line> <rules> `. A row is printed if it:
              at all; the research doc's recall check covers that gap.
 Exit 0: a `#` summary line (and `# no row reaches...` if none), the table
 header, the rows; --help also exits 0. Exit 2 (bad arguments or range, git
-failed, an empty diff, an unreadable log, a table line above the header, an
-undated table line): a stderr line names the gap; the caller reads the log in
-full, as on exit 1 (a crash). Unread input is never "no rows" (FP-070, FP-120).
+failed, an empty diff, an unreadable log, no `## Entries` heading or no
+`| Date |` header below it, a `|` between the two, no |---| line right under
+the header, any later non-blank line that does not start as a dated row or that
+holds a second YYYY-MM-DD cell): a stderr line names the gap; the caller reads
+the log in full, as on exit 1 (a crash), so an unread table line is never "no
+rows" (FP-070, FP-120). A row joined to a dated one on its line counts as part
+of it when its own date is missing or in another form. Only LF or CR LF ends a
+line of the log, so L<line> is the number `sed -n` counts.
 """
 
 import argparse
@@ -40,6 +45,10 @@ RECORD_DIRS = {"docs/working", "docs/working/briefs", "docs/reviews"}
 # Review output (rubrics, reports, this log) cites every path the log does.
 REVIEW_DIR = "docs/reviews/"
 ROW_RE = re.compile(r"^\| ?\d{4}-\d\d-\d\d ?\|")
+DATED_RE = re.compile(r"\|\s*\d{4}-\d\d-\d\d\s*(?=\|)")  # a date cell anywhere on a line
+# The table header (letters, spaces and | only) and the line under it.
+HEADER_RE = re.compile(r"\| Date \|[A-Za-z |]*")
+RULE_RE = re.compile(r"\|---[-|: ]*")
 # A path: a token with a slash, or a bare file name with a known extension.
 PATH_RE = re.compile(r"(?<![\w./~-])((?:[\w.~-]+/)+[\w.-]*|[\w.-]+\.(?:sh|py|md|bats"
                      r"|bash|json|txt|ya?ml|toml|js|ts|tsx|jsx|cfg|conf|ini|lock|env))")
@@ -122,24 +131,31 @@ def names_any(tokens, paths):
 
 def read_rows(log_path):
     try:
-        with open(log_path, encoding="utf-8") as fh:
-            lines = fh.read().splitlines()
+        # newline="" keeps a lone \r; not splitlines(), as in diff_facts().
+        with open(log_path, encoding="utf-8", newline="") as fh:
+            lines = fh.read().replace("\r\n", "\n").split("\n")
     except (OSError, UnicodeDecodeError) as exc:
         raise PrefilterError(f"cannot read the log {log_path}: {exc}") from exc
     if "## Entries" not in lines:
         raise PrefilterError(f"no '## Entries' heading in {log_path}")
-    rows, header = [], None
+    rows, header, rule = [], None, None
     for i in range(lines.index("## Entries") + 1, len(lines)):
         line = lines[i]
         if header is None:
-            if line.startswith("| Date |"):
-                header = (line, lines[i + 1] if i + 1 < len(lines) else "")
-            elif line.lstrip().startswith("|"):  # any table line, dated or not
-                raise PrefilterError(f"{log_path}:{i + 1} is a row above the table header")
-        elif line.strip() and not line.startswith("|---"):
+            if HEADER_RE.fullmatch(line):
+                rule = i + 1
+                header = (line, lines[rule] if rule < len(lines) else "")
+                if not RULE_RE.fullmatch(header[1]):
+                    raise PrefilterError(
+                        f"{log_path}:{rule + 1} is not the |---| line under the table header")
+            elif "|" in line:  # a row, whatever stands before it on the line
+                raise PrefilterError(f"{log_path}:{i + 1} may hold a row above the table header")
+        elif line.strip() and i != rule:
             if not ROW_RE.match(line):  # a row it cannot date, it might drop wrongly
                 raise PrefilterError(
                     f"{log_path}:{i + 1} is not a dated table row; read the log in full")
+            if len(DATED_RE.findall(line)) > 1:  # judged as one row, it would hide the second
+                raise PrefilterError(f"{log_path}:{i + 1} may hold two rows; read the log in full")
             rows.append((i + 1, line))
     if header is None:
         raise PrefilterError(f"no entries table header ('| Date |') in {log_path}")

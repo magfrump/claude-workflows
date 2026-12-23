@@ -185,7 +185,7 @@ not_approved() { [[ "$output" != *'"permissionDecision":"allow"'* ]]; }
   [ -z "$out" ]
 }
 
-@test "deny rules in the settings files no longer change the hook's decision (Q-092)" {
+@test "Bash deny rules in the settings files no longer change the hook's decision (Q-092)" {
   # The hook approves; Claude Code's deny rule still denies (Q-082).
   jq -n '{permissions:{deny:["Bash(*.credentials.json*)","Bash"]}}' > "$HOME/.claude/settings.json"
   echo '{"permissions":{"allow":["Bash(curl:*)","Bash(ls:*)"],"deny":["Bash(ls:*)"]}}' \
