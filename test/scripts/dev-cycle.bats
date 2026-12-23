@@ -1327,7 +1327,7 @@ open Q-18446744073709551617" ] || { echo "$output"; return 1; }
     [ "$output" = "skip Q-9: $G:1, a range line, has no commit git blame can name as its last change, so it is not read for Q-9" ] || { echo "$output"; return 1; }
 }
 
-@test "--check-answer: a refused range line with another option than the recorded one is a skip, whatever refused it; with the same option, none, or no reach it changes nothing (brief 2026-12-22-refused-range-line-conflict)" {
+@test "--check-answer: a refused range line with another option than the recorded one is a skip, whatever refused it; with the same option, none, or no reach it counts as prose (brief 2026-12-22-refused-range-line-conflict)" {
     F=docs/human-author/answers-10-13-26.txt; Q=docs/working/questions.md
     af_entries Q-1 ANSWERED 'Q-1: [1]' Q-2 ANSWERED 'Q-2: [2]' Q-3 ANSWERED 'Q-3: seen' Q-4 OPEN '' Q-30 ANSWERED 'Q-30: [1]'
     N="is followed by a line of text (an exception would be written there)"
@@ -1375,6 +1375,18 @@ keep Q-5"
     PATH="$B:$PATH" ca Q-5; is "$(was Q-5 keep 1 drop "$N, and $U")"
     put 'Q-1..5: [2]'; PATH="$B:$PATH" ca Q-1 Q-2; is "$(was Q-1 keep 1 drop "$U")
 drop Q-2"
+    # A questions file that cannot be read at the commit that last changed the line (a fence left open, repaired since; a heading
+    # there twice): the line is not known to miss the entry, so it refuses, saying so. A plain range is then row 19's skip.
+    cp "$Q" "$BATS_TEST_TMPDIR/good"
+    for l in 'Q-1..2: [2] or so' 'Q-1..2: [2]'; do
+        for bad in '```' '### Q-1 · again'; do
+            printf '%s\n' "$bad" >> "$Q"; put "$l"; K="$(git rev-parse --short=12 HEAD)"; cp "$BATS_TEST_TMPDIR/good" "$Q"; af_commit 2026-10-13 repair
+            ca Q-1
+            if [[ "$l" == *so ]]; then is "$(was Q-1 keep 1 drop "$P, and at its last change (commit $K) a questions file cannot be read, so it may be for Q-1")"
+            else is "skip Q-1: its entry in $Q reads keep but $F:1 reads drop"; fi || { echo "$l after $bad"; return 1; }
+            rm -- "$F"; af_commit 2026-10-13 gone
+        done
+    done
     # An entry closed from an answers file: another option on the refused line is this skip (it names both options), also when the
     # closing line cites that very line; the same option, refused, is still row 20's skip.
     sed -i "s|^Q-1: \[1\]\$|Q-1: [1] (from $F:1)|" "$Q"

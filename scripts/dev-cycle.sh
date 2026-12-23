@@ -93,9 +93,10 @@
 #             at most 20 entries, and only for an entry on main when that line
 #             last changed); a range line outside them, and a line that only looks
 #             like a range, is a skip naming it for an open entry
-#             (check_answer's rows 23 to 25 say when); against a recorded
-#             keep, drop or done, a range line outside them is a skip when its
-#             text starts with another option (row 26), else as a prose line.
+#             (check_answer's rows 23 to 25 say when). A range line
+#             refused for its text, order, width or date can be a skip for an
+#             answered entry too, when it starts with an option other than the
+#             recorded keep, drop or done (row 26).
 #             The lib's check_answer comment lists every case.
 #   --git-exec-baseline  write section 7c's baseline (lib/git-exec-state.sh; its only write) when --check-answer's reading of Q-NNN is
 #             "keep Q-NNN" and the entry's heading is "Q-NNN · git-exec-state-" and the current hash's first 16 digits (section 7c prints it).

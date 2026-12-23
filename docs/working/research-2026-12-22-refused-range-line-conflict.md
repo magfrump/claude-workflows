@@ -6,12 +6,12 @@
 ## What exists
 
 - `ANSWERS_FILE_AWK` (`scripts/lib/dev-cycle-read.sh`) turns each range line `Q-A..B: TEXT` into a row with a RESULT: `order`, `wide`, `unrecognized`, `noted`, or a plain option. `answers_index` turns a plain one into `undated` when git blame cannot date it. [observed]
-- `check_answer` walks the rows. For an open entry a refused range is a skip (row 23). For an answered one it was set to `unrecognized` with no option kept, so only a disagreement with another file line (row 17) or a cited closing line (row 20) could make it loud. This is the root cause: the option was thrown away in the awk before the bash could compare it. [observed]
+- `check_answer` walks the rows. For an open entry a refused range is a skip (row 23). For an answered one it was set to `unrecognized` with no option kept, so only a disagreement with another file line (row 17) or a cited closing line (row 20) could make it loud. This is the root cause: the option was thrown away (in the awk, or in `answers_index` for an undated line) before `check_answer` could compare it. [observed]
 - Single lines already have the two rules this one joins: row 19 (a line's option against the recorded one) and row 18 (a bare line's next line, which can only refuse). [observed]
 
 ## Invariants
 
-- A refused range line never answers an open entry (row 23) and never answers anything: the new reading only turns `keep`, `drop` or `done` into `skip`. [observed: the new branch only prints a skip]
+- A refused range line never answers an open entry (row 23) and never answers anything: the new reading only turns `keep`, `drop` or `done` into `skip`, or rewords a skip (row 17's, on the refused line). [observed: the new branch only prints a skip]
 - `keep ID` whole is what `approval()`, `ges_baseline` and the rest compare; no printed shape was added, only a new `skip ID: ...` text. [observed]
 - A plain range that does not reach an entry is no line for it (row 24, unchanged).
 
@@ -42,7 +42,7 @@ All three pass on the new code.
 | ends swapped (`order`) | yes, when its text starts with one | same, over the entries between the two numbers | skip |
 | git blame cannot date the line (`undated`) | yes, the option is plain | unknown | skip, since it is not known to miss the entry (H2, a gate fails closed) |
 
-If blame fails on a line refused for another cause, reach is unknown too: a skip that adds the missing date to the reason.
+If blame fails on a line refused for another cause, reach is unknown too: a skip that adds the missing date to the reason. The same holds when a questions file cannot be read at the commit that last changed the line (a fence left open there and repaired since, a heading there twice). The first version read that as "the entry was not there" and kept the old answer in silence (review pass 1, security finding 1, executed). `entry_at` now answers "cannot be told" as its own result. A plain range line had the same hole against an answered entry; it now meets row 19. For an open entry such a line is still row 24's skip.
 
 A refused range that does not reach the entry is treated as prose, as before, not as "no line at all": it can still disagree with another file line (row 17). Making it no line would have turned a skip into a `keep`, which this brief does not ask for.
 
@@ -87,10 +87,11 @@ Path A: (a). The cost is written in the table's "Known limits".
 | `board.sh answer` | refuses in the skip's words instead of "already ANSWERED". Its check after writing reads an entry that was open, where such a line had already refused |
 | the rubric gate (`rubric-check.sh`: a row closed by a question ID) | the row counts as open, so a self-merge is refused |
 | `approval-reask-scan.sh` | prints `cannot-tell` with the reason |
+| the skill's step 7 (`dev-cycle.sh --check-answer`) | an answered blocked, stopped or merge entry is not acted on; the skip goes to the record and the final message |
 
 Only the first and third have a new or changed test; the others already branch on `skip` and were checked by reading [observed].
 
-Docs that recorded the old reading as right, changed: `docs/working/research-2026-12-07-git-exec-state-c2.md` (two places) and `docs/working/research-2026-12-15-answers-file-range-line.md` (one note). Rubric row A32 and its override-log row are records of that review and stay as they are.
+Docs that recorded the old reading as right, changed: `docs/working/research-2026-12-07-git-exec-state-c2.md` (two places), `docs/working/research-2026-12-15-answers-file-range-line.md` and `docs/working/research-2026-12-15-git-exec-state-answer-filter.md` (one note each). Rubric row A32 and its override-log row are records of that review and stay as they are.
 
 ## Before and after on this repository (criterion 7)
 
@@ -98,7 +99,7 @@ Every ID in both questions files (458) through `--check-answer`, old code and ne
 
 ## Timing (criterion 10)
 
-`--check-answer` over the 7 live entries, five alternating runs each, load average about 36 on a shared machine: before 1.41 to 1.66 s wall (0.97 to 1.05 s user), after 1.40 to 1.52 s (0.93 to 1.05 s user). No measurable difference. A git blame is added only for an answered entry that such a line contradicts.
+`--check-answer` over the 7 live entries, five alternating runs each, load average about 36 on a shared machine: before 1.41 to 1.66 s wall (0.97 to 1.05 s user), after 1.40 to 1.52 s (0.93 to 1.05 s user). No measurable difference. A review probe counted git processes instead: identical on old and new code for 10 open entries, with and without refused range lines. A git blame is added only for an answered entry that such a line contradicts.
 
 ## Decision-log row 76 (criterion 9)
 
@@ -115,13 +116,14 @@ Failure-pattern grep: FP-197, FP-200, FP-207, FP-208
 
 ## Plan and tests
 
-1. Keep a range line's own option in HINT. 2. Compare it in the refused branch, dating the line there. 3. Table row 26, legend, limits. 4. Tests: the new `dev-cycle.bats` case, the `--approved` case, the corpus case. 5. `dev-cycle.sh` usage text, the skill's one sentence, row 76. About 120 changed lines outside `docs/`.
+1. Keep a range line's own option in HINT. 2. Compare it in the refused branch, dating the line there. 3. Table row 26, legend, limits. 4. Tests: the new `dev-cycle.bats` case, the `--approved` case, the corpus case. 5. `dev-cycle.sh` usage text, the skill's one sentence, row 76. About 125 lines added and 17 removed outside `docs/` before review; the review's fixes add about 40.
 
 ## For the dev cycle
 
 - The roadmap item "a refused range line must not leave an old answer standing" is done by this branch, row 76 included. Watch Q-393 needs nothing more.
 - Seen, not changed: a range line with nothing after its colon and the option on the next line (`Q-1..2:` then `[2]`) still leaves a recorded `[1]` standing, because the line itself holds no option (criterion 3). A single bare `Q-1:` line does refuse there (row 18). A roadmap candidate if the owner ever writes one; none exists today.
-- Seen, not changed: `entry_at` counts a questions file it cannot read at an old commit as holding no entry, for plain ranges (row 24) and now for refused ones.
+- A roadmap candidate, from review pass 1 (security finding 2, executed; the same on main): a line that only looks like a range (`Q-1...2: [2]`, `Q-1-2: [2]`, `Q-1..2 : [2]`) still leaves a recorded `[1]` standing in silence, because row 25 names it for open entries alone. A likely rule: skip an answered entry when the line's two numbers can be read, span it, and another option leads the text. The brief puts new range shapes out of scope. The table's known limits say it.
+- A range line's `[4]`, or `[1], except Q-2`, against a recorded `[1]` counts as prose, as criterion 3 asks; a single line reads the same way.
 - It takes effect at the next image release, with the scripts and the skill.
 
 ## Files read
