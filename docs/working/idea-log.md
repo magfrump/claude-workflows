@@ -551,3 +551,11 @@ Trigger: roadmap Now changed since the last brainstorm and holds no item ready f
 - A confirming review pass runs its critics even when its fact-check finds errors (signal: the fix-discipline-passes research, 4 of 50 loops)
 - Make the two review-exit texts agree (signal: the same research, item 3; Q-504)
 - Lint 8 files at a time in the health check (signal: the health-run-cost research, 16 s against 55 to 58 s)
+
+## Brainstorm 2026-12-23 (iteration 2026-12-23-0846 UTC)
+
+Trigger: roadmap Now changed since the last brainstorm and holds one item ready for a brief. Signals read: this cycle's digest, the stopped design loop, the transcripts of this session's subagents. `docs/working/feature-ideas.md` has not changed since 2026-03-23 and added nothing. Three ideas.
+
+- Stop build loops hanging on an approval nobody sees (signal: 12 commands held 10 to 87 minutes on 2026-12-23 UTC, two loops lost; replaying them through the write guard gives "ask" for each)
+- Name an agent that has waited over ten minutes on one tool call (signal: watch Q-346 met; the cycle listed those loops as running)
+- Do nothing yet about the clock that steps every 30 seconds (signal: the health-run-cost research; the brief in flight lists which tests it can break first)
