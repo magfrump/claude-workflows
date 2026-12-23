@@ -57,7 +57,7 @@
 #   4. All test fixtures have corresponding expected-verdicts entries
 #   5. BATS tests pass: run-tests.sh --fast, then --slow only if fast is green,
 #      both with --jobs $HEALTH_CHECK_JOBS (default 8, or nproc when lower)
-#   6. shellcheck passes on all .sh/.bash files
+#   6. shellcheck passes on all .sh/.bash/.bats files
 #   7. Workflow value-justification frontmatter is present
 #   8. Hook scripts in hooks/ are executable, and are wired into the live
 #      settings.json with their targets present (decision 023)
