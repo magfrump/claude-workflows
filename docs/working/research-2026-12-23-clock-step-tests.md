@@ -106,7 +106,7 @@ Load is the 1-minute average at the start of each file. T8 and T38 are about 5 s
 
 ## Invariants
 
-- No file outside `test/` and this branch's own two documents changes. [observed]
+- No file outside `test/` and `docs/` changes. [observed]
 - `commit_all` still makes an empty commit when a file is rewritten as it was. [observed]
 - bats times each test with `date` from `PATH`, so a `date` stub must not be on the test's own `PATH`. [observed]
 
