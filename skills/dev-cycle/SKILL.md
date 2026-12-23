@@ -322,7 +322,7 @@ the iteration with no record, so the next one starts from the same `Main at:`:
    CR, another control or bidi character, or bytes that are not UTF-8 written as
    `(withheld: see SHA)` (questions.sh finds its `<!-- index:` markers anywhere in a line,
    and `--check-answer` refuses an unclosed `<!--`); a backtick, `<` or `>` is shown, a
-   path holding a backtick in a double-backtick span with spaces inside it; when the `1.` line reads `running at W`, a line saying that check of W had not ended when this was written and the day's record gives its result (step 10 corrects it after a failure); the asks waiting for this release, when there are any (`**Also at this release:**`, below); and the one paste, alone on one line of a fenced block, with A, M (all 40 hex digits) and PATHS written out (and `master` for `main` where that is the default branch):
+   path holding a backtick in a double-backtick span with spaces inside it; once step 1 has started a check of W (so added before step 9's land, and in step 7's rerun), a line saying that this check had not ended when the entry was written, that it does not cover what merged after W, and that the day's record gives its result, with the last recorded result named too when that was not a pass (`failed at P` and its fix brief, or `not run`); the asks waiting for this release, when there are any (`**Also at this release:**`, below); and the one paste, alone on one line of a fenced block, with A, M (all 40 hex digits) and PATHS written out (and `master` for `main` where that is the default branch):
    `sh -c 'n=0; if cd "A"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in PATHS devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "M:$p")"; then n=$((n+1)); else echo "release refused: $p changed after M: run the dev cycle for a new paste"; fi; done; case "$n" in 11) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 11 checks passed"; false;; esac'`
    (host; then a new sandbox launch), interim: the image's gate runs. The paste runs from a
    checkout at main's tip: the cycle's lands move main past M but carry no gate code. It
@@ -514,7 +514,8 @@ last good one.
   the final message, HC is removed (step 0.3's form) and no check runs, so the next iteration runs it again. It is made for this one run and removed
   as step 0.3 removes WT once the check exits (in two calls; its log is in the orchestrator's directory,
   not HC) and step 10 has triaged it. A stop at any step while it runs stops the check, its whole process group
-  (`kill -- -PGID`) and then any process `ps -s SID` still lists in its session, then removes
+  (`kill -- -PGID`) and then any process `ps -s SID` still lists in its session (PGID and SID
+  the check's own, never the orchestrator's), then removes
   HC with `worktree remove --force` in step 0.3's form (a killed run's files are meant to be discarded).
   Before the add, an HC this session's earlier iteration
   left is removed the same way;
@@ -1303,7 +1304,7 @@ keep-or-drop entry for a brief.
 Write the record `docs/working/cycles/cycle-YYYY-MM-DD.md`, dated as the digest dates
 (`date +%F`, local time; the branch name's DATE-HHMM is UTC): one file per day, each
 iteration appending its own block below the earlier ones and never editing them (reading
-them only for what steps 0.5, 1, 2, 4, 4b and 7 take from the last ones: `1.`, `4.`, `7.` and `10.`
+them only for what steps 0.5, 1, 2, 4, 4b and 7 take from the last ones, and step 10 (a failed check's fix brief): `1.`, `4.`, `7.` and `10.`
 lines, verdicts and `Model:` from the last full block, step 4's count from ten days' blocks,
 the last `Main at:`; the file grows
 all day). So a day's file holds iterations past UTC midnight (before it, east of UTC), because the file takes the
@@ -1329,7 +1330,7 @@ Model: <the model id running this cycle>
 6. roadmap: <done>; moved: <ITEM → Done, Ideas or Now (why), … / none>; unheld: <ITEM: its hold, … / none / not checked: why>
 7. collect: <per brief: STEM LOOP TIP, and what was done; with no marker after this session's notification: its subagent, task ID, ended with no marker; notified UTC ENDTIME>
 8. briefs: <written this iteration, or none>; queue <k>/<slots> (<full: no new briefs / under: why each free slot stayed free>)
-9. land: <NEW, written with the 10. line before step 10's land>
+9. land: <NEW, written with the 10. line before step 10's first land>
 10. dispatch: <first, once a check the 1. line calls running ends: health check passed at SHA / failed at SHA / not run: REASON, ended UTC TIME;> <per brief: STEM dispatched N, task ID, lock UTC LOCKTIME (not started: STEM dispatched N, not started (REASON) at UTC ENDTIME, lock UTC LOCKTIME), or why not>
 ### Skipped inputs
 ### Trigger verdicts
@@ -1359,7 +1360,7 @@ Then land WT's branch (D13; not through `pr-prep`: rows 747-759, 781), all from 
    step 9's staged-blob check on the run folder. Before the record's last write, list under `### Paths landed`
    what the land carries: `git -C WT diff --cached --no-renames --name-status BASE`, BASE
    being `git -C WT merge-base HEAD refs/heads/main` (or master), so a commit that reached
-   the branch some other way shows (rows 722, 772; step 10's land lists its own).
+   the branch some other way shows (rows 722, 772; step 10's lands list their own).
 2. Commit the index as staged (after the Rules' identity check): `git -C WT -c commit.gpgSign=false commit -q --no-verify -F
    MSGFILE`, never `-a` or paths (rows 747, 749; step 3 reads the tree it made).
    Committing first leaves WT clean, so main can be merged in.
@@ -1435,7 +1436,8 @@ session they ask, commits it), each option's cost (self-merge lands the off-floo
 brief lists with no review, and the health check then runs any merged script or test;
 review files one merge entry per finished loop, which waits on the user), and interim
 `review`. It blocks nothing. Fill free slots (`--settings`'
-`slots` less the loops this session runs), the fix brief a failed check's `10.` line names first,
+`slots` less the loops this session runs), first the fix brief that the newest
+`10.` line reading `health check failed at` names, while it is open and absent or sent back,
 then briefs step 7 sends back, then absent ones:
 
 - absent: `--start BRIEF`; any other: `--prompt BRIEF --steal`, which takes the lock at
@@ -1477,23 +1479,32 @@ residual).
 **The check's result.** When the `1.` line reads `running at`, and whether or not anything
 was dispatched, now wait for the check inside this iteration, never by a wakeup: its exit
 notifies (a build loop's notification read here is noted with its read time for the next
-iteration's step 7). Exit 0 alone is a pass (a red run whose
-failure then passes alone stays `failed at`). Read failures from its log and triage them as
-pr-prep step 5a does (caused by recent work, pre-existing, flaky). A red fast set stops the
-slow one, so then run that apart before HC goes, in the background and waited for the same
-way: in claude-workflows `( cd HC && scripts/run-tests.sh --slow --jobs 8 )`. A real failure
-the cycle cannot fix in place gets a fix brief now (step 8's form, however full the queue;
-none when an open brief covers it), which takes the next free slot, ahead of all others; the
-loops already dispatched run on. Remove HC (step 0.3's form). Then write the result on the `10.` line, right
-after its label and before any dispatch, all on that one line: `health check passed at SHA`,
-`health check failed at SHA` (then what failed, what the slow set showed, and the fix brief)
-or `health check not run: REASON` (exit 75, or a run that ended without a verdict), with
-`ended UTC TIME`, SHA being the `1.` line's in full. The `1.` line stays as it landed:
-`--cycle-diff` refuses a change to it. After a failure, a release entry this iteration wrote
-(step 0.1) is corrected to say so. Land as step 9 does (1 to 4), always: this land is never
-skipped or left for the next block. Refused, the result counts as not recorded and the next
-iteration runs the check. The final message says how the check ended and, unless it passed,
-names what this iteration merged and dispatched before it did.
+iteration's step 7). Exit 0 alone is a pass (a red run whose failure then passes alone stays
+`failed at`). Read failures from its log and triage them as pr-prep step 5a does (caused by
+recent work, pre-existing, flaky). A red fast set stops the slow one, so then run that apart
+before HC goes, in the background and waited for the same way, under the check's own lock:
+in claude-workflows
+`( cd HC && flock -w 3600 -E 75 -o "$(git rev-parse --path-format=absolute --git-common-dir)/health-check.lock" env HEALTH_CHECK_LOCK_HELD=1 scripts/run-tests.sh --slow --jobs 8 )`
+(exit 75: the slow set did not run, and the result says so). A real failure the cycle cannot
+fix in place gets a fix brief now (step 8's form, however full the queue; none when an open
+brief covers it; its path and any review reason go on the `10.` line, as the `8.` line stays
+as it landed), which takes the next free slot, ahead of all others; the loops already
+dispatched run on. Remove HC (step 0.3's form). Then write the result on the `10.` line,
+right after its label and before any dispatch, all on that one line: `health check passed at
+SHA`, `health check failed at SHA` (then what failed, what the slow set showed, and the fix
+brief) or `health check not run: REASON` (exit 75, or a run that ended without a verdict),
+with `ended UTC TIME`, SHA being the `1.` line's in full. The `1.` line stays as it landed:
+`--cycle-diff` refuses a change to it. Unless it passed, a release entry this iteration
+wrote (step 0.1) is corrected to say so. Land as step 9 does (1 to 4), always: this land is
+never skipped or left for the next block. Refused, the result counts as not recorded, and
+the next iteration decides by the block that is then last on main. One refusal is no stop:
+another session's block landed after this one, so the edit is to an earlier block (`refuse
+RECORD: the base's text before its last ## Iteration block changed`). Then, with main merged
+into WT, put main's copy of the record back (`git -C WT checkout refs/heads/main -- RECORD`)
+and commit: the next iteration's step 0.3 merges that commit, which carries the fix brief
+and the entry's correction, and its `0.` line names this result. The final message says how
+the check ended and, unless it passed, names what this iteration merged and dispatched
+before it did.
 
 Then remove WT (step 0.3's two calls: `cd WTB`, then the removal).
 
@@ -1508,7 +1519,9 @@ brief that reads `open` or `new` (for the user to set its status), and every ope
 by path (marking any `--check-brief` skipped, with its reason). A brief is written from
 repo text: whoever starts one by hand reads it first.
 
-Wait (D12, Q-152 [2]): with a loop running, the next iteration starts when one finishes
+Wait (D12, Q-152 [2]): the next iteration starts at once when a build loop's notification
+read during this one's waits is not collected yet, or a slot is free for a failed check's fix
+brief that step 10 can dispatch. Otherwise, with a loop running, the next iteration starts when one finishes
 (its task notification), with a 1800 s fallback wakeup. A fallback wakeup that fires with
 every loop still running runs an ordinary iteration, light or full by step 0.5's rule,
 never a shortened one: main may have moved, or an answer landed, with no loop finishing.
@@ -1517,5 +1530,4 @@ left to retry (a refusal above that is tried again next iteration), or a merge e
 answer this iteration landed through `--answered` (step 7 acts on it next), one wakeup in
 1200-1800 s runs the next iteration. Otherwise every thread waits on the user: end the
 `/loop` (ScheduleWakeup `stop: true`, no further wakeup) and close the final message with
-"Answer, then start `/loop /dev-cycle` again." With a slot
-free for a failed check's fix brief, the next iteration starts at once instead. Never poll for an answer.
+"Answer, then start `/loop /dev-cycle` again." Never poll for an answer.

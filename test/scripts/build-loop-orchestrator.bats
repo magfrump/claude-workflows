@@ -887,7 +887,7 @@ shim() {
     for f in "wait for it to finish before steps" "health check <passed at MAIN" "record that and skip the step's check"; do [[ "$a" != *"$f"* ]] || { echo "stale: $f"; return 1; }; done
     grep -qxF '1. health and cleanup: <done>; health check <running at MAIN / unchanged since P / skipped: reason>' "$REPO_ROOT/skills/dev-cycle/SKILL.md"
     grep -q '^10\. dispatch: <first, once a check the 1\. line calls running ends: health check passed at SHA / failed at SHA / not run: REASON, ended UTC TIME;> <per brief: ' "$REPO_ROOT/skills/dev-cycle/SKILL.md"
-    for f in "→ 10 dispatch, land → wait for 1's health check, land its result → final message" "(not on the end of its health check)" "when the ${q}1.${q} line reads ${q}running at W${q}, a line saying that check of W had not ended when this was written"; do want "$a" "$f" || return 1; done
+    for f in "→ 10 dispatch, land → wait for 1's health check, land its result → final message" "(not on the end of its health check)" "once step 1 has started a check of W (so added before step 9's land, and in step 7's rerun), a line saying that this check had not ended when the entry was written, that it does not cover what merged after W" "with the last recorded result named too when that was not a pass" "and step 10 (a failed check's fix brief): ${q}1.${q}, ${q}4.${q}, ${q}7.${q} and ${q}10.${q} lines" "the next iteration starts at once when a build loop's notification read during this one's waits is not collected yet, or a slot is free for a failed check's fix brief that step 10 can dispatch. Otherwise, with a loop running"; do want "$a" "$f" || return 1; done
 }
 
 @test "SKILL.md step 10 dispatches, lands, waits for the health check, then always lands its result at the head of the 10. line (brief 2026-12-23-dispatch-before-health-ends)" {
@@ -900,10 +900,10 @@ shim() {
     done
     for f in "When the ${q}1.${q} line reads ${q}running at${q}, and whether or not anything was dispatched" "Exit 0 alone is a pass (a red run whose failure then passes alone stays ${q}failed at${q})" \
         "right after its label and before any dispatch, all on that one line: ${q}health check passed at SHA${q}, ${q}health check failed at SHA${q}" "or ${q}health check not run: REASON${q} (exit 75, or a run that ended without a verdict), with ${q}ended UTC TIME${q}, SHA being the ${q}1.${q} line's in full" \
-        "The ${q}1.${q} line stays as it landed: ${q}--cycle-diff${q} refuses a change to it." "this land is never skipped or left for the next block. Refused, the result counts as not recorded and the next iteration runs the check." \
-        "A red fast set stops the slow one, so then run that apart before HC goes" "${q}( cd HC && scripts/run-tests.sh --slow --jobs 8 )${q}" \
-        "gets a fix brief now" "which takes the next free slot, ahead of all others" "the fix brief a failed check's ${q}10.${q} line names first, then briefs step 7 sends back, then absent ones" "With a slot free for a failed check's fix brief, the next iteration starts at once instead." \
-        "After a failure, a release entry this iteration wrote (step 0.1) is corrected to say so." "names what this iteration merged and dispatched before it did" \
+        "The ${q}1.${q} line stays as it landed: ${q}--cycle-diff${q} refuses a change to it." "this land is never skipped or left for the next block. Refused, the result counts as not recorded, and the next iteration decides by the block that is then last on main." "put main's copy of the record back (${q}git -C WT checkout refs/heads/main -- RECORD${q}) and commit" "its ${q}0.${q} line names this result" \
+        "A red fast set stops the slow one, so then run that apart before HC goes" "under the check's own lock" "env HEALTH_CHECK_LOCK_HELD=1 scripts/run-tests.sh --slow --jobs 8 )${q} (exit 75: the slow set did not run, and the result says so)" \
+        "gets a fix brief now" "which takes the next free slot, ahead of all others" "its path and any review reason go on the ${q}10.${q} line, as the ${q}8.${q} line stays as it landed" "first the fix brief that the newest ${q}10.${q} line reading ${q}health check failed at${q} names, while it is open and absent or sent back, then briefs step 7 sends back, then absent ones" \
+        "Unless it passed, a release entry this iteration wrote (step 0.1) is corrected to say so." "names what this iteration merged and dispatched before it did" \
         "(those two lines go with the check's result below or, with no check running, join the next iteration's block)"; do
         [[ "$s" == *"$f"* ]] || { echo "missing: $f"; return 1; }
     done
@@ -1130,6 +1130,31 @@ blk() { printf '%s\n' "## Iteration 2026-10-11-$1" "Branch: chore/dev-cycle-2026
     git show "main:$R" | grep -qxF "1. health and cleanup: done; health check running at $S"
     # So the next iteration sees chore commits alone.
     bl --main-log "$S"; [ "$status" -eq 0 ] && [ "${lines[0]}" = "main $(git rev-parse main) 3" ] && [ "$(grep -c '^chore ' <<<"$output")" -eq 3 ] || { show; return 1; }
+}
+
+@test "a result refused because another session's block landed meanwhile: with main's copy of the record put back, the commit merges into the next iteration, which lands with what else it carried (brief 2026-12-23-dispatch-before-health-ends)" {
+    R=docs/working/cycles/cycle-2026-10-12.md; B=chore/dev-cycle-2026-10-12-0100; N2=chore/dev-cycle-2026-10-12-0300
+    block() { printf '%s\n' "## Iteration ${1#chore/dev-cycle-}" "Branch: $1" 'Main at: x' '### Steps' "1. health and cleanup: done; health check running at x" '9. land: this commit.' '10. dispatch: none' '### Paths landed'; }
+    git checkout -q main; mkdir -p "${R%/*}"; { echo '# Cycle 2026-10-12'; echo; block "$B"; } > "$R"; commit_all first
+    git checkout -q -b "$B"; sed -i 's/^10\. dispatch: /&health check failed at x; /' "$R"; echo fix > docs/working/fix.md; commit_all result
+    git checkout -q main; { echo; block chore/dev-cycle-2026-10-12-0200; } >> "$R"; commit_all other
+    git checkout -q "$B"; git merge -q --no-edit main
+    cd_is "refuse $R: the base's text before its last ## Iteration block changed (an earlier block dropped or edited); an iteration only appends its own block"
+    git checkout refs/heads/main -- "$R"; commit_all restore; C="$(git rev-parse HEAD)"
+    git checkout -q -b "$N2" main; git merge -q --no-edit "$C"; { echo; block "$N2"; } >> "$R"; git add -A; cd_is ok; commit_all next
+    bl --land-cycle --main "$(git rev-parse main)"; [ "$status" -eq 0 ] && [[ "$output" == "landed $N2 "* ]] && [ "$(git show main:docs/working/fix.md)" = fix ] || { show; return 1; }
+}
+
+@test "SKILL.md's command for the slow set run apart takes the health check's own lock, waits a bounded time for a holder, and tells the suites it is held (brief 2026-12-23-dispatch-before-health-ends)" {
+    c="$(grep -oE '\( cd HC && flock [^`]*\)' "$REPO_ROOT/skills/dev-cycle/SKILL.md")"; [ "$(wc -l <<<"$c")" -eq 1 ]
+    # The lock file is the one health-check.sh takes.
+    grep -qF 'health-check.lock' "$REPO_ROOT/scripts/health-check.sh" && [[ "$c" == *'/health-check.lock"'* && "$c" == *'flock -w 3600 -E 75 -o '* ]]
+    git worktree add -q --detach HC main; mkdir -p HC/scripts
+    printf '%s\n' '#!/bin/sh' 'echo "ran $* held=$HEALTH_CHECK_LOCK_HELD"' > HC/scripts/run-tests.sh; chmod +x HC/scripts/run-tests.sh
+    # The skill's own fixed line, run as written but for a one-second wait.
+    printf '%s\n' "${c/-w 3600/-w 1}" > apart.sh
+    run bash apart.sh; [ "$status" -eq 0 ] && [ "$output" = "ran --slow --jobs 8 held=1" ] || { echo "$status $output"; return 1; }
+    run flock -o "$(git rev-parse --absolute-git-dir)/health-check.lock" bash apart.sh; [ "$status" -eq 75 ] && [ -z "$output" ] || { echo "$status $output"; return 1; }
 }
 
 # legacy: the questions files questions.sh init writes, plus an owner entry (Q-001) and three legacy
