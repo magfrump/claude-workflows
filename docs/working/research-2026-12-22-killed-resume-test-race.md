@@ -55,7 +55,7 @@ Failure-pattern skip: one is earned, but docs/failure-patterns.md is out of this
 
 Draft entry: `symptom:killed-test-recorded-as-failed-under-load-bats-exit-trap-races-the-output-reader-on-a-group-term cause:race-condition fix:remove-the-path ref:docs/working/research-2026-12-22-killed-resume-test-race.md`
 
-- A failure at the second `wait_for "$T/sleep.pid"` of the killed-resume test, before the change, is this race and not a slow start: once the first run has recorded `h2`, the resume skips it and nothing parks. Four of four such failures were at that line.
+- A failure at the second `wait_for "$T/sleep.pid"` of the killed-resume test, before the change, is this race and not a slow start: once the first run has recorded `h2`, the resume skips it and nothing parks. In 60 s of the old test alone with the reader slowed, 6 of 7 runs failed: 4 at that line (616 on main) and 2 at the "Recorded 3 of 5" assertion.
 - The pid file must be written after the first `exec`. Written before it, a TERM could still reach the bash that holds the trap.
 
 ### Prior failures

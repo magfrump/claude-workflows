@@ -42,6 +42,8 @@ A1 to A4 and A7 to A9 are in `docs/working/research-2026-12-22-killed-resume-tes
 | C2 | `wait_for`'s 10 s limit could still fail a test on a very slow start (`test/scripts/run-tests.bats:94`) | Fact-check escalation, pass 2 (r1, r3) | Unverifiable | for-author | — | Won't-Fix: the failures it rests on were the race. All four re-run ones were at the test's second wait, where the resume had skipped `h2` because the race recorded it. Revisit if a run fails at a first wait |
 | C3 | Commit fd988c1c's subject, "a test killed with its run never records a result", is true of the fixtures only | Fact-check claim 21, pass 2 (r1; r3 Verified) | Mostly accurate | for-author | — | Won't-Fix: the body says which tests, and history is not rewritten |
 
+Drift checks (`lite-review.py --mode fix-drift`), one Low "unverified claim" each. 2e082865..e8f54cb9: "this brief" named no file, fixed in 27a59ed6. 27a59ed6..7be2a6c4: the count behind C2 had no source in the diff; the research doc now gives the run it came from.
+
 ---
 
 ## ↩️ Considered Overrides
@@ -60,6 +62,7 @@ The pre-filter script is not installed here, so the whole log was searched for t
 |---|---|---|---|---|
 | Once the pid file exists, a TERM to the run leaves the parked test without a result | ✅ Confirmed | `test/scripts/run-tests.bats:107`, `exec bash -c`: forced orders and slowed real tests, serial and `--jobs 2`, in all three replicates (claims 17 and 19) | Fact-check | for-orchestrator-synthesis |
 | After a stop and a completed `--resume`, `--failed` re-runs a test the stop recorded as failed | ✅ Confirmed | `scripts/test-run-report.sh:142`, the added sentence (claim 15, executed, all three replicates) | Fact-check | for-orchestrator-synthesis |
+| A parked test whose sleep expires fails its run, so it is never a silent pass | ✅ Confirmed | `test/scripts/run-tests.bats:107`: exit 1 through bats, the runner and `--jobs 2`, with passing controls (claim 27, executed) | Security, submitted claim | for-orchestrator-synthesis |
 
 ---
 
