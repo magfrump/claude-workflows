@@ -83,9 +83,33 @@ path_without() {
   printf '%s:%s\n' "$STUB" "$farm"
 }
 
+# start_bg <dir>: start an ordinary process, `sleep 300`, working in <dir>, and
+# set BG to its PID once it is running. One per test; stop it with stop_bg.
+# teardown does that for a test that failed or was interrupted, and the kernel
+# stops the process if the test's shell dies without a teardown (--pdeathsig).
+# The PID to stop is kept in a variable, not in $S: TERM to bats deletes $S while
+# the test runs on. fd 3 is closed so bats does not wait on the process.
+BG_RUNNING=
+start_bg() {
+  (cd "$1" && exec setpriv --pdeathsig TERM sleep 300) >/dev/null 2>&1 3>&- &
+  BG=$!
+  BG_RUNNING=$BG
+  for _i in $(seq 600); do
+    [ "$(tr '\0' ' ' 2>/dev/null < "/proc/$BG/cmdline")" = 'sleep 300 ' ] && return 0
+    kill -0 "$BG" 2>/dev/null || break
+    sleep 0.1
+  done
+  echo "start_bg: PID $BG did not become 'sleep 300' (is util-linux setpriv installed?)" >&2
+  return 1
+}
+stop_bg() {
+  [ -n "$BG_RUNNING" ] || return 0
+  kill "$BG_RUNNING" 2>/dev/null || true
+  BG_RUNNING=
+}
+
 teardown() {
-  # T92's non-dumpable python3, if the test ended before killing it.
-  [ -f "$BATS_TEST_TMPDIR/t92-pid" ] && kill "$(cat "$BATS_TEST_TMPDIR/t92-pid")" 2>/dev/null
+  stop_bg
   # T16 makes the destination read-only; let bats clean it up.
   [ -d "$S/home/.claude" ] && chmod -R u+w "$S/home/.claude" 2>/dev/null || true
 }
@@ -1556,14 +1580,12 @@ stub_cp_then() {
 @test "T88 a leftover non-Claude process working inside the checkout stops the install and is named (Q-062)" {
   fake_repo
   # A helper an agent left behind: no Claude command line, cwd in the repo.
-  # fd 3 is closed so bats does not wait on it.
-  (cd "$ROOT/skills" && exec sleep 300) >/dev/null 2>&1 3>&- &
-  helper=$!
+  start_bg "$ROOT/skills"
   run env -u CLAUDECODE bash "$INSTALL" --yes </dev/null
-  kill "$helper" 2>/dev/null || true
+  stop_bg
   echo "$output"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"$helper sleep 300"* ]]
+  [[ "$output" == *"$BG sleep 300"* ]]
   [[ "$output" == *'working inside'*'Q-062'* ]]
   # Only an in-checkout process was found, so the lead line does not claim an agent.
   [[ "$output" == *'a process may be acting for an agent'* ]]
@@ -1571,7 +1593,7 @@ stub_cp_then() {
   [[ "$output" != *'BLESS-STUB'* ]]
   [ ! -e "$ROOT/devcontainer-config/claude-home" ]
   # Once it has gone, the same run installs.
-  wait "$helper" 2>/dev/null || true
+  wait "$BG" 2>/dev/null || true
   run env -u CLAUDECODE bash "$INSTALL" --yes </dev/null
   echo "$output"
   [ "$status" -eq 0 ]
@@ -1607,41 +1629,70 @@ stub_cp_then() {
   sed -i 's|readlink "\$d/cwd"|readlink "\$d/cwd-hidden"|' "$INSTALL"
   grep -q 'cwd-hidden' "$INSTALL"
   commit_all blind
-  (exec sleep 300) >/dev/null 2>&1 3>&- &
-  local other=$!
+  start_bg "$S"
   run env -u CLAUDECODE bash "$INSTALL" --yes </dev/null
-  kill "$other" 2>/dev/null || true
+  stop_bg
   echo "$output"
   [ "$status" -eq 1 ]
   [[ "$output" == *'working directory cannot be read'*'Q-064'* ]]
-  [[ "$output" == *"$other sleep 300"* ]]
-  [[ "$output" != *'BLESS-STUB'* ]]
+  [[ "$output" == *"$BG sleep 300"* ]]
+  # The output lists other sessions' command lines, so judge by what was staged.
+  [ ! -e "$ROOT/devcontainer-config/claude-home" ]
 }
 
-@test "T92 a same-uid process that hides its cwd (non-dumpable) is refused and named, wherever it works (Q-064 [2])" {
+# in_landlock <cmd...>: exec <cmd> in a Landlock domain of its own. The kernel
+# then refuses it /proc/<pid>/cwd of every process outside the domain, and
+# changes nothing for any other reader. A domain must handle some right; this
+# one handles making block devices, which no test does. It also refuses renames
+# and links from one directory to another, so an install that goes ahead is not
+# a fair test in here. Exits 77, with the error, only where the kernel or a
+# seccomp filter does not offer Landlock.
+in_landlock() {
+  python3 -c '
+import ctypes, errno, os, struct, sys
+libc = ctypes.CDLL(None, use_errno=True)
+attr = struct.pack("Q", 1 << 11)                    # LANDLOCK_ACCESS_FS_MAKE_BLOCK
+fd = libc.syscall(444, attr, len(attr), 0)          # landlock_create_ruleset
+if fd < 0:
+    err = ctypes.get_errno()
+    print("no Landlock here:", os.strerror(err), file=sys.stderr)
+    sys.exit(77 if err in (errno.ENOSYS, errno.EOPNOTSUPP, errno.EPERM) else 1)
+if libc.prctl(38, 1, 0, 0, 0) or libc.syscall(446, fd, 0):  # NO_NEW_PRIVS, landlock_restrict_self
+    sys.exit("landlock_restrict_self: " + os.strerror(ctypes.get_errno()))
+os.execvp(sys.argv[1], sys.argv[1:])' "$@"
+}
+
+# T92 is isolated on purpose. It used to start a process that hid its cwd from
+# every reader (prctl PR_SET_DUMPABLE), so while it lived, the installer in any
+# other test of this uid, in this run or another, was rightly refused too. Now
+# only this test's installer is kept from reading: the process is an ordinary
+# one that every other test can place, and the unmodified installer runs where
+# the kernel refuses it the read. Never start a process with a hidden cwd here.
+@test "T92 a same-uid process whose cwd the kernel will not let the installer read is refused and named, wherever it works (Q-064 [2])" {
   fake_repo
   python3 -c 'import ctypes' 2>/dev/null || skip "python3 ctypes unavailable"
-  # prctl(PR_SET_DUMPABLE=4, 0) makes /proc/<pid>/cwd unreadable to the same uid.
-  # python3 writes the marker once prctl has returned, so a slow start on a
-  # loaded host (the gate runs files in parallel, Q-102) waits rather than
-  # skipping. It still skips when the cwd stays readable after prctl: a
-  # kernel where the hide does not work, a failed prctl (its return value is
-  # not checked), or a reader that may ptrace (CAP_SYS_PTRACE).
-  local marker="$BATS_TEST_TMPDIR/t92-hidden"
-  (cd "$S" && exec python3 -c 'import ctypes, sys, time; ctypes.CDLL(None).prctl(4, 0, 0, 0, 0); open(sys.argv[1], "w").close(); time.sleep(300)' "$marker") \
-    >/dev/null 2>&1 3>&- &
-  local hidden=$!
-  echo "$hidden" > "$BATS_TEST_TMPDIR/t92-pid"
-  for _i in $(seq 600); do [ -e "$marker" ] && break; sleep 0.1; done
-  [ -e "$marker" ] || { kill "$hidden" 2>/dev/null; echo "python3 did not reach prctl in 60 s" >&2; return 1; }
-  ! readlink "/proc/$hidden/cwd" >/dev/null 2>&1 || { kill "$hidden"; skip "prctl did not hide the cwd here"; }
-  run env -u CLAUDECODE bash "$INSTALL" --yes </dev/null
-  kill "$hidden" 2>/dev/null || true
+  run in_landlock true
+  [ "$status" -ne 77 ] || skip "$output"
+  echo "$output"
+  [ "$status" -eq 0 ]
+  # A process with a truly hidden cwd owns its /proc directory but not the files
+  # in it, so the scan must ask about the directory. No process here shows that.
+  grep -qF '[ -O "$d" ] || continue' "$INSTALL"
+  start_bg "$S"
+  # Outside the domain its cwd reads as usual, so no other test is refused over it.
+  [ "$(readlink "/proc/$BG/cwd")" = "$(cd "$S" && pwd -P)" ]
+  # The second sleep is inside the domain, so the installer can place it: it must
+  # refuse over a process it cannot place, not only when it can place none.
+  run in_landlock bash -c 'setpriv --pdeathsig TERM sleep 300 >/dev/null 2>&1 3>&- & echo "$!" > "$0"
+    "$@"; rc=$?; kill "$!"; exit "$rc"' "$S/inside-pid" env -u CLAUDECODE bash "$INSTALL" --yes </dev/null
+  stop_bg
   echo "$output"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"$hidden python3 -c"* ]]
-  [[ "$output" == *'working directory cannot be read'* ]]
-  [[ "$output" != *'BLESS-STUB'* ]]
+  [[ "$output" == *'working directory cannot be read'*'Q-064'* ]]
+  [[ "$output" == *"$BG sleep 300"* ]]
+  [ -s "$S/inside-pid" ]
+  [ -z "$(grep -E "^ +$(cat "$S/inside-pid") " <<< "$output")" ]
+  [ ! -e "$ROOT/devcontainer-config/claude-home" ]   # as in T91
 }
 
 # Q-106 [2]. with_merge: the real merge program and a small wiring.json (one hook
@@ -1667,6 +1718,7 @@ user_settings() {
   local d="$CLAUDE_HOME_DIR" sf="$CLAUDE_HOME_DIR/settings.json"
   cp "$sf" "$S/settings.orig"
   run_pty 'n\nn\n' bash "$INSTALL"
+  echo "$output"
   [[ "$output" == *'settings.json: the hooks/wiring.json merge this install applies'*'Aborted. Nothing was changed. (host ~/.claude)'* ]]
   cmp "$sf" "$S/settings.orig"
   [ ! -e "$d/.cw-new.settings.json" ]
@@ -1695,6 +1747,7 @@ user_settings() {
   need_script; fake_repo; with_merge; symlink_install; user_settings
   local sf="$CLAUDE_HOME_DIR/settings.json"
   run_pty 'n\ny\n' bash "$INSTALL"
+  echo "$output"
   before=$(snap "$CLAUDE_HOME_DIR")
   run_pty 'n\ny\n' bash "$INSTALL"
   echo "$output"
