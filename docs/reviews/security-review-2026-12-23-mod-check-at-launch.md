@@ -1,159 +1,96 @@
-Commit: a364e5dd
+Commit: 14a8b906
 
-# Security Review: feat/mod-check-at-launch
+# Security Review: feat/mod-check-at-launch (final confirming pass)
 
-**Scope:** `git diff main...HEAD` (one commit, a364e5dd), plus whole reads of `probe_boundary`, `probe_mods`, `finish_probe`, `rebuild_hint` and `main`, `scripts/cc-mod-check.sh`, `devcontainer.json`, and the relevant Dockerfile lines
+**Scope:** `git diff main...HEAD -- . ':!docs/reviews'` at 14a8b906
 **Date:** 2026-12-23
-**Based on:** the Stage 1 fact-check results in shared1.md
+**Based on:** the Stage 1 fact-check results in shared2.md; the pass-1 rubric; `docs/constraints.md` S1, H1 and H2 as quoted in the brief
 
-## Trust Boundary Map
-
-```
-B1: [claude binary in the container, can self-update]  → [root-owned cc-mod-check.sh, exit status]  → [host launcher starts a session]  (new)
-B2: [check output from inside the container]           → [scan_vis control-byte filter]             → [host terminal]  (new)
-B3: [host manifest.sha256, re-blessable at any time]   → [record_verified_live re-reads it]         → [verified-live.sha256 receipt]  (moved: now after the mod check)
-B4: [workspace path, config values]                    → [quoted argv / printf %q]                  → [devcontainer exec, printed rebuild command]
-```
+### Trust Boundary Map
 
 ```
-S1: claude on the container PATH  (runtime-mutable) UNTRUSTED for "mods are refused", which is what the check tests;
-                                  deliberate replacement is out of scope (constraints S1)
-S2: cc-mod-check.sh               (deploy-time)     trusted as gate logic: root-owned, 0555, read-only directories (meets H1)
-S3: cc-mod-check stdout/stderr    (runtime-mutable) UNTRUSTED for terminal output; not used for the verdict
-S4: devcontainer exec exit status (runtime)         trusted for the verdict; 0 is the only pass
-S5: manifest.sha256               (runtime-mutable on the host, by --bless/--register/install.sh)
-                                  trusted as content, UNTRUSTED as "the same value as when this run started"
-S6: workspace path                (request-time)    UNTRUSTED for shell source; passed as argv or %q
+B1 (new):   [container: cc-mod-check.sh exit status] → [probe_mods: only 0 passes]       → [host: receipt written, claude started]
+B2 (new):   [container: check output text]           → [scan_vis: non-printables to ?]   → [host terminal]
+B3 (moved): [host: probed CC_CONFIG_HASH]            → [finish_probe, after both probes] → [verified-live.sha256]
+B4:         [host: workspace path, CLI args]         → [argv elements / printf %q]       → [devcontainer CLI, pasteable rebuild hint]
 ```
 
-The diff adds one real gate (B1). The verdict crosses to the host as an exit status, and the text crosses only through a filter. The one weak assumption is at B3: that the blessed config is still the same when the receipt is written.
-
-## Findings
-
-#### 1. The receipt can name a config that no container ran, if a re-bless lands during the check
-
-**Severity:** Medium, by the skill's floor rule. It is not a launch bypass, and I would not hold the merge for it alone.
-**Location:** `devcontainer-config/cc-isolated.sh:130-132`, reached from `:765-769`
-**Boundary:** B3
-**Move:** #4 (time of check to time of use)
-**Confidence:** High on the mechanism (executed); low likelihood in practice
-**Legibility-target:** for-author
-
-**Evidence:**
 ```
-record_verified_live() {
-  blessed_hash > "$(verified_path)"
-}
-```
-```
-  probe_mods "$@" || return 1
-  record_verified_live || return 1
+S1: check exit status  - request-time    - trusted for go/no-go: the script is root-owned in the image (H1). The claude it
+                                           judges is node-writable by design, since self-update is what is being checked.
+S2: check output text  - request-time    - UNTRUSTED for the terminal; never used for the decision
+S3: CC_CONFIG_HASH     - host, per run   - trusted for the receipt: computed after check_manifest and compared with the baked hash
+S4: workspace path     - request-time    - UNTRUSTED for shell source; passed as argv, or %q-quoted in hints
+S5: container env/PATH - deploy-time     - trusted for honest slips; an agent that alters PATH or claude on purpose is out of scope (S1)
 ```
 
-- **Mechanism:** `probe_boundary` compares the container with `$CC_CONFIG_HASH`, which is fixed at the start of the run. `record_verified_live` then re-reads the manifest. If another terminal runs `--bless`, `--register` or `install.sh` in between, the receipt gets the new hash.
-- **Partly pre-existing:** the gap already spanned the image build on main. This diff puts a check of up to about 65 seconds between the comparison and the write.
-- **Reproduced:** in a scratch copy, a stub changed the manifest during the mod check:
-  ```
-  status=0 probed=95a3dbf4636a036d blessed_now=b0a5db5ef1eaa489 receipt=b0a5db5ef1eaa489
-  Recorded config 95a3dbf4636a036d as verified live in …
-  is_verified_live: yes for a config no container ran
-  ```
-- **Impact:** the printed line and the file disagree. `--list` says "verified live: yes" for an unprobed boundary, and the next launch drops its "NOT been verified" note. A person could write a `Live-verified:` trailer from that. Enforcement holds: the next launch still sees the hash mismatch, rebuilds and probes.
+The container's exit status now decides whether a session starts. Its text is shown but never parsed. The check and the session both start through `devcontainer exec` with the same arguments, so both should resolve the same `claude`. The real CLI's PATH handling was not run.
 
-**Recommendation:** write the hash that was probed:
-```
-printf '%s\n' "$CC_CONFIG_HASH" > "$(verified_path)"
-```
-I tried this in the scratch copy. The receipt then names the probed config, and all nine `mod check` tests pass. One existing test, "the receipt names the blessed hash and is void once the boundary changes" (`test/cc-isolated-functions.bats:1470`), fails with `CC_CONFIG_HASH: unbound variable`. It needs `CC_CONFIG_HASH="$(blessed_hash)"` first. Line 1486 calls the function directly too; my test filter did not cover it. A regression test can use the same stub trick.
+### Findings
 
-#### 2. After a mod refusal, an earlier receipt still reads "verified live: yes"
+No findings.
 
-**Severity:** Informational
-**Location:** `devcontainer-config/cc-isolated.sh:514-515`, `:766`
-**Boundary:** B3
-**Move:** #3 (error path)
-**Confidence:** High (read-static)
-**Legibility-target:** for-orchestrator-synthesis
+I considered these and did not file them:
+- **Old receipt stays after a refusal (rubric C6):** the accepted reason holds. In `main`, `is_verified_live` only controls the NOTE. `finish_probe` runs unconditionally on both paths.
+- **Claude Code updated between the check and the session start,** for example by another session in the same container: the window is short, and the next launch checks again. The guide already states the "until the next launch" limit.
+- **Deliberately replaced `claude` or changed PATH:** out of scope (constraints S1), and already listed in the research doc.
+- **The fact-check wording points in shared2.md:** I have nothing to add.
 
-**Evidence:**
-```
-    if is_verified_live; then
-      echo "Blessed config $b — verified live: yes"
-```
+### Endorsement Claims
 
-This answers the item that Stage 1 escalated. It is not a hole. The receipt never lets a launch skip the mod check, because both paths call `finish_probe` unconditionally. A failed `probe_boundary` has always left an old receipt in place too. The guide now says the receipt does not cover a Claude Code that updates itself later. Deleting the receipt on a refusal would be wrong: the config did pass, and one container's updated Claude Code does not change that.
-
-**Recommendation:** no change needed to land.
-
-## Untested bypass candidates
-
-Traced or executed:
-- **Passing text with a failing status:** refused (test run, exit 1 case).
-- **Script missing or not executable, given 126 or 127:** refused (tests run). Any other non-zero status also refuses.
-- **`errexit` switched off inside `finish_probe`:** `probe_mods` and `record_verified_live` each have an explicit `|| return 1`, and `main` calls `finish_probe` as a plain statement, so a refusal ends the run.
-- **First probe fails, the firewall is re-run, the second passes:** still reaches `finish_probe` (read-static).
-- **Terminal escapes in the check's output:** ESC, BEL, CR and non-ASCII bytes become `?` (executed on `scan_vis`'s `tr` filter).
-
-Not tested:
-- **`devcontainer exec` returning 0 when the script did not finish** (Ctrl-C during the check, or the exec killed). A zero status would pass, even with empty output. This needs the real CLI and Docker. The script itself exits 4 on INT, TERM or HUP.
-- **Another session in the same container updates Claude Code between the check and the start.** The new session then runs an unchecked version until the next launch. The window is short, and a fix would be out of proportion under S1.
-- **A logged-in session or organization-managed settings behaving differently from the logged-out check.** The guide already states this limit.
-
-Out of scope (constraints S1): a deliberately replaced `claude`, or tools shadowed in node-writable `PATH` directories.
-
-## Endorsement Claims
-
-The mod-check gate itself is left out, because it has untested bypass candidates.
-
-- **Claim:** With a stubbed CLI, a mod-check status of 3 or 4 on either path, 1 or 127 on a launch, or 126 on `--probe-only` makes the launcher exit 1, write no receipt, start no `claude`, and not call `init-firewall.sh`.
-  **Location:** `devcontainer-config/cc-isolated.sh:744-770`
+- **Claim:** Every non-zero status tried from the check makes the launcher process exit 1, with no receipt and no continuation to the session step.
+  **Location:** `devcontainer-config/cc-isolated.sh:745-779`
   **Evidence:** executed
-  **Verified:** `bats -f 'mod check|probe_boundary passes'`, 10 of 10 pass.
-  **Not verified:** the statuses the real `devcontainer exec` returns.
+  **Verified:** I ran `finish_probe` from the sourced launcher with a stub CLI. Statuses 1, 2, 3, 4, 124, 125, 126, 127, 130, 137 and 255, and a stub killed by SIGKILL, all refused, even with a passing line in the output. Status 0 continued and wrote the receipt. Only 3 was worded "a mod loaded".
+  **Not verified:** how the real `devcontainer exec` passes on the in-container status.
   **route: code-fact-check**
-- **Claim:** The gate logic comes from the root-owned image copy, called by absolute path, with no workspace or git-config input to the verdict.
-  **Location:** `devcontainer-config/cc-isolated.sh:748`; `devcontainer-config/Dockerfile:516`, `:533-536`
-  **Evidence:** read-static
-  **Verified:** the call, and the `chown root` and `chmod 0555` lines.
-  **Not verified:** ownership and modes in a built image.
+
+- **Claim:** On both `main` paths, a refusal starts no session, writes no receipt and does not re-run `init-firewall.sh`.
+  **Location:** `devcontainer-config/cc-isolated.sh:1009-1058`
+  **Evidence:** executed
+  **Verified:** `bats -f 'mod check'` passed 11 of 11. It covers the launch path with 1, 3, 4 and 127, and `--probe-only` with 3, 4 and 126.
+  **Not verified:** a launch whose first `probe_boundary` fails and whose retry passes. By reading, it reaches the same `finish_probe` call at line 1050.
   **route: code-fact-check**
-- **Claim:** The workspace path reaches the CLI as its own argv element and the printed rebuild command through `printf %q`.
-  **Location:** `devcontainer-config/cc-isolated.sh:587-604`, `:748`, `:756`
-  **Evidence:** read-static
-  **Verified:** both uses in the new code and in `rebuild_hint`.
-  **Not verified:** how the devcontainer CLI handles the path internally.
 
-## Primitive sweep
+- **Claim:** A re-bless during the mod check leaves the new config unverified, and an unwritable receipt refuses the launch.
+  **Location:** `devcontainer-config/cc-isolated.sh:131-133,769-772`
+  **Evidence:** executed
+  **Verified:** the two bats tests for these cases passed.
+  **Not verified:** a re-bless while `devcontainer up` is building the image (older behaviour, not changed here).
+  **route: code-fact-check**
 
-Primitive: process exec added or moved by the diff
+- **Claim:** An ESC byte in the check's output does not reach the terminal, and a workspace path with shell metacharacters is printed quoted in the rebuild hint.
+  **Location:** `devcontainer-config/cc-isolated.sh:750-758`
+  **Evidence:** executed
+  **Verified:** `\033[2J` came out as `?[2J`, and `%s` in the output stayed literal. The path `/tmp/a b;$(id)` was printed as `/tmp/a\ b\;\$\(id\)`. No ESC byte appeared on the pass path or any refusal path.
+  **Not verified:** stderr from the other `probe_boundary` calls, which this diff does not change.
+
+### Primitive sweep
+
+Primitive: process exec through `devcontainer exec`, call sites added by the diff
 
 | Call site | Source | Guard | Disposition |
 |---|---|---|---|
-| `cc-isolated.sh:748` `devcontainer exec "$@" …/cc-mod-check.sh` | S2, S6 | separate argv elements, fixed path, no shell string | cleared |
-| `cc-isolated.sh:1009`, `:1045` `finish_probe "$ws" "${dc[@]}"` | S6 | quoted array | cleared |
+| `devcontainer-config/cc-isolated.sh:749` | S4 (args), code-constant script path | array argv, absolute path, no shell string | cleared: nothing is re-parsed |
 
-Primitive: container text written to the host terminal
+Primitive: host file write
 
 | Call site | Source | Guard | Disposition |
 |---|---|---|---|
-| `cc-isolated.sh:749` (pass) | S3 | `scan_vis` | cleared |
-| `cc-isolated.sh:754` (refusal) | S3, S4 | `scan_vis` | cleared |
+| `devcontainer-config/cc-isolated.sh:132` | S3 | fixed host path, status checked at line 769 | cleared |
 
-## Summary Table
+### Summary Table
 
 | # | Finding | Severity | Boundary | Location | Confidence |
 |---|---------|----------|----------|----------|------------|
-| 1 | Receipt can name an unprobed config after a concurrent re-bless | Medium | B3 | `cc-isolated.sh:130-132` | High mechanism, low likelihood |
-| 2 | Old receipt still reads "verified live" after a refusal | Informational | B3 | `cc-isolated.sh:514-515` | High |
+| - | None | - | - | - | - |
 
-## Overall Assessment
+### Overall Assessment
 
-I found no way past the new gate within the code paths read; endorsement claims are pending execution verification. It treats every non-zero status as a refusal, runs from the root-owned copy (H1), and prints a way forward that keeps the sandbox (H2). Finding 1 is the most important thing to address: a one-line change plus a small test fix, with no design change. What remains open is how the real `devcontainer exec` reports status, which only the planned host run can begin to show.
+No findings within the code paths read; endorsement claims pending execution verification on a real container. The gate meets H1: its logic is root-owned in the image. It meets H2: it fails closed, says what was not shown, and gives a way forward that keeps the sandbox. Judging by exit status, and keeping the check out of `probe_boundary`, are sound choices. The most important open item is the host run the commits already owe: `cc-isolated --probe-only <repo>` after `install.sh`. Everything here ran against a stub CLI.
 
-## Goal-Alignment Note
+### Goal-Alignment Note
 
-- **Answered:** whether the check fails closed on both paths, whether its output is safe to print, whether H1 and H2 hold, and whether the stale receipt is a hole (it is not).
-- **Out of scope:** faults in `cc-mod-check.sh` or the Dockerfile, and a deliberately hostile session.
-- **Escalate:** nothing blocks. The post-merge host run (`cc-isolated --probe-only`) covers only a pass. Pressing Ctrl-C during "Checking that Claude Code refuses mods" on a launch and confirming that no session starts would close the first untested candidate. One side effect, not a security issue: the printed rebuild command recreates the container, so it would end any other session running in it, and the message does not say so.
-
-I changed nothing in the worktree. The reproduction is the last test in `/tmp/claude-1000/s/660792527168/scratchpad/2026-12-23-mod-check-at-launch/sec1/copy/test/cc-isolated-functions.bats`. It ends in `false` on purpose, to print its output, and that copy already holds the proposed fix.
+- **Answered:** the security design of the current branch. I found nothing that should block landing. The pass-1 Medium (A1, receipt written from a changed manifest) is fixed, and its test passes.
+- **Out of scope:** `scripts/cc-mod-check.sh` (read for context only), deliberate tampering by a same-uid agent (S1), logged-in sessions and organization-managed settings.
+- **Escalate:** nothing new. The host run stays owed.

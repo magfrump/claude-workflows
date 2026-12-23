@@ -1,90 +1,47 @@
-Commit: a364e5dd
+Commit: 14a8b906
 
-# Performance Review — feat/mod-check-at-launch
+# Performance Review — feat/mod-check-at-launch (final confirming pass)
 
-**Scope:** `git diff main...HEAD` (whole branch)
+**Scope:** `git diff main...HEAD -- . ':!docs/reviews'`, HEAD 14a8b906
 **Date:** 2026-12-23
-**Based on:** Stage 1 fact-check results in `shared1.md`
+**Based on:** Stage 1 fact-check results in `shared2.md` (three runs, 0 incorrect)
 
-Nothing blocks landing on performance grounds. There is one Low and one Informational finding.
+Nothing blocks landing on performance grounds. There are no new findings, and both performance findings from pass 1 are fixed in the current code.
 
 ### Data Flow and Hot Paths
-Both paths are cold. A person starts `cc-isolated` or `--probe-only`, and each run makes one new `devcontainer exec` of `cc-mod-check.sh`, serially, just before the session. It blocks an interactive start, so its latency is visible.
+All changed code is on a cold path: one person starting `cc-isolated` or `--probe-only`. It blocks an interactive start, so its latency is visible, but it is not multiplied by load.
 
-- **Work per run:** two `claude` process starts, a small fixed set of planted files (four mods), and a grep of one debug log. No input grows with users, repo size or number of projects.
-- **Normal cost:** I ran the plain check five times in this sandbox: 0.36, 0.32, 0.27, 0.28 and 0.28 s wall.
-  - These runs exited 3, not 0. This container has no `/etc/claude-code/managed-settings.json`, so the mods loaded, as the script header expects without that file. They time the same two `claude` calls, not the passing verdict.
-  - The design doc separately records 0.5 to 0.9 s, with one run of 2.0 s.
-- **Worst case:** about 65 s for the `claude` calls (60 s shared limit, plus 5 s before a kill).
-- **Not measured:** overhead through `devcontainer exec`, and a cold disk cache. The design's "under 5 seconds added" is plausible but unconfirmed on a host.
+- **Work added per run:** one serial `devcontainer exec` of `cc-mod-check.sh`, after `probe_boundary` has passed. Inside it are two `claude` calls (`--version`, then one logged-out `-p` session), four planted mods, and four greps of one debug log. None of this grows with repo size, project count or history.
+- **Typical cost:** the design doc records 0.5 to 0.9 s for one check in the sandbox, with one reviewer run of 2.0 s (`docs/working/research-2026-12-22-mod-gap-design.md:89`). I did not re-time the script.
+- **Worst case for the script's `claude` calls:** about 65 s by default, which is the shared 60 s limit plus 5 s before a kill. `CC_MOD_CHECK_TIMEOUT` raises it.
+- **Refusal path:** the printed recovery command, `--probe-only && cc-isolated`, runs the check twice, once per command. That is small next to the container recreation it already pays for.
+- **Not measured:** the overhead of `devcontainer exec`, and a cold disk cache. The design's "under 5 seconds added" is still a hypothesis until a host launch.
 
 ### Findings
+No findings.
 
-#### 1. A timed-out check is told to recreate the container, when the cheap fix is to launch again
-
-**Severity:** Low
-**Location:** `devcontainer-config/cc-isolated.sh:750-756`
-**Move:** Work moved to the wrong place (cheap retry replaced by expensive recreation)
-**Classification:** Macro (whole-container recreation) / Cold path (interactive launch, refusal only)
-**Confidence:** High on the message, Medium on the cost
-**Baseline:** no baseline available — flagged as speculative
-**Legibility-target:** for-author
-
-**Evidence** (excerpt; I read `probe_mods` whole):
-```
-  case "$rc" in
-    3) why="a mod loaded" ;;
-    126|127) why="the check script is missing or cannot run: run devcontainer-config/install.sh first" ;;
-  esac
-  printf 'PROBE FAIL (mods): %s (exit %s)\n%s\n' "$why" "$rc" "$out" | scan_vis >&2
-  echo "  Recreate the container, which goes back to the image's own Claude Code:" >&2
-```
-Exit 4 covers running out of time. For that case `guides/devcontainer-setup.md`, "When the mod check fails", step 1 says "On exit 4, launch again", because "A slow machine can run out of the 60 seconds".
-
-The launcher's own first instruction, for every exit code, is to recreate. The script's "run it once more" line is passed through above it, so the user sees two different first steps, and the launcher's comes with a paste-ready command. Following it on a slow machine costs a container recreation, a firewall start and two full probe passes. It also restarts from a colder state, which may make another timeout more likely (my inference, not measured).
-
-**Recommendation:** Keep the rebuild command, since the brief requires it on every refusal. For exit 4, print one line before it:
-```
-[ "$rc" -ne 4 ] || echo "  If it ran out of time, launch again first; recreate only if that fails too." >&2
-```
-Wording it around time avoids suggesting a retry for `admitted, did not run`, which the guide treats as a loaded mod.
-
-#### 2. The announced wait is wrong once the limit is raised as the guide advises
-
-**Severity:** Informational
-**Location:** `devcontainer-config/cc-isolated.sh:747`
-**Move:** Price the deployment environment
-**Classification:** Micro / Cold path
-**Confidence:** Medium (that `containerEnv` reaches the script is unverified in Stage 1)
-**Baseline:** no baseline available — flagged as speculative
-**Legibility-target:** for-author
-
-**Evidence:**
-```
-  echo "Checking that Claude Code refuses mods (this can take about 65 seconds) …"
-```
-The branch's guide change tells slow-machine users to set `CC_MOD_CHECK_TIMEOUT` in `containerEnv`. The script accepts up to 9999 seconds, but the line still says 65. A user on a slow machine could take a longer wait for a hang and interrupt it.
-
-**Recommendation:** Change the text to "about 65 seconds unless CC_MOD_CHECK_TIMEOUT is raised". Fine to skip.
+Pass-1 items, checked against the current code:
+- **C1 (a timed-out check was told to recreate first): fixed.** `devcontainer-config/cc-isolated.sh:756` now says "First do what a 'way forward' line above says", so the script's cheap retry comes before the recreation. The separate wording problem for exit 4 "admitted, did not run" is already on your fix list. When you fix it, keep the retry first for the out-of-time case.
+- **C2 (the announced wait was wrong once the limit is raised): fixed.** Line 748 now names `CC_MOD_CHECK_TIMEOUT`. The extra 5 s is already listed in Stage 1.
 
 ### Endorsements
-- The check sits outside `probe_boundary`, and its launch call comes after the firewall-retry branch. A boundary failure that recovers therefore does not repeat the check. `[read: devcontainer-config/cc-isolated.sh:1026-1045, 614-790]`
-- All `claude` calls in one check share a single deadline, so the limit does not multiply by the number of calls. `[read: scripts/cc-mod-check.sh:run()]`
-- The check adds under 5 seconds to a normal launch through `devcontainer exec`. `[unverified — submitted as claim]`
+- The check sits outside `probe_boundary`, and `main` calls it after the firewall-retry branch, so a boundary failure that recovers does not repeat it within that launch. `[read: devcontainer-config/cc-isolated.sh:615-777 and main()]`
+- Both `claude` calls share one deadline (`left=$((LIMIT - SECONDS))`), so the limit is not multiplied by the number of calls. `[read: scripts/cc-mod-check.sh, run()]`
+- The receipt now writes the hash already held in `CC_CONFIG_HASH`, with no second manifest read. `[read: devcontainer-config/cc-isolated.sh:131-133]`
+- The check adds under 5 seconds to a normal host launch, `devcontainer exec` overhead included. `[unverified — submitted as claim]`
 
 ### Summary Table
 
 | # | Finding | Severity | Location | Confidence |
 |---|---------|----------|----------|------------|
-| 1 | Timed-out check points to recreation before a retry | Low | `devcontainer-config/cc-isolated.sh:750-756` | High / Medium |
-| 2 | Announced 65 s is wrong when the limit is raised | Informational | `devcontainer-config/cc-isolated.sh:747` | Medium |
+| – | None | – | – | – |
 
 ### Overall Assessment
-The change adds a small, bounded cost to a cold path, and neither finding is structural. Finding 1 is the one worth fixing, with one line in place. No benchmark is needed before landing: the success line prints the script's own seconds, so the first host launches will test most of the 5-second estimate. That figure excludes the `devcontainer exec` overhead, which needs a wall-clock reading.
+The change adds a small, bounded, serial cost to a cold interactive path. It has no structural performance problem and needs no benchmark before landing. The success line prints the script's own seconds, but that figure leaves out the `devcontainer exec` overhead. The first host run should therefore also take a wall-clock reading.
 
 ### Goal-Alignment Note
-- **Answered:** the cost of the check per launch, its worst case, how often it runs, and the cost of the refusal path. The nine `mod check` bats cases pass here; their pass and refusal helpers assert exactly one check call per run, against a stub.
-- **Out of scope:** the internals of `cc-mod-check.sh`, and the `--list` receipt question already escalated in Stage 1.
-- **Escalate:** nothing blocking. On the first host launch, compare total added wall time with the 5-second estimate.
+- **Answered:** the cost per launch, the worst case, how often the check runs, the cost of the refusal path, and whether the pass-1 performance fixes hold. `bats -f 'mod check'` passes 11 of 11 here in 5.6 s wall. Its shared pass and refusal helpers assert exactly one check call per launcher run, against a stub.
+- **Out of scope:** the internals of `cc-mod-check.sh`, and the Stage 1 wording points.
+- **Escalate:** nothing blocking. The timing on a real host is still owed, together with the Docker-only checks already listed (rubric row C8).
 
-I left the worktree unedited and left no processes running.
+I edited nothing in the worktree.
