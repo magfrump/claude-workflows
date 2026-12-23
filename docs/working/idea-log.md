@@ -537,3 +537,5 @@ Trigger: roadmap Now changed since today's earlier brainstorm and holds no item 
 - The dispatch land refuses a brief with no `Dispatched:` line (signal: iteration 2026-12-23-0311 left it off, and the re-dispatch cap read 0)
 - Do nothing about the write guard refusing a scratch copy of the whole repository (signal: a spot-check in iteration 2026-12-23-0359 was refused once; reading the code answered it, and a looser guard would cost more than it saves)
 - Re-dispatch a loop that stopped only because a subagent hung, without an owner entry (signal: Q-427, answered [1], and Q-502, the same stop)
+- A line that only looks like a range is a skip for an answered entry too (signal: the refused-range-line loop, review pass 1)
+- Remove the stray `.apir5-probe*.sh` files from the repo root (signal: the same loop's report)
