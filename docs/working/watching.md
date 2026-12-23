@@ -25,6 +25,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-382](#q-382--self-merge-briefs-after-review-answer) | deferred | Q-382: met — `docs/working/questions-archive.md` on main (8532febe) holds the heading for Q-377, and the ... | 2026-11-25 |
 | [Q-393](#q-393--gradle-fronting-host-probe) | deferred | Q-393: met — the five lines are on record in this entry, sent back 2026-12-15 (answers file under Q-458, ... | 2026-12-01 |
 | [Q-496](#q-496--git-exec-state-release-checks) | deferred | Make the two checks owed once an image holds the git exec-state check (merged at 6977b1a4 on Q-487 [1]: the... | 2026-12-22 |
+| [Q-497](#q-497--loop-spend-revisit-2026-12-27) | deferred | Ask the owner again how many build loops the cycle may start, and whether it asks first, once this week's e... | 2026-12-22 |
 | [Q-161](#q-161--revive-hermeticity-layer2-after-q125) | trigger | When Q-125's sandbox merges (bwrap in the cc-isolated image), decision 017's T2 fires: revive hermeticity l... | 2026-10-14 |
 | [Q-262](#q-262--merge-approval-revisit) | trigger | Q-262: met — merge entries exceeded 11 a week in 3 of the 4 weekly digests after 2026-11-06: 8 (2026-11-1... | 2026-11-06 |
 | [Q-264](#q-264--gloss-rule-falsifier) | trigger | Q-264: met — counted on 2026-11-11 at five entries opened since the install (Q-269 to Q-273): the falsifi... | 2026-11-06 |
@@ -329,6 +330,16 @@ Make the two checks owed once an image holds the git exec-state check (merged at
 - **At the next release:** after the install, start `cc-isolated` on a repository with a linked worktree (this one has several), exit the session without doing anything, and say whether the exit printed a line starting `WARNING:` (none is expected).
 - **Interim:** the running image has no such section; nothing reads the new scan yet.
 - **Closes:** when both results are on record here.
+
+### Q-497 · loop-spend-revisit-2026-12-27
+**Needs:** deferred · **Opened:** 2026-12-22 · **Status:** OPEN
+
+Ask the owner again how many build loops the cycle may start, and whether it asks first, once this week's extra quota is over.
+
+- **Read:** Q-493 (the owner's answer of 2026-12-22: "[3] for now; this week is double usage with a free reset, we can revisit on 12/27") · `git show 6d147331` (the unmerged proposal of 2026-12-16: one loop at a time, and the owner's go before each).
+- **Condition:** the first cycle iteration on or after 2026-12-27.
+- **When it fires:** file one `you: judgment` entry with Q-493's three options (adopt the whole proposal; one loop at a time with no question; keep three loops), giving what the loops started from 2026-12-22 on cost, by each loop's reported tokens, and what they landed. Then close this watch.
+- **Interim:** up to three loops at a time, with no question before each, as `docs/dev-cycle.md` says.
 
 ## Closed
 
