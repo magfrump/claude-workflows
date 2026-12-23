@@ -116,6 +116,13 @@ one many ways. The global tier is therefore decided by CO-OCCURRENCE in the text
   SOFT  = a CLAUDE.md with no home/global indicator anywhere (Q-035) — matching the
           Edit/Write tier, so a heredoc or commit message that merely names a project
           CLAUDE.md is no longer denied.
+          From a subagent (the input has an `agent_id`) a SOFT command that would ask is
+          denied instead, with the way round in the text (SUBAGENT_BASH): a background
+          agent's prompt can wait unseen, and 12 such commands waited 10 to 87 minutes in
+          one session (2026-12-23). A deny lets nothing through that the ask stopped. The
+          file tools still ask, in a subagent too: there the target is known. Reasons and
+          what else can hang an agent:
+          docs/working/research-2026-12-23-loops-stuck-on-approval.md.
 
 Decisions: emit JSON only for ask/deny. For "no opinion", exit 0 with NO output — the
 documented, version-independent defer (avoids the headless tool_deferred semantics of
@@ -265,11 +272,32 @@ def taint_state(sid: str):
     except (OSError, ValueError) as e:
         return None, _clean(f"{type(e).__name__}: {e}", 300)
 
-def soft_gate(sid: str, what: str, review: str):
+# The deny for a subagent's Bash command that would ask on the main thread. It has
+# to be enough to go on from, since the agent acts on it alone.
+SUBAGENT_BASH = (
+    "This Bash command writes something and names a trusted-policy file (a skill, memory, "
+    "command or agent file, a CLAUDE.md or AGENTS.md, or an .mdc rule), and {why}. The guard "
+    "cannot tell from the text which file is written. The main thread would be asked; you are "
+    "a subagent, whose prompt can wait unseen, so the command is refused and nothing ran. "
+    "Don't retry it as it is. If the policy file is only read or named, run the read and the "
+    "write as two separate commands, or read it with the Read tool. Put text that names it (a "
+    "script, a brief, a commit message) in a file with the Write tool and pass that file by "
+    "path, as in `git commit -F <file>`. If the command does change a policy file, make that "
+    "change with the Edit or Write tool, which asks the owner: a script that writes these "
+    "files breaks the same rule. If no one may be there to answer, leave the file as it is, "
+    "go on with the rest, and name the change in your report.")
+
+def soft_gate(sid: str, what: str, review: str, subagent_bash: bool = False):
     """Ask for a SOFT write when the session is web-tainted, or when its taint
-    state cannot be read; return (no opinion) otherwise. An ask is safe here: no
-    deny rule names a SOFT path, so there is no deny for it to override."""
+    state cannot be read; return (no opinion) otherwise. With `subagent_bash`, deny
+    with SUBAGENT_BASH where it would ask. An ask is safe here: no deny rule names a
+    SOFT path, so there is no deny for it to override."""
     tainted, err = taint_state(sid)
+    if subagent_bash and (err or tainted):
+        why = (f"the guard could not read whether this session fetched web content ({err})"
+               if err else "this session fetched web content")
+        emit("deny", SUBAGENT_BASH.format(why=why)
+                     + ("" if err else fetch_summary(TAINT_DIR / sid)))
     if err:
         emit("ask", f"The trusted-policy write guard could not read whether this session "
                     f"fetched web content ({err}), and {what}. Review it for {review} "
@@ -676,7 +704,11 @@ def main():
                          "or `--body-file <file>`.")
         if tier == "soft":
             soft_gate(sid, "this Bash command writes to a trusted-policy file",
-                      "injected content")
+                      "injected content",
+                      # Claude Code sets agent_id only for a subagent's call; agent_type
+                      # is also set on the main thread of an --agent session. Absent, as
+                      # in a release that drops it, means ask.
+                      subagent_bash=bool(data.get("agent_id")))
         defer()
 
     if tool in ("Edit", "Write", "MultiEdit"):

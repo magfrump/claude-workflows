@@ -202,7 +202,9 @@ writes to trusted-policy files afterwards. Each fetch that sets the taint is sho
 as a `⚠ web taint:` message naming the tool and URL (or search query), and is
 logged one JSON line per fetch in the session's marker,
 `${CC_WEB_TAINT_DIR:-/tmp/cc-web-taint}/<session_id>`; the guard's review prompt
-lists the last five and points at that file for the rest. That is a *content-provenance* control
+lists the last five and points at that file for the rest. The main thread is asked;
+a subagent's Bash command is refused instead, with a message that says how to go on,
+since a background agent's prompt can wait unseen. That is a *content-provenance* control
 inside the session; the egress allowlist is a *reachability* control at the network
 boundary. They compose but neither implements the other — taint does not widen or
 narrow what is reachable, and the allowlist does not care what a response says.
