@@ -1345,8 +1345,8 @@ unrecognized Q-3
 skip Q-4: $F:1, a range line, $N, so it is not read for Q-4"
     put '' 'Q-1..2: [2], but not the last one'; ca Q-1 Q-2; is "$(was Q-1 keep 2 drop "$P")
 drop Q-2"
-    put 'Q-1..2: Done - it shipped'; ca Q-1 Q-2; is "$(was Q-1 keep 1 done "$P")
-$(was Q-2 drop 1 done "$P")"
+    put 'Q-1..2: Done - it shipped'; ca Q-1 Q-2; is "$(was Q-1 keep 1 "done" "$P")
+$(was Q-2 drop 1 "done" "$P")"
     put 'Q-2..Q-1: [2]'; ca Q-1 Q-2; is "$(was Q-1 keep 1 drop "ends below its start")
 drop Q-2"
     put 'Q-1..30: [2]'; ca Q-1 Q-2 Q-30; is "$(was Q-1 keep 1 drop "spans more than 20 entries")
