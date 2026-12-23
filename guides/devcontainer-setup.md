@@ -54,7 +54,7 @@ The launcher, in order: resolves the target to a git toplevel (refusing outright
 if you're not in a repo) → checks the installed config against the blessed
 manifest → `devcontainer up --override-config … --id-label cc-project=<id>`
 (bind-mounts that repo at /workspace; first run builds the image, ~minutes) →
-boundary self-probe → `devcontainer exec claude`.
+boundary self-probe → mod check → `devcontainer exec claude`.
 
 Target repos get **zero** new files. Nothing is committed into them, and nothing
 needs to be.
@@ -207,20 +207,22 @@ own refusal (`allowManagedModsOnly`).
   hooks. A plugin that holds both a module and a skill loses only the module.
 - **How it is checked:** the image build runs `scripts/cc-mod-check.sh` twice. It plants
   four harmless mods and reads what Claude Code did with each. They must load before the
-  file exists and be refused after it, or the build stops.
+  file exists and be refused after it, or the build stops. The launcher runs the second
+  check again before each session, because Claude Code can update itself after the build.
 - **What the check does not cover:** a logged-in session, where the server can send
-  feature flags, and a Claude Code that updated itself after the build.
+  feature flags, and a Claude Code that updates itself during a session, until the next
+  launch.
 - **If your account's organization sends managed settings,** those replace this file by
   default, without a warning, and the check still passes. The option must then be set there
   too. `/status` in a session names the source in use.
 
-If the build stops there, see [When the mod check fails](#when-the-mod-check-fails). The
+If the build or a launch stops there, see [When the mod check fails](#when-the-mod-check-fails). The
 reasoning and the measurements are in
 `docs/working/research-2026-12-22-mod-gap-design.md`.
 
 ## Verifying the boundary
 
-The launcher probes seven things at every start and refuses to exec `claude` if any
+The launcher checks these things at every start and refuses to exec `claude` if any
 fail:
 
 - **Image provenance:** the running image was built from the central Dockerfile —
@@ -247,6 +249,7 @@ fail:
   cannot forge or remove it (no write bit on the directory) nor open the 0600 lock
   beside it. Under the 0700 this replaced, every healthy container failed this check
   (2026-09-12).
+- **Mods refused:** run last, the check in [Mods do not load](#mods-do-not-load).
 
 A full pass records the blessed hash in `~/.config/claude-devcontainer/verified-live.sha256`.
 That file, not the manifest, is what "verified" means here — see the next section.
@@ -274,8 +277,8 @@ for six days while every root-run probe reported a healthy boundary (#43 refuted
 
 - **Runtime half — the receipt.** A bless hashes files. It is a *review*, not a
   test. The launcher bakes the blessed hash into the image and writes
-  `verified-live.sha256` only when a self-probe passes against a container that
-  carries that hash and whose `init-firewall.sh` reached its completion marker.
+  `verified-live.sha256` only when the self-probe and the mod check pass on a container
+  that carries that hash and whose `init-firewall.sh` reached its completion marker.
   `cc-isolated --list` shows the blessed hash and whether it has ever passed.
 - **Repo half — the trailer.** `hooks/live-verify-gate.sh` (PreToolUse on Bash)
   blocks a `git commit` that includes any manifest-hashed file under
@@ -306,7 +309,7 @@ says what it lists and what it leaves out.
 |---|---|---|
 | `bats test/init-firewall-rules.bats`, `test/cc-isolated-functions.bats`, `shellcheck` | The **command sequence**: which `iptables`/`ipset`/`dnsmasq` calls are issued, in what order, with which literals; that malformed input aborts before the flush; that the trap forces DROP. The `iptables` stub rejects repeated single-value selectors, nothing more. | **Any kernel behaviour.** Whether a rule matches a packet, whether a DNAT delivers, which device the filter chain sees, whether a daemon is reachable from the bridge. The 2026-09-09 bug shipped with 68 green tests. |
 | `init-firewall.sh`'s own end-of-run probes (inside the container, at every start) | That the assembled ruleset lets `node` — not root — resolve and reach `api.anthropic.com` through the steering, and that a forged SNI against an admitted address is refused *through the DNAT* (the `orig_dst` grep). Fails closed otherwise. | Properties the design *claims* beyond the boot path: off-box unreachability, hardcoded-resolver bypass, address recomputation after a restart. |
-| The launcher's self-probe + receipt | That a container built from the config blessed *now* booted with the firewall complete, and which hash that was. | Anything the firewall probes did not exercise. |
+| The launcher's self-probe + receipt | That a container built from the config blessed *now* booted with the firewall complete and refused planted mods, and which hash that was. | Anything the probes did not exercise, and a Claude Code that updated itself later (each launch checks that again). |
 | The DD's manual probe set (`docs/working/dd-cc-isolated-loopback-redirect.md` §6, probes 3–5) | The claimed properties above, from the host and a second container. | — (this is the last layer) |
 
 ### The sequence, every time an enforcement file changes
@@ -388,27 +391,33 @@ accepting it. Their commits carry
   entries), so a subdomain of a listed host resolves and is then rejected
   (`/run/cc-sni-proxy/proxy.log`). A name under no listed domain is refused by the
   resolver instead, which does not log — it surfaces as `EAI_AGAIN`/`getaddrinfo`.
+- `PROBE FAIL (mods)` — a planted mod loaded in the container, or the check could not
+  tell. Nothing is recorded and no session starts. See the next section.
 - The image build stops with a `cc-mod-check:` line — the Claude Code being installed did
   not treat planted mods as expected. No session starts. See the next section.
 
 ### When the mod check fails
 
-`scripts/cc-mod-check.sh` prints what it saw and exits with one of these:
+`scripts/cc-mod-check.sh` prints what it saw and exits with one of these. The launcher
+makes the plain run, shows the status in its `PROBE FAIL (mods)` line, and itself exits 1:
 
 | Exit | The line says | What it means |
 |---|---|---|
-| 2 | a usage message | The script was called wrongly (a bug in the Dockerfile line), or `CC_MOD_CHECK_TIMEOUT` is not a number of seconds. |
+| 2 | a usage message | The script was called wrongly (a bug in the Dockerfile line or in the launcher), or `CC_MOD_CHECK_TIMEOUT` is not a number of seconds. |
 | 3, plain run | `LOADED planted mods` | This version does not honour the managed file, or the file is missing, misspelled or not readable by `node`. Do not work around the check: the deny rules and hooks can be bypassed. |
 | 3, `--control` | `refused planted mods` | The mods did not load even without the file. Either the file was already there, or this version refuses mods by itself. |
 | 4, plain run | `admitted, did not run` | Treat it as `LOADED`: Claude Code let the mod in, but the mod left no marker. |
 | 4, `--control` | `admitted, did not run` | Mods load, as they should here, but the planted ones no longer work on this version. The fix is in `plant()` in the script. |
 | 4, otherwise | `cannot tell` | No verdict: the script could not set up its temp dir, or Claude Code did not start, was stopped, ran out of time, or logs in words the script does not know. The control may still hold, but nothing shows it. |
+| 126 or 127, from the launcher | the launcher's `missing or cannot run` | The image lacks the script (127) or cannot run it (126). Run `./devcontainer-config/install.sh`, then launch again. |
+| any other, from the launcher | whatever `devcontainer exec` printed | The check did not finish. Launch again. |
 
 What to do, in this order:
 
 1. **On exit 4, launch again,** unless the line says `admitted, did not run`. A slow
    machine can run out of the 60 seconds. If it always does, set `CC_MOD_CHECK_TIMEOUT`
-   (seconds) in front of the script on both `RUN` lines.
+   (seconds) in front of the script on both `RUN` lines, and in `containerEnv` in
+   `devcontainer-config/devcontainer.json` for the check at launch.
 2. **Fetch the current version** if the image's Claude Code is old: see
    [Refreshing the image's Claude Code](#refreshing-the-images-claude-code). Versions
    before 2.1.328 probably lack the option (2.1.316 did not list its plugin).
@@ -418,9 +427,10 @@ What to do, in this order:
    `"DISABLE_AUTOUPDATER": "1"` to `containerEnv`, or the container updates itself to
    the bad version again. This build is slow: the version is an input to every layer, so
    the Android, Rust and .NET ones are built again too.
-4. **If the image builds but the container's own update brings in a bad version,** only
-   the `DISABLE_AUTOUPDATER` line is needed. The install layer stays cached, so the image
-   keeps the version that passed.
+4. **If the image builds but the container's own update brings in a bad version,** recreate
+   the container with the command the launcher printed. If it updates itself and is refused
+   again, add only the `DISABLE_AUTOUPDATER` line. The install layer stays cached, so the
+   image keeps the version that passed.
 5. **On exit 3 from `--control`,** check that no earlier Dockerfile step writes the managed
    file. If none does, this version refuses mods by itself: hold the image as in 3 until
    the control step is changed to suit.
