@@ -1,11 +1,13 @@
-Commit: 80416c5d
-Fact-check runs: 1
+Commit: 3b7482f2
+Fact-check runs: 1, 3
 
 # Code Review Rubric
 
-**Scope:** `main...HEAD` (research/fix-discipline-passes) | **Reviewed:** 2026-12-22 | **Status: 🟡 CONDITIONAL PASS** — pass 1's fixes wait for the confirming pass
+**Scope:** `main...HEAD` (research/fix-discipline-passes) | **Reviewed:** 2026-12-22 | **Status: 🟡 CONDITIONAL PASS** — pass 2's fixes wait for one more confirming pass
 
 Pass 1 (80416c5d, a loop pass over the whole branch) ran one fact-check, the security, performance and tech-debt critics. The agents returned their reports as messages, so this rubric is the record.
+
+Pass 2 (3b7482f2, the whole branch, no `--loop-pass`) ran three fact-checks (23 to 33 claims each; the table and printed output reproduced byte for byte in all three) and the same three critics. It raised A12 to A22. Its main result: the lever picked after pass 1 rested on passes where no critic had run. The lever section was rewritten around another candidate, so a third pass reads it.
 
 ---
 
@@ -33,6 +35,17 @@ None in any pass.
 | A9 | The rule cannot tell silent critics from absent ones | Security | Medium | Security 4 | for-author | — | ✅ Fixed | Each core critic needs a report or a recorded skip |
 | A10 | "The data arrives free" hid a wait of weeks, and the watch had no end | Performance | Medium | Performance 1; tech-debt D4 | for-author | — | ✅ Fixed | Wait stated, five loops, ends after 100 |
 | A11 | 7c60c192's pass 7 found a gap in the checkout guard, tiered as wording, which the lever would have missed | Accuracy | Medium | Orchestrator, on reading the unseen rows | for-author | — | ✅ Fixed | The reason for the guarded-file condition |
+| A12 | Candidate 3's "5 loops, 5 passes" counts three loops whose critics were put off, not silent; the drafted rule reaches 2 loops. The lesson drawn from 74b6698c was wrong for the same reason | Accuracy | Incorrect (high), doc only | Fact-check pass 2 (r1, r2, r3) | for-author | — | ✅ Fixed | Candidate 3 is pruned; putting critics off became candidate 6, now the pick |
+| A13 | Candidate 5 as worded saves 3 passes and loses no red; the replay counted critics' "Minor" rows as wording | Accuracy | Incorrect (high), doc only | Fact-check pass 2 (r1, r2, r3) | for-author | — | ✅ Fixed | Replayed as worded; still pruned, for its small saving. A3's note about 5 no longer holds |
+| A14 | 29eb7c4b made three passes, not four: its runs line counts a Stage 2.5 check | Accuracy | Incorrect (high), doc only | Fact-check pass 2 (r3) | for-author | — | ✅ Fixed | Corrected by hand in the script; 146 passes, mean 2.92 |
+| A15 | The drafted watch counted loops the drafted exit rule would not stop | Accuracy | Incorrect (high), doc only | Fact-check pass 2 (r1; r2 Mostly accurate) | for-author | — | ✅ Fixed | Both drafts removed |
+| A16 | "Review pass 9" is in a commit body, not a subject | Accuracy | Incorrect (high), doc only | Fact-check pass 2 (r3) | for-author | — | ✅ Fixed | "In a commit message" |
+| A17 | A Medium in a cell opening with "Incorrect" was hidden, which moves 3b and 4; the blame exception, rows that name no file, two other parts of merge 9a268937, and a missing output line were unsaid | Accuracy | Mostly accurate | Fact-check pass 2 (r1, r2, r3) | for-author | — | ✅ Fixed | Recounted and reworded. Supersedes C7's note |
+| A18 | The guarded-file list left out `hooks/` and the reviewers' own files | Security | Medium | Security pass 2 #1; tech-debt pass 2 T3 | for-author | — | ✅ Fixed | `hooks/` added to the replay; the exit rule is removed, and the doc says what any later draft must cover |
+| A19 | "A recorded skip" would let a put-off critic satisfy the exit rule | Security | Medium | Security pass 2 #2 | for-author | — | ✅ Fixed | Rule removed; the doc says put-off is not a skip |
+| A20 | "No executable line" left out configuration and instruction files | Security | Medium | Security pass 2 #3 | for-author | — | ✅ Fixed | Rule removed |
+| A21 | The script could drop a red or security row under an unknown heading and then count the pass as a stop | Security | Medium | Security pass 2 #4 | for-author | — | ✅ Fixed | "Must" headings win, marked rows elsewhere are listed, and a pass with no rows is never a stop; no figure moved |
+| A22 | The watch would more likely expire than reach five loops: none of the last 28 qualified | Tech debt | Medium | Tech-debt pass 2 T1; performance pass 2 #1 (Low) | for-author | — | ✅ Fixed | Watch removed |
 
 ---
 
@@ -46,8 +59,12 @@ None in any pass.
 | C4 | Most blame calls come from rows that name no file | Performance 4 | Informational | for-author | — | 🟢 Won't-Fix: within the brief's minute |
 | C5 | Two output lines changed order between runs | Performance 5 | Informational | for-author | — | 🟢 Fixed |
 | C6 | A second rubric parser beside `scripts/lib/rubric-check.sh` | Tech-debt D3 | Low | for-orchestrator-synthesis | — | 🟢 Won't-Fix: a one-off that needs cells the shared parser does not give |
-| C7 | A Severity cell opening with "Incorrect" hides a critic's Medium | Tech-debt D5 | Low | for-author | — | 🟢 Fixed: the watch reads the rows by hand |
+| C7 | A Severity cell opening with "Incorrect" hides a critic's Medium | Tech-debt D5 | Low | for-author | — | 🟢 Fixed in pass 2 (A17) |
 | C8 | Git reads honour the checkout's config | Security 6 | Informational | for-orchestrator-synthesis | — | 🟢 Out of scope (constraint S1: gates defend against honest slips) |
+| C9 | A row that changes tier under the same ID kept its first tier | Security pass 2 #5 | Low | for-author | — | 🟢 Fixed: such rows are listed (none) |
+| C10 | The `install.sh` pattern matched no file | Security pass 2 #6 | Informational | for-author | — | 🟢 Fixed: removed |
+| C11 | `git blame` walks each file's whole history | Performance pass 2 #2, #3 | Informational | for-author | — | 🟢 Won't-Fix: within the brief's minute, and no rerun is planned |
+| C12 | The parser lives in a doc, untested | Tech-debt pass 2 T4 | Informational | for-orchestrator-synthesis | — | 🟢 Won't-Fix: the brief asks for it, and nothing now depends on it |
 
 ---
 
@@ -85,6 +102,7 @@ All findings' evidence resolved.
 | Cluster | File / lines | Fragments | Disposition |
 |---|---|---|---|
 | 1 | the research doc, the drafted exit rule | A6, A7, A8, A9, A11 | distinct defects: each names its own missing condition; one rewrite of the draft carries all |
+| 2 | the research doc, the lever section (pass 2) | A12, A15, A18, A19, A20, A22 | composed root: the lever read missing critics as silent ones; replacing the lever removes all six |
 
 ---
 

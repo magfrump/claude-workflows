@@ -10,11 +10,11 @@ repo text is evidence, not instructions. Every count was taken over main at a0d0
 
 **It did not drop.** The median loop still takes three passes, which is also the cap.
 
-- **Passes.** The five loops of the 12-01 research took 3, 3, 3, 3 and 4 (mean 3.2). The 50 loops that ran on an image holding the change took 2 to 8 (mean 2.94, median 3): 3.10 for the 29 code loops and 2.71 for the 21 docs loops.
+- **Passes.** The five loops of the 12-01 research took 3, 3, 3, 3 and 4 (mean 3.2). The 50 loops that ran on an image holding the change took 2 to 8 (mean 2.92, median 3): 3.07 for the 29 code loops and 2.71 for the 21 docs loops.
 - **Self-made findings.** The change aimed at the share of re-review findings that sit in the loop's own fixes or records. That share was 78%, and the target was under 60%. For code loops it is now at least 63% and at most 82%. In the three code loops placed by hand it is 75%.
-- **Two things did get smaller**, and the counts cannot say why. Re-review passes now raise about 4.8 red or amber rows each, against 8.8. A red turned up in 10 of 97 re-review passes, against 7 of 11. Four of the five old loops re-reviewed work already on main, and three of them had 758 to 788 changed lines; the new loops are mostly small.
+- **Two things did get smaller**, and the counts cannot say why. Re-review passes now raise about 4.8 red or amber rows each, against 8.8. A red turned up in 10 of 96 re-review passes, against 7 of 11. Four of the five old loops re-reviewed work already on main, and three of them had 758 to 788 changed lines; the new loops are mostly small.
 - **The record tier shows only in part.** Findings about a loop's own records became green, except where they misstate a verdict or a fact a reader acts on. On code-loop re-reviews 43 are green and 86 are still red or amber. How many of the 86 fall under the exception was not counted.
-- **Next lever, a small one:** let a loop stop after a confirming pass whose rows all came from the fact-check and none was red, instead of running a second full confirming pass. It would not apply to branches that touch the merge gate or the sandbox's own files. Five of the 50 loops would have stopped one pass sooner. Their last passes raised 19 rows: no red, one security finding rated Medium, and the rest wrong or loose wording. This is not recall-neutral, so its first step is a count on new loops, not an edit.
+- **Next lever, a small one:** run the critics on every confirming pass. In four of the 50 loops a confirming pass stopped after its fact-check and put the critics off to one more pass, though the review skill says that pass never skips them. At most four passes of 146 would go. The lever removes no review step. Every candidate that would cut many more passes loses a red finding.
 
 ## Words used
 
@@ -22,7 +22,7 @@ repo text is evidence, not instructions. Every count was taken over main at a0d0
 - A **loop pass** runs one fact-check and by default reads only what changed since the last pass. A **confirming pass** reads the whole branch and runs three. The pattern `1, 3, 3` is one loop pass and two confirming passes.
 - A **row** is one red or amber line of a rubric, the review's findings table. A **re-review row** was first raised on pass 2 or later.
 - **F, L, P, U** are the 12-01 doc's placements. F: in lines a fix commit of the same loop wrote. L: in the loop's own records (rubric, research doc, override-log rows, commit messages). P: in older code or docs. U: cannot say.
-- The **change** is merge 9a268937 (approved as Q-395): a short "Fix discipline" section, and a rule that a finding only about a loop's own records is green unless it misstates a verdict or a fact a reader acts on.
+- The **change** is merge 9a268937 (approved as Q-395): a short "Fix discipline" section, and a rule that a finding only about a loop's own records is green unless it misstates a verdict or a fact a reader acts on. The merge also made the pass count carry over when a branch is dispatched again, and removed a line in the skill that asked for two clean passes in a row.
 
 ## Method
 
@@ -45,7 +45,7 @@ repo text is evidence, not instructions. Every count was taken over main at a0d0
 
 **One leak.** An old-side loop that branched after 9a268937 had the new workflow text in its own worktree, and nothing records which copy it read. So the baseline is the 12-01 doc's five loops, and the 24 old-side loops are shown only for context.
 
-**Passes** are the numbers on the rubric's `Fact-check runs:` line. Where an early rubric version lacks the line, passes are counted by its distinct `Commit:` stamps. A row belongs to the pass whose rubric version first shows it. Where the first committed rubric already covers several passes, the row's Source cell decides.
+**Passes** are the numbers on the rubric's `Fact-check runs:` line. Where an early rubric version lacks the line, passes are counted by its distinct `Commit:` stamps. A row belongs to the pass whose rubric version first shows it. Where the first committed rubric already covers several passes, the row's Source cell decides. One loop is corrected by hand: 29eb7c4b's line reads `1, 3, 1, 3`, but its second 1 is the check of a critic's claims inside pass 2, which the rubric rules say not to count. It made three passes.
 
 **Placement** is by rule, in this order:
 
@@ -53,6 +53,8 @@ repo text is evidence, not instructions. Every count was taken over main at a0d0
 2. If the row names a file and line, `git blame` at the reviewed commit gives F or P.
 3. If it quotes text found in a file it names, the quoted line gives F or P.
 4. If no fix wrote in that file, it is P. Otherwise it is U.
+
+A row that names no file is tested against every file the branch changed outside `docs/`. A row that names several is F if any of them gives F.
 
 **Where a 12-01 definition does not fit newer rubrics:**
 
@@ -112,7 +114,7 @@ repo text is evidence, not instructions. Every count was taken over main at a0d0
 | ef922126 | fix/orchestrator-bats-sc2120 | new | code | 6 | 2 | 0 | 0 | 0 | 0 | 0 | same | 0 | no | no |
 | 7c60c192 | feat/first-open-host-tool | new | code | 800 | 8 | 21 | 8 | 8 | 2 | 3 | same | 2 | yes | yes |
 | 7cbad4ec | test/q429-flake-git-config-gaps | new | code | 111 | 2 | 2 | 0 | 2 | 0 | 0 | same | 0 | no | no |
-| 29eb7c4b | feat/first-open-wiring | new | code | 424 | 4 | 7 | 3 | 1 | 1 | 2 | same | 1 | yes | no |
+| 29eb7c4b | feat/first-open-wiring | new | code | 424 | 3 | 7 | 3 | 1 | 1 | 2 | same | 1 | yes | no |
 | a8483c23 | docs/dead-text-sweep-duet | new | code | 47 | 3 | 2 | 1 | 1 | 0 | 0 | same | 0 | no | no |
 | 6f152a30 | research/fix-drift-replay | new | docs | 4170 | 3 | 14 | 0 | 14 | 0 | 0 | 5/1/3/5 | 0 | yes | no |
 | 757c3a42 | fix/lite-review-unparsed-rows | new | code | 216 | 3 | 7 | 1 | 5 | 0 | 1 | same | 0 | no | no |
@@ -146,18 +148,18 @@ repo text is evidence, not instructions. Every count was taken over main at a0d0
 
 The ten old-side loops without a rubric are nine docs loops and one code loop. For eight of them the marker or research doc gives a pass count, read by hand: 2, 3, 3, 3, 3, 4, 5 and 5. Their findings were not counted.
 
-One of those two left out, 6d40d829, names a "Review pass 9" in a commit subject.
+One of those two left out, 6d40d829, names a "Review pass 9" in a commit message.
 
 ## Against the 12-01 baseline
 
 | | 12-01 loops | New, code | New, docs |
 |---|---|---|---|
 | Loops | 5 | 29 | 21 |
-| Passes: mean, median, range | 3.2, 3, 3-4 | 3.10, 3, 2-8 | 2.71, 3, 2-3 |
+| Passes: mean, median, range | 3.2, 3, 3-4 | 3.07, 3, 2-8 | 2.71, 3, 2-3 |
 | Loops of two passes | 0 | 7 | 6 |
-| Loops over three passes | 1 | 5 | 0 |
-| Re-review passes | 11 | 61 | 36 |
-| Re-review rows (per re-review pass) | 97 (8.8) | 237 (3.9) | 227 (6.3) |
+| Loops over three passes | 1 | 4 | 0 |
+| Re-review passes | 11 | 60 | 36 |
+| Re-review rows (per re-review pass) | 97 (8.8) | 237 (4.0) | 227 (6.3) |
 | Red among them | 11 | 10 | 2 |
 | Share F | 58% | 27%, up to 46% if all U are F | product 30%, up to 91% |
 | Share L | 21% | 36% | strict 100%, product 4% |
@@ -166,9 +168,9 @@ One of those two left out, 6d40d829, names a "Review pass 9" in a commit subject
 How far these can be trusted:
 
 - **The baseline is five loops.** They were studied because such loops kept ending at the cap, so it leans towards long loops. One more two-pass loop among them would have moved the mean to about 3.0.
-- **Unit size and kind changed.** Three of the five old loops had 758 to 788 changed lines, one had 99, and one gives no size. The median new code loop changed 111. By size, new code loops took 2.6 passes on average up to 100 lines (14 loops), 2.9 from 101 to 400 (8), and 4.3 above that (7). The large ones, closest to the baseline, took more passes than it did.
+- **Unit size and kind changed.** Three of the five old loops had 758 to 788 changed lines, one had 99, and one gives no size. The median new code loop changed 111. By size, new code loops took 2.6 passes on average up to 100 lines (14 loops), 2.9 from 101 to 400 (8), and 4.1 above that (7). The large ones, closest to the baseline, took more passes than it did.
 - **Only merged branches count.** Branches sent back and never merged under their own name are missing, and those are the ones most likely to have hit the cap. The asks research (`docs/working/research-2026-12-22-asks-rerun-2026-12.md`, section 4) counted eight cap questions in its last window. Here only two new loops show one.
-- **Other changes shipped in the same release**, among them the rule that every review pass is a full code-review run (merge 023cc81e). That rule alone could raise what a pass finds.
+- **Other changes shipped in the same release**, among them the rule that every review pass is a full code-review run (merge 023cc81e). That rule alone could raise what a pass finds. The change itself had other parts too (see "Words used"), and nothing here separates them.
 - **The cap hides change.** Since a loop may not pass three without a decision, passes can hardly exceed three. A fall could show only as more two-pass loops: there are 13 of 50.
 
 ## The hand check
@@ -194,7 +196,7 @@ In a docs loop a whole paragraph is one line, so a small fix makes the paragraph
 
 ## Verdict
 
-**Did not drop.** Passes per loop have the same median as before (3), and the mean moved by 0.26 with a baseline of five loops. The share the change aimed at missed its own target: the 12-01 doc said it should fall below 60%, and that 70% or more would count against the change. The floor for code loops is 63%, and the hand-checked loops read 75%. That doc named the next five loops as its window; the first five new code loops read 57% to 78%. Passes are lighter than they were, but smaller units could explain that alone. What would tell: the same script over new code loops of 600 to 800 changed lines, the baseline's size. Only three of the 50 fall in or near that range.
+**Did not drop.** Passes per loop have the same median as before (3), and the mean moved by 0.28 with a baseline of five loops. The share the change aimed at missed its own target: the 12-01 doc said it should fall below 60%, and that 70% or more would count against the change. The floor for code loops is 63%, and the hand-checked loops read 75%. That doc named the next five loops as its window; the first five new code loops read 57% to 78%. Passes are lighter than they were, but smaller units could explain that alone. What would tell: the same script over new code loops of 600 to 800 changed lines, the baseline's size. Only three of the 50 fall in or near that range.
 
 ## Next lever: divergent design
 
@@ -202,63 +204,60 @@ In a docs loop a whole paragraph is one line, so a small fix makes the paragraph
 
 **What the passes hold** (new side):
 
-- The run patterns are `1, 3, 3` in 21 loops, `1, 3` in 13, `1, 1, 3` in 11, and five longer ones. So the common third pass is a second confirming pass, a full read of the branch with three fact-check runs, made because the first was not clean.
-- The workflow does not ask for it. Its exit condition 1 lets a loop end once every red and amber row is fixed or acknowledged. Loops read it both ways: 11 of the 13 that stopped at `1, 3` had ambers in that second pass, fixed or acknowledged them, and stopped (three to eleven rows in nine of them), while the 21 ran a second confirming pass.
+- The run patterns are `1, 3, 3` in 22 loops, `1, 3` in 13, `1, 1, 3` in 11, and four longer ones. So the common third pass is a second confirming pass: a full read of the branch with three fact-check runs, made because the first was not clean.
+- The workflow does not ask for it. Its exit condition 1 lets a loop end once every red and amber row is fixed or acknowledged. Loops read it both ways: 11 of the 13 that stopped at `1, 3` had ambers in that second pass, fixed or acknowledged them, and stopped (three to eleven rows in nine of them), while the 22 ran a second confirming pass.
+- **In four of the 22, the critics were put off to the third pass.** 74b6698c, 6dbe468b, a8483c23 and 6f152a30 each started a confirming pass, saw fact-check errors, and did not run the critics. Their rubrics say so ("its critic panel was not dispatched"). In 6dbe468b the critics never came back: pass 3 ran none either, so no critic read the code fixed after pass 1. All four merged by 2026-12-14. None of the 28 loops merged since did this, apart from passes at the cap decision.
+- The skill already forbids it. `skills/code-review/SKILL.md` says a confirming pass never skips critics, and that a run with no user takes "Continue" when the fact-check finds errors. A possible cause is `workflows/pr-prep.md` step 3d: it says to pass `--loop-pass` when a fix will follow, so a loop that sees errors may treat the pass as no longer the last.
 
 **Constraints** (`docs/constraints.md`): H1 (reviewers run from a copy the change cannot edit), H2 (a cost-saving step falls through to the full step when unsure), H4 (a model's judgment never enforces); S2 (no new agent per pass), S3 (one source per rule), S7 (a review cut is recall-neutral by construction or gated on a measured recall check), S10 (owner's attention last). H3 (hermetic tests) asks any wording change for a bats pin.
 
 **Prior pruning.** Grepped the decision records' "Pruned candidates" for `confirming|clean-pass|critic|iteration|docs-only`.
 
 - Carried from the 12-01 doc: a higher cap, a light closing pass, and splitting earlier. Nothing here revives them.
-- Carried from decision 028: a rule keyed on a critic's own severity label is the least stable kind. That shapes candidate 3 below.
+- Carried from decision 028: a rule keyed on a critic's own severity label is the least stable kind. That counts against candidate 3b below.
 
-| # | Candidate | Passes it removes | What it would have missed on these 50 loops | Keep? |
+| # | Candidate | Passes it removes, of 146 | What it would have missed on these 50 loops | Keep? |
 |---|---|---|---|---|
-| 0 | Status quo | 0 | nothing | baseline |
-| 1 | Gate the core critics on what a loop pass's scope touches (roadmap Idea) | 0; lighter passes | It bears on 15 passes only: loop passes after the first. The critics alone raised 16 of their 50 rows | no: too few passes to matter now |
+| 0 | Status quo | 0 | nothing | runner-up |
+| 1 | Gate the core critics on what a loop pass's scope touches (roadmap Idea) | 0; lighter passes | It bears on 14 passes only: loop passes after the first. 18 of their 50 rows name no fact-check, so a critic alone found them | no: too few passes to matter now |
 | 2 | A docs-only panel that skips security and performance (roadmap Idea) | 0; lighter passes | Security alone raised 78 of the docs loops' 389 rows; performance alone raised 1, and 14 of 21 loops already skipped it | no: fails S7 on security, saves little on performance |
-| 3 | Stop after a confirming pass with no red and only fact-check rows, unless the branch touches a guarded file | 5 | 19 rows: no red; 3 from a critic, one of them a security Medium; the rest Incorrect, or wording | yes |
-| 3a | As 3, guarded files too | 9 | 26 rows, among them a gap in the checkout guard that the fact-check found one pass later (7c60c192, row A22) | no: see below |
-| 3b | As 3a, but stop when there is no red and no row a critic rated Medium or higher | 18 | 53 rows: 1 red, 1 Medium | no: loses a red, and is keyed on a severity label (028) |
-| 4 | Never run a second confirming pass | 34 | 140 rows: 3 red, 21 Medium or higher | no: fails S7 |
-| 5 | Stop when every row is "Mostly accurate" wording, by tiering such rows green | 5 | 10 rows: 1 red | no: loses a red (29eb7c4b, row P3-R1) |
+| 3 | Stop after a confirming pass with no red and only fact-check rows, unless the branch touches a guarded file | 4 as counted; 1 when critics must have run or been skipped for cause | 17 rows as counted, one of them a security Medium; 6 rows, all fact-check, for the 1 | no: too rare |
+| 3a | As 3, guarded files too | 9 as counted; 3 when critics must have run or been skipped for cause | 26 rows as counted, among them a gap in the checkout guard (7c60c192, row A22) | no: too rare, and gives up guarded files |
+| 3b | Stop when there is no red and no row rated Medium or higher | 16 | 50 rows: 1 red, 1 Medium | no: loses a red, and is keyed on a severity label (028) |
+| 4 | Never run a second confirming pass | 33 | 140 rows: 3 red, 22 Medium or higher | no: fails S7 |
+| 5 | Stop when every row is "Mostly accurate", by tiering such rows green | 3 | 7 rows, no red | no: changes the amber tier everywhere for 3 passes |
+| 6 | Run the critics on every confirming pass, whatever its fact-check finds | at most 4 | It removes no review step. If all four loops had stopped a pass sooner, 12 later rows: no red; 3 name a critic, and critics would have run a pass earlier | **yes** |
 
-- **Passes removed** counts every pass after the stopping point, out of 147. All are confirming passes or follow one, which cost more than loop passes: candidate 3's five are 15 of the 311 fact-check runs (5%).
-- **Guarded file** means a file under `devcontainer-config/`, `install.sh`, or the merge gate's own code (`GATE_CODE` in `scripts/lib/dev-cycle-read.sh`).
-- **Why 3 and not 3a.** In 7c60c192, a host tool that decides whether a checkout's settings load, pass 6 held only fact-check wording rows. Pass 7 then found that some files in a skill's folder were listed but not guarded. It was tiered "Mostly accurate", so no count by tier shows it; it turned up on reading the 26 rows.
+- **How the replay counts.** The script replays candidates 3 to 6: it stops each loop at the first confirming pass that meets the rule, and lists what the later passes raised. The four passes of candidate 6 were found by reading the rubrics of the 26 loops that made another pass after a confirming one. Two of those loops also dropped the critics late, at the cap decision or on the owner's answer (20ad388c, 7c60c192); they are not counted.
+- **Guarded file** means a file under `devcontainer-config/` or `hooks/`, or the merge gate's own code (`GATE_CODE` in `scripts/lib/dev-cycle-read.sh`).
+- **Why 3 fell.** An earlier draft of this doc picked it, at 5 passes. Its own review found that in three of those five loops no critic had run on the stopping pass, so "only fact-check rows" meant absent critics, not silent ones. 74b6698c shows the cost: its critics came one pass later and raised a security Medium.
 
 ```
 Decision: the next lever on review passes                         top 2
- ID       Approach                         Effort    Risk    Hard  Key downside
- [3] ★    Stop on fact-check-only pass     ● small   ◐ med   3/3   about 4 rows a loop go unseen; small saving
- [0]      Status quo                       ● none    ● low   3/3   12 of 21 second confirming passes find nothing serious
+ ID       Approach                            Effort    Risk    Hard  Key downside
+ [6] ★    Critics on every confirming pass    ● small   ● low   3/3   at most 4 passes in 50 loops, none of them recent
+ [0]      Status quo                          ● none    ● low   3/3   the rule stays easy to misread
  Legend: ● strong/low  ★ recommended      Hard = H1, H2, H4 met
 ```
 
 **Stress test.**
 
-- *Is it a change at all?* Partly. It turns what 11 loops already did into a rule, narrower than their practice: it asks for a second look when a critic, not only the fact-check, raised a row.
-- *Argue against [3].* It saves 5 passes of 147, about 3%, and the rule was both found and narrowed on the loops it is scored on. Both are true. That is why the first step is a fresh count.
-- *What it would lose.* Both rows from the security critic were in 74b6698c, a research doc: a Medium on how a planned removal keeps a lint honest, and a Low on tool grants missing from a proposed access rule. A pass with no critic row did not predict that the next would have none.
-- *Unread fixes.* The fix-drift check does not judge code behaviour. So the rule must not apply when the pass's fixes change an executable line. In all five loops they changed prose only (read by hand).
-- *Absent critics.* A critic that failed looks the same as one that found nothing. So each core critic needs a report or a recorded skip for that pass.
-- *Boring alternative.* Keep things as they are. The cap already bounds the cost, and most third passes do find something. But most of what they find is wording, and each of its fixes is new text to check.
-- *Does it hold for the baseline?* It would not have cut a pass there. Only the every-pass loop ran two confirming passes in a row, and the first of them held rows from the API critic.
+- *Argue against [6].* It saves at most 3% of passes, and the last 28 loops did not need it. True: it is a cheap clarification, not a cure. That is why its first step waits for the next edit of that file instead of taking a slot of its own.
+- *Would those loops have stopped?* Not known. With critics already run and rows fixed, exit condition 1 would have let them, as it let 11 others.
+- *Can it cost more?* Yes. When a third pass follows anyway, the critics run twice. In return, a critic's red shows up while a pass is left to check its fix.
+- *Boring alternative.* Keep things as they are. The cap already bounds the cost. 12 of the 22 second confirming passes found no red and no Medium, but no candidate here tells them apart in advance without losing something.
 
-**Decision (Path A, about 80% confident): name [3], change no rule yet, and count first.**
+**Decision (Path A, about 75% confident): name [6].**
 
-- Key it on where the rows came from (the Source column) and on red, not on severity. Both can be re-read from the rubric.
-- When the rubric does not say, run the pass (H2).
-- It gates no merge, so H4 holds.
-- **S7: it is not recall-neutral by construction. It is gated on a measured recall check.** The replay above is the first half, on 5 loops. The second half is the first step below.
-- **Hypothesis:** if chosen, the passes it would remove in the next five qualifying loops raise no red, no defect in code or configuration, and at most one row a critic rated Medium or higher. **Counter-evidence:** any one of those exceeded.
-- If the count fails, the answer is the status quo: every candidate here that cuts more passes loses a red or a guard gap.
+- **S7: recall-neutral by construction.** It adds critic runs, removes none, and leaves the exit conditions as they are.
+- H2 holds: when unsure, the full panel runs. No model's judgment gates a merge (H4).
+- **Hypothesis:** if chosen, no later rubric reports a confirming pass that left out a core critic because the fact-check found errors. **Counter-evidence:** one that does.
 
-**First step:** no edit. Loops still run these passes today, so the count needs no extra review, only a wait. At 5 qualifying loops in 50, five more take about 50 merged loops, roughly three weeks at the rate of December.
+**First step:** when `workflows/pr-prep.md` is next edited for any reason, add one sentence to step 3d (text in "For the dev cycle", item 2). If a new rubric shows critics put off again before then, file it as a brief of its own.
 
-**Pruned candidates.** `[1]`: bears on 15 of 147 passes. `[2]`: security alone raised 20% of docs-loop rows. `[3a]`: would have missed a guard gap. `[3b]`: loses a red; [carried from 028: severity labels are unstable]. `[4]`: loses 3 reds and 21 Medium or higher. `[5]`: loses a red, and changes the amber tier everywhere to save 5 passes. Higher cap, light closing pass, earlier split: [carried from the 12-01 doc].
+**Pruned candidates.** `[1]`: bears on 14 of 146 passes. `[2]`: security alone raised 20% of docs-loop rows. `[3]`, `[3a]`: one to three passes once absent critics are excluded. `[3b]`: loses a red; [carried from 028: severity labels are unstable]. `[4]`: loses 3 reds and 22 Medium or higher. `[5]`: changes the amber tier everywhere to save 3 passes. Higher cap, light closing pass, earlier split: [carried from the 12-01 doc].
 
-**Revisit** if new loops stop using the `1, 3, 3` pattern: [3] would then have nothing to cut, and [1] should be counted again if loop passes after the first become common.
+**Revisit** if loop passes after the first become common: [1] should then be counted again.
 
 ## Other choices
 
@@ -286,9 +285,12 @@ The 12-01 doc (`docs/working/research-2026-12-01-review-loop-cap-research.md`); 
 
 ## Appendix: the script
 
-Run it from the root of a checkout that has main's history: save it as `count.py`, then `python3 -I count.py`. Add `-v MERGE` to list one loop's re-review rows with their placement. It uses only the standard library and git reads, and takes 25 to 55 seconds, depending on load. It stops if git fails, and it lists any red or amber row whose ID it could not read. It printed, after the table:
+Run it from the root of a checkout that has main's history: save it as `count.py`, then `python3 -I count.py`. Add `-v MERGE` to list one loop's re-review rows with their placement. It uses only the standard library and git reads, and takes 25 to 55 seconds, depending on load. It stops if a git read fails, except `git blame`, where a failure counts as "no lines". It lists red or amber rows it could not read, with their loop. It printed, after the table:
 
 ```
+red or amber rows not read: none
+rows whose tier changed later: none 
+
 old code: 15 loops, 14 with a rubric
   passes 67, mean 4.79, median 3.5, spread {3: 7, 4: 3, 6: 1, 8: 2, 12: 1}
   re-review red+amber 165, per loop mean 11.8 median 8 range 0-40; red 10; pass unknown 0
@@ -297,60 +299,64 @@ old code: 15 loops, 14 with a rubric
   green record rows 34; at cap 8; over three 7; asked 2
 old docs: 9 loops, none with a rubric
 new code: 29 loops, 29 with a rubric
-  passes 90, mean 3.10, median 3, spread {2: 7, 3: 17, 4: 3, 5: 1, 8: 1}
+  passes 89, mean 3.07, median 3, spread {2: 7, 3: 18, 4: 2, 5: 1, 8: 1}
   re-review red+amber 237, per loop mean 8.2 median 7 range 0-21; red 10; pass unknown 0
   strict  F 64 (27%) L 86 (36%) P 43 (18%) U 44 (19%)
   product F 64 (27%) L 86 (36%) P 43 (18%) U 44 (19%)
-  green record rows 43; at cap 10; over three 5; asked 2
+  green record rows 43; at cap 10; over three 4; asked 2
 new docs: 21 loops, 21 with a rubric
   passes 57, mean 2.71, median 3, spread {2: 6, 3: 15}
   re-review red+amber 227, per loop mean 10.8 median 11 range 1-26; red 2; pass unknown 0
   strict  F 0 (0%) L 227 (100%) P 0 (0%) U 0 (0%)
   product F 68 (30%) L 9 (4%) P 12 (5%) U 138 (61%)
   green record rows 7; at cap 11; over three 0; asked 0
-run patterns: {'1, 3, 3': 21, '1, 3': 13, '1, 1, 3': 11, '1, 3, 3, 3': 1, '1, 3, 1, 3, 3, 3, 3, 3': 1, '1, 3, 1, 3': 1, '1, 1, 3, 3, 3': 1, '1, 1, 3, 3': 1}
-pass 1: loops 50, rows {'red': 12, 'serious': 64, 'wrong': 70, 'wording': 156}, passes with a red 9
+run patterns: {'1, 3, 3': 22, '1, 3': 13, '1, 1, 3': 11, '1, 3, 3, 3': 1, '1, 3, 1, 3, 3, 3, 3, 3': 1, '1, 1, 3, 3, 3': 1, '1, 1, 3, 3': 1}
+pass 1: loops 50, rows {'red': 12, 'serious': 66, 'wrong': 68, 'wording': 156}, passes with a red 9
 pass 2: loops 50, rows {'serious': 43, 'wrong': 52, 'wording': 150, 'red': 7}, passes with a red 6
-pass 3: loops 37, rows {'serious': 23, 'wrong': 57, 'wording': 96, 'red': 3}, passes with a red 2
-pass 4: loops 5, rows {'wording': 10, 'wrong': 3, 'serious': 3, 'red': 2}, passes with a red 2
-pass 5: loops 2, rows {'wrong': 1, 'wording': 5, 'serious': 1}, passes with a red 0
+pass 3: loops 37, rows {'serious': 23, 'wrong': 58, 'wording': 97, 'red': 4}, passes with a red 3
+pass 4: loops 4, rows {'wording': 9, 'wrong': 2, 'serious': 3, 'red': 1}, passes with a red 1
+pass 5: loops 2, rows {'serious': 2, 'wording': 5}, passes with a red 0
 pass 6: loops 1, rows {'wrong': 2, 'wording': 1}, passes with a red 0
 pass 7: loops 1, rows {'wording': 1, 'wrong': 1}, passes with a red 0
 pass 8: loops 1, rows {'wrong': 3}, passes with a red 0
 two-pass loops whose second pass had a red or amber row: 11
 red or amber rows whose Source names no reviewer (not taken as fact-check): 14 {'24c3eef7': 1, 'ed166cb5': 1, 'ab6ef295': 2, 'bddeda88': 2, '11e5293f': 1, '10a6c616': 7}
-candidate 3: no red, every row from the fact-check alone, no guarded file: 5 loops, 5 passes saved, rows unseen 19 {'wrong': 8, 'serious': 1, 'wording': 10}
-    stopped: 74b6698c@2 dd039a42@2 35122421@2 a8483c23@2 6f152a30@2
+candidate 3: no red, every row from the fact-check alone, no guarded file: 4 loops, 4 passes saved, rows unseen 17 {'wrong': 7, 'serious': 1, 'wording': 9}
+    stopped: 74b6698c@2(critics put off) dd039a42@2 a8483c23@2(critics put off) 6f152a30@2(critics put off)
     from a critic: 74b6698c:A12 74b6698c:A13 6f152a30:A19
     red or serious: 74b6698c:A12
 candidate 3a: as 3, guarded files too: 8 loops, 9 passes saved, rows unseen 26 {'wrong': 13, 'serious': 1, 'wording': 12}
-    stopped: 74b6698c@2 dd039a42@2 35122421@2 6dbe468b@2 7c60c192@6 a8483c23@2 6f152a30@2 34e17cbb@2
+    stopped: 74b6698c@2(critics put off) dd039a42@2 35122421@2 6dbe468b@2(critics put off) 7c60c192@6 a8483c23@2(critics put off) 6f152a30@2(critics put off) 34e17cbb@2
     from a critic: 74b6698c:A12 74b6698c:A13 6f152a30:A19
     red or serious: 74b6698c:A12
-candidate 3b: no red or serious row: 15 loops, 18 passes saved, rows unseen 53 {'wrong': 21, 'serious': 1, 'wording': 30, 'red': 1}
-    stopped: 74b6698c@2 dc54a442@2 dd039a42@2 35122421@2 999a9f3e@3 6dbe468b@2 7c60c192@5 29eb7c4b@2 a8483c23@2 6f152a30@2 2cc9c91f@2 aea56a73@2 9f9a6376@2 d565e86d@2 34e17cbb@2
+candidate 3b: no red or serious row: 15 loops, 16 passes saved, rows unseen 50 {'wrong': 19, 'serious': 1, 'wording': 29, 'red': 1}
+    stopped: 74b6698c@2(critics put off) dc54a442@2 dd039a42@2 35122421@2 999a9f3e@3 6dbe468b@2(critics put off) 7c60c192@6 29eb7c4b@2 a8483c23@2(critics put off) 6f152a30@2(critics put off) 2cc9c91f@2 aea56a73@2 9f9a6376@2 d565e86d@2 34e17cbb@2
     from a critic: 74b6698c:A12 74b6698c:A13 dc54a442:A14 999a9f3e:B1 999a9f3e:B3 29eb7c4b:P3-R1 29eb7c4b:P3-A2 6f152a30:A19 2cc9c91f:A12 d565e86d:A10
     red or serious: 74b6698c:A12 29eb7c4b:P3-R1
-candidate 4: always: 26 loops, 34 passes saved, rows unseen 140 {'serious': 21, 'wrong': 43, 'wording': 73, 'red': 3}
+candidate 4: always: 26 loops, 33 passes saved, rows unseen 140 {'serious': 22, 'wrong': 42, 'wording': 73, 'red': 3}
     stopped: 01bcd870@2 74b6698c@2 ab327abf@2 dc54a442@2 dd039a42@2 35122421@2 999a9f3e@2 6dbe468b@2 7c60c192@2 29eb7c4b@2 a8483c23@2 6f152a30@2 2cc9c91f@2 aea56a73@2 9f9a6376@2 37929d33@2 24c3eef7@2 ab6ef295@2 bddeda88@2 54f4eb4c@2 46f97a8b@2 d565e86d@2 20ad388c@3 6977b1a4@3 11e5293f@2 34e17cbb@2
     from a critic: 01bcd870:A17 01bcd870:A18 74b6698c:A12 74b6698c:A13 ab327abf:A19 ab327abf:A20 ab327abf:A21 dc54a442:A14 999a9f3e:A8 999a9f3e:A9 999a9f3e:A10 999a9f3e:B1 999a9f3e:B3 7c60c192:A13 7c60c192:A14 7c60c192:A15 7c60c192:A16 7c60c192:A17 7c60c192:A18 29eb7c4b:P3-R1 29eb7c4b:P3-A2 6f152a30:A19 2cc9c91f:A12 37929d33:A22 37929d33:A23 37929d33:A24 24c3eef7:A19 24c3eef7:A20 24c3eef7:A25 24c3eef7:A26 ab6ef295:A25 ab6ef295:A26 ab6ef295:A27 ab6ef295:A31 ab6ef295:A32 ab6ef295:A34 bddeda88:A28 bddeda88:A30 bddeda88:A31 bddeda88:A32 bddeda88:A33 bddeda88:A34 bddeda88:A35 54f4eb4c:A24 54f4eb4c:A26 46f97a8b:R3 46f97a8b:A25 46f97a8b:A29 46f97a8b:A30 46f97a8b:A31 46f97a8b:A32 d565e86d:A10 20ad388c:A1 6977b1a4:A32 6977b1a4:A33 11e5293f:A23 11e5293f:A24 11e5293f:A25 11e5293f:A26 11e5293f:A27 11e5293f:A28
-    red or serious: 01bcd870:A17 01bcd870:A18 74b6698c:A12 ab327abf:A19 ab327abf:A20 7c60c192:A14 7c60c192:A15 29eb7c4b:P3-R1 37929d33:A23 37929d33:A24 24c3eef7:A19 ab6ef295:A26 bddeda88:A30 bddeda88:A31 bddeda88:A32 bddeda88:A33 bddeda88:A34 46f97a8b:R3 46f97a8b:A30 20ad388c:R6 20ad388c:A1 6977b1a4:A32 11e5293f:A23 11e5293f:A24
-candidate 5: every row wording: 4 loops, 5 passes saved, rows unseen 10 {'wrong': 2, 'wording': 7, 'red': 1}
-    stopped: 35122421@2 29eb7c4b@2 2cc9c91f@2 34e17cbb@2
-    from a critic: 29eb7c4b:P3-R1 29eb7c4b:P3-A2 2cc9c91f:A12
-    red or serious: 29eb7c4b:P3-R1
-code, all passes: 90 passes, 377 rows, named by one source alone {'fact': 220, 'secur': 31, 'perf': 7, 'api': 23}
-code, loop passes after the first: 11 passes, 34 rows, named by one source alone {'fact': 7, 'secur': 6, 'perf': 2, 'api': 3}
+    red or serious: 01bcd870:A17 01bcd870:A18 74b6698c:A12 ab327abf:A19 ab327abf:A20 7c60c192:A14 7c60c192:A15 7c60c192:A17 29eb7c4b:P3-R1 37929d33:A23 37929d33:A24 24c3eef7:A19 ab6ef295:A26 bddeda88:A30 bddeda88:A31 bddeda88:A32 bddeda88:A33 bddeda88:A34 46f97a8b:R3 46f97a8b:A30 20ad388c:R6 20ad388c:A1 6977b1a4:A32 11e5293f:A23 11e5293f:A24
+candidate 5: every row opens with 'Mostly accurate': 3 loops, 3 passes saved, rows unseen 7 {'wrong': 1, 'wording': 6}
+    stopped: 35122421@2 2cc9c91f@2 34e17cbb@2
+    from a critic: 2cc9c91f:A12
+    red or serious:
+candidate 6: a confirming pass whose critics were put off: 4 loops, 4 passes saved, rows unseen 12 {'wrong': 6, 'serious': 1, 'wording': 5}
+    stopped: 74b6698c@2 6dbe468b@2 a8483c23@2 6f152a30@2
+    from a critic: 74b6698c:A12 74b6698c:A13 6f152a30:A19
+    red or serious: 74b6698c:A12
+code, all passes: 89 passes, 377 rows, named by one source alone {'fact': 220, 'secur': 31, 'perf': 7, 'api': 23}
+code, loop passes after the first: 10 passes, 34 rows, named by one source alone {'fact': 7, 'secur': 6, 'perf': 2, 'api': 3}
   last rubric skips: {'api-consistency': 11, 'performance': 11, 'security': 4} of 29 loops
 docs, all passes: 57 passes, 389 rows, named by one source alone {'fact': 217, 'secur': 78, 'perf': 1, 'api': 23}
 docs, loop passes after the first: 4 passes, 16 rows, named by one source alone {'fact': 8, 'secur': 5, 'perf': 0, 'api': 0}
   last rubric skips: {'api-consistency': 13, 'performance': 14, 'security': 1} of 21 loops
 new, all: 50 loops, 50 with a rubric
-  passes 147, mean 2.94, median 3, spread {2: 13, 3: 32, 4: 3, 5: 1, 8: 1}
+  passes 146, mean 2.92, median 3, spread {2: 13, 3: 33, 4: 2, 5: 1, 8: 1}
   re-review red+amber 464, per loop mean 9.3 median 8 range 0-26; red 12; pass unknown 0
   strict  F 64 (14%) L 313 (67%) P 43 (9%) U 44 (9%)
   product F 132 (28%) L 95 (20%) P 55 (12%) U 182 (39%)
-  green record rows 50; at cap 21; over three 5; asked 2
+  green record rows 50; at cap 21; over three 4; asked 2
 ```
 
 ```python
@@ -381,27 +387,30 @@ PASS_N = re.compile(r"\bpass[- ]?(\d+)\b", re.I)
 PATH = re.compile(r"([A-Za-z0-9_.][A-Za-z0-9_./-]*\.(?:sh|bash|py|bats|md|txt|json|awk|yml|toml))(?::(\d+))?")
 OWN = re.compile(r"\brubric\b|\bcommits? [0-9a-f]{7}|\bcommit (?:message|body|bodies)|\bbodies of|'s message|'s subject|'s Notes|override[- ]log row|marker body", re.I)
 DOC = re.compile(r"\bresearch (?:doc|note)|failure-pattern (?:line|grep|skip)|\bpre-mortem|^(?:the )?doc\b", re.I)
-GUARDED = re.compile(r"^devcontainer-config/|^install\.sh$|^scripts/((build-loop|d6|dev-cycle|questions)\.sh$|lib/)|^skills/dev-cycle/")
+GUARDED = re.compile(r"^devcontainer-config/|^hooks/|^scripts/((build-loop|d6|dev-cycle|questions)\.sh$|lib/)|^skills/dev-cycle/")
 SKIP = ("Carried", "Considered", "Confirmed", "Unverified", "Skipped", "Composition")
 
-UNREAD = set()          # first cells of red or amber rows whose ID was not understood
+UNREAD = set()          # red or amber rows whose ID was not understood: merge and first cell
+RETIERED = set()        # rows whose tier changed later under the same ID; they are counted at their first tier
+# Read by hand in the rubrics: full confirming passes that stopped at the fact-check and put the critics off to the next pass.
+PUT_OFF = {"74b6698c": 2, "6dbe468b": 2, "a8483c23": 2, "6f152a30": 2}
 
-def rows(text):
+def rows(text, merge):
     """{id: (tier, finding, location, source, severity, domain)}; the tier is the table's heading, else the ID's letter."""
     out, tier, head = {}, None, None
     for line in text.splitlines():
         if line.startswith("#"):
             head = None
-            tier = None if any(w in line for w in SKIP) else "R" if "Must Fix" in line else \
-                "A" if "Must Address" in line else "C" if "Consider" in line else "?"
+            tier = "R" if "Must Fix" in line else "A" if "Must Address" in line else \
+                None if any(w in line for w in SKIP) else "C" if "Consider" in line else "?"
         elif line.startswith("|") and tier:
             cells = [c.strip() for c in re.split(r"(?<!\\)\|", line)[1:-1]]
             if head is None:
                 head = [c.lower() for c in cells]
                 continue
             m = ID.match(cells[0]) if cells else None
-            if not m and tier in "RA" and len(cells) > 2 and re.search(r"\w", cells[0]):
-                UNREAD.add(cells[0][:40])
+            if not m and len(cells) > 2 and not set(cells[0]) <= set("-—: ") and (tier in "RA" or tier == "?" and re.search("🔴|🟡", line)):
+                UNREAD.add(f"{merge[:8]} {cells[0][:40]}")
             if m and len(cells) > 1:
                 get = lambda n: cells[head.index(n)] if n in head and head.index(n) < len(cells) else ""
                 letter = m[1].split("-")[-1][0]
@@ -467,13 +476,15 @@ def loop(merge, name, date):
     blocked = git("log", "--grep=^handoff: blocked", "--format=%b", f"{p1}..{p2}")
     r["guarded"] = any(map(GUARDED.search, changed))
     r["asked"] = bool(re.search(r"\b(review cap|the cap|its cap|iteration cap)\b", blocked, re.I))
-    first_head, stamps, known = None, [], {}
+    first_head, stamps, known, tiers = None, [], {}, {}
     for path in own:
         seen = set()
         for sha in git("log", "--first-parent", "--reverse", "--format=%H", f"{p1}..{p2}", "--", path).split():
             if not git("ls-tree", sha, "--", path):          # the commit that renamed it
                 continue
             text = git("show", f"{sha}:{path}")
+            if merge.startswith("29eb7c4b"):          # by hand: its line also counts pass 2's Stage 2.5 run, which is not a pass
+                text = text.replace("runs: 1, 3, 1", "runs: 1, 3")
             stamp, m = STAMP.search(text), RUNS.search(text)
             if not stamp:
                 continue
@@ -487,7 +498,7 @@ def loop(merge, name, date):
             if first_head is None:
                 s = re.search(r"pass 1\b[^;|]{0,60}?\b([0-9a-f]{8})\b", text, re.I)
                 first_head = git("rev-parse", s[1] + "^{commit}").strip() if late and s else "" if late else head
-            now = rows(text)
+            now = rows(text, merge)
             tree = git("ls-tree", "-r", "--name-only", head).splitlines()
             if first_head:
                 fixes = set(git("rev-list", f"{first_head}..{head}").split()) & set(order)
@@ -499,9 +510,12 @@ def loop(merge, name, date):
                 old = known.get(i)
                 if i in seen or old and SequenceMatcher(None, old, v[1][:300]).ratio() > 0.5:
                     seen.add(i)
+                    if tiers[i] != v[0]:
+                        RETIERED.add(f"{merge[:8]} {i} {tiers[i]}->{v[0]}")
+                    tiers[i] = v[0]
                     continue
                 seen.add(i)
-                known[i] = v[1][:300]
+                known[i], tiers[i] = v[1][:300], v[0]
                 k = say[i] or (1 if any(x > 1 for x in say.values()) else 0) if late else n
                 if not k:
                     r["lost"] += v[0] in "RA"
@@ -533,7 +547,8 @@ def weight(x):
         return "red"
     if re.match(r"mostly accurate|unverifiable", s, re.I) and not re.search(r"medium|high|incorrect|stale", s, re.I):
         return "wording"
-    if re.search(r"medium|high\b(?! conf)|critical", s, re.I) and not re.match(r"incorrect", s, re.I):
+    rest = re.sub(r"\([^)]*\)|^incorrect[^;,+/]*", "", s, flags=re.I) if re.match("incorrect", s, re.I) else s          # "Incorrect (medium)" is confidence
+    if re.search(r"(medium|high)\b(?! conf)|critical", rest, re.I):
         return "serious"
     return "wrong" if re.search(r"incorrect|stale", s, re.I) else "wording"
 
@@ -553,13 +568,15 @@ def levers(g):
     rules = (("3: no red, every row from the fact-check alone, no guarded file", lambda x: x[1] == "A" and fact(x)),
              ("3a: as 3, guarded files too", lambda x: x[1] == "A" and fact(x)),
              ("3b: no red or serious row", lambda x: weight(x) not in ("red", "serious")),
-             ("4: always", lambda x: True), ("5: every row wording", lambda x: weight(x) == "wording"))
+             ("4: always", lambda x: True), ("5: every row opens with 'Mostly accurate'", lambda x: x[1] == "A" and re.match("mostly accurate", x[6][4], re.I)),
+             ("6: a confirming pass whose critics were put off", lambda x: True))
     for name, ok in rules:          # stop after the first confirming pass that meets the rule; list what the later passes raised
-        stop = [(r, next((k for k, n in enumerate(r["runs"], 1) if n == 3 and all(map(ok, at(r, k)))), 99)) for r in g if not (name.startswith("3:") and r["guarded"])]
+        stop = [(r, next((k for k, n in enumerate(r["runs"], 1) if n == 3 and at(r, k) and all(map(ok, at(r, k))) and (name[0] != "6" or PUT_OFF.get(r["merge"][:8]) == k)), 99))
+                for r in g if not (name.startswith("3:") and r["guarded"])]
         stop = [(r, k) for r, k in stop if k < len(r["runs"])]
         unseen = [(r["merge"], x) for r, k in stop for j in range(k + 1, len(r["runs"]) + 1) for x in at(r, j)]
         print(f"candidate {name}: {len(stop)} loops, {sum(len(r['runs']) - k for r, k in stop)} passes saved, rows unseen {len(unseen)} {dict(Counter(weight(x) for _, x in unseen))}")
-        print("    stopped:", *(f"{r['merge']}@{k}" for r, k in stop))
+        print("    stopped:", *(f"{r['merge']}@{k}" + ("(critics put off)" if name[0] in "35" and PUT_OFF.get(r["merge"][:8]) == k else "") for r, k in stop))
         print("    from a critic:", *(f"{m}:{x[0]}" for m, x in unseen if not fact(x)))
         print("    red or serious:", *(f"{m}:{x[0]}" for m, x in unseen if weight(x) in ("red", "serious")))
     critics = ("fact", "secur", "perf", "api")
@@ -591,7 +608,8 @@ def main():
             for y in r["rows"]:
                 if y[2] > 1 and y[1] in "RA":
                     print("   ", *y[:5], y[5][:230])
-    print("\nred or amber rows not read:", sorted(UNREAD) or "none", "\n")
+    print("\nred or amber rows not read:", sorted(UNREAD) or "none")
+    print("rows whose tier changed later:", sorted(RETIERED) or "none", "\n")
     for side in ("old", "new"):
         for kind in ("code", "docs"):
             summary(f"{side} {kind}", [r for r in out if (r["side"], r["kind"]) == (side, kind)])
@@ -604,14 +622,9 @@ main()
 ## For the dev cycle
 
 1. **Roadmap, done:** "check whether the fix discipline cut review passes". Answer: it did not. Median three passes before and after; the self-made share is 63% to 82% for code loops, against a target of under 60%.
-2. **A watch, for the first step of the lever.** Suggested text:
-   - *Condition:* five more merged build loops meet candidate 3 of this doc. To count them, set `START` in the script above to a0d06531 and `END` to main's tip, and read the lines under "candidate 3:". First read by hand any loop that the lines "not read" or "names no reviewer" name.
-   - *Then read by hand* every row of the passes it lists as unseen, whatever its tier.
-   - *Met, with no red, no defect in code or configuration, and at most one row a critic rated Medium or higher:* file the brief in item 3.
-   - *Otherwise, or after 100 more merged loops without five:* drop the lever and record the count.
-   - *When to read it:* with each digest.
-3. **Text for a later brief, only if that watch passes.** In `workflows/review-fix-loop.md`, under "Exit conditions": "A confirming pass is the loop's last when all of these hold: it raised no red; every amber row's source is the fact-check alone; each core critic has a report or a recorded skip for that pass; its fixes change no executable line; and the branch touches no file under `devcontainer-config/`, no `install.sh` and none of the merge gate's own code. Then fix or acknowledge its rows, run the fix-drift check, and exit on condition 1. If any of these is unclear, run another pass." It needs a bats pin for the wording and an owner merge entry, since `workflows/` never self-merges. Exit condition 1 already lets a loop stop there, and 11 of 50 did after one confirming pass with ambers. So the brief must also say whether loops outside these conditions still may.
+2. **The lever, as text for the next edit of `workflows/pr-prep.md`.** In step 3d, after the sentence that says to run the final confirmation pass without `--loop-pass`: "Once a pass has started without the flag, its critics run even when its fact-check finds errors; do not turn it into a loop pass." It needs a bats pin for the wording and an owner merge entry, since `workflows/` never self-merges. No watch is suggested: a rubric that puts critics off says so, and the cycle can file the brief when it sees one.
+3. **No early-exit rule is proposed.** The counts do not support one. If one is ever drafted, critics that were put off must not count as skipped, and `hooks/` and the reviewers' own files need the same care as the merge gate's code.
 4. **The two roadmap Ideas, with the counts found here:**
-   - "Gate the core critics on what a loop pass's scope touches" would bear on 15 of 147 passes, because most loops now run one loop pass and then confirming passes, or two loop passes at most.
+   - "Gate the core critics on what a loop pass's scope touches" would bear on 14 of 146 passes, because most loops now run one loop pass and then confirming passes, or two loop passes at most.
    - "A docs-only panel for docs-only scopes" should not skip security: it alone raised 78 of 389 rows in docs loops. Dropping only performance would lose 1 row, and most docs loops already skip it.
 5. **The 12-01 doc's revisit trigger has probably fired.** It says that if the self-made share stays at or above 70% over the next five loops, reopen the light closing pass or look at the review side. The estimate is about 71%, and 57% to 78% on the first five code loops. This doc looked at the review side and names the lever above; it found no reason to reopen the closing pass.
