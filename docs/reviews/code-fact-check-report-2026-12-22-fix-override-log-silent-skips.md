@@ -1,596 +1,557 @@
-Commit: c5fc0674
-
 # Code Fact-Check Report
 
-**Commit:** c5fc0674
-**Replication:** k=1 (loop pass, decision 031)
-**Repository:** /workspace/.worktrees/wt-2026-12-22-override-log-silent-skips (branch fix/override-log-silent-skips)
-**Scope:** branch diff `main...HEAD` (6 files) and the messages of a30c6f42, 9669ba52, c5fc0674
+**Commit:** 78a24e95
+**Replication:** k=3
+**Repository:** /workspace/.worktrees/wt-2026-12-22-override-log-silent-skips
+**Scope:** branch diff `main...78a24e95` (fix/override-log-silent-skips) and its commit messages; merged from r1, r2 and r3, most severe verdict wins. Run labels in a claim are those of the replicate it is quoted from (its report has the run table).
 **Checked:** 2026-12-22
-**Total claims checked:** 33
-**Summary:** 27 verified, 4 mostly accurate, 0 stale, 2 incorrect, 0 unverifiable
-
-Sub-claims (10a, 10b, ...) count one each. No claim matches an entry of `docs/reviews/hallucination-patterns.md`.
-
-**Runs cited by letter.** Scratch directory S = `/tmp/claude-1000/s/673972873223/scratchpad/2026-12-22-override-log-silent-skips/fc1`. The logs stay there because this pass writes only this file; the decisive lines are quoted below. `old.py` is `git show cd7435d0:scripts/override-log-prefilter.py`, `new.py` the branch's copy.
-
-| Run | Command | cwd | Exit | Time (2026-12-22, -08:00) | Output |
-|---|---|---|---|---|---|
-| P | `python3 probe.py` (`read_rows` of old and new over about 80 odd logs, and the real log) | S | 0 | 16:35:10 | S/probe.log |
-| F | `bash full.sh S W` (whole script on odd logs, the commit gate, the floor, the guard, a 400-log fuzz against `sed -n`) | S | per case, quoted below | 16:37:02 | S/full.log |
-| R | `python3 {o2,n2}.py --range M^1...M^2 --branch B --log real2.md`, then `cmp`, for five merges | worktree | 0 each | 16:35:10 | S/ranges.log |
-| N | `scripts/run-tests.sh test/scripts/override-log-prefilter.bats` in a clone at c5fc0674 | S/clone | 0 | 16:35:16 | S/bats-new.log |
-| O | the same, with cd7435d0's script copied in | S/clone | 1 | 16:35:21 | S/bats-old.log |
+**Total claims checked:** 25
+**Summary:** 19 verified, 3 mostly accurate, 2 stale, 1 incorrect, 0 unverifiable
 
 ---
 
-## Claim 1: "`host_tool_files()` ... lists both, and `hooks/live-verify-gate.sh` asks a commit that changes more than comments in one for a `Host-tool-tested:` trailer, which names the host run or records `no` with what will run it"
+## Claim 1: Row 95: both files are host tools and gate code, so a change needs a merge-gate entry, a release and a host test; the hook asks for a `Host-tool-tested:` trailer that may record `no`; the self-merge floor refuses them
 
 **Location:** `docs/decisions/log.md:118`
-**Type:** Configuration / Behavioral
+**Type:** Architectural / Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the list, the trailer and the comment-only escape for a commit made in the hook's own worktree; does not establish that every commit is seen (the hook's header says another worktree's commit "is not checked") or that the trailer's text is judged.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the two lists, the floor and the hook on a plain `git commit` in its own worktree; does not establish that the hook sees every commit (its header lists commits it misses) or that an owner's hand commit passes any gate.
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers list membership, the regex result for all five tools and the floor branch that uses it; does not establish that no other route, such as a hand merge, lands a change to them." · r2: "Covers commits the hook sees; does not establish enforcement for commits made from another worktree or in the other forms the hook's own header lists as unchecked, nor that a host test really ran." · r3: "Covers the list, the trailer, its `no` form and the comment-only exemption for commits the hook sees; does not establish that every commit is seen (the hook's header lists checkouts and spellings it misses)." · r3: "Covers the regex on all five files and `floor`'s refusal of the two; does not establish that `floor` lets the other three through (another of its rules could apply)."
 
-`devcontainer-config/cc-isolated.sh:217-218` has `echo "cc-exit-scan.sh"` and `echo "cc-gitdir.sh"`. Run F, on a staged `cc-gitdir.sh`: comment-only change, exit 0; code change, exit 2 with "BLOCKED: this commit changes a host tool but says nothing about testing it on a host."; with `Host-tool-tested: no — later`, exit 0; with only `Live-verified:`, exit 2.
+`devcontainer-config/cc-isolated.sh:216-222` lists both: `echo "cc-exit-scan.sh"`, `echo "cc-gitdir.sh"`. `scripts/lib/dev-cycle-read.sh:1064` ends `|^devcontainer-config/cc-(exit-scan|gitdir)\.sh$'`, and `floor` has `elif [[ "$lp" =~ $GATE_CODE ]]; then FLOOR_WHY=gate` (`:1096`; excerpt is one branch, floor() read whole). Run M: `floor cc-gitdir rc=0 why=gate`, `floor cc-exit-scan rc=0 why=gate`. The hook, run M, for each file: a code change exits 2 (BLOCKED), the same with `Host-tool-tested: no — y; z` exits 0, a comment-only change exits 0.
 
-**Evidence:** `devcontainer-config/cc-isolated.sh:216-222`, `hooks/live-verify-gate.sh:124`, S/full.log
+**Evidence:** `devcontainer-config/cc-isolated.sh:216-222`, `scripts/lib/dev-cycle-read.sh:1052-1111`, `hooks/live-verify-gate.sh:84-250`, `/tmp/claude-1000/s/673972873223/scratchpad/2026-12-22-override-log-silent-skips/r1/misc.log`
+
+
 
 ---
 
-## Claim 2: "`GATE_CODE` ... matches both, so the self-merge floor refuses them ... They joined `GATE_CODE` with that section (merged 6977b1a4)"
+## Claim 2: Row 95: section 7c sources both from the image, so a change reaches the cycle and the host launcher only by a release install; they joined `GATE_CODE` at 6977b1a4; the other three host tools are not gate code; Q-487 [1]; row 71
 
 **Location:** `docs/decisions/log.md:118`
-**Type:** Configuration / Behavioral / Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the pattern before and after 6977b1a4 and `floor()`'s answer for both paths; does not establish that a merge made by hand, outside the gate, is stopped.
-**Legibility-target:** for-orchestrator-synthesis
-
-`scripts/lib/dev-cycle-read.sh:1064` ends `|^devcontainer-config/cc-(exit-scan|gitdir)\.sh$'`. At `6977b1a4^1` the pattern ends `|^skills/dev-cycle/'`, and `scripts/lib/git-exec-state.sh` does not exist there. Run F: `cc-exit-scan GATE_CODE=match floor refuses: gate`, and the same for `cc-gitdir`.
-
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1064`, `scripts/lib/dev-cycle-read.sh:1096`, S/full.log
-
----
-
-## Claim 3: "section 7c (`scripts/lib/git-exec-state.sh`) sources both files from the image, so a change reaches the cycle only when a release installs it, and reaches the host launcher by the same install"
-
-**Location:** `docs/decisions/log.md:118`
-**Type:** Architectural
-**Verdict:** Verified
-**Confidence:** Medium (read from the installer and image build, which were not run)
-**Verification mode:** static
-**Scope:** Covers the load path when the digest runs from the image's `scripts/`; does not establish what a run from a checkout's own `scripts/` loads (that checkout's files), or that today's image has section 7c (it does not: it was built from 554c19a7).
-**Legibility-target:** for-orchestrator-synthesis
-
-`ges_load` runs `source "$GES_SCAN"` (`scripts/lib/git-exec-state.sh:20`), with `GES_SCAN` two directories above the library, and the scan sources the second file: `source "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/cc-gitdir.sh"` (`devcontainer-config/cc-exit-scan.sh:12`). The installer stages both into the image payload with the `extract_commit` line at `devcontainer-config/install.sh:512`, and `COPY claude-home/ /opt/claude-workflows/` (`devcontainer-config/Dockerfile:508`) bakes it. The same installer's `PAYLOAD=(... cc-exit-scan.sh cc-gitdir.sh ...)` (`devcontainer-config/install.sh:121`) puts both in the launcher's directory, where the launcher runs `source "$CC_ISOLATED_DIR/cc-exit-scan.sh"` (`devcontainer-config/cc-isolated.sh:755`).
-
-**Evidence:** `scripts/lib/git-exec-state.sh:13-21`, `devcontainer-config/install.sh:121`, `devcontainer-config/install.sh:512`, `devcontainer-config/Dockerfile:508`, `devcontainer-config/cc-isolated.sh:753-757`
-
----
-
-## Claim 4: "The other three host tools (`cc-push.sh`, `cc-verify.sh`, `cc-first-open.sh`) are not gate code. | Log 71; Q-487 [1]"
-
-**Location:** `docs/decisions/log.md:118`
-**Type:** Configuration / Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the `GATE_CODE` pattern and the two references; does not establish that nothing else in the self-merge rules stops those three.
-**Legibility-target:** for-orchestrator-synthesis
-
-The pattern's only `devcontainer-config` branch is `cc-(exit-scan|gitdir)\.sh$` (`scripts/lib/dev-cycle-read.sh:1064`), and `host_tool_files()` lists exactly five names (`devcontainer-config/cc-isolated.sh:217-221`). Row 71 begins "Host-only tools are their own trust category" (`docs/decisions/log.md:94`). `docs/working/questions-archive.md:16313` reads `Q-487: [1]`, the approval of b6bbb898, which is 6977b1a4's second parent.
-
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1064`, `docs/decisions/log.md:94`, `docs/working/questions-archive.md:16311-16315`
-
----
-
-## Claim 5: "a change to either needs a merge-gate entry the owner answers, a release, and a host test"
-
-**Location:** `docs/decisions/log.md:118`
-**Type:** Architectural
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the three costs as the row's own next sentences qualify them; does not establish that a host test is enforced (the trailer may record `no`, and a comment-only change needs none), while the merge-gate entry applies to comment-only changes too.
-**Legibility-target:** for-orchestrator-synthesis
-
-The comment above the pattern says "a change to them lands only through a merge-gate- review entry, never a self-merge" (`scripts/lib/dev-cycle-read.sh:1054-1055`), and `scripts/build-loop.sh:1992` sets `s="merge-gate-"` when the merge changes gate code. The release is what makes a change take effect (Claim 3); the trailer is Claim 1.
-
-**Evidence:** `scripts/build-loop.sh:1985-1992`, `scripts/lib/dev-cycle-read.sh:1054-1064`
-
----
-
-## Claim 6: FP-214 "guard-hook-stat-of-the-taint-marker-raised-permissionerror-before-any-tier-was-decided-so-it-exited-1-and-a-hard-tier-write-ran-under-bypasspermissions"
-
-**Location:** `docs/failure-patterns.md:356`
-**Type:** Behavioral / Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the entry's identity with the draft, its number, and the raise with exit 1 on the pre-fix hook; does not re-run the live `bypassPermissions` write, which rests on the committed run record.
-**Legibility-target:** for-orchestrator-synthesis
-
-The line equals the draft at `docs/working/research-2026-12-15-guard-taint-check-fail-closed.md:51` byte for byte. No FP number repeats in the file, and main's last entry is FP-213. Run F, hook at `209ecfdb^1` with an unreadable taint directory: `PermissionError: [Errno 13] Permission denied`, exit 1; the fixed hook exits 0. The committed record's `live-base-bypassPermissions` block has `RAN       hook=- | Write T/opt/cw/hooks/x.sh`.
-
-**Evidence:** `docs/failure-patterns.md:356`, `runs/guard-taint-check-2026-12-15/results/live.txt:14-26`, S/full.log
-
----
-
-## Claim 7: FP-215 "python-splitlines-cut-a-log-row-at-an-in-row-U+2028-form-feed-or-lone-carriage-return-and-a-skip-meant-for-the-table-separator-line-matched-anywhere-so-the-rest-went-unread-with-exit-0 cause:delimiter-handling fix:fail-closed"
-
-**Location:** `docs/failure-patterns.md:357`
-**Type:** Behavioral / Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the two causes acting together, the vocabulary and the number; does not establish that the split alone lost text (a tail not starting `|---` was refused or read as its own row), and the lone `\r` was turned into a newline by text mode before `splitlines()` saw it.
-**Legibility-target:** for-orchestrator-synthesis
-
-Run P, old script, for each of the nine separators: the row is cut to `| 2026-01-01 | `a` | c` and the `|--- HIDDEN |` tail appears nowhere. `delimiter-handling` and `fail-closed` are both in the file's category tables, and FP-215 occurs once.
-
-**Evidence:** `docs/failure-patterns.md:357`, S/probe.log
-
----
-
-## Claim 8: "The old one read the file in text mode (which turns a lone `\r` into a newline), split it with `str.splitlines()` (which also splits at `\f`, `\v`, `\x1c`-`\x1e`, U+0085, U+2028 and U+2029), and skipped every line starting `|---`, wherever it stood"
-
-**Location:** `docs/working/research-2026-12-22-override-log-silent-skips.md:8`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the separator list and the old reader below the table header; does not cover `|---` lines between `## Entries` and the header, which the old reader refused.
-**Legibility-target:** for-orchestrator-synthesis
-
-Run P tested every code point: `splitlines set: ['0xa', '0xb', '0xc', '0xd', '0x1c', '0x1d', '0x1e', '0x85', '0x2028', '0x2029']`, which is the stated list plus LF and CR. The old code had `lines = fh.read().splitlines()` and `elif line.strip() and not line.startswith("|---"):` (the removed lines of the diff, `cd7435d0:scripts/override-log-prefilter.py:126` and `:139`).
-
-**Evidence:** `scripts/override-log-prefilter.py:126-154`, S/probe.log
-
----
-
-## Claim 9: "Its only caller is Step 3.5 ..., which reads the log in full when the script exits non-zero", the overview "named the script without that fallback", and `diff_facts` "already splits the diff on `\n` only (rubric row R6 ...)"
-
-**Location:** `docs/working/research-2026-12-22-override-log-silent-skips.md:9-10`
 **Type:** Architectural / Reference
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** static
-**Scope:** Covers callers in this repo outside `docs/`; does not cover other repositories that install the skill.
-**Legibility-target:** for-orchestrator-synthesis
-
-Outside `docs/`, the script's name occurs only in itself, its bats file and `skills/code-review/SKILL.md:175`, which says to read the log in full "when the script exits non-zero". At cd7435d0 the overview read "(through its pre-filter script) and surface every". `scripts/override-log-prefilter.py:83` is `for line in diff_text.split("\n"):  # not splitlines(): \f or \r inside a line`.
-
-**Evidence:** `skills/code-review/SKILL.md:175`, `scripts/override-log-prefilter.py:83`
-
----
-
-## Claim 10a: "The real log: 492,567 bytes, 1,099 rows, no `\r` and none of the other separators"
-
-**Location:** `docs/working/research-2026-12-22-override-log-silent-skips.md:11`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the log at cd7435d0; does not cover rows appended later, including by this review.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the source path, the staging in install.sh, the merge diff and the regex; the installer and image build were read, not run, and nothing here says what other floor rules apply to the other three tools.
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers the source chain and install.sh's two copies; does not cover a digest run by hand from a checkout, which reads that checkout's copies." · r2: "Covers the merge, the first-parent comparison, the owner's answer and the row number being unique; does not cover the judgment that row 71 reads as if a host test were the whole cost." · r3: "Covers the installed cycle and the installed launcher; does not establish behavior when `scripts/dev-cycle.sh` is run by hand from a checkout, where it sources that checkout's copies." · r3: "Covers the merge, its first parent, row 71 and the Q-487 answer; does not judge the row's opinion that row 71 alone reads as if a host test were the whole cost."
 
-Run P: `real 492567 1099 True seps {'ff': 0, 'vt': 0, '1c': 0, '1d': 0, '1e': 0, '85': 0, '2028': 0, '2029': 0, 'cr': 0}`.
+`scripts/lib/git-exec-state.sh:20` runs `source "$GES_SCAN"`, and `devcontainer-config/cc-exit-scan.sh:12` sources `cc-gitdir.sh`. `devcontainer-config/install.sh:512` extracts both into `claude-home/devcontainer-config`, and its `PAYLOAD` (`:121`) names both for the host. The diff of 6977b1a4 against its first parent replaces a `GATE_CODE` without the two names by one with them. Run M: cc-push, cc-verify and cc-first-open print `no` against the regex. Q-487 reads `Q-487: [1]` (`docs/working/questions-archive.md:16313`).
 
-**Evidence:** `docs/reviews/override-log.md:78`, S/probe.log
+**Evidence:** `scripts/lib/git-exec-state.sh:11-21`, `devcontainer-config/install.sh:121`, `devcontainer-config/install.sh:511-512`, `docs/decisions/log.md:94`, `docs/working/questions-archive.md:16311-16313`, `/tmp/claude-1000/s/673972873223/scratchpad/2026-12-22-override-log-silent-skips/r1/misc.log`
 
----
 
-## Claim 10b: "one `|---` line, directly under the header"
-
-**Location:** `docs/working/research-2026-12-22-override-log-silent-skips.md:11`
-**Type:** Configuration
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers lines of the real log starting `|---`; does not affect the script, which starts at `## Entries`.
-**Legibility-target:** for-author
-
-The file has two such lines, at 27 and 79: `rule lines [27, 79] hdr [78]` (run P). Line 27 is `|---|---|`, under the `| Field | Meaning |` table of the capture-format section, above `## Entries`. Precise version: "one `|---` line after `## Entries`, directly under the table header".
-
-**Evidence:** `docs/reviews/override-log.md:27`, `docs/reviews/override-log.md:79`, S/probe.log
 
 ---
 
-## Claim 11: "Every refusal exits 2 with nothing on stdout and a stderr line starting `override-log-prefilter: ` (the suite's `refuses` helper)"
+## Claim 3: FP-214, the entry the guard-taint unit drafted
 
-**Location:** `docs/working/research-2026-12-22-override-log-silent-skips.md:16`
-**Type:** Error-handling
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers every refusal the suite and run F reached; does not establish it for crashes (exit 1), and the helper checks that stderr contains the prefix, not that a line starts with it.
-**Legibility-target:** for-orchestrator-synthesis
-
-All refusals reach `print(f"override-log-prefilter: {exc}", file=sys.stderr)` then `return 2`, before anything is written to stdout (`scripts/override-log-prefilter.py:215-216`); bad arguments print `override-log-prefilter: bad arguments; read the log in full` and also return 2 (`:190-191`). Run N passes the suite's refusal cases 5, 6 and 11.
-
-**Evidence:** `scripts/override-log-prefilter.py:190-216`, `test/scripts/override-log-prefilter.bats:131-137`, S/bats-new.log
-
----
-
-## Claim 12: "FP-070 (a gate failed open on a missing sentinel) and FP-120 (an empty observation judged ok) are the general shape. No entry named `splitlines`"
-
-**Location:** `docs/working/research-2026-12-22-override-log-silent-skips.md:26`
+**Location:** `docs/failure-patterns.md:356`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the quoted grep's pattern against cd7435d0's file; its one hit there is FP-059 (thousands separators, unrelated), which the doc does not mention.
+**Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers identity with the draft, a unique number and known vocabulary; the live run behind the symptom was read in its research doc, not repeated.
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers identity with the draft, the number, the vocabulary and the ref; does not re-verify the guard defect itself, which an earlier unit established." · r3: "Covers the text against the draft, the number and the vocabulary; does not re-verify the guard bug itself."
 
-FP-070 reads `symptom:gate-failed-open-missing-sentinel-recorded-skip` and FP-120 `symptom:empty-observation-judged-ok-dead-proxy-passes-preflight`. The grep returned one line, FP-059: `symptom:ast-evaluator-rejects-thousands-separators`.
+A `diff` of the drafted line (`docs/working/research-2026-12-15-guard-taint-check-fail-closed.md:51`) and the entry is empty. No `FP-` number occurs twice, and main has no FP-214 or FP-215. `fail-open` and `fail-closed` are in the category tables. The source doc records the base guard as `bash-hard rc=1 ... PermissionError` (`:15`) and says "the base guard exited 1 on every call and the bare-host write ran under `bypassPermissions`" (`:29`).
 
-**Evidence:** `docs/failure-patterns.md:201`
+**Evidence:** `docs/failure-patterns.md:356`, `docs/working/research-2026-12-15-guard-taint-check-fail-closed.md:15-51`
+
+
 
 ---
 
-## Claim 13: "Splitting on `\n` alone would have opened a new gap: a header separator line that also holds `\f| 2026-…` was split into two lines before and its row read, but would now be one line starting `|---` and be skipped"; and "`"…\r\n"` cannot be told from a row ending in a lone `\r`"
+## Claim 4: FP-215: splitlines cut a row at U+2028, form feed or lone carriage return, and a `|---` skip matched anywhere, so the rest went unread with exit 0
 
-**Location:** `docs/working/research-2026-12-22-override-log-silent-skips.md:27-28`
+**Location:** `docs/failure-patterns.md:357`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the line under the header; does not establish that this is the only gap the newline-only split opens: the same shape above the header is still open (Claim 21b).
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the old script on the three named separators; "anywhere" holds below the table header only (above it the old script refused).
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers the two mechanisms combined, below the table header; does not say that a cut tail which does not start `|---` made the old script refuse, or that it refused a `|---` line above the header." · r3: "Covers the three separators with a tail starting `|---`; does not say that any tail was lost (a tail of another kind was refused or read as a row)."
 
-Run P, `rule-line ff`: the old script reads the hidden row at L5; a copy of the old script changed only to split on `\n` holds the row's text only inside the header pair, not as a row; the branch refuses with `p.md:4 is not the |---| line under the table header`.
+The old script had `lines = fh.read().splitlines()` and `elif line.strip() and not line.startswith("|---"):` (the removed lines of the branch diff, in read_rows). Run T-old: cases 7 to 9 print the row cut (`last row: L23 nopath | 2026-02-01 | `m` | a claim`) and case 11 exits 0 with `8 of 12 rows`. `delimiter-handling` and `fail-closed` are existing categories.
 
-**Evidence:** `scripts/override-log-prefilter.py:138-144`, S/probe.log
+**Evidence:** `docs/failure-patterns.md:357`, `scripts/override-log-prefilter.py:129-157`, `/tmp/claude-1000/s/673972873223/scratchpad/2026-12-22-override-log-silent-skips/r1/a30tests-old.log`
+
+
 
 ---
 
-## Claim 14: the CR LF options table (A to D) and "A dominates: it meets H2 at the least cost and keeps the old behaviour"
+## Claim 5: Override-log row: a30c6f42's "any other non-blank line ... refuses" is true only below the header, and a row lost its end only when the tail started `|---`
 
-**Location:** `docs/working/research-2026-12-22-override-log-silent-skips.md:36-43`
+**Location:** `docs/reviews/override-log.md:1179`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers each option's stated behaviour on CR LF, mixed and lone `\r` logs; does not cover the "H2 ✓" cells beyond line ends, and B's `core.autocrlf` effect was reasoned, not run.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers what the row says about the message; the message itself is already accepted there and is not raised again.
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers both corrections and both references; does not re-raise the commit message itself, which this row accepts." · r3: "Covers both corrections and the statement that the script's header and the next fix commit give the rule; the underlying message claim is accepted by this row and not raised again."
 
-Run P: a CR LF log and a mixed log give the same rows and line numbers in old and new (A, and D's "a mixed log loses no text under A"). With the `replace` removed (C), both refuse with `no '## Entries' heading`. A log with a lone `\r` in a row is read whole by the branch, so refusing any `\r` (B) would contradict the brief's criterion 3.
+Run P at a30c6f42: a non-table line above the header that hides a row gives `exit 0 ... 0 of 1 rows`. In the old script a tail that is prose refuses ("is not a dated table row") and a dated tail prints as its own row, so only a `|---` tail was lost. The row parses: the HEAD script reads the branch's log with exit 0, `356 of 1100 rows`.
 
-**Evidence:** `scripts/override-log-prefilter.py:130`, S/probe.log
+**Evidence:** `docs/reviews/override-log.md:1179`, `/tmp/claude-1000/s/673972873223/scratchpad/2026-12-22-override-log-silent-skips/r1/probe/p.log`
+
+
 
 ---
 
-## Claim 15: "The old script printed whatever line stood there as the separator, unlabelled"
+## Claim 6: "What exists": what the old reader did, the only caller, `diff_facts`, and the log's figures (492,567 bytes, 1,099 rows, no separators, one `|---` line after `## Entries`)
+
+**Location:** `docs/working/research-2026-12-22-override-log-silent-skips.md:8-11`
+**Type:** Behavioral / Architectural
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the log at cd7435d0; the branch tip's log is one row longer (493,075 bytes, 1,100 rows). "Wherever it stood" holds for lines below the header.
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers lines after the table header, the subject of the sentence before it ("takes each later line as a row"); does not hold above the header, where the old script refused a `|---` line." · r2: "Covers tracked files outside docs/ and runs/; does not cover hand runs by review loops." · r2: "Covers the split and the rubric row; does not re-test the diff side." · r2: "Covers the log at cd7435d0 (main); the branch's own log has one more row (1,100 rows, 493,075 bytes)." · r3: "Covers the old reader's splitting and its skip below the header; a `|---` line above the header was refused, not skipped, which the sentence's "each later line as a row" context implies but "wherever it stood" does not say." · r3: "Covers scripts, hooks, skills, workflows and guides; does not cover a person running the script by hand." · r3: "Covers the log at cd7435d0; the branch's own new row makes it 493,075 bytes and 1,100 rows at HEAD."
+
+Run R: `492567 log.md`, `CR 0`, every other separator 0, `|---` lines at 27 and 79 with `## Entries` at 69 and the header at 78, 1099 rows. Python text mode is what the old `open(log_path, encoding="utf-8")` used. The only non-test reference to the script is `skills/code-review/SKILL.md:175` (run M). `diff_facts` has `for line in diff_text.split("\n"):` (the function was read whole).
+
+**Evidence:** `scripts/override-log-prefilter.py:80-108`, `skills/code-review/SKILL.md:175`, `/tmp/claude-1000/s/673972873223/scratchpad/2026-12-22-override-log-silent-skips/r1/misc.log`
+
+
+
+---
+
+## Claim 7: Invariants, prior art and gotchas (exit 2 with empty stdout; the grep line; the gap that splitting on newline alone would open; the trailing `\r`)
+
+**Location:** `docs/working/research-2026-12-22-override-log-silent-skips.md:15-28`
+**Type:** Invariant / Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers PrefilterError and bad-argument exits; a crash exits 1 with a traceback, and the suite's `refuses` helper tests that stderr contains the prefix, not that a line starts with it.
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers the refusal paths in `main()`; does not cover a crash (exit 1), which the caller treats the same way." · r2: "Covers all twelve line ends tried on those lines; does not establish that pipeless text between the heading and the header is reported (it is passed over at exit 0)." · r2: "Covers rows; does not cover `\r\r\n` on the `## Entries` line, where the extra `\r` makes the script refuse." · r3: "Covers `PrefilterError` and bad arguments (where argparse's usage text precedes that line on stderr); does not cover a crash, which exits 1." · r3: "Covers the separator line, the header line and the lines between; does not establish that pipe-free text there is reported (see claim 20)."
+
+`main` prints `override-log-prefilter: {exc}` to stderr and returns 2 before any stdout (`paraphrased — no quote available because the two exits sit apart in main()`). The doc's grep on main's file hits only FP-059 ("thousands-separators"), so "No entry named `splitlines`" holds. Run P: at a30c6f42 a row behind any of the nine separators on a line above the header exits 0 unread, and on the header line it is printed but uncounted; at HEAD both refuse, as does the `|---` line holding more.
+
+**Evidence:** `scripts/override-log-prefilter.py:129-157`, `scripts/override-log-prefilter.py:182-235`, `test/scripts/override-log-prefilter.bats:131-137`, `/tmp/claude-1000/s/673972873223/scratchpad/2026-12-22-override-log-silent-skips/r1/probe/p.log`
+
+
+
+---
+
+## Claim 8: CR LF options table: A reads CR LF as LF, as the old script did, with `sed -n` numbers; C refuses with "no '## Entries' heading"; D guards against nothing
+
+**Location:** `docs/working/research-2026-12-22-override-log-silent-skips.md:30-43`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers LF, CR LF and LF/CR LF mixtures; a log that mixes in lone `\r` line ends is Claim 14b, not cleared here.
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers what each option does; does not judge the choice among them." · r3: "Covers what each option does to a CR LF, mixed or lone-`\r` log; does not judge the choice."
+
+The real log converted to CR LF and the LF log give the same rows (`1059203901 182008` for both `cksum`s after the summary line). Option C, made by removing the `replace`, exits 2 with `no '## Entries' heading`. The mixed log in run P prints its CR LF row at old and new.
+
+**Evidence:** `scripts/override-log-prefilter.py:131-133`, `/tmp/claude-1000/s/673972873223/scratchpad/2026-12-22-override-log-silent-skips/r1/misc.log`, `/tmp/claude-1000/s/673972873223/scratchpad/2026-12-22-override-log-silent-skips/r1/probe/p.log`
+
+
+
+---
+
+## Claim 9a: "A header with no `|---|` line under it: refuse. The old script printed whatever line stood there as the separator, unlabelled"
 
 **Location:** `docs/working/research-2026-12-22-override-log-silent-skips.md:47`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers a header followed by something other than the `|---|` line; the old script also read that line as a row, so a matching row printed twice, once labelled.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers a dated row or nothing under the header; when it was a dated row the old script also read it as a row.
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers the line after the header, a missing one at end of file included; does not say that the old script also kept that line as a row, so it was not lost." · r3: "Covers a dated row in the separator's place; that row was also printed again with its label."
 
-Run F, `no rule line`, old: the line `| 2026-02-02 | `h` | HIDDEN tool.sh |` stands in the separator's place, then `L3 path | 2026-02-02 | `h` | HIDDEN tool.sh |`. New: exit 2.
+The old code set `header = (line, lines[i + 1] if i + 1 < len(lines) else "")` and `main` prints `header[1]`. Run P, "header no rule": old exit 0, HEAD exit 2, `:8 is not the |---| line under the table header`.
 
-**Evidence:** `scripts/override-log-prefilter.py:138-144`, S/full.log
+**Evidence:** `scripts/override-log-prefilter.py:142-147`, `/tmp/claude-1000/s/673972873223/scratchpad/2026-12-22-override-log-silent-skips/r1/probe/p.log`
+
+
 
 ---
 
-## Claim 16: "Cases 7 to 11 failed and the rest passed", with the table of old results
+## Claim 9b: "A row holding an in-row separator: print it whole, not refuse. It is one line of the file and dated, so it is readable."
 
-**Location:** `docs/working/research-2026-12-22-override-log-silent-skips.md:52-60`
+**Location:** `docs/working/research-2026-12-22-override-log-silent-skips.md:48`
 **Type:** Behavioral
-**Verdict:** Verified
+**Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the final suite against cd7435d0's script in a clone; does not establish the order in which the author wrote the tests.
-**Legibility-target:** for-orchestrator-synthesis
+**Legibility-target:** for-author
+**Scope:** Covers a line that holds one entry; it is not true of a line that holds two dated entries.
+**Replicate verdicts:** r1=Mostly accurate · r2=— · r3=— · single-replicate detection
+**Replicate annotations:** none
 
-Run O: `not ok` for 7, 8, 9, 10 and 11, `ok` for 1 to 6 and 12. Cases 7 to 9 show the last row as `L23\ nopath` with its text ending `a\ claim`; case 10 reports `L25 is not that row`, for the file's line 24; case 11 reports `exit 0, want 2: # override-log-prefilter: 8 of 12 rows`, and stops at its first refusal. Run N: 12 of 12 pass.
+True for one entry with a separator inside it (bats cases 7 to 9 pass at HEAD). If the text after the separator is a second dated entry, the line is judged as the first entry and can be dropped, not printed (Claim 14b). Precise version: "a line holding one entry is printed whole when a rule matches it; a second dated entry on the line is not judged as an entry".
 
-**Evidence:** `test/scripts/override-log-prefilter.bats:167-212`, S/bats-old.log, S/bats-new.log
+**Evidence:** `scripts/override-log-prefilter.py:150-154`, `scripts/override-log-prefilter.py:160-179`, `/tmp/claude-1000/s/673972873223/scratchpad/2026-12-22-override-log-silent-skips/r1/probe/p.log`
+
+
 
 ---
 
-## Claim 17: "identical on all five, every exit 0, stderr empty", with the merges table, and "The real log does not make the new script refuse"
+## Claim 10a: "Cases 7 to 11 failed and the rest passed ... To repeat: `git show cd7435d0:scripts/override-log-prefilter.py`, copied over the script in a scratch clone of this branch"
+
+**Location:** `docs/working/research-2026-12-22-override-log-silent-skips.md:52-62`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the recorded result and the repeat recipe; the per-case details in the table (cut row tagged `nopath`, `L25` for line 24, `8 of 12 rows` at exit 0) all reproduce.
+**Replicate verdicts:** r1=Verified · r2=Mostly accurate · r3=Mostly accurate
+**Replicate annotations:** r1: "Covers the suite as a30c6f42 holds it (12 cases) against cd7435d0's script; not the suite at the tip (Claim 10b)." · r3: "Covers which cases fail on the old script, at both test-file versions; the table's exit codes, `L25` for line 24 and `8 of 12 rows` all reproduce."
+**Legibility-target:** for-author
+
+True of the suite as it stood at a30c6f42 (12 cases): with the old script, 7 to 11 fail and the rest pass (E6). The recipe says "this branch", and at HEAD (13 cases) it gives failures in 6 to 12 (E2). Pass 1 reworded a message that case 6 pins and added case 12. Both extra failures are wording only, because the old script refused there too: `d.md:2 is a row above the table header`, where the case wants `"d.md:2 may hold a row above the table header"` (`test/scripts/override-log-prefilter.bats:160`). The section also does not mention that case 12's defect is a30c6f42's, on which it fails with `exit 0, want 2` (E3).
+
+Precise version: name a30c6f42 as the commit to clone at, or say that at HEAD cases 6 and 12 also fail, on the message text.
+
+**Evidence:** `docs/working/research-2026-12-22-override-log-silent-skips.md:52-62`, `test/scripts/override-log-prefilter.bats:160`, `S/bats-cd7435d0.log` (E2), `S/bats-a30c6f42.log` (E3), `S/run2.log` (E6)
+
+
+
+---
+
+## Claim 10b: "To repeat: `git show cd7435d0:scripts/override-log-prefilter.py`, copied over the script in a scratch clone of this branch"
+
+**Location:** `docs/working/research-2026-12-22-override-log-silent-skips.md:62`
+**Type:** Behavioral
+**Verdict:** Stale
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-author
+**Scope:** Covers the documented reproduction at the branch tip; the history it illustrates is right (Claim 10a).
+**Replicate verdicts:** r1=Stale · r2=Mostly accurate · r3=Mostly accurate
+**Replicate annotations:** r2: "Covers the recorded result and the repeat recipe; the per-case details in the table (cut row tagged `nopath`, `L25` for line 24, `8 of 12 rows` at exit 0) all reproduce." · r3: "Covers which cases fail on the old script, at both test-file versions; the table's exit codes, `L25` for line 24 and `8 of 12 rows` all reproduce."
+
+Done at 78a24e95 the steps do not give "Cases 7 to 11 failed and the rest passed". f1d02740 added a case and reworded a message, so seven of 13 fail: 6, 7, 8, 9, 10, 11 and 12. Case 6 fails on wording only (`d.md:2 is a row above the table header`, where the test now wants `may hold a row above`). Case 12, the new one, stops on cd7435d0 at its first check for the message alone, since that script did refuse the line above the header; on a30c6f42 it fails by exit 0. The doc does not mention case 12's run. The steps are right with "a clone at a30c6f42".
+
+**Evidence:** `test/scripts/override-log-prefilter.bats:160`, `test/scripts/override-log-prefilter.bats:203-213`, `/tmp/claude-1000/s/673972873223/scratchpad/2026-12-22-override-log-silent-skips/r1/head-old.log`, `/tmp/claude-1000/s/673972873223/scratchpad/2026-12-22-override-log-silent-skips/r1/head-mid.log`
+
+
+
+---
+
+## Claim 11: Real-log output: five merges, identical old and new, exit 0, stderr empty, 547, 391, 109, 184 and 91 of 1099 rows; the real log does not make the new script refuse
 
 **Location:** `docs/working/research-2026-12-22-override-log-silent-skips.md:66-76`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers these five ranges on the log at cd7435d0; does not cover later logs.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers these five ranges on the log at cd7435d0 with the tip's script, plus this branch's own range on its own log; not other ranges.
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers the five ranges on cd7435d0's log for the scripts at cd7435d0, a30c6f42 and 78a24e95; does not establish identity on logs with odd separators, where the outputs differ by design." · r3: "Covers old against the HEAD script (and against a30c6f42's) on the five merges and that log; does not cover other ranges."
 
-Run R: 547, 391, 109, 184 and 91 of 1099 rows, as tabled. `cmp` found no difference on any, all ten exits were 0, and every stderr file was 0 bytes. Each merge commit's subject names the tabled branch.
+Run R: each pair exits 0 with 0 bytes of stderr and `cmp` says identical; the summary lines carry the doc's five counts. The branch names match the merge subjects.
 
-**Evidence:** S/ranges.log
+**Evidence:** `/tmp/claude-1000/s/673972873223/scratchpad/2026-12-22-override-log-silent-skips/r1/real/6977b1a4.new` and its nine siblings
+
+
 
 ---
 
-## Claim 18: the "two records" paragraph: the three checks behind row 95, "the row says so", and "the same `splitlines()` mistake was made twice in one script (R6, then A1)"
+## Claim 12: "The two records": what was checked for row 95, FP-214 as drafted, FP-215 and why it earns an entry
 
 **Location:** `docs/working/research-2026-12-22-override-log-silent-skips.md:80-81`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the statements as summaries of Claims 1 to 3 and 6; "sources both" holds through the scan, which sources the second file.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the statements against Claims 1 to 4 and the 2026-12-15 rubric; "earns" is a judgment and is not checked.
+**Replicate verdicts:** r1=Verified · r2=— · r3=Verified
+**Replicate annotations:** r3: "Covers the references and the two absences; claims 1 to 4 carry the code checks."
 
-Rubric row R6 records "The diff was split with `str.splitlines()` in text mode" (`docs/reviews/code-review-rubric-2026-12-15-feat-override-log-prefilter.md:22`), and row A1 that `read_rows` "splits the log with `splitlines()`" (`:30`).
+The brief's criterion 6 says "a gate merge entry, a release and a host test", wider than the hook, whose message offers `Host-tool-tested: no — <reason>; <what will run it>`. The 2026-12-15 rubric's R6 is "The diff was split with `str.splitlines()`" (`:22`) and its A1 is the log side (`:30`).
 
-**Evidence:** `docs/reviews/code-review-rubric-2026-12-15-feat-override-log-prefilter.md:22-30`
+**Evidence:** `docs/working/briefs/2026-12-22-override-log-silent-skips.md:21`, `hooks/live-verify-gate.sh:242`, `docs/reviews/code-review-rubric-2026-12-15-feat-override-log-prefilter.md:22-30`
+
+
 
 ---
 
-## Claim 19: "`scripts/confine-tests.sh --probe` exits 3; first line: `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.`"
+## Claim 13: Verification and "For the dev cycle": the probe exits 3; the roadmap items; the A1 row's trigger is met; today's image predates the pre-filter; the Q-495 release would carry the old copy
 
-**Location:** `docs/working/research-2026-12-22-override-log-silent-skips.md:85`
+**Location:** `docs/working/research-2026-12-22-override-log-silent-skips.md:85-91`
+**Type:** Reference / Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the records and this container; the running image is judged from the installed files and Q-495's commit, and the pending release was not built.
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers this container today; says nothing about another host." · r2: "Covers the records and the image today; does not predict which commit the owner's install will be built from." · r3: "Covers this sandbox; does not cover hosts that have a confinement primitive." · r3: "Covers the state on 2026-12-22 before any install; does not establish which release ships first."
+
+The probe exited 3 with the quoted first line; the hermeticity lint reports no unstubbed spawns. Both Now items are at `docs/roadmap.md:53-54`. The A1 row ends "revisit when that unit is dispatched" (`docs/reviews/override-log.md:1161`). The image commit Q-495 names, 554c19a7, holds only the pre-filter's brief, not the script, and no installed script or code-review skill names it. 20ad388c, which added the script, is an ancestor of the pending release commit 9354af78.
+
+**Evidence:** `docs/roadmap.md:53-54`, `docs/reviews/override-log.md:1161`, `docs/working/questions.md:38-58`, `/tmp/claude-1000/s/673972873223/scratchpad/2026-12-22-override-log-silent-skips/r1/real/probe.log`, `/tmp/claude-1000/s/673972873223/scratchpad/2026-12-22-override-log-silent-skips/r1/misc.log`
+
+
+
+---
+
+## Claim 14a: Script header, exit-2 list: "no `## Entries` heading or no `| Date |` header below it, a `|` between the two, no |---| line right under the header, any later non-blank line that is not a dated row"
+
+**Location:** `scripts/override-log-prefilter.py:25-29`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers this container; does not cover a host or CI runner.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers each listed exit for all nine non-LF separators at the heading, above the table, on the header line, on the `|---` line and after the rows; does not establish that each entry is judged (Claim 14b).
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers every listed cause; "blank" includes a line of only whitespace or separator characters, and a header with a digit in a cell is refused under the "`|` between" cause." · r3: "Covers each listed cause and that no other exit-2 path exists; a `| Date |` line holding a character other than letters, spaces and `|` (such as `PR-ref`) also refuses, reported as "may hold a row above the table header"."
 
-`scripts/confine-tests.sh --probe`, run in the worktree at about 16:35 on 2026-12-22: exit 3, with that first line exactly. The output was read in the session and not saved to a file.
+Run P: every such placement exits 2 at HEAD, as do a second heading, a second table, a row with a leading blank, `\r\r\n` or lone-`\r` line ends throughout, and a header on the last line. Whitespace-only lines are skipped and the row after them is read; a log with no final newline is read to its end.
 
-**Evidence:** `scripts/confine-tests.sh`
+**Evidence:** `scripts/override-log-prefilter.py:129-157`, `/tmp/claude-1000/s/673972873223/scratchpad/2026-12-22-override-log-silent-skips/r1/probe/p.log`
 
----
 
-## Claim 20a: "Until then the old copy runs"
-
-**Location:** `docs/working/research-2026-12-22-override-log-silent-skips.md:91`
-**Type:** Behavioral / Staleness
-**Verdict:** Incorrect
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the image this session runs in, built from 554c19a7, which the dev-cycle record of 2026-12-22 also names as current; does not cover an image built after today.
-**Legibility-target:** for-author
-
-No copy of the script is installed, so no old copy runs. `~/.claude/scripts` links to `/opt/claude-workflows/scripts`, which has no `override-log-prefilter.py`, and `/opt/claude-workflows/.manifest` reads `commit=554c19a732bc1df40ca39f3ce338fd16f35bccb3`. The script first merged at 20ad388c, which is not an ancestor of 554c19a7, and `git show 554c19a7:scripts/override-log-prefilter.py` fails. The installed `code-review` skill does not mention a pre-filter, so reviews read the whole log until the next release. That release (open entry Q-495) carries the old copy or this fix, depending on which is on main when it is built. Precise version: "No copy is installed yet: the image predates 20ad388c, so reviews read the log in full until the next release."
-
-**Evidence:** `/opt/claude-workflows/.manifest`, `/opt/claude-workflows/skills/code-review/SKILL.md` (no match for `prefilter|pre-filter`), `docs/working/cycles/cycle-2026-12-22.md:112`
 
 ---
 
-## Claim 20b: "the fix takes effect at the next release ... today's log triggers neither gap"; and "The 2026-12-15 override-log row for A1 (`Defer`) has met its revisit trigger"
-
-**Location:** `docs/working/research-2026-12-22-override-log-silent-skips.md:89-91`
-**Type:** Behavioral / Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the log at cd7435d0 and the trigger's wording; assumes this branch merges before that release is built.
-**Legibility-target:** for-orchestrator-synthesis
-
-Step 3.5 runs `python3 ~/.claude/scripts/override-log-prefilter.py`, the installed copy (`skills/code-review/SKILL.md:175`). The log holds no separator and no stray `|---` line after the header (Claims 10a, 10b). The override-log row says "revisit when that unit is dispatched" (`docs/reviews/override-log.md:1161`), and this branch is that unit.
-
-**Evidence:** `skills/code-review/SKILL.md:175`, `docs/reviews/override-log.md:1161`
-
----
-
-## Claim 21a: "Exit 2 (bad arguments or range, git failed, an empty diff, an unreadable log, a table line above the header, no |---| line right under it, any later non-blank line that is not a dated row)"
-
-**Location:** `scripts/override-log-prefilter.py:25-28`
-**Type:** Error-handling
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the list against every `raise PrefilterError` and the argument handler; each listed case does refuse, except as below.
-**Legibility-target:** for-author
-
-Two points are loose. (1) "a table line above the header" holds only between `## Entries` and the header: `for i in range(lines.index("## Entries") + 1, len(lines)):` (`scripts/override-log-prefilter.py:136`) starts there. The real log's capture-format table, whose `|---|---|` is line 27, is above the header and does not refuse, and run F's `table above ## Entries` exits 0. (2) Two refusals are not named: `no '## Entries' heading in ...` (`:134`) and `no entries table header ('| Date |') in ...` (`:153`), unless "an unreadable log" is meant to cover them. Also, "|---| line" means one starting `|---`: `|:---|` and `| --- |` refuse. Precise version: "no `## Entries` heading or table header, a table line between them".
-
-**Evidence:** `scripts/override-log-prefilter.py:133-154`, S/full.log, S/probe.log
-
----
-
-## Claim 21b: "Unread input is never "no rows""
-
-**Location:** `scripts/override-log-prefilter.py:29`
-**Type:** Invariant
-**Verdict:** Incorrect
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the region between `## Entries` and the table header; below the header the invariant held for every shape probed (nine separators, stray `|---` lines, `\r\r\n`, no final newline, blank-looking lines, a 400-log fuzz).
-**Legibility-target:** for-author
-
-A dated row that follows an in-line separator on a non-table line above the header goes unread at exit 0. The old script refused this input, so the newline-only split opened it. With `<!-- c -->\f| 2026-02-02 | `h` | HIDDEN tool.sh |` above the header and `tool.sh` changed (run F):
-
-```
-[old]  ...override-log.md:3 is a row above the table header        exit 2
-[new]  # override-log-prefilter: 0 of 1 rows (log 140 bytes, ...)
-       # no row reaches this diff by any rule                      exit 0
-```
-
-A lone `\r` does the same in run F, and all nine separators do in run P. The cause is that above the header only a line that starts with a pipe refuses, and any other line passes in silence:
-
-```python
-# scripts/override-log-prefilter.py:145-146
-            elif line.lstrip().startswith("|"):  # any table line, dated or not
-                raise PrefilterError(f"{log_path}:{i + 1} is a row above the table header")
-```
-
-(excerpt ends :146; enclosing `read_rows()` continues to :154 — read)
-
-This is the same shape the branch closed for the line under the header (Claim 13). The real log does not trigger it (no separators). It is narrow: it needs a separator on a comment or prose line above the header. A weaker neighbour: a row behind a separator on the header line itself is printed inside the header but not counted, beside `# no row reaches this diff by any rule`; the old script printed it as a row.
-
-**Evidence:** `scripts/override-log-prefilter.py:135-146`, S/full.log, S/probe.log
-
----
-
-## Claim 21c: "Only LF or CR LF ends a line of the log, so L<line> is the number `sed -n` counts"
+## Claim 14b: "Unread entries are never "no rows""
 
 **Location:** `scripts/override-log-prefilter.py:29-30`
 **Type:** Invariant
-**Verdict:** Verified
-**Confidence:** High
+**Verdict:** Incorrect
+**Confidence:** Medium
 **Verification mode:** executed
-**Scope:** Covers the number; for a CR LF log the printed row lacks the `\r` that `sed` shows, and `\r\r\n` keeps one `\r`.
-**Legibility-target:** for-orchestrator-synthesis
+**Legibility-target:** for-author
+**Scope:** Covers entries joined to another line by a separator other than LF, and entries above the first `## Entries`; does not dispute that such text is searched for paths, names and commits when it sits on a dated line.
+**Replicate verdicts:** r1=Incorrect · r2=Verified · r3=Mostly accurate
+**Replicate annotations:** r2: "Covers rows from the `## Entries` heading on, whatever separator stands in or beside them; does not cover a dated row above that heading, or text without a `|` between the heading and the table header, both passed over at exit 0." · r3: "Covers every log whose table sits under its first line reading exactly `## Entries`, where the claim holds for every line holding a `|`; does not hold for rows above that line or for pipe-free text above the table."
 
-Run F's fuzz made 400 logs with random in-row separators, NUL, `|---` text, separator-only lines and LF, CR LF or mixed ends, and compared each returned row with `sed -n Np`: `ok 400 refused 0 bad [] 0`.
+A second dated entry that follows a dated row on one line, behind \v, \f, \x1c, \x1d, \x1e, U+0085, U+2028, U+2029 or a lone `\r`, is never judged as an entry, and the run can say "no rows" with exit 0. Log line used, range branch `feat/x`:
 
-**Evidence:** `scripts/override-log-prefilter.py:129-130`, S/full.log
+```
+| 2026-01-01 | `a` | `elsewhere/y.sh` | x | y | r |<sep>| 2026-02-02 | `feat/x` | MARK `elsewhere/z.sh` | x | y | r |
+```
+
+Old script (cd7435d0): `exit 0 MARK printed | : 1 of 2 rows`. HEAD and a30c6f42: `exit 0 MARK ABSENT | : 0 of 1 rows`, for all nine separators. So this is a regression from the old script. The cause: `ROW_RE.match(line)` (`scripts/override-log-prefilter.py:151`) checks only the start of the line, and `cells[2].strip().strip("`") == branch` in `row_tags` reads only the first entry's PR ref. `nopath` fails the same way: a second entry with no path, behind a first with one, was printed by the old script and is dropped now. The path, subsystem, mention, ident and commit rules still see the whole line, so only an entry reached by `branch` or `nopath` alone is lost.
+
+Two more shapes exit 0 with an entry unread: an entry behind a separator on a first `## Entries` line when a clean `## Entries` line follows (old refused; HEAD does not), and an entry above `## Entries` (old and HEAD alike, outside the table).
+
+The real log has none of these shapes. Confidence is medium for the reading only: if "entry" means "line of the log", the sentence holds. The behaviour was run. Either refuse a row line that holds a second dated cell start behind such a separator, or say that one line is judged as one entry.
+
+**Evidence:** `scripts/override-log-prefilter.py:136-154`, `scripts/override-log-prefilter.py:160-179`, `/tmp/claude-1000/s/673972873223/scratchpad/2026-12-22-override-log-silent-skips/r1/probe/p.log`
+
+
 
 ---
 
-## Claim 22: "the line under the header, nothing else on it"
+## Claim 14c: "Only LF or CR LF ends a line of the log, so L<line> is the number `sed -n` counts"
 
-**Location:** `scripts/override-log-prefilter.py:45`
-**Type:** Invariant
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers `RULE_RE` as used with `fullmatch`; the pattern alone is not anchored, and it does not check the column count.
-**Legibility-target:** for-orchestrator-synthesis
-
-`if not RULE_RE.fullmatch(header[1]):` (`scripts/override-log-prefilter.py:142`) is the only use. In run P each of the nine separators plus a row on that line refuses.
-
-**Evidence:** `scripts/override-log-prefilter.py:45`, `scripts/override-log-prefilter.py:142`, S/probe.log
-
----
-
-## Claim 23: "newline="" keeps a lone \r; not splitlines(), as in diff_facts()"
-
-**Location:** `scripts/override-log-prefilter.py:128`
+**Location:** `scripts/override-log-prefilter.py:30-31`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the read and the split; says nothing of the CR LF `replace` in the same expression.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers line numbering; for a CR LF log the printed row drops its `\r`, so "verbatim" is exact up to the line end.
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers every row the script accepts; does not cover line numbers earlier reviews took from the old script." · r3: "Covers all 13 separators, `\r\r\n`, mixed line ends, whitespace-only lines and a missing final newline; a log with lone `\r` line ends refuses."
 
-Run P, `row-tail cr`, new: the row comes back as `'| 2026-01-01 | `a` | c\r|--- HIDDEN |'`. `diff_facts` uses `diff_text.split("\n")` (`scripts/override-log-prefilter.py:83`).
+`fh.read().replace("\r\n", "\n").split("\n")` with `newline=""` (`scripts/override-log-prefilter.py:132-133`) splits at each LF, as sed does, and never removes one. Bats case 10 compares the number with `sed -n` and passes at HEAD.
 
-**Evidence:** `scripts/override-log-prefilter.py:83`, `scripts/override-log-prefilter.py:128-130`, S/probe.log
+**Evidence:** `scripts/override-log-prefilter.py:131-133`, `test/scripts/override-log-prefilter.bats:181-189`, `/tmp/claude-1000/s/673972873223/scratchpad/2026-12-22-override-log-silent-skips/r1/head-new.log`
+
+
 
 ---
 
-## Claim 24: "(through its pre-filter script, or in full when the script refuses)"
+## Claim 15: Comments in read_rows and on the regexes ("The table header and the line under it, with nothing else on either"; `newline=""` keeps a lone \r), and the two messages
+
+**Location:** `scripts/override-log-prefilter.py:46-48`, `scripts/override-log-prefilter.py:131`, `scripts/override-log-prefilter.py:148-153`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers separators, dates and paths on those lines; HEADER_RE also accepts extra cells of letters and spaces, which are printed with the header.
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers any character outside letters, spaces and `|` on the header and outside `|`, `-`, `:` and space on the line under it; does not establish that the cells are the log's real column names (`| Date | SECRET words |` is accepted, and printed)." · r2: "Covers the two comments and two messages; the first message also fires for a row on the header line itself and for an unusual header, which "may" allows for." · r3: "Covers rejection of a row, digit, backtick or separator on either line, and the line number each message gives; extra words of letters only on the header line pass, but that line is printed."
+
+`HEADER_RE = re.compile(r"\| Date \|[A-Za-z |]*")` and `RULE_RE = re.compile(r"\|---[-|: ]*")` are used with `fullmatch`, so any digit, backtick or separator refuses. The messages name the right line in run P (`:5`, `:7` and `:8`); "may hold a row" is right for a `|` in prose too. With the header on the last line, the message names the line after it.
+
+**Evidence:** `scripts/override-log-prefilter.py:46-48`, `scripts/override-log-prefilter.py:129-157`, `/tmp/claude-1000/s/673972873223/scratchpad/2026-12-22-override-log-silent-skips/r1/probe/p.log`
+
+
+
+---
+
+## Claim 16: "through its pre-filter script, or in full when the script fails or the scope is not a git range"
 
 **Location:** `skills/code-review/SKILL.md:73-74`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the clause against Step 3.5's list of full-read cases; the case it names is right, and it does what the brief's criterion 5 asked for.
-**Legibility-target:** for-author
-
-Step 3.5 names more cases: read the log in full "when the scope is not a git range (`--files`, `--staged`, `--pr`), or when the script exits non-zero or its first output line is not its `# override-log-prefilter:` summary" (`skills/code-review/SKILL.md:175`), and it adds that "a missing installed copy fails the same way". A crash, a missing copy and a non-range scope are not refusals by the script. Precise version: "or in full where Step 3.5 says so", close to the reminder's "or the whole file where Step 3.5 says to read it in full" (`skills/code-review/SKILL.md:1383`).
-
-**Evidence:** `skills/code-review/SKILL.md:73-74`, `skills/code-review/SKILL.md:175`, `skills/code-review/SKILL.md:1381-1383`
-
----
-
-## Claim 25: the new bats comment ("A separator other than a newline does not end a row: the row prints whole, its tail included ...") and the six new test names
-
-**Location:** `test/scripts/override-log-prefilter.bats:165-212`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers what each case asserts, passing on the branch, with five of six failing on the old script; no case covers a separator above the header (Claim 21b).
-**Legibility-target:** for-orchestrator-synthesis
-
-Run N: `ok 7` to `ok 12`. Run O: 7 to 11 fail at the assertion each name describes (Claim 16), and 12 passes on both.
-
-**Evidence:** `test/scripts/override-log-prefilter.bats:165-212`, S/bats-new.log, S/bats-old.log
-
----
-
-## Claim 26a: a30c6f42, "any other non-blank line that is not a dated row refuses", and "a row holding U+2028, a form feed or a lone carriage return lost its end, both with exit 0"
-
-**Location:** commit a30c6f42
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the message's unqualified wording; the behaviour it describes is right below the table header.
-**Legibility-target:** for-author
-
-(1) The refusal applies only below the header. Above it, only `elif line.lstrip().startswith("|"):` refuses (`scripts/override-log-prefilter.py:145`), so a non-table line passes in silence (Claim 21b), as does everything above `## Entries`. (2) A row lost its end at exit 0 only when the tail started `|---`. With the tail ` more tool.sh |` the old script exits 2, "is not a dated table row", and a tail that is itself a dated row was read as a second row (run F). Precise version: "any other non-blank line below the header", and "lost an end that starts `|---`".
-
-**Evidence:** `scripts/override-log-prefilter.py:145-151`, S/full.log
-
----
-
-## Claim 26b: a30c6f42, the rest: "A CR LF log still reads as an LF one", "Five of the six new bats cases fail on the old script", "Output is unchanged on five merged ranges", "a header with no |---| line under it now refuses too; the old script printed the first row in its place"
-
-**Location:** commit a30c6f42
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers these four statements; the old script printed that first row in the separator's place and, when it matched, again as a labelled row.
-**Legibility-target:** for-orchestrator-synthesis
-
-See Claims 14, 16, 17 and 15, in that order, for the quoted output.
-
-**Evidence:** S/probe.log, S/bats-old.log, S/ranges.log, S/full.log
-
----
-
-## Claim 27: 9669ba52, "name the pre-filter fallback in the overview (rubric A2)"
-
-**Location:** commit 9669ba52
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers what the commit did and the rubric row; the clause's completeness is Claim 24.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers agreement with Step 3.5; its third trigger, a first output line that is not the summary, is read here as "fails".
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers agreement with Step 3.5, where "fails" stands for three cases (non-zero exit, no summary line, no installed copy); does not establish that a reviewing agent follows it." · r3: "Covers agreement with Step 3.5, reading "fails" to include a missing copy and output without the summary line; does not establish that agents follow it."
 
-Rubric row A2 says the overview "omits Step 3.5's full-read fallback" (`docs/reviews/code-review-rubric-2026-12-15-feat-override-log-prefilter.md:31`), and `skills/code-review/SKILL.md:74` now reads "or in full when the script refuses) and surface every".
+Step 3.5 says to read the log in full "when the scope is not a git range (`--files`, `--staged`, `--pr`), or when the script exits non-zero or its first output line is not its `# override-log-prefilter:` summary" (`skills/code-review/SKILL.md:175`).
 
-**Evidence:** `skills/code-review/SKILL.md:73-74`, `docs/reviews/code-review-rubric-2026-12-15-feat-override-log-prefilter.md:31`
+**Evidence:** `skills/code-review/SKILL.md:73-77`, `skills/code-review/SKILL.md:173-190`
+
+
 
 ---
 
-## Claim 28: c5fc0674's message: row 95's content, FP-214 "is the entry the guard-taint unit drafted", FP-215 "is this unit's own fix", and the `no` note
+## Claim 17: Bats comments and case names, and that each new case fails on the older script and passes at HEAD
 
-**Location:** commit c5fc0674
+**Location:** `test/scripts/override-log-prefilter.bats:165-224`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers cases 7 to 11 against cd7435d0 and case 12 against a30c6f42; case 13 (CR LF) passes on both by design, and no case holds two entries on one line.
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers all seven new cases, passing at HEAD and failing before their fix, except the CR LF case, which pins kept behaviour; the suite itself tries only \f, a lone \r and U+2028 (E5 tried the rest)." · r3: "Covers that each case passes at HEAD and tests what its name says, and that each but the CR LF case fails on the script it was written against; the above-the-header half of case 12 fails on cd7435d0 by message text only."
+
+Run T: HEAD passes 13 of 13. On cd7435d0's script 7 to 11 fail by behaviour; on a30c6f42's, case 12 fails with `exit 0, want 2`. The comment "the row prints whole, its tail included" is what `[ "${lines[-1]}" = "L23 path $row" ]` asserts (`:174`).
+
+**Evidence:** `test/scripts/override-log-prefilter.bats:165-224`, `/tmp/claude-1000/s/673972873223/scratchpad/2026-12-22-override-log-silent-skips/r1/head-new.log, head-old.log, head-mid.log, a30tests-old.log, a30-own.log`
+
+
+
+---
+
+## Claim 18: a30c6f42: five of six new cases fail on the old script, the CR LF case pins old behaviour, output unchanged on five merged ranges, the old script printed the first row in the separator's place
+
+**Location:** commit a30c6f42 (about `scripts/override-log-prefilter.py:148`)
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the message's claims other than the two the override-log row already accepts.
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers these sentences; the message's two overbroad sentences already have an accepted override-log row and are not verdicted again." · r3: "Covers every checkable statement except the a30c6f42 one already accepted in the override log (claim 7) and claim 26a."
+
+Claims 9a, 10a and 11 hold the runs. a30c6f42's script passes its own 12 cases.
+
+**Evidence:** `/tmp/claude-1000/s/673972873223/scratchpad/2026-12-22-override-log-silent-skips/r1/a30-own.log`, `/tmp/claude-1000/s/673972873223/scratchpad/2026-12-22-override-log-silent-skips/r1/a30tests-old.log`
+
+
+
+---
+
+## Claim 19: f1d02740: "splitting on newline only let a row behind a form feed, a lone carriage return or U+2028 on a line above the table header go unread with exit 0; the old splitlines() read it"
+
+**Location:** commit f1d02740 (about `scripts/override-log-prefilter.py:148`)
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers how the old script treated such a row; the first half (unread at exit 0 on a30c6f42) and the fix the message describes are right.
+**Replicate verdicts:** r1=Verified · r2=Mostly accurate · r3=Mostly accurate
+**Replicate annotations:** r1: ""Read it" means the old script saw the row as a line of its own and refused; it did not print it." · r3: "Covers what a30c6f42 and cd7435d0 do with that row; the first half is exact."
+**Legibility-target:** for-author
+
+The old script saw the row but did not read it as one. It refused with exit 2: `q.md:3 is a row above the table header` (E6; the same in E2, case 12). Only a row on the header line itself was read as a row. The point of the sentence, that the gap was new with a30c6f42, holds.
+
+Precise version: "the old splitlines() saw it and refused", as the pass 1 rubric's R1 puts it: "the old script refused it".
+
+**Evidence:** commit f1d02740, `docs/reviews/code-review-rubric-2026-12-22-fix-override-log-silent-skips.md`, `S/run2.log` (E6), `S/bats-cd7435d0.log` (E2)
+
+
+
+---
+
+## Claim 20: c5fc0674, 9669ba52 and 78a24e95: what each says it records
+
+**Location:** commits c5fc0674, 9669ba52, 78a24e95 (about `scripts/override-log-prefilter.py:148`)
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the message as a summary of the three records; the records' own claims are Claims 1 to 7.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the messages against the files they change; the pass 1 report's own verdicts were not re-checked.
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers what the messages say each commit holds; does not re-verdict the pass 1 report's own claims." · r3: "Covers every checkable statement except the a30c6f42 one already accepted in the override log (claim 7) and claim 26a."
 
-Row 95 says the trailer "names the host run or records `no` with what will run it" (`docs/decisions/log.md:118`), where the brief's criterion 6 says "a gate merge entry, a release and a host test". FP-214 equals the draft (Claim 6).
+Row 95, FP-214 and FP-215 are as c5fc0674 says (Claims 1 to 4), and its note on the trailer matches the hook. 9669ba52 is the overview clause (Claim 16). 78a24e95 adds a rubric with one red, R1, marked `Fixed: f1d02740`.
 
-**Evidence:** `docs/decisions/log.md:118`, `docs/failure-patterns.md:356-357`, `docs/working/briefs/2026-12-22-override-log-silent-skips.md`
+**Evidence:** `docs/decisions/log.md:118`, `docs/reviews/code-review-rubric-2026-12-22-fix-override-log-silent-skips.md:14`
+
+
+
+---
+
+## Claim 21: "Known gap (final pass 2026-12-15, rubric A1): any line after the header that starts `|---` is skipped as a separator, and the log is split with `splitlines()`, so such a line ... is not read while the run exits 0"
+
+**Location:** `docs/working/research-2026-12-14-override-log-prefilter.md:65`
+**Type:** Staleness
+**Verdict:** Stale
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the present-tense gap statements at :65 and :97 of the design doc that the script's header cites; the dated history at :118 and :128 ("Until that unit lands") records its day and is not verdicted.
+**Replicate verdicts:** r1=— · r2=Stale · r3=— · single-replicate detection
+**Replicate annotations:** none
+**Legibility-target:** for-author
+
+This branch closed the gap and did not touch the doc. The script now has `lines = fh.read().replace("\r\n", "\n").split("\n")` (`scripts/override-log-prefilter.py:133`) and refuses any later `|---` line (E4, case 11). But `:65` still says such a line "is skipped as a separator", and `:97` still says "(except a line starting `|---` after the header: the known gap above, rubric A1 of 2026-12-15)". The script's header sends readers there: "Design, measurements, recall check: docs/working/research-2026-12-14-override-log-prefilter.md." (`:5-6`).
+
+Precise version: the 2026-12-22 unit closed the gap; any `|---` line other than the one under the header refuses.
+
+**Evidence:** `docs/working/research-2026-12-14-override-log-prefilter.md:65`, `docs/working/research-2026-12-14-override-log-prefilter.md:97`, `scripts/override-log-prefilter.py:129-157`, `S/bats-78a24e95.log` (E4)
+
+
 
 ---
 
 ## Claims Requiring Attention
 
 ### Incorrect
-- **Claim 20a** (`docs/working/research-2026-12-22-override-log-silent-skips.md:91`): no copy of the script is installed (the image is 554c19a7, before 20ad388c), so "the old copy runs" is false; reviews read the log in full until the next release.
-- **Claim 21b** (`scripts/override-log-prefilter.py:29`): a row behind an in-line separator on a non-table line above the header is unread at exit 0 with "no row reaches this diff"; the old script refused it. Close the gap, or narrow the sentence to lines below the header.
+- **Claim 14b** (`scripts/override-log-prefilter.py:29-30`): "Unread entries are never "no rows""
 
 ### Stale
-- None.
+- **Claim 10b** (`docs/working/research-2026-12-22-override-log-silent-skips.md:62`): "To repeat: `git show cd7435d0:scripts/override-log-prefilter.py`, copied over the script in a scratch clone of this branch"
+- **Claim 21** (`docs/working/research-2026-12-14-override-log-prefilter.md:65`): "Known gap (final pass 2026-12-15, rubric A1): any line after the header that starts `|---` is skipped as a separator, and the log is split with `splitlines()`, so such a line ... is not read while the run exits 0"
 
 ### Mostly Accurate
-- **Claim 10b** (`docs/working/research-2026-12-22-override-log-silent-skips.md:11`): the log has two `|---` lines (27 and 79); one is after `## Entries`.
-- **Claim 21a** (`scripts/override-log-prefilter.py:25-28`): "above the header" means between `## Entries` and the header; the missing-heading and missing-header refusals are not named.
-- **Claim 24** (`skills/code-review/SKILL.md:73-74`): Step 3.5 also reads in full for a non-range scope, a crash, a missing copy or a wrong first line.
-- **Claim 26a** (commit a30c6f42): "any other non-blank line" is true only below the header, and a row lost its end only when the tail started `|---`.
+- **Claim 9b** (`docs/working/research-2026-12-22-override-log-silent-skips.md:48`): "A row holding an in-row separator: print it whole, not refuse. It is one line of the file and dated, so it is readable."
+- **Claim 10a** (`docs/working/research-2026-12-22-override-log-silent-skips.md:52-62`): "Cases 7 to 11 failed and the rest passed ... To repeat: `git show cd7435d0:scripts/override-log-prefilter.py`, copied over the script in a scratch clone of this branch"
+- **Claim 19** (commit f1d02740 (about `scripts/override-log-prefilter.py:148`)): f1d02740: "splitting on newline only let a row behind a form feed, a lone carriage return or U+2028 on a line above the table header go unread with exit 0; the old splitlines() read it"
 
 ### Unverifiable
 - None.
 
-## Goal-Alignment Note
+## Escalations
 
-- **Success criterion:** a report saved to docs/reviews/code-fact-check-report-2026-12-22-fix-override-log-silent-skips.md (in the worktree), in the skill's report format, with `**Commit:** c5fc0674` and `**Replication:** k=1 (loop pass, decision 031)` among its header fields.
-- **Answered:** yes
-- **Out of scope:** the live `bypassPermissions` run behind FP-214, and the installer and image build, were read, not run.
-- **Escalate:** Claim 21b, because it is an H2 gap this branch opened, not only wording.
+None raised by any replicate.
+
+## Verdict stability
+
+25 clusters; 21 where every reporting replicate agreed, 4 where they did not (agreement 84%):
+
+- Claim 10a: r1=Verified · r2=Mostly accurate · r3=Mostly accurate
+- Claim 10b: r1=Stale · r2=Mostly accurate · r3=Mostly accurate
+- Claim 14b: r1=Incorrect · r2=Verified · r3=Mostly accurate
+- Claim 19: r1=Verified · r2=Mostly accurate · r3=Mostly accurate
