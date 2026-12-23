@@ -102,8 +102,12 @@ exits() {
     || fail "a pass with fixed findings is not sent to another pass"
   echo "$x" | grep -qF 'Only a confirming pass ([pr-prep step 3d](pr-prep.md#3-review-fix-loop)) can end the loop, and the last pass (the third, or the last of a granted bound) is always run as one.' \
     || fail "a pass that is not the confirming one can end the loop"
-  echo "$x" | grep -qF "the loop's outcome line says those fixes went unread" \
+  echo "$x" | grep -qF "the loop's outcome line says those changes went unread" \
     || fail "a loop can end on fixes no pass read without saying so"
+  echo "$x" | grep -qF 'Within those limits, exit the loop at the end of any iteration where one of these holds ("finding" in them means a Must Fix or Must Address one; a Consider item never holds the loop or picks its exit)' \
+    || fail "a Consider item can pick the exit"
+  echo "$x" | grep -qF 'each of them is now fixed, and none from an earlier pass is open.' \
+    || fail "exit 3 does not ask for every finding to be fixed"
   echo "$x" | grep -qF 'a finding ships unfixed: this pass raised it and its row was closed without a fix, or it is a Must Address still open.' \
     || fail "exit 2 does not take a finding closed without a fix"
   echo "$x" | grep -qF 'The loop ends without a further pass or a cap decision' \

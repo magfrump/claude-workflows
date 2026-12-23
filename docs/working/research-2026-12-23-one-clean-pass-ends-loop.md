@@ -7,7 +7,7 @@
 
 ## What exists
 
-The main places that stated the exit before this change (`workflows/pr-prep.md`'s first line of step 3 and `guides/README.md` also said "until clean" or "when clean"; both changed):
+The main places that stated the exit before this change (`workflows/pr-prep.md`'s first line of step 3 and `guides/README.md` also said "until clean" or "when clean", and `workflows/parallel-worktrees.md` "as soon as it is clean"; all three changed):
 
 | Place | What it said |
 |---|---|
@@ -39,7 +39,7 @@ The code-review skill already points to the exit conditions instead of restating
 ## What changed
 
 1. **Limits that hold for every exit** come first: only a confirming pass can end the loop, a pass whose Must Fix or Must Address findings were fixed is followed by another unless it was the last, and a loop that ends on fixes no pass read says so.
-2. **Exit 1** is a pass that raised no such finding, with none open. **Exit 2** is one that leaves a finding unfixed: one it raised itself and closed another way, or a Must Address still open. **Exit 3** is the last pass with all its findings fixed. The rubric's status words say what closes a row, so an owner's waiver or a split does not send a loop to the cap.
+2. **Exit 1** is a pass that raised no such finding, with none open. **Exit 2** is one that leaves a finding unfixed: one it raised itself and closed another way, or a Must Address still open. **Exit 3** is the last pass with all its findings fixed. The rubric's status words say what closes a row, so an owner's waiver or a split does not send a loop to the cap. "Finding" in the three exits means a Must Fix or Must Address one, said once above them.
 3. **Exit 3 names what already happened.** The old exit 1 let a loop end once its third pass's findings were fixed. "Converged cleanly" would be untrue of it, so it has its own outcome line.
 4. `workflows/pr-prep.md` step 3e and its checklist, and three guides, point to the exit conditions.
 5. **Rider, confirming pass:** the drafted sentence is in `workflows/pr-prep.md` step 3d, with a pin. Two phrases there also changed: the last allowed pass is always a confirming one, and a loop that a later session continues reviews the range the skill gives (an override-log row of 2026-11-26 deferred that to the next edit of the step).

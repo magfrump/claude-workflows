@@ -53,7 +53,7 @@ Dispatch each agent **without** `isolation`, and tell it to work and commit only
 
 **Place returned reports first.** For an item whose report is to be committed and came back as text, the parent writes it to the path the brief named, inside that item's worktree, and commits it there, so it is reviewed and merged like any other item. A harness worktree with no changes is auto-cleaned, so for an item whose only output is a report, create the worktree by hand (manual fallback above).
 
-The review unit is the item (or the shared-state group from step 1), not the batch. Each one runs its own `pr-prep` — review-fix loop, iteration cap and all — and merges as soon as it is clean:
+The review unit is the item (or the shared-state group from step 1), not the batch. Each one runs its own `pr-prep` — review-fix loop, iteration cap and all — and merges as soon as its loop has ended:
 
 1. **Review per item.** Run `pr-prep` on each item branch against the integration target (usually `main`; respect the project's branch strategy). Review loops for different items can run in parallel; each has its own iteration counter.
 2. **Merge when green, in the order items finish.** An item that converges merges to the target without waiting for the others. A slow or contested item never holds a finished one.

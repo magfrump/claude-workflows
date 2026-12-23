@@ -258,13 +258,13 @@ and why recall is not at risk are owned by code-review's SKILL.md ("First-red sh
 
 - **Converged cleanly:** `Review converged in N iterations; M Must Fix resolved, K Must Address acknowledged.`
 - **Last pass's findings fixed:** `Review ended on its last allowed pass, iteration N.`
-- **Known issues or the cap gate:** the known issues or the escalation summary, per review-fix-loop.md.
-- **Beside any of these, when fixes followed the pass that ended the loop:** `No pass read the fixes to M Must Fix, K Must Address and C Consider findings.`
+- **Known issues or the cap gate:** the iteration count, with the known issues or the escalation summary, per review-fix-loop.md.
+- **Beside any of these, when changes followed the pass that ended the loop:** `No pass read the fixes to M Must Fix, K Must Address and C Consider findings.` (name a split's cut too)
 
 **Completion criteria:**
 - [ ] Every declined finding has a matching row in `docs/reviews/override-log.md` (counts equal)
 - [ ] Review artifacts exist in `docs/reviews/` for each review skill run
-- [ ] Every Must Address finding that ships unfixed is listed in the PR description, with the TODO, revisit trigger or reference its rubric status word calls for
+- [ ] Every Must Fix or Must Address finding that ships unfixed is listed in the PR description, with the TODO, revisit trigger or reference its rubric status word calls for
 - [ ] The loop ended on one of the [exit conditions](review-fix-loop.md#exit-conditions-iterations-13), or on the cap gate's written decision (`escalate`: only once the owner has answered)
 - [ ] The size re-check ran after each iteration (the before-merge run is step 6c's): the unit is at most 800 changed code lines (step 1a's command, `BASE` as in step 1a), OR the user waived it, the unit is within the waiver's limit, and the PR description records the waiver with its `Q-NNN` entry, as step 1a describes
 - [ ] Diff's files-touched match the plan's declared scope; if not, drift is flagged to the human for explicit acknowledgment
