@@ -9,9 +9,11 @@
 # No arguments or options. Exits 0 if all checks pass, non-zero otherwise.
 #
 # Missing tools: without bats (check 5) or shellcheck (check 6) the run fails
-# and says what went unchecked; so does a directory check 6 cannot read while it
-# lists files. HEALTH_CHECK_SKIP_BATS=1 (below) only warns, as does a missing jq
-# (check 8's wiring half).
+# and says what went unchecked; so does a directory that check 1, 4, 6 or 11 (or
+# the test runner of check 5) cannot read. HEALTH_CHECK_SKIP_BATS=1 (below) only
+# warns, as does a missing jq (check 8's wiring half). A run that an unexpected
+# error or a signal ends partway exits non-zero and names the check it stopped
+# in. After a SIGKILL only the process that waits for it (take_lock) can say so.
 #
 # Environment:
 #   HEALTH_CHECK_SKILLS_DIR  Directory scanned for skill files (checks 1, 9, 12, 13).
@@ -63,7 +65,8 @@
 #      settings.json with their targets present (decision 023)
 #   9. Skill test-fixture coverage report (soft warning, not a gate)
 #  10. (Retired with the self-improvement loop; later checks keep their numbers.)
-#  11. Document freshness: flag stale spikes, onboarding and thoughts docs (soft warning)
+#  11. Document freshness: flag stale spikes, onboarding and thoughts docs (soft warning;
+#      only a directory it cannot read fails)
 #  12. Persona freshness: flag persona critique skills last sampled >~6 months ago
 #  13. MD file semantic divergence: diff CLAUDE.md/AGENTS.md/GEMINI.md (soft warning)
 #  14. Running-questions doc: entry grammar, unique ids, index freshness (gate)
@@ -90,7 +93,19 @@ source "$REPO_ROOT/scripts/lib/skill-paths.sh"
 pass() { green "  ✓ $*"; }
 fail() { red   "  ✗ $*"; FAIL=1; }
 warn() { yellow "  ⚠ $*"; }
-section() { echo; bold "── $* ──"; }
+section() { SECTION="$*"; echo; bold "── $* ──"; }
+
+# _readable_dir <dir>: fails the running check, names the directory and returns 1
+# when it exists but cannot be listed or entered: a glob skips one without a
+# word, or finds only part of it. One that is not there (any more) is no error; nor is
+# one below a directory that cannot be entered, so check the parent too.
+_readable_dir() {
+    if [[ ( ! -r "$1" || ! -x "$1" ) && -d "$1" ]]; then
+        local d="${1%/}"
+        fail "cannot read the directory ${d#"$REPO_ROOT"/}, so what it holds may not have been checked"
+        return 1
+    fi
+}
 
 # Emit canonical skill markdown file paths, one per line, supporting both
 # layouts: flat (skills/<name>.md) and directory (skills/<name>/SKILL.md).
@@ -125,7 +140,11 @@ check_skill_frontmatter() {
     section "Skill YAML frontmatter"
     local count=0
     local drift_count=0
-    local skill
+    local skill dir
+    for dir in "$SKILLS_DIR" "$SKILLS_DIR"/*/; do
+        _readable_dir "$dir" || continue
+        [[ "$dir" == "$SKILLS_DIR" || ! -d "$dir" || -f "$dir/SKILL.md" ]] || warn "$(basename "$dir"): no SKILL.md in this directory, so no skill was checked there"
+    done
     while IFS= read -r skill; do
         count=$((count + 1))
         local basename
@@ -177,7 +196,8 @@ check_skill_frontmatter() {
         # metadata or dependency declarations.
         local allowed_keys="name description when requires persona-last-sampled lens non-goals adaptation-latitude"
         local unknown_keys
-        unknown_keys="$(echo "$yaml" | grep -oE '^[a-zA-Z_-]+:' | sed 's/://' | while read -r key; do
+        # Only status 1, no match, is let through, here and in the like below.
+        unknown_keys="$(echo "$yaml" | { grep -oE '^[a-zA-Z_-]+:' || [[ $? -eq 1 ]]; } | sed 's/://' | while read -r key; do
             local found=false
             for allowed in $allowed_keys; do
                 if [[ "$key" == "$allowed" ]]; then
@@ -302,8 +322,8 @@ check_md_consistency() {
             consistent=false
             # Show the diff
             local ref_list other_list
-            ref_list="$(echo "$reference" | tr '|' '\n' | grep -v '^$' | sort)"
-            other_list="$(echo "${workflow_sets[$mdfile]}" | tr '|' '\n' | grep -v '^$' | sort)"
+            ref_list="$(echo "$reference" | tr '|' '\n' | { grep -v '^$' || [[ $? -eq 1 ]]; } | sort)"
+            other_list="$(echo "${workflow_sets[$mdfile]}" | tr '|' '\n' | { grep -v '^$' || [[ $? -eq 1 ]]; } | sort)"
 
             local only_in_ref only_in_other
             only_in_ref="$(comm -23 <(echo "$ref_list") <(echo "$other_list"))"
@@ -328,9 +348,16 @@ check_fixture_verdicts() {
     section "Fixture ↔ expected-verdicts coverage"
 
     local count=0
+    _readable_dir "$REPO_ROOT/test/skills" || return 0
     for skill_dir in "$REPO_ROOT"/test/skills/*/; do
-        [[ -d "$skill_dir/fixtures" ]] || continue
+        skill_dir="${skill_dir%/}"
+        _readable_dir "$skill_dir" || continue
+        if [[ ! -d "$skill_dir/fixtures" ]]; then
+            [[ ! -f "$skill_dir/expected-verdicts.bash" ]] || fail "$(basename "$skill_dir"): has expected-verdicts.bash but no fixtures/"
+            continue
+        fi
         count=$((count + 1))
+        _readable_dir "$skill_dir/fixtures" || continue
         local skill_name
         skill_name="$(basename "$skill_dir")"
         local verdicts_file="$skill_dir/expected-verdicts.bash"
@@ -357,7 +384,13 @@ check_fixture_verdicts() {
 
         # Reverse check: verdicts that reference non-existent fixtures
         local verdict_keys
-        verdict_keys="$(grep -oP 'EXPECTED_VERDICT\["\K[^"]+' "$verdicts_file" | sort -u)"
+        if ! verdict_keys="$({ grep -oP 'EXPECTED_VERDICT\["\K[^"]+' "$verdicts_file" || [[ $? -eq 1 ]]; } | sort -u)"; then
+            fail "$skill_name: could not read every entry in expected-verdicts.bash, so not all were compared"
+            all_ok=false
+        elif [[ -z "$verdict_keys" ]]; then
+            fail "$skill_name: no EXPECTED_VERDICT[\"<fixture>\"] entry found in expected-verdicts.bash"
+            all_ok=false
+        fi
         while IFS= read -r key; do
             [[ -z "$key" ]] && continue
             if [[ ! -e "$skill_dir/fixtures/$key" ]]; then
@@ -569,7 +602,10 @@ check_shellcheck() {
             # -s bash sets the shell for .bats files lacking a shebang;
             # -S warning ignores info-level findings (SC2016 et al) so the
             # gate trips only on genuine warnings or errors.
-            shellcheck -x -e SC1091 -s bash -S warning "${shell_files[i]}" >"$out/$i" 2>/dev/null || rc=$?
+            # Run from the repo root, because -x looks for sourced files in the
+            # directory shellcheck starts in.
+            (cd "$REPO_ROOT" || exit 125
+             exec shellcheck -x -e SC1091 -s bash -S warning "${shell_files[i]}") >"$out/$i" 2>/dev/null || rc=$?
             echo "$rc" >"$out/$i.status"
         } &
     done
@@ -690,7 +726,13 @@ check_hook_wiring() {
         return
     fi
 
-    local missing=0 inert=0 total=0 cmd resolved
+    local missing=0 inert=0 total=0 unread="" commands cmd resolved
+    commands="$(jq -r '.hooks[][].hooks[].command' "$wiring" \
+                | sed "s#{{CLAUDE_DIR}}#${CLAUDE_CONFIG_DIR:-$HOME/.claude}#g")" || unread=1
+    if [[ -n "$unread" || -z "$commands" ]]; then
+        unread=1
+        warn "found no hook command in hooks/wiring.json, or could not read them all, so not all were compared"
+    fi
     while IFS= read -r cmd; do
         [[ -n "$cmd" ]] || continue
         total=$((total + 1))
@@ -707,10 +749,9 @@ check_hook_wiring() {
             warn "wired but target missing: $resolved"
             inert=$((inert + 1))
         fi
-    done < <(jq -r '.hooks[][].hooks[].command' "$wiring" \
-             | sed "s#{{CLAUDE_DIR}}#${CLAUDE_CONFIG_DIR:-$HOME/.claude}#g")
+    done <<< "$commands"
 
-    if [[ $missing -eq 0 && $inert -eq 0 ]]; then
+    if [[ -z "$unread" && $missing -eq 0 && $inert -eq 0 ]]; then
         pass "$total wired hook command(s), all targets present"
     fi
 
@@ -802,7 +843,10 @@ check_doc_freshness() {
     local missing_fields=0
 
     # Collect candidate docs: docs/spikes/*.md and docs/working/onboarding-*.md
-    local docs=()
+    local docs=() dir unread=""
+    for dir in docs docs/spikes docs/working docs/thoughts; do
+        _readable_dir "$REPO_ROOT/$dir" || unread=1
+    done
     for f in "$REPO_ROOT"/docs/spikes/*.md; do
         [[ -f "$f" ]] && docs+=("$f")
     done
@@ -811,31 +855,36 @@ check_doc_freshness() {
     done
     # docs/thoughts/ opts in: the global instructions list shared thoughts as
     # freshness-tracked, but only the ones that carry the fields are checked,
-    # so a note without them is not a warning.
+    # so a note without them is not a warning. One that cannot be read is, below.
     for f in "$REPO_ROOT"/docs/thoughts/*.md; do
         [[ -f "$f" ]] || continue
-        [[ -n "$(_freshness_field "Last verified" "$f")" ]] && docs+=("$f")
+        [[ ! -r "$f" || -n "$(_freshness_field "Last verified" "$f")" ]] && docs+=("$f")
     done
 
     if [[ ${#docs[@]} -eq 0 ]]; then
-        pass "No spike or onboarding docs found — nothing to check"
+        [[ -n "$unread" ]] || pass "No spike or onboarding docs found — nothing to check"
         return
     fi
 
     for doc in "${docs[@]}"; do
         local relpath="${doc#"$REPO_ROOT"/}"
+        if [[ ! -r "$doc" ]]; then
+            warn "$relpath: cannot be read, so its freshness was not checked"
+            continue
+        fi
 
         # First YYYY-MM-DD in the field; anything after it is commentary.
         local last_verified raw_verified
         raw_verified="$(_freshness_field "Last verified" "$doc")"
-        last_verified="$(grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}' <<< "$raw_verified" | head -1)"
+        last_verified="$({ grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}' <<< "$raw_verified" || [[ $? -eq 1 ]]; } | head -1)"
         [[ -n "$raw_verified" && -z "$last_verified" ]] && last_verified="$raw_verified"
 
-        # Path-like tokens only (contain / or a file extension); separators and
-        # parenthetical commentary vary between docs.
+        # Path-like tokens only (contain / or a file extension, and more after
+        # it: "dir/" alone is dropped); separators and parenthetical commentary
+        # vary between docs.
         local relevant_paths
         relevant_paths="$(_freshness_field "Relevant paths" "$doc" \
-            | grep -oE '[A-Za-z0-9_.-]*[/.][A-Za-z0-9_./-]*[A-Za-z0-9_/]' | tr '\n' ' ')"
+            | { grep -oE '[A-Za-z0-9_.-]*[/.][A-Za-z0-9_./-]*[A-Za-z0-9_/]' || [[ $? -eq 1 ]]; } | tr '\n' ' ')"
 
         if [[ -z "$last_verified" || -z "$relevant_paths" ]]; then
             missing_fields=$((missing_fields + 1))
@@ -850,16 +899,18 @@ check_doc_freshness() {
             continue
         fi
 
-        checked=$((checked + 1))
-
         # Split relevant_paths on commas and/or spaces into an array
         local -a paths=()
         IFS=', ' read -ra paths <<< "$relevant_paths"
 
         # Run git log --since against tracked paths
         local git_output
-        git_output="$(git -C "$REPO_ROOT" log --oneline --since="$last_verified" -- "${paths[@]}" 2>/dev/null || true)"
+        if ! git_output="$(git -C "$REPO_ROOT" log --oneline --since="$last_verified" -- "${paths[@]}" 2>/dev/null)"; then
+            warn "$relpath: git log failed for its tracked paths, so its freshness was not checked"
+            continue
+        fi
 
+        checked=$((checked + 1))
         if [[ -n "$git_output" ]]; then
             stale=$((stale + 1))
             local commit_count
@@ -1118,10 +1169,10 @@ check_questions_doc() {
 # and each build loop's gates share the machine): flock on health-check.lock in
 # the common git dir, waiting for a holder. flock(1) holds it and re-runs this
 # script as its child with the descriptor closed (-o), so nothing a suite leaves
-# running keeps it; -E 75 marks "held elsewhere" (its own exits are 0 or 1). The
-# child, and a run inside it (check 5 runs health-check.bats), get
-# HEALTH_CHECK_LOCK_HELD=1 and take no lock. Only a plain file is locked (a FIFO
-# would block); outside a git repository there is nothing to share.
+# running keeps it; -E 75 marks "held elsewhere" (a finished run exits 0 or 1,
+# one that stops early with the failing command's status). The child, and a run inside
+# it (check 5 runs health-check.bats), get HEALTH_CHECK_LOCK_HELD=1 and take no
+# lock. Only a plain file is locked (a FIFO would block); outside a git repository there is nothing to share.
 take_lock() {
     local d lk rc=0
     [[ "${HEALTH_CHECK_LOCK_HELD:-}" != 1 ]] || return 0
@@ -1143,11 +1194,20 @@ take_lock() {
         rc=0; flock "${w[@]}" -E 75 -o "$lk" bash "$REPO_ROOT/scripts/health-check.sh" "$@" || rc=$?
         [[ "$rc" -ne 75 ]] || red "gave up waiting for health-check.lock after ${HEALTH_CHECK_LOCK_WAIT}s: nothing was checked"
     fi
+    # A status above 128 means a signal; after a SIGKILL nothing else says so.
+    [[ "$rc" -le 128 ]] || red "The health check, or a command in it, was killed (exit status $rc): some checks may not have run"
     exit "$rc"
+}
+
+# The EXIT trap of a run: names the check in which an error or a signal ended it.
+_stopped_early() {
+    [[ -n "$FINISHED" ]] || red "  ✗ The run stopped early, in \"$SECTION\": the rest of that check and every later one did not run"
 }
 
 main() {
     take_lock "$@"
+    FINISHED="" SECTION="the start"
+    trap _stopped_early EXIT
     bold "Repo Health Check"
     bold "================="
 
@@ -1166,6 +1226,7 @@ main() {
     check_md_semantic_divergence
     check_questions_doc
 
+    FINISHED=1
     echo
     if [[ $FAIL -eq 0 ]]; then
         green "All checks passed."
