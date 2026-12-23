@@ -122,6 +122,7 @@ three different files.
 - `rebuild-fixture` — regenerate fixture to match current schema
 - `propagate-error` — stop swallowing the error; surface it to the caller
 - `align-config` — sync configuration across environments
+- `hold-a-reference` — keep a strong reference to an object that only weak or circular ones reach
 
 ## How to grep
 
@@ -353,3 +354,4 @@ When citing a matched pattern in a research doc, commit message, or hypothesis, 
 - **FP-211** 2026-12-14 symptom:lite-review-dropped-numbered-finding-rows-it-could-not-parse-without-notice-and-printed-FINDINGS-NONE-over-replies-that-held-findings cause:fail-open fix:make-it-loud ref:docs/working/research-2026-12-15-lite-review-unparsed-rows.md
 - **FP-212** 2026-12-14 symptom:dev-cycle-marked-eight-briefs-review-by-choice-for-quota-their-loops-would-spend-a-later-change-to-the-owners-files-or-what-the-change-reaches-and-of-the-six-merge-entries-that-followed-five-held-no-decision-and-two-reached-the-owner-for-no-other-cause cause:overbroad-guard fix:narrow-the-guard ref:docs/working/research-2026-12-15-bound-review-by-choice.md
 - **FP-213** 2026-12-14 symptom:git-mv-of-a-brief-merged-in-step-7-was-staged-before-main-was-merged-into-the-cycle-worktree-so-that-merge-refused-while-the-staged-copy-still-read-status-open cause:ordering fix:reorder ref:docs/working/research-2026-12-15-bound-review-by-choice.md
+- **FP-214** 2026-12-23 symptom:asyncio-task-was-destroyed-but-it-is-pending-and-a-half-closed-client-got-end-of-file-instead-of-its-answer-while-an-upstream-reset-left-a-waiting-client-in-silence cause:artifact-lifecycle fix:hold-a-reference ref:415d50f6
