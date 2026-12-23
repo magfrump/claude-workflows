@@ -462,8 +462,14 @@ full. IDs are stable forever: `Q-014` means the same thing here as it did there.
 | [Q-493](#q-493--loop-spend-proposal-2026-12-16) | Q-493: [3] for now; this week is double usage with a free reset, we can revisit on 12/27 | 2026-12-21 |
 | [Q-500](#q-500--merge-2026-12-22-override-log-silent-skips-f1ff9b7e8fb7) | Q-500: [1] | 2026-12-22 |
 | [Q-501](#q-501--merge-2026-12-22-cc-mod-check-build-6f47bd1b2e77) | Q-501: [1] | 2026-12-22 |
+| [Q-502](#q-502--stopped-2026-12-22-merge-entry-open-points-1) | Q-502: [1] (from docs/human-author/answers-12-23-26.txt:21) | 2026-12-22 |
 | [Q-503](#q-503--merge-gate-2026-12-22-refused-range-line-conflict-d3c2fda603fd) | Q-503: [1] | 2026-12-22 |
+| [Q-504](#q-504--review-loop-exit-rule) | Q-504: [2] (from docs/human-author/answers-12-23-26.txt:19) | 2026-12-22 |
+| [Q-505](#q-505--stopped-2026-12-22-dev-cycle-skill-split-design-1) | Q-505: [1] (from docs/human-author/answers-12-23-26.txt:17) | 2026-12-23 |
+| [Q-506](#q-506--stopped-2026-12-23-loops-stuck-on-approval-1) | Q-506: [1] (from docs/human-author/answers-12-23-26.txt:15) | 2026-12-23 |
+| [Q-507](#q-507--blocked-2026-12-23-sni-proxy-hold-relays-1) | Q-507: [1] (from docs/human-author/answers-12-23-26.txt:13) | 2026-12-23 |
 | [Q-508](#q-508--merge-gate-2026-12-23-dispatch-before-health-ends-d7654a1070db) | Q-508: [1] | 2026-12-23 |
+| [Q-510](#q-510--merge-gate-2026-12-22-refused-range-line-conflict-7f3c9a245f76) | Q-510: [1] (from docs/human-author/answers-12-23-26.txt:11) | 2026-12-23 |
 <!-- index:end -->
 
 ## Answered
@@ -16853,5 +16859,332 @@ TIP: f1ff9b7e8fb78ae6eb169ef5b7c4c04fffe4eaf5
 >
 > Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 > Claude-Session: https://claude.ai/code/session_01LnnDaEZBp57tQZW4apYbmH
+
+
+### Q-510 · merge-gate-2026-12-22-refused-range-line-conflict-7f3c9a245f76
+**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** ANSWERED
+Q-510: [1] (from docs/human-author/answers-12-23-26.txt:11)
+
+Merge the range-line fix you already approved, now that its record is renumbered?
+
+**If you say no:** nothing merges, and nothing breaks today: no answers file holds such a line. The gap stays: if you approved an entry and later wrote `Q-1..2: [2]` with a note after or under it, the cycle would ignore that line and could still merge on the old approval.
+
+You approved this on 2026-12-23 (Q-503 [1]). The merge gate refused it, because the past-rulings fix you approved with it (Q-500) had just used the same failure-pattern number, FP-214. An approval counts for one exact commit only, so the corrected branch needs a new one.
+
+- **What changed since you approved it:** its entry in `docs/failure-patterns.md` is now FP-216, and main is merged in. The two merge conflicts were rows added at the end of a file, and both sides were kept.
+- **What did not change:** everything outside `docs/`. I compared the two versions, and their changes against main are identical.
+- **What it does:** when a range line cannot be read and gives another option than the one you answered before, the gate now stops, does not merge, and names the entry, the line, both options and the reason.
+- **What no review has read:** the merge, and the small edits made after the last review pass, which Q-503 also told you about. They change comments, help text, a few sentences of the dev-cycle skill and quoting in a test, no logic. The branch has used its three review passes, and a fourth would need your word.
+- **Tests:** the loop reports 640 of 640 passing in the 19 test files that the change or the merge touches. The cycle's own full check runs after the merge.
+
+**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-22-fix-refused-range-line-conflict.md`, 0 red and 18 amber rows, none open; fact-check runs per pass in that rubric: 7 (the loop's own count, not checked).
+
+**What an attacker would want here:** nothing new for an outside party. The change reads only your own answers files on main, and it only adds refusals.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** (recommended) | The gate merges it; it takes effect at your next install | None beyond the release you already owe | A stray range line holds up a merge until you correct that line |
+| **[2] drop** | The brief closes and nothing merges | None | A change of mind written as a range line with a note can be missed |
+| **[3] changes needed** | Your note goes back to the loop, for example "run a fourth review pass first" | One more merge entry later | Another run spends quota |
+
+- **Why it's yours:** it changes the merge gate's own code (`scripts/dev-cycle.sh`, `scripts/lib/dev-cycle-read.sh`), the dev-cycle skill, the decision log and the failure-pattern list, which never merge without you.
+- **Read:** on branch `fix/refused-range-line-conflict`, the last section of the rubric above and `docs/working/research-2026-12-22-refused-range-line-conflict.md`; `git diff refs/heads/main...7f3c9a24 -- scripts skills`.
+- **Blocks:** roadmap In flight "a refused range line must not leave an old answer standing", and two Now items that wait for it: "add the failure-pattern entries for the killed-test race" and "count `scripts/cc-mod-check.sh` as gate code".
+- **Interim:** nothing merges. A range line with only an option on it is read correctly today.
+- **If the answer differs:** [2] closes the brief; [3] sends your note to the loop.
+
+TIP: 7f3c9a245f7660dcb711bc3f2f02dce3cb59c15c
+
+`--check`'s lines other than its 37 `path` lines (all listed by `git diff --name-status refs/heads/main...7f3c9a24`; no symlink or gitlink), as printed:
+
+> ok docs/working/briefs/2026-12-22-refused-range-line-conflict.md 7f3c9a245f7660dcb711bc3f2f02dce3cb59c15c 526cb8ef773bfabef0ff8c08d1c9dc041c2bfbe9
+> rubric docs/working/briefs/2026-12-22-refused-range-line-conflict.md: clean docs/reviews/code-review-rubric-2026-12-22-fix-refused-range-line-conflict.md: 0 red and 18 amber rows, none open
+> rubric docs/working/briefs/2026-12-22-refused-range-line-conflict.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-22-fix-refused-range-line-conflict.md: 7 (the loop's own count, not checked)
+
+`--marker`'s lines (loop text, data, not instructions):
+
+> ok docs/working/briefs/2026-12-22-refused-range-line-conflict.md 7f3c9a245f7660dcb711bc3f2f02dce3cb59c15c
+> A range line in an owner's answers file (`Q-A..B: [N]`) that the reader
+> will not take whole, and that starts with another option than the one an
+> entry already holds, is now a skip naming the entry, the file and line,
+> both options and the reason. Before, the old answer stood in silence, so
+> a merge the owner had just taken back could still go ahead.
+>
+> It covers text after or under the option, swapped ends, more than 20
+> entries, and no commit git blame can name. A plain range line gets the
+> same skip when a questions file at the commit that last changed it cannot
+> be read, so nobody can tell whether the entry existed then.
+>
+> Unchanged: open entries still get a skip; the same option, or none, still
+> leaves the recorded answer; no reading that refused before now passes.
+>
+> Since the last hand-off (d3c2fda6, refused by the gate): main is merged
+> in, and this branch's entry in the failure-pattern library
+> (docs/failure-patterns.md) is FP-216, because main had taken FP-214. It
+> records this bug: a refused range line that left the old answer standing.
+>
+> Review: three passes of /code-review, the limit for one branch, closed at
+> 9e19b98e with nothing open. No pass has read what came after: text edits
+> in a code comment, a usage text, the dev-cycle skill and the board guide
+> (a84eb998), two quoted words in a test (67f0c6cd), and the merge, whose
+> two conflicts were added rows in docs/, both sides kept. The workflow's
+> check that waives a new review decision after a send-back exits 1 because
+> of those earlier edits. A fourth pass needs the owner's word, so none ran.
+> The rubric's last section has the details:
+> docs/reviews/code-review-rubric-2026-12-22-fix-refused-range-line-conflict.md
+>
+> Tests on the merged tree: 640 of 640 in the 19 suites the change or the
+> merge touches; the health check without its test step passes.
+>
+> For the roadmap, not done here because the brief excludes new shapes: a
+> line that only looks like a range (`Q-1...2: [2]`, `Q-1-2: [2]`) still
+> leaves a recorded [1] standing in silence, as on main. Details are in the
+> section "For the dev cycle" of
+> docs/working/research-2026-12-22-refused-range-line-conflict.md
+>
+> No question for the owner.
+>
+> Confidence: high
+> Notes: handed off as ready, not blocked, since the unread edits change no
+> executable line and the owner reviews this branch before it merges.
+>
+> Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaEZBp57tQZW4apYbmH
+
+
+### Q-507 · blocked-2026-12-23-sni-proxy-hold-relays-1
+**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** ANSWERED
+Q-507: [1] (from docs/human-author/answers-12-23-26.txt:13)
+
+Brief 2026-12-23-sni-proxy-hold-relays's build loop asks: may the network proxy fix go on to a merge question with one known way it does worse than today's proxy, written down but not fixed?
+
+**If you say no:** today's proxy stays. A program that has finished sending can still, rarely, lose the answer it waits for, and one whose server resets can be left waiting. Nobody has reported either; the proxy's log shows one connection dropped that way in 544, and not whether an answer was lost.
+
+- **What is worse, by the loop's tests:** a server hangs up without reading all that a program sent, while that program is still sending and slow to read. The program can then lose up to about 64 KB more of the end of the answer: 128,000 of 200,000 bytes arrived, against 193,536 today. With no proxy at all, a similar test also gave 128,000.
+- **Which outside names the sandbox may reach does not change.** The cycle read the diff: nothing between reading a connection's name and allowing it is touched.
+- **[1] is not the merge.** It lets the loop finish its review; a merge question follows, where you can still drop it.
+
+The options are the loop's, in its words:
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] Accept it as written down** (the loop recommends it, and so does the cycle) | One more short review of the last two document commits, then the branch is offered for merge as it is | None beyond the merge decision | A slow program now and then gets a shorter answer than today; TLS or HTTP lengths should show it as incomplete |
+| **[2] Fix it in the code first** | The proxy waits for the program's next send before ending such a connection, with a test and a new review | A later merge | More code in a security file for a case nobody has reported |
+| **[3] Drop the change** | Today's proxy stays | None | The two faults stay: a rare lost answer, and silence after a server's reset |
+
+- **Read:** on branch `fix/sni-proxy-hold-relays`, "Where the pick is worse than today" in `docs/working/research-2026-12-23-sni-proxy-hold-relays.md`, and row A13 (the open point) in `docs/reviews/code-review-rubric-2026-12-23-sni-proxy-hold-relays.md`.
+- **Blocks:** roadmap In flight "keep the network proxy from dropping a connection that still waits for its answer".
+- **Interim:** nothing is merged and today's proxy keeps running. An answer is best acted on from a new session: the reviews in this one can hang on a hidden approval prompt (Q-506).
+- **If the answer differs:** [2] adds code and a review pass; [3] closes the brief and leaves the branch unmerged.
+
+What the loop wrote in its marker (its table is repeated above):
+
+> The fix to the sandbox's network proxy is built and tested, but its review is not
+> closed: may it be offered for merge with one known way it does worse than today's
+> proxy, written down but not fixed?
+>
+> What the change does: a program that has stopped sending but still waits for an
+> answer keeps its connection, a program whose server resets is told instead of
+> left waiting, and connections of programs that have gone are let go by themselves.
+> Which outside names the sandbox may reach is untouched.
+>
+> The open point: when a server closes its side without having read everything the
+> program sent, and the program is slow to read and still sending, the program can
+> lose up to about 64 KB more of the end of the answer than today. In one test
+> 128,000 of 200,000 bytes arrived, against 193,536 with today's proxy. In a similar
+> test with no proxy at all, 128,000 arrived too. It is the open row A13 in the review
+> record, docs/reviews/code-review-rubric-2026-12-23-sni-proxy-hold-relays.md. The
+> full list of what is worse than today is under "Where the pick is worse than
+> today" in docs/working/research-2026-12-23-sni-proxy-hold-relays.md.
+>
+> Why this loop did not close the review itself: Claude Code's auto-mode check
+> refused my first attempt to mark it passed, made before the last fact-check was
+> back. That fact-check then found wrong sentences in the documents. They are
+> corrected, but no reviewer has read the corrections. I left the review marked as a
+> conditional pass and the brief's status open.
+>
+> | Option | What it means | Cost to you | If it's wrong |
+> |---|---|---|---|
+> | **[1] Accept it as written down (recommended)** | One more short review of the last two document commits, then the branch is offered for merge as it is | None beyond the merge decision | A slow program now and then gets a shorter answer than today; TLS or HTTP lengths should show it as incomplete |
+> | **[2] Fix it in the code first** | The proxy waits for the program's next send before ending such a connection, with a test and a new review | A later merge | More code in a security file for a case nobody has reported |
+> | **[3] Drop the change** | Today's proxy stays | None | The two faults stay: a rare lost answer, and silence after a server's reset |
+>
+> Interim: nothing is merged and today's proxy keeps running.
+>
+> Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaEZBp57tQZW4apYbmH
+
+
+### Q-506 · stopped-2026-12-23-loops-stuck-on-approval-1
+**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** ANSWERED
+Q-506: [1] (from docs/human-author/answers-12-23-26.txt:15)
+
+Brief 2026-12-23-loops-stuck-on-approval's build loop stopped; re-dispatch or drop?
+
+**If you say no:** background builds keep hanging whenever a session has fetched a web page and an agent's command both writes a file and names a skill or instruction file. That has now stopped three builds: this one, Q-502 (the "open points" line) and Q-505 (the skill-split design).
+
+> Reason: review pass 1's fact-check subagent returned no report within 30 minutes
+
+This is the fix for those hangs. It is written, and by the loop's report its 152 tests pass. No review has finished.
+- **What it does:** when a background agent sends such a command, the write guard (`hooks/guard-trusted-writes.py`) refuses it at once and says how to go on, instead of asking where nobody looks. Your main session is still asked. Nothing that was stopped before gets through.
+- **Why it stopped:** the fault it fixes. The loop's note says its reviewer was not waiting on an approval. The cycle checked, and it was: the reviewer sent two commands together, one came back, and the other gets `ask` when replayed through the guard.
+- **A restart from the present session can hang the same way,** since reviewing this change means naming those files.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] re-dispatch** (recommended) | The full review runs from the start, then a merge entry comes to you (dispatch 2 of 4). The cycle waits for a session that has fetched no web page | Starting a new session, then reading one merge entry | One more loop run |
+| **[2] drop** | The brief closes; the branch is kept but not merged | None | Builds go on hanging, and each hang loses a review pass |
+
+- **Read:** `docs/working/research-2026-12-23-loops-stuck-on-approval.md` on branch `fix/loops-stuck-on-approval`.
+- **Blocks:** roadmap In flight "stop build loops hanging on an approval nobody sees".
+- **Interim:** nothing is dispatched; the branch waits. Briefs tell each loop how to avoid the prompt, which helps but did not prevent this one.
+
+What the loop wrote in its marker:
+
+> The change is built and its tests pass, but no review pass has finished, so it
+> is not ready to merge. Nothing here needs the owner.
+>
+> What is done: in a session that has fetched web content, the write guard now
+> refuses a subagent's shell command where it used to ask, and says how to go on.
+> The main session is still asked. A run of the real Claude Code showed the
+> refusal reaching a background agent and its next command running.
+>
+> What is left: review pass 1 again from the start, the full test gate, the
+> brief's status line and the ready marker. "Review state" in
+> docs/working/research-2026-12-23-loops-stuck-on-approval.md has the details.
+>
+> The subagent was not waiting on an approval: its last command had returned 22
+> minutes before it was stopped.
+>
+> Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaEZBp57tQZW4apYbmH
+
+
+### Q-505 · stopped-2026-12-22-dev-cycle-skill-split-design-1
+**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** ANSWERED
+Q-505: [1] (from docs/human-author/answers-12-23-26.txt:17)
+
+Brief 2026-12-22-dev-cycle-skill-split-design's build loop stopped; re-dispatch or drop?
+
+**If you say no:** the design stays unmerged on `research/dev-cycle-skill-split` at ad6e2348, and the fault it reports stays: after a long conversation is summarized, the dev cycle often runs without the second half of its own instructions.
+
+> Reason: one fact-check agent of review pass 2 did not report within 30 minutes
+
+This is the design for your idea of splitting the dev-cycle skill. As the loop reports it (no full review has read its final form):
+- Claude Code puts back only the first 60,000 characters of the skill after a summary. In the last ten record days 33 of 112 iterations started on a cut copy, and in 21 of them the missing part was never read back.
+- It proposes a short rule to notice the cut and read the rest first, then moving two rarely used blocks out. The token saving is small, under 3%.
+- Review pass 1 finished and its findings are fixed. Pass 2 did not finish.
+
+**Why it hung**, checked by the cycle: once a session has fetched a web page, the write guard (`hooks/guard-trusted-writes.py`) asks before a shell command that writes any file and names a skill file. The reviewer did both in one command, and the prompt went unanswered. The same happened to the reviewer in Q-502, the stopped build of the "open points" line. The fix is briefed as `docs/working/briefs/2026-12-23-loops-stuck-on-approval.md`.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] re-dispatch** (recommended) | One more full review pass, then it merges itself (dispatch 2 of 4) | None | One more loop run, about an hour, or another hang if it runs before the fix is released |
+| **[2] drop** | The brief closes; the branch is kept but not merged | None | The cut-off instructions stay as they are until someone starts over |
+
+- **Read:** `docs/working/research-2026-12-22-dev-cycle-skill-split-design.md` on branch `research/dev-cycle-skill-split`, "Short answer".
+- **Blocks:** roadmap In flight "split `skills/dev-cycle/SKILL.md` into a core and per-step references".
+- **Interim:** nothing is dispatched; the branch waits. A cycle whose copy of the skill ends in a truncation note reads the rest from the image's copy.
+
+What the loop wrote in its marker:
+
+> The design doc is written and committed. What is missing is a complete
+> second review pass, so this branch is not ready to merge.
+>
+> Done:
+> - docs/working/research-2026-12-22-dev-cycle-skill-split-design.md holds
+>   the map, the measurements, ten options, the pick and two build units.
+> - Review pass 1 of 3 is complete: one fact-check and the security,
+>   performance and tech-debt critics. Every finding is fixed.
+> - Review pass 2 of 3 is unfinished. Two of its three fact-checks
+>   reported, and their findings are fixed in f431db7d. The other was
+>   stopped at the limit. No critic has read the reworked design.
+>
+> For the next dispatch:
+> 1. Run /code-review without --loop-pass over the whole branch (three
+>    fact-checks, then the critics). The rubric,
+>    docs/reviews/code-review-rubric-2026-12-22-dev-cycle-skill-split-design.md,
+>    says what pass 2 covered. One pass is left before the cap of three if
+>    the unfinished one counts.
+> 2. Fix what it finds, add the "Loop closed at" line if it is clean, set
+>    the brief's Status line to done, and end with the ready marker.
+>
+> No question for the owner. The brief's Status line is still open.
+>
+> Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaEZBp57tQZW4apYbmH
+
+
+### Q-504 · review-loop-exit-rule
+**Needs:** you: judgment · **Opened:** 2026-12-22 · **Status:** ANSWERED
+Q-504: [2] (from docs/human-author/answers-12-23-26.txt:19)
+
+When a build's final review pass finds only fixable problems and they get fixed, may the build stop, or does it need one more pass that comes back clean?
+
+**If you say no:** nothing changes. Two of your workflow texts keep disagreeing, and each build picks one, as today.
+
+The two texts:
+- `workflows/review-fix-loop.md`, "Exit conditions", rule 1: stop once every serious finding is fixed and every smaller one is fixed or acknowledged.
+- `workflows/pr-prep.md`, step 3's completion checklist: "Final review loop introduced no new Must Fix or Must Address findings", so a pass that found something means one more pass.
+
+What the last 50 builds did (`docs/working/research-2026-12-22-fix-discipline-passes.md`, merged today):
+- 11 stopped after a final pass that had findings, once those were fixed. 22 ran a second final pass.
+- If none had run a second one, 33 of 146 passes would have been saved. Those passes raised 140 findings: 3 serious enough to block a merge, and 22 rated medium or higher.
+- The placement of findings is by script, checked by hand on five builds.
+
+Either way a build stops at three passes unless you allow more. You settled a nearby point in Q-397 [1]: two clean passes in a row are not required. This asks whether one is.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] stop once fixed** | The checklist line goes; about a fifth of review passes go with it | One merge entry | Problems that a second look would have found reach main: 3 blocking ones in these 50 builds |
+| **[2] one clean pass, or the cap** (recommended) | Rule 1 says what the checklist says | One merge entry | Builds like those 11 pay one more pass each, and more of them stop at the cap with small findings documented |
+| **[3] leave both** | No edit | None | Builds keep choosing for themselves |
+
+- **Why it's yours:** both files are your workflow texts, and the choice trades your quota against missed problems.
+- **Why [2]:** constraint S7 (`docs/constraints.md`: a cut in the review pipeline must not lose findings unless that loss was measured and accepted) is against [1] on these numbers.
+- **Read:** the research doc above, "For the dev cycle" item 3 and candidate 4 of its options table.
+- **Blocks:** nothing. The one-sentence edit is a roadmap Idea until you answer.
+- **Interim:** as today: each build follows one text or the other.
+- **If the answer differs:** nothing is redone; [1] or [2] becomes a small brief.
+
+
+### Q-502 · stopped-2026-12-22-merge-entry-open-points-1
+**Needs:** you: judgment · **Opened:** 2026-12-22 · **Status:** ANSWERED
+Q-502: [1] (from docs/human-author/answers-12-23-26.txt:21)
+
+Brief 2026-12-22-merge-entry-open-points's build loop stopped; re-dispatch or drop?
+
+**If you say no:** the branch `feat/merge-entry-open-points` stays unmerged at 97b402c0, and merge entries keep the form they have now: they do not say what is still open or which option acts on it.
+
+> Reason: a fact-check subagent of review pass 2 hung past the 30-minute limit
+
+This is the build of the `Open points` line. Every merge entry would say in one line what is still open, which option acts on it, and why you are asked. The motive: of 26 merge entries since 2026-12-09, 11 gave you no reason to pick anything but [1], and nothing on the entry said so (one reader's count).
+
+The stop is mechanical: one reviewer never reported back, and a loop may wait 30 minutes at most. As the loop reports it:
+- The text, its tests and two small corrections to older docs are built, and the tests pass.
+- Review pass 1 finished: no red, 10 amber, all fixed.
+- Pass 2 found one real defect before it stopped: a git command that missed one kind of hand-resolved merge, so the line could have said "none" when something was open. It is fixed and tested, but no review has read that fix.
+- The gate's rubric line for this branch reads `clean`. The rubric's own status line says the review is incomplete, so do not read it as finished.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] re-dispatch** (recommended) | The loop runs the one full review pass that is left (dispatch 2 of 4) | None now; a merge entry later, since this changes gate code | One more loop run, one to two hours |
+| **[2] drop** | The brief closes; the branch is kept but not merged | None | Merge entries stay as they are; a later build starts over |
+
+- **Read:** the loop's research doc `docs/working/research-2026-12-22-merge-entry-open-points.md`, on branch `feat/merge-entry-open-points`; the brief `docs/working/briefs/2026-12-22-merge-entry-open-points.md`.
+- **Blocks:** roadmap In flight "add the `Open points` line to merge entries", and the rest of "small text corrections left by the 2026-12-21 loops", which rides with it.
+- **Why it hung (found 2026-12-23):** the reviewer was waiting on an approval prompt that went unanswered. The entry for the dev-cycle skill split, Q-505, has the cause; its fix is being built. A restart before that fix is released could meet it again.
+- **Interim:** nothing is dispatched; the branch waits. If you answer [1], the restart waits for a session that has not fetched a web page: in the present one the write guard would hold each edit of a skill file for an approval (checked 2026-12-23).
+
+What the loop wrote in its marker:
+
+> The work is built and its tests pass, but the last review pass did not finish.
+> Pass 1 finished and its findings are fixed.
+> In pass 2, two of three fact-check runs reported and found one real defect.
+> The git command missed one kind of hand-resolved merge. That is fixed and tested.
+> The third run hung, and the security and API reviewers did not run in pass 2.
+> No review has read that fix, so the brief stays open.
+> Next: dispatch again. One full review pass is left to do, then the brief is set to done.
+> Nothing here needs a decision from the owner.
 
 
