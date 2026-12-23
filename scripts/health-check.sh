@@ -13,7 +13,7 @@
 # the test runner of check 5) cannot read. HEALTH_CHECK_SKIP_BATS=1 (below) only
 # warns, as does a missing jq (check 8's wiring half). A run that an unexpected
 # error or a signal ends partway exits non-zero and names the check it stopped
-# in; after a SIGKILL it can only say that it was killed.
+# in. After a SIGKILL only the process that waits for it (take_lock) can say so.
 #
 # Environment:
 #   HEALTH_CHECK_SKILLS_DIR  Directory scanned for skill files (checks 1, 9, 12, 13).
@@ -196,7 +196,8 @@ check_skill_frontmatter() {
         # metadata or dependency declarations.
         local allowed_keys="name description when requires persona-last-sampled lens non-goals adaptation-latitude"
         local unknown_keys
-        unknown_keys="$(echo "$yaml" | { grep -oE '^[a-zA-Z_-]+:' || true; } | sed 's/://' | while read -r key; do
+        # Only status 1, no match, is let through, here and in the like below.
+        unknown_keys="$(echo "$yaml" | { grep -oE '^[a-zA-Z_-]+:' || [[ $? -eq 1 ]]; } | sed 's/://' | while read -r key; do
             local found=false
             for allowed in $allowed_keys; do
                 if [[ "$key" == "$allowed" ]]; then
@@ -321,8 +322,8 @@ check_md_consistency() {
             consistent=false
             # Show the diff
             local ref_list other_list
-            ref_list="$(echo "$reference" | tr '|' '\n' | { grep -v '^$' || true; } | sort)"
-            other_list="$(echo "${workflow_sets[$mdfile]}" | tr '|' '\n' | { grep -v '^$' || true; } | sort)"
+            ref_list="$(echo "$reference" | tr '|' '\n' | { grep -v '^$' || [[ $? -eq 1 ]]; } | sort)"
+            other_list="$(echo "${workflow_sets[$mdfile]}" | tr '|' '\n' | { grep -v '^$' || [[ $? -eq 1 ]]; } | sort)"
 
             local only_in_ref only_in_other
             only_in_ref="$(comm -23 <(echo "$ref_list") <(echo "$other_list"))"
@@ -383,8 +384,10 @@ check_fixture_verdicts() {
 
         # Reverse check: verdicts that reference non-existent fixtures
         local verdict_keys
-        verdict_keys="$(grep -oP 'EXPECTED_VERDICT\["\K[^"]+' "$verdicts_file" | sort -u || true)"
-        if [[ -z "$verdict_keys" ]]; then
+        if ! verdict_keys="$({ grep -oP 'EXPECTED_VERDICT\["\K[^"]+' "$verdicts_file" || [[ $? -eq 1 ]]; } | sort -u)"; then
+            fail "$skill_name: could not read every entry in expected-verdicts.bash, so not all were compared"
+            all_ok=false
+        elif [[ -z "$verdict_keys" ]]; then
             fail "$skill_name: no EXPECTED_VERDICT[\"<fixture>\"] entry found in expected-verdicts.bash"
             all_ok=false
         fi
@@ -728,7 +731,7 @@ check_hook_wiring() {
                 | sed "s#{{CLAUDE_DIR}}#${CLAUDE_CONFIG_DIR:-$HOME/.claude}#g")" || unread=1
     if [[ -n "$unread" || -z "$commands" ]]; then
         unread=1
-        warn "could not read every hook command in hooks/wiring.json, so not all were compared"
+        warn "found no hook command in hooks/wiring.json, or could not read them all, so not all were compared"
     fi
     while IFS= read -r cmd; do
         [[ -n "$cmd" ]] || continue
@@ -873,14 +876,15 @@ check_doc_freshness() {
         # First YYYY-MM-DD in the field; anything after it is commentary.
         local last_verified raw_verified
         raw_verified="$(_freshness_field "Last verified" "$doc")"
-        last_verified="$(grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}' <<< "$raw_verified" | head -1 || true)"
+        last_verified="$({ grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}' <<< "$raw_verified" || [[ $? -eq 1 ]]; } | head -1)"
         [[ -n "$raw_verified" && -z "$last_verified" ]] && last_verified="$raw_verified"
 
-        # Path-like tokens only (contain / or a file extension); separators and
-        # parenthetical commentary vary between docs.
+        # Path-like tokens only (contain / or a file extension, and more after
+        # it: "dir/" alone is dropped); separators and parenthetical commentary
+        # vary between docs.
         local relevant_paths
         relevant_paths="$(_freshness_field "Relevant paths" "$doc" \
-            | grep -oE '[A-Za-z0-9_.-]*[/.][A-Za-z0-9_./-]*[A-Za-z0-9_/]' | tr '\n' ' ' || true)"
+            | { grep -oE '[A-Za-z0-9_.-]*[/.][A-Za-z0-9_./-]*[A-Za-z0-9_/]' || [[ $? -eq 1 ]]; } | tr '\n' ' ')"
 
         if [[ -z "$last_verified" || -z "$relevant_paths" ]]; then
             missing_fields=$((missing_fields + 1))
@@ -1191,7 +1195,7 @@ take_lock() {
         [[ "$rc" -ne 75 ]] || red "gave up waiting for health-check.lock after ${HEALTH_CHECK_LOCK_WAIT}s: nothing was checked"
     fi
     # A status above 128 means a signal; after a SIGKILL nothing else says so.
-    [[ "$rc" -le 128 ]] || red "The health check, or a command in it, was killed (exit status $rc): not every check ran"
+    [[ "$rc" -le 128 ]] || red "The health check, or a command in it, was killed (exit status $rc): some checks may not have run"
     exit "$rc"
 }
 

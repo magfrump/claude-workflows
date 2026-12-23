@@ -741,12 +741,12 @@ JSON
   mkdir -p "$root/hooks" "$cfg"
   echo '{}' > "$root/hooks/wiring.json"; echo '{}' > "$cfg/settings.json"
   CLAUDE_CONFIG_DIR="$cfg" _run_gate "$root" check_hook_wiring
-  [[ "$output" == *"⚠ could not read every hook command in hooks/wiring.json"* && "$output" != *"all targets present"* ]]
+  [[ "$output" == *"⚠ found no hook command in hooks/wiring.json, or could not read them all"* && "$output" != *"all targets present"* ]]
   # jq stops at the entry without hooks, after one command that is wired.
   echo '{"hooks":{"A":[{"hooks":[{"command":"bash /dev/null"}]},{},{"hooks":[{"command":"bash /x"}]}]}}' > "$root/hooks/wiring.json"
   echo '{"hooks":{"A":[{"hooks":[{"command":"bash /dev/null"}]}]}}' > "$cfg/settings.json"
   CLAUDE_CONFIG_DIR="$cfg" _run_gate "$root" check_hook_wiring
-  [[ "$output" == *"⚠ could not read every hook command in hooks/wiring.json"* && "$output" != *"all targets present"* ]]
+  [[ "$output" == *"⚠ found no hook command in hooks/wiring.json, or could not read them all"* && "$output" != *"all targets present"* ]]
 }
 
 @test "gate 12: a persona last sampled long ago is reported stale" {
@@ -947,6 +947,35 @@ STUB
   [[ "$output" != *"✓ foo"* && "$output" == *"FAIL=1"* ]]
 }
 
+@test "gates 1, 4 and 11: a grep or sort that fails partway is not a match that found nothing" {
+  local root real; root="$(_fixture_repo)"; real="$(command -v grep)"
+  mkdir -p "$root/test/skills/foo/fixtures" "$root/skills/s" "$root/docs/spikes" "$root/sort" "$root/grep"
+  touch "$root/test/skills/foo/fixtures/a.md"
+  printf 'EXPECTED_VERDICT["%s"]="x"\n' a.md gone.md > "$root/test/skills/foo/expected-verdicts.bash"
+  printf '#!/bin/sh\nhead -n 1\nexit 2\n' > "$root/sort/sort"
+  # Only the calls with -o (the lists) fail, after one line.
+  cat > "$root/grep/grep" <<EOF
+#!/bin/bash
+[[ "\$1" == -o* ]] || exec "$real" "\$@"
+"$real" "\$@" | head -n 1; exit 2
+EOF
+  chmod +x "$root/sort/sort" "$root/grep/grep"
+  local tool
+  for tool in sort grep; do
+    PATH="$root/$tool:$PATH" _run_gate "$root" check_fixture_verdicts
+    [[ "$output" == *"✗ foo: could not read every entry in expected-verdicts.bash"* ]]
+    [[ "$output" != *"✓ foo"* && "$output" == *"FAIL=1"* ]]
+  done
+
+  # Checks 1 and 11 end the run there, and the EXIT trap names them.
+  printf -- '---\nname: s\ndescription: a skill\nwhen: now\nbogus: x\n---\n' > "$root/skills/s/SKILL.md"
+  PATH="$root/grep:$PATH" HEALTH_CHECK_SKILLS_DIR="$root/skills" _run_gate "$root" check_skill_frontmatter
+  [[ "$output" != *"✓"* && "$output" != *"FAIL=0"* ]]
+  printf 'Last verified: 2021-01-01\nRelevant paths: src/a.sh, src/b.sh\n' > "$root/docs/spikes/s.md"
+  PATH="$root/grep:$PATH" _run_gate "$root" check_doc_freshness
+  [[ "$output" != *"✓"* && "$output" != *"FAIL=0"* ]]
+}
+
 @test "gate 11: what it cannot read or compare is warned about, never fresh" {
   local root; root="$(_fixture_repo)"
   mkdir -p "$root/docs/spikes" "$root/docs/thoughts" "$root/bin"
@@ -980,7 +1009,7 @@ STUB
   run env -u HEALTH_CHECK_LOCK_HELD bash -c 'source "$1"; REPO_ROOT="$2"; take_lock' _ "$SCRIPT" "$root"
   echo "$output"
   [ "$status" -eq 137 ]
-  [[ "$output" == *"The health check, or a command in it, was killed (exit status 137): not every check ran"* ]]
+  [[ "$output" == *"The health check, or a command in it, was killed (exit status 137): some checks may not have run"* ]]
 }
 
 @test "a run that stops partway names the check it stopped in; one that ends normally does not" {
