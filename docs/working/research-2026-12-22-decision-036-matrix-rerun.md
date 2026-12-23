@@ -1,6 +1,6 @@
 # Research: does decision 036 still hold? The matrix re-run
 
-**The pick stands: cc-isolated and the workflows stay in one repository.** Nobody has turned up who needs the split. The commit that fired the trigger is evidence against splitting: the workflows side now loads a file from the sandbox side, so neither half can run its tests alone. One of the record's arguments did get weaker (shared ledgers), and that does not change the result.
+**The pick stands: cc-isolated and the workflows stay in one repository.** Nobody has turned up who needs the split. The commit that fired the trigger is evidence against splitting: it made a workflows script load a file from the sandbox side, one more reason why neither half can run its tests alone. One of the record's arguments did get weaker (shared ledgers), and that does not change the result.
 
 - **Goal**: Answer whether decision 036 (`docs/decisions/036-cc-isolated-repo-split.md`, "the record": keep the sandbox under `devcontainer-config/` and the skills, workflows and patterns in one repository) still holds on today's history.
 - **Project state**: this branch delivers this doc · standalone, a revisit trigger's response · not blocked (cite: docs/working/briefs/2026-12-22-decision-036-matrix-rerun.md)
@@ -14,7 +14,7 @@
 
 Two corrections to how those figures are read:
 
-- **"1 of 43" is not the both-sides count.** It counts commits that touched *only* `devcontainer-config/` (706617825). The trigger's text and this unit's brief treat it as the count of commits touching both sides. That count also happens to be 1 at the record's date (2112dcb1), so the trigger's condition had already been met once, as a bare count, when it was written. The working doc says "zero touched both" and lists that same commit's `skills/code-review/SKILL.md` a page later.
+- **"1 of 43" is not the both-sides count.** It counts commits that touched *only* `devcontainer-config/` (706617825). This unit's brief treats it as the count of commits touching both sides. The trigger names it correctly but ties it to a commit touching both sides, which it does not measure. That other count also happens to be 1 at the record's date (2112dcb1), so the trigger's condition had already been met once, as a bare count, when it was written. The working doc says "zero touched both" and lists that same commit's `skills/code-review/SKILL.md` a page later.
 - **The 43 include two merge commits.** Without merges it is 41. The rest of this doc leaves merges out, so nothing is counted twice.
 
 | Commits touching `devcontainer-config/` | To the record, merges in | To the record | Since the record | All to today |
@@ -28,7 +28,7 @@ Two corrections to how those figures are read:
 | Touch either ledger | 27 | 26 (63%) | 16 (10%) | 42 (20%) |
 | Would need a commit in each repo after a split (estimate) | 32 | 31 (76%) | 60 (36%) | 91 (44%) |
 
-The last row is an estimate: it depends on the script's list of tests and guides that would move with the sandbox (`MOVES`). It counts a commit that touches a shared ledger or anything else outside that list and outside `docs/`.
+The last row is an estimate: it depends on two lists in the script. `MOVES` names the tests and guides that would move with the sandbox. `LEDGER` names the shared records, and is wider than the two ledgers above (the roadmap and the override log are in it, for example). A commit counts when it touches a shared record, or anything outside both `MOVES` and `docs/`.
 
 **The ledger argument is weaker than the record says.** "Roughly half of all cc-isolated commits" is now 10% of those made since. The likely reasons, not measured: build loops may not write the questions files or decision records, so the dev cycle adds those rows in commits of its own; and review-fix rounds add many small commits, which swells the denominator. Counting landings (steps of main's first-parent line) instead of commits softens the drop: 25 of 40 landings touched a ledger up to the record (63%), 17 of 54 since (31%). Either way a split would still double a real share of the work, but no longer half of it.
 
@@ -38,9 +38,9 @@ The last row is an estimate: it depends on the script's list of tests and guides
 |---|---|
 | 2112dcb1 (2026-07-29) | **No.** It bakes the workflows into the image. The skill edit, which model reviewers run on, is a separate change that rode in the same commit. |
 | a51fee8b (2026-12-14) | **Yes, as a landing.** The dev-cycle digest's git check (`scripts/lib/git-exec-state.sh`) loads the sandbox's `cc-exit-scan.sh`. So `install.sh` has to put that file in the image, the list of gate code has to name it, and `skills/dev-cycle/SKILL.md` quotes that list. Tests hold the three together. Strictly, two commits in order (sandbox side first) would also have passed. |
-| 7de62b97 (2026-12-15) | **No.** A round of review fixes. Its only change under `devcontainer-config/` is comments in `cc-exit-scan.sh`; the skill edits reword how the owner's answer is read. |
+| 7de62b97 (2026-12-15) | **No.** A round of review fixes. Its only change under `devcontainer-config/` is comments in `cc-exit-scan.sh`; the skill edits change how the owner's answer is read, what a filed entry quotes and the record template. |
 
-So the trigger fired correctly, on one commit and not two. Merge 6977b1a4 brought in both and is not counted again.
+So the trigger fired correctly on one commit and not two, if "has to" is asked of the landing. Asked of a single commit, none had to. "Had to" below means the landing. Merge 6977b1a4 brought in both and is not counted again.
 
 Two other landings show both sides in their combined diff, f8245afa (2026-09-21) and f265d7f2 (2026-10-15). Both are batch merges of unrelated units: no commit inside either touches both sides. They are not coupling.
 
@@ -59,7 +59,13 @@ Two other landings show both sides in their combined diff, f8245afa (2026-09-21)
 
 December's two are one unit of work. Four of the six months have fewer than 20 commits, so their shares mean little.
 
-**What did change is the shape of the link.** The record calls the coupling "one-directional and narrow": the sandbox ships the workflows. Since a51fee8b it runs both ways, because `scripts/lib/git-exec-state.sh` sources `devcontainer-config/cc-exit-scan.sh`. That is a fact about today's code, not a trend.
+**The link runs both ways, and did before a51fee8b.** The record calls the coupling "one-directional and narrow": the sandbox ships the workflows. Three ties run the other way:
+
+- `hooks/live-verify-gate.sh`, which refuses a commit of a sandbox file without a `Live-verified:` line, holds its own list of those files. It did at the record's date. Six commits since the record change it together with `devcontainer-config/`.
+- `scripts/lib/runtime-log.sh` reads the sandbox's logs, and a test pins the format strings in `cc-sni-proxy.py` and `init-firewall.sh` (since d4ffb3ff, 2026-12-02).
+- `scripts/lib/git-exec-state.sh` sources `devcontainer-config/cc-exit-scan.sh`. This is the first direct load, new in a51fee8b.
+
+The first two never show in the "both sides" counts, because the trigger leaves out `hooks/` and `scripts/`. So those counts understate the coupling, which again argues for one repository.
 
 ## 4. The record's other triggers
 
@@ -67,7 +73,7 @@ December's two are one unit of work. Four of the six months have fewer than 20 c
 |---|---|---|
 | A second operator or machine needs cc-isolated without the workflows | No | One author address over all of `git log --format=%ae`. No request for it in the roadmap, the questions files or `docs/human-author/`. The repo cannot show how many machines are in use. The expected multi-author repos (`docs/working/watching.md`, Q-351, the next threat-model walkthrough) are about other people's commits, not a sandbox without the workflows. |
 | A second consumer of the payload | Fired earlier, already answered | `install.sh` also installs the payload on the bare host. Q-107 (the archived question on this trigger, answered 2026-10-15) found the harm mostly covered, because both targets share one `assemble()`, and filed the rest as a low-priority roadmap Idea. No third consumer since. |
-| `log.md` or `questions.md` split per subsystem | No | One `log.md`. The questions file has an archive and a watching file beside it, split by status and not by subsystem. |
+| `log.md` or `questions.md` split per subsystem | No | One `log.md`. The questions file has an archive and a watching file beside it, split by status and by who acts, not by subsystem. |
 | A per-subsystem test selector exists and cc-isolated's suites still cannot run alone | No | `scripts/run-tests.sh` takes file names since c2322a212 (2026-09-28), so its suites can be run alone inside this repo. The record's third finding was right. |
 | The workflows side gets its own release cadence | No | No git tags. A release is one run of `install.sh`, which ships both sides together. |
 
@@ -102,9 +108,9 @@ The five options that reached the working doc's scorecard, with its criteria. H1
 | `test/link-claude-home-wiring.bats` (sandbox side), without the workflows side's directories | 17 of 17 pass | all 17 fail |
 | The same suite at the record's commit, likewise | not run | all 13 fail |
 
-The last row means the working doc's ✓ on H4 was already wrong for the splits when it was given. The first row is new since a51fee8b. A split could repair H4 only by keeping a second copy of the scan, or by moving it to one side and having the other fetch it.
+The last row means the working doc's ✓ on H4 was already wrong for the splits when it was given. The first row is new since a51fee8b. To repair H4, a split would need every shared file available on both sides: at least the scan, `hooks/wiring.json`, and the two sandbox files whose log formats the workflows side tests. That means second copies, or one side fetching from the other. Either would also have to meet `docs/constraints.md`: gate code runs from a copy the change under review cannot edit (H1 there), and each rule has one source (S3).
 
-The same H4 failure applies to the splits the record had already pruned ([3], [8], [9], [10], [14]). For [1], [5], [6], [11], [13] and [15] nothing counted here changes a score. The ledger figures move no score either: they bear on how much friction a split adds, and the working doc has no column for that.
+The same H4 failure applies to the splits the record had already pruned ([3], [8], [9], [10], [14]); [10] was already marked as failing it. For [1], [5], [6], [11], [13] and [15] nothing counted here changes a score. The ledger figures move no score either. They bear on S1 (less review and clone surface), which the working doc first gave the splits and then took back: a split cannot meet it, because review follows the branch, and the shared ledgers made it worse. The first reason still holds. The second is weaker now.
 
 **Result: the pick stands, more firmly than before.** Do nothing still has no hard-constraint gap and no cost, and both splits have one gap more than the record gave them. What would change the answer is a person who needs one half without the other.
 
@@ -117,7 +123,7 @@ The same H4 failure applies to the splits the record had already pruned ([3], [8
 
 ### Prior failures
 
-The grep was `payload|denominator|counts-written|repo-split` over `docs/failure-patterns.md`. Most hits are measurements that picked the wrong denominator (FP-077, FP-078, FP-088, FP-099, FP-108, FP-110, FP-114). Two bear directly: FP-153 (counts written from memory, so every figure here comes from a command) and FP-176 (a trigger that fires again on unchanged facts, which the draft below avoids). FP-158 is the installer's missing-source case, already fixed.
+The grep was `payload|denominator|counts-written|repo-split` over `docs/failure-patterns.md`. Most hits are measurements fixed by correcting the denominator (FP-077, FP-078, FP-088, FP-099, FP-108, FP-110, FP-114). Two bear directly: FP-153 (counts written from memory, so every figure here comes from a command) and FP-176 (a trigger that fires again on unchanged facts, which the draft below avoids). FP-158 is the installer's missing-source case, already fixed.
 
 ## For the dev cycle
 
@@ -126,17 +132,18 @@ The grep was `payload|denominator|counts-written|repo-split` over `docs/failure-
 
    > `if a third landing since 782b3b75 has to touch both devcontainer-config/ and skills|workflows|patterns for a non-doc reason → the two sides share an interface nobody has written down; consider [11]'s seam. This is not a reason to split: cross-side commits count against a split (re-run of 2026-12-22, docs/working/research-2026-12-22-decision-036-matrix-rerun.md).`
 
-   Three is a judgment, not a measurement: the history so far holds one. This lists the candidates; read each to see whether it had to:
+   Three is a judgment, not a measurement: the history so far holds one. `hooks/` and `scripts/` stay out of it, as in the record's wording, because the live-verify gate lists sandbox files by name and so a new one often needs an edit there; with them in, the trigger would fire on routine work. This lists the candidate landings (it works from any directory); read each to see whether it had to:
 
    ```bash
-   git log --no-merges --format=%h 782b3b75..main -- devcontainer-config/ | while read -r h; do
-     if git show --format= --name-only "$h" | grep -qE '^(skills|workflows|patterns)/'; then echo "$h"; fi
+   git log --first-parent --format=%h 782b3b75..main | while read -r h; do
+     f="$(git diff --name-only --no-renames "$h^1" "$h")"
+     if grep -q '^devcontainer-config/' <<<"$f" && grep -qE '^(skills|workflows|patterns)/' <<<"$f"; then echo "$h"; fi
    done
    ```
 
-   It prints nothing at 782b3b75, so today's facts do not fire it. Over `74a501b28..782b3b75` it prints a51fee8b and 7de62b97.
+   It prints nothing for main at 782b3b75, so today's facts do not fire it. Over `74a501b28..782b3b75` it prints 6977b1a4, the one real case, and the two batch merges of section 2.
 3. **Until the owner takes the draft**, record the trigger as "fired, answered by this doc" for a51fee8b and 7de62b97, and do not re-run the matrix for them.
-4. **Two statements in the record are out of date**, for whoever next edits it: the coupling is no longer "one-directional" (section 3), and "roughly half of all cc-isolated commits" touching the shared ledgers is now 10% of commits since, or 31% of landings (section 1).
+4. **Two statements in the record are out of date**, for whoever next edits it: the coupling is not "one-directional" (section 3), and "roughly half of all cc-isolated commits" touching the shared ledgers is now 10% of commits since, or 31% of landings (section 1).
 
 ## Appendix: the recount script
 
@@ -192,4 +199,4 @@ for r in 74a501b28 782b3b75; do                           # files naming the dir
 done
 ```
 
-For the H4 table: `git archive COMMIT | tar x -C DIR` into an empty directory, delete one side there (`devcontainer-config/`; or `skills workflows patterns hooks scripts global-instructions`), and run `bats SUITE` in it.
+For the H4 table: `git archive COMMIT | tar x -C DIR` into an empty directory, delete one side under it by full path (`DIR/devcontainer-config`; or `DIR/skills` and the same for `workflows`, `patterns`, `hooks`, `scripts` and `global-instructions`), and run `bats SUITE` there.
