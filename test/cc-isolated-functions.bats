@@ -1343,7 +1343,7 @@ fake_payload_and_dest() {
 # A bless hashes files; it cannot know whether a container built from them works
 # (two boundary changes shipped blessed-but-unverified and cost a six-day outage,
 # #44). The launcher therefore bakes the blessed hash into the image, and only a
-# passing self-probe against a container carrying THAT hash writes the receipt.
+# passing self-probe and mod check on a container carrying THAT hash write the receipt.
 
 # A devcontainer stub that answers the in-container reads probe_boundary makes.
 # STUB_IMAGE_HASH → /etc/cc-config-hash; STUB_FP → the workspace fingerprint;
@@ -3553,7 +3553,7 @@ assert_mods_refused() {
   assert_mods_refused "the check script is missing or cannot run: run devcontainer-config/install.sh first (cc-mod-check.sh exit 127)"
 }
 
-@test "mod check: --probe-only whose image lacks the script, or cannot run it, refuses" {
+@test "mod check: --probe-only whose image cannot run the script refuses" {
   mod_run probe 126 "permission denied"
   assert_mods_refused "the check script is missing or cannot run: run devcontainer-config/install.sh first (cc-mod-check.sh exit 126)"
 }

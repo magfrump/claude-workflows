@@ -3,7 +3,7 @@
 - **Goal**: Build unit 2 of the mod-gap design: every cc-isolated launch runs the image's own mod check and refuses to start Claude Code when a planted mod loads or the check cannot tell.
 - **Problem framing**: The image build proves the control on one Claude Code version, and the container then updates that version by itself, so the proof has to be repeated on the version about to run. Considered and discarded: "stop the updates", which changes the owner's choice of `latest` (Q-455 [3], the answer that the image tracks the newest Claude Code).
 - **Project state**: delivers unit 2, the last unit of the mod-gap design · follows unit 1, merged at f54d2405 · not blocked (cite: docs/working/research-2026-12-22-mod-gap-design.md)
-- **Task status**: in-progress (built and tested, review next)
+- **Task status**: complete (built, tested and reviewed; the host check below is owed)
 
 ## What exists
 
@@ -80,7 +80,7 @@ The other checks in `probe_boundary`: behavioural, refusing, with `rebuild_hint`
   Expected near the end, in this order, with another version and hash:
 
   ```
-  Checking that Claude Code refuses mods (this can take about 65 seconds, or your CC_MOD_CHECK_TIMEOUT) …
+  Checking that Claude Code refuses mods (this can take about 65 seconds, or your CC_MOD_CHECK_TIMEOUT plus 5) …
   cc-mod-check: claude 2.1.356 refused all four planted mods (1 s)
   Boundary self-probe and mod check passed (canary invisible · … · firewall complete · mods refused).
   Recorded config 0123456789abcdef as verified live in /home/you/.config/claude-devcontainer/verified-live.sha256.
@@ -89,7 +89,7 @@ The other checks in `probe_boundary`: behavioural, refusing, with `rebuild_hint`
 
   A `PROBE FAIL (mods)` line and `exit 1` mean that it refused; the lines after it say what to do. The seconds in the second line are the script's own time, without what `devcontainer exec` adds: 5 or more would refute the design's guess that the check adds under 5 seconds to a launch.
 - **Until that release, nothing changes on the host.**
-- **Still wanted, and out of this unit's reach:** `scripts/cc-mod-check.sh` on the gate-code and enforcement lists (already a roadmap item), and the "WHERE THIS RUNS" part of its header, which names only the image build and now needs the launcher too.
+- **Still wanted, and out of this unit's reach:** `scripts/cc-mod-check.sh` on the gate-code and enforcement lists (already a roadmap item), and the "WHERE THIS RUNS" part of its header, which names only the image build and now needs the launcher too; the comment at `devcontainer-config/Dockerfile:496` likewise names only the self-probe.
 
 ## Files read
 

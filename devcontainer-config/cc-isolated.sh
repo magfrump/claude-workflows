@@ -116,7 +116,7 @@ verified_hash() {
   [ -f "$v" ] && tr -d '[:space:]' < "$v" || true
 }
 
-# 0 iff the blessed config has passed a live self-probe and mod check.
+# 0 iff the last config recorded as passing a live self-probe and mod check is the blessed one.
 is_verified_live() {
   local b v
   b="$(blessed_hash)" || return 1
@@ -745,7 +745,7 @@ probe_boundary() {
 probe_mods() {
   local ws="$1" out rc=0 why="could not tell whether mods are refused"
   shift
-  echo "Checking that Claude Code refuses mods (this can take about 65 seconds, or your CC_MOD_CHECK_TIMEOUT) …"
+  echo "Checking that Claude Code refuses mods (this can take about 65 seconds, or your CC_MOD_CHECK_TIMEOUT plus 5) …"
   out="$(devcontainer exec "$@" /opt/claude-workflows/scripts/cc-mod-check.sh 2>&1)" || rc=$?
   if [ "$rc" -eq 0 ]; then printf '%s\n' "$out" | scan_vis; return 0; fi
   case "$rc" in
@@ -753,7 +753,7 @@ probe_mods() {
     126|127) why="the check script is missing or cannot run: run devcontainer-config/install.sh first" ;;
   esac
   printf 'PROBE FAIL (mods): %s (cc-mod-check.sh exit %s)\n%s\n' "$why" "$rc" "$out" | scan_vis >&2
-  echo "  First do what a 'way forward' line above says. If that does not clear it, recreate the container" >&2
+  echo "  If a 'way forward' line is shown above, do that first. If the refusal stays, recreate the container" >&2
   echo "  (this ends any session running in it), which goes back to the image's own Claude Code:" >&2
   rebuild_hint "$ws" "$@"
   echo "  If it updates itself and is refused again, stop the updates: in the claude-workflows repo add" >&2
@@ -1000,8 +1000,8 @@ main() {
   if ! is_verified_live; then
     echo "NOTE: blessed config $CC_CONFIG_HASH has NOT been verified in a live container."
     echo "      This run is that verification: the container is recreated if it was built"
-    echo "      from another config, and the self-probe must pass (including the node-run"
-    echo "      firewall probes and the mod check) before anything starts. A pass records the hash in"
+    echo "      from another config, and the self-probe (including the node-run firewall"
+    echo "      probes) and the mod check must pass before anything starts. A pass records the hash in"
     echo "      $(verified_path)."
   fi
 
