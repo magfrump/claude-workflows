@@ -601,3 +601,12 @@ Trigger: Now holds no item ready for a brief and its text has changed since the 
 - Close the places where the health check still stops or skips without a word, in one build (signal: the missing-tools build named four, and the parallel-lint build one)
 - Refuse a test that hides a process from every reader (signal: T92 did, and other installer tests failed for it; only a comment in `test/install-host.bats` now says not to)
 - Do nothing about `override-log-prefilter.py` missing from this container: the next release brings it (signal: a review build ran main's copy instead)
+
+## Brainstorm 2026-12-23, seventh (iteration 2026-12-23-2200 UTC)
+
+Trigger: Now holds no item ready for a brief and has changed since the sixth, and one of three build slots is free. Read: this digest, the Ideas, the two newest builds' "For the dev cycle" sections; the idea source in `docs/dev-cycle.md` was read for the earlier ones today.
+
+- Print the machine's load beside a failed suite, and name three more skips, in one build (signal: two health checks failed from load alone on 2026-12-22, and the build merged at 693c714b named the skips)
+- Have a build that gives the owner a measured figure say which sizes it measured (signal: Q-507's figure was too low, so Q-513 asks again)
+- Share the retrying file listing between the health check and the test runner (signal: the build merged at 693c714b left two copies)
+- Do nothing about the remaining small skips until one is seen (signal: no file triggers them today)
