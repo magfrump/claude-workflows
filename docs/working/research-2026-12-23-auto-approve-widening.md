@@ -8,15 +8,15 @@
 ## Summary
 
 1. **Every permission stop on record here came from the write guard** (`hooks/guard-trusted-writes.py`), none from a missing approval. In 30 days, 67 calls stopped to ask. All 67 replay as the guard's "ask", in the 4 sessions where it fired, each after a web fetch.
-2. **None of the 67 aimed at a file the guard protects.** 37 were scratch files written with the Write tool. 30 were shell commands that wrote scratch files, a commit message or a research doc, or wrote nothing, and mentioned a skill or instruction file.
+2. **None of the 67 aimed at a file the guard protects.** 37 were scratch files written with the Write tool. 30 were shell commands that wrote scratch files, a commit message or a tracked file under `docs/`, or wrote nothing, and named a skill or instruction file.
 3. **The auto-approve hook is inert in this container.** It approved 8 of 65,154 shell commands, and Claude Code runs all 8 without it. The sessions run in Claude Code's `auto` mode, where a classifier, not the owner, decides what no rule covers.
-4. **No approval can lift a guard ask.** An allow rule, a hook that answers "allow", and every permission mode, `bypassPermissions` included, still prompt when another hook says "ask" (measured on 2.1.357). So of the ways to widen, only a change to the guard removes a stop that happened.
+4. **Allow rules, the auto-approve hook and permission modes cannot lift a guard ask.** With all of them in place, `bypassPermissions` included, a call still prompts when another hook says "ask" (measured on 2.1.357). One other thing can: a hook on the later `PermissionRequest` event, which answers the prompt itself. It is a worse way to do what a change to the guard does (section 3).
 5. **Outside `auto` mode the hook would not help much either.** Of 400 real commands replayed in the default mode, 323 prompt. The hook with this project's rules saves 0, with the shelved 778-rule list 11, with 8 rules 10.
 6. **Recommended, as two separate decisions:** let the guard pass scratch files (widens; with the fix already in progress it covers all 67), and retire the auto-approve hook.
 
 ## Method, and what it misses
 
-**Period and records.** This container's transcripts for the project: 55 sessions, 2026-11-24 to 2026-12-23 21:06 UTC, Claude Code 2.1.331 to 2.1.356. They hold 65,154 Bash, 2,986 Write and 1,398 Edit calls; 59,631 of the Bash calls are subagents'. [observed]
+**Period and records.** This container's transcripts for the project: 55 sessions, 2026-11-24 to 2026-12-23 21:08 UTC, Claude Code 2.1.331 to 2.1.356. They hold 65,154 Bash, 2,986 Write and 1,398 Edit calls; 59,631 of the Bash calls are subagents'. [observed]
 
 **How a stop is recognised.** Each tool result carries a `permissionDecision` record. A call a person answered has `source: user_temporary`; one the person declined has `toolDenialKind: user-rejected` and no decision. This settles what the earlier feedback could not see (an approved prompt was thought to leave no trace). Two checks agree with it: [observed]
 - Replaying the calls made after a session's first web fetch, and every stop, through the installed guard gives "ask" for exactly 67 calls. 54 are recorded as approved by a person and 13 as declined. No call the guard asks about ran without a person's answer.
@@ -39,8 +39,8 @@ The replay scripts were scratch and are not kept. "Repeating the count" below ho
 |---|---|---|---|---|
 | Write tool, scratch script in the job folder under the config dir | 31 | 31 | 0 | Write `~/.claude/jobs/ID/tmp/REVIEW/setup.sh` |
 | Write tool, test fixture with a policy-like name in the session scratchpad | 6 | 0 | 6 | Write `SCRATCH/fixture/.claude/settings.json` |
-| Shell command that writes something and only mentions a skill or instruction file | 24 | 18 | 6 | `cat > $S/brief.md <<'E'` … "read `…/skills/NAME/SKILL.md`" … `E` |
-| Shell command that builds a fixture with a policy-like name in scratch | 6 | 5 | 1 | `mkdir -p a/test/skills/s/fixtures; : > a/test/skills/s/…` |
+| Shell command that writes something and only mentions a skill or instruction file | 23 | 18 | 5 | `cat > $S/brief.md <<'E'` … "read `…/skills/NAME/SKILL.md`" … `E` |
+| Shell command that builds a fixture or a copy with a policy-like name in scratch | 7 | 5 | 2 | `mkdir -p a/test/skills/s/fixtures; : > a/test/skills/s/…` |
 | **All** | **67** | **54** | **13** | |
 
 - **Who:** 65 of 67 were subagents' calls, where nobody was watching for a prompt.
@@ -95,19 +95,20 @@ None is inert.
 
 | Candidate | Evidence | What removing it changes |
 |---|---|---|
-| `auto-approve-allowed-commands.sh`, its test file and wiring entry (1,073 and 759 lines) | 0 commands in 30 days that needed it; 0 of 600 replayed with this project's rules | Nothing here. A session outside `auto` mode, in a project with broad rules, would be asked about `cd DIR && git …` again. No call can start running because the hook is gone. A hook process of about 0.16 s per shell command goes (`docs/reviews/performance-review-2026-12-22-auto-approve-narrowing.md`); it runs beside the guard, so the time saved is less |
+| `auto-approve-allowed-commands.sh`, its test file and wiring entry (1,073 and 759 lines) | 0 commands in 30 days that needed it; 0 of 600 replayed with this project's rules | Nothing here. A session outside `auto` mode, in a project with broad rules, would be asked about `cd DIR && git …` again. No call can start running because the hook is gone. A hook process per shell command goes: 0.16 s as installed, 0.23 s as on main (`docs/reviews/performance-review-2026-12-22-auto-approve-narrowing.md`). It is the slowest of the three hooks that run together, so most of that is saved |
 | The guard's ask on scratch files | 37 asks, none on a protected file | Section 3, option G2 |
 
 ## 3. What to widen
 
 ### Two facts that decide most of it
 
-Measured on 2.1.357 with `echo`, `touch` and `ls`: [observed]
+Measured on 2.1.357 with three harmless commands: [observed]
 
 | Setup | Result |
 |---|---|
 | One hook says "ask", another says "allow", and allow rules match | Prompts, 3 of 3 |
 | A hook says "ask", in modes `default`, `acceptEdits`, `dontAsk`, `auto`, `bypassPermissions` | Prompts, 3 of 3 in each |
+| A hook says "ask", and a `PermissionRequest` hook says "allow", in `default`, `auto`, `bypassPermissions` | Runs, 3 of 3 in each. Main thread only; a subagent's prompt was not tried |
 
 And in `auto` mode a hook's "allow" is recorded in place of the classifier's verdict. So there, widening the hook or the rules removes no prompt; it removes a review. [observed in the 8 records; that the classifier was not consulted is inferred]
 
@@ -126,9 +127,12 @@ And in `auto` mode a hook's "allow" is recorded in place of the classifier's ver
 | One rule, `Bash`: allow every shell command | 0 | 0 | Everything on the leak list | Same |
 | `auto` mode | In use: the 67 happened under it | Not replayed: it needs a live model | What the classifier misses | It is what runs today |
 | `bypassPermissions` mode | 0 | None expected; `touch` with no rule ran | Everything on the leak list | |
+| A `PermissionRequest` hook that says "allow" | Up to 67; not tried for subagents, who made 65 | Not replayed | It sees the prompt, not why it was raised. A broad one also answers Claude Code's own safety prompts; a narrow one needs a second copy of the guard's path rules | Nothing |
 | **Change the guard** (below) | **37 to 67** | Not applicable | See below | |
 
-Why rules help so little: the prompts are about form. Of the 323, 273 begin by changing or setting a folder, 187 use a variable, 174 run an interpreter, and 4 are single simple commands. Claude Code says of most that part of the command cannot be checked before it runs.
+Why rules help so little: the prompts are about form. Of the 323, 273 hold a line that changes or sets a folder, 187 use a variable, about 100 run an interpreter, and 4 are single simple commands. Claude Code's stated reason is that part of the command cannot be checked before it runs for 134, and a folder change before a git command for 69; for 98 it gives none.
+
+The `PermissionRequest` hook is rejected: the guard already knows the path and the reason, so the exemption belongs there. Its existence also means the guard's ask is not a floor. Any later hook or plugin that answers prompts would switch it off without a sign.
 
 ### The Q-098 leak list as a test set
 
@@ -142,7 +146,7 @@ Q-098 is the shelved watch on shipping a global allow list. RAN means no prompt,
 | `man -l FILE`, `date -f FILE` | asks | asks | RAN | RAN |
 
 - The third row needs no widening at all: Claude Code allows it with no rule. It should leave the leak list.
-- **Does a smaller list stand on its own?** Yes in effect: 8 rules gain 10 of the 11 commands the 778 gain. Not in safety: those same `git log` and `git diff` rules carry the two worst leaks. And it gains nothing in `auto` mode. So Q-098 has no reason to wait for a sandbox; it can close if the hook is retired.
+- **Does a smaller list stand on its own?** In effect, only with the hook: together they gain 10 of the 11 commands the 778 rules gain, and the 8 rules alone gain none. Not in safety: those same `git log` and `git diff` rules carry the two worst leaks. And it gains nothing in `auto` mode. So Q-098 has no reason to wait for a sandbox; it can close if the hook is retired.
 - What the auto-mode classifier says to these commands was not measured; that needs a live model.
 
 ### Options for the guard
@@ -153,9 +157,20 @@ The guard asks only after a web fetch, for files later sessions trust. Two route
 |---|---|---|---|---|
 | G0 | Leave it | 0 | | |
 | G1 | The fix in progress (`fix/loops-stuck-on-approval`; you answered "re-dispatch" in Q-506): a subagent's shell command is refused with advice, not asked about | 30, as refusals | Nothing | |
-| G2 | Write and Edit get no ask for a file under the session scratchpad or the config dir's `jobs/` | 37; all 67 with G1 | A planted instruction file in a scratch folder, which matters only to a session started inside that folder | A shell write to the `jobs/` folder draws no answer today; a script run by path can write either |
-| G3 | Drop the ask, keep the outright refusals | 67 | An agent steered by a web page edits a skill, `AGENTS.md` or a memory with nobody asked. Repository files still pass review before they merge; memories do not | The two shell routes above. The classifier still sees each call |
-| G4 | Refuse in place of every ask | 67, as refusals | Nothing | It would end any build that edits a skill in a marked session |
+| G2 | Write and Edit get no ask for a file under the session scratchpad or the config dir's `jobs/ID/tmp/` | 37; all 67 with G1 | A planted instruction or settings file in a scratch folder. It could steer, or run commands in, a session started in that folder; only this repo's own probes start there | For ordinary files, a plain shell write. For a `.claude/` settings file or a `CLAUDE.md` in scratch, only a script run by path: the guard refuses or asks about the plain shell write |
+| G3 | Drop the ask, keep the outright refusals | 67 | An agent steered by a web page edits a skill, `AGENTS.md`, a memory, or the project's own `.claude/` settings and hooks, with nobody asked. Those settings run commands from the working tree at once, before any review. Memories never get one | For skills and memories, the two shell routes above. For project settings, nothing plain: the guard refuses the shell write |
+| G4 | Refuse in place of every ask | 67, as refusals | Nothing. But it would end any build that edits a skill in a marked session | |
+
+**What still looks at a write once the guard is silent**, in `auto` mode, from writes that ran without an ask here: [observed]
+
+| Write or Edit to | Ran | Judged by |
+|---|---|---|
+| `jobs/ID/tmp/` | 23 | A built-in rule. No person, no classifier |
+| `.claude/` inside the scratchpad | 24 | The classifier, every time |
+| A skill, `CLAUDE.md` or `AGENTS.md` in the workspace | 98 | The permission mode for 67, the classifier for 31 |
+| A memory file | 14 | A built-in rule. No person, no classifier |
+
+So G2 does end the stop: none of the 47 scratch writes in the first two rows prompted. And under G3 a memory edit would meet no check at all, and most skill edits none but later review. A project's own `.claude/` settings file goes to the classifier in `auto` mode (one probe on the fake API).
 
 ## Design choices
 
@@ -163,9 +178,11 @@ Both go to the owner; these are the recommendations and how they were reached. H
 
 **The guard: G2 on top of G1.** Path A, one option dominates for this brief's goal.
 - G0 fails S10. G4 trades an ask for a dead end.
-- G3 passes the hard constraints and is the honest rival: the ask caught no protected write in 30 days, and shell routes pass it. It loses because G1 and G2 already remove every recorded stop, and it gives up the one check on memory files. It would win if skill-editing builds matter more: the cycle now holds those back in any session that has fetched a page, and G2 does not change that.
+- G3 passes the hard constraints and is the honest rival: the ask met no protected write here in 30 days, and shell routes pass it for skills and memories. (In belegarth-herald 5 of its 9 asks were on `CLAUDE.md` or memory files, all approved.) It loses because G1 and G2 already remove every recorded stop, and it gives up the one check on memory files and on a project's own settings and hooks. If it is chosen, keep the ask for those settings and hooks. It would win if skill-editing builds matter more: the cycle now holds those back in any session that has fetched a page, and G2 does not change that.
 - Falsifiable: after release, a replay of a marked session should find no ask on a scratch path. An ask on a scratch path, or a planted scratch file that a later session loaded, counts against it.
-- To design in that unit: the scratchpad must be recognised from a path the agent cannot choose, symlinks must be resolved first, and the guard's hard tier must be checked first, as for worktrees today. Constraint H2 applies to each.
+- A cautious variant keeps the ask on any `.claude/` folder inside scratch. It leaves 6 of the 37: the ones that were never approved, held for a median of 28 minutes. So it is not the pick.
+- Only `jobs/ID/tmp/` is exempt, not all of `jobs/`: the level above holds Claude Code's own job state, and all 31 stops were under `tmp/`.
+- To design in that unit: how to know this session's scratchpad from something the agent cannot choose (the guard has no such input today); the path must qualify both as written and with links and `..` resolved, so a skill linked into scratch keeps its ask; and the guard's hard tier is checked first, as for worktrees. Constraint H2 applies to each.
 
 **The auto-approve hook: retire.** Path A for sessions in `auto` mode, on S5 and S6.
 - Keeping it with the 8 rules is the widening rival. It saves 10 of 400 in a mode no recorded session uses, and in `auto` mode takes those commands out of the classifier's sight.
@@ -173,7 +190,7 @@ Both go to the owner; these are the recommendations and how they were reached. H
 - The fact that would flip it is the owner's: whether they work outside `auto` mode anywhere. The draft says so.
 
 One-line choices:
-- Stops are counted from the `permissionDecision` record, not from waits: the brief warns that a long command looks like a wait, and 12 such calls did.
+- Stops are counted from the `permissionDecision` record, not from waits: the brief warns that a long command looks like a wait, and 12 stopped or skipped calls could have been taken for one.
 - The sample is of commands that ran, because no approval-type stop exists to sample.
 - No permission-mode question is drafted: `auto` is in use, and the only wider mode does not lift a guard ask.
 
@@ -192,11 +209,11 @@ One-line choices:
 
 - A deny rule wins over a hook's "allow" (the re-test, P1 and P2), so retiring the hook leaves the credentials deny rule as it is. [observed there]
 - The guard's outright refusals and Claude Code's `Edit` deny rules are untouched by every option above. [observed: none edits them]
-- `web-taint-mark.py` stays wired as long as the guard asks (G0 to G2). [observed: `soft_gate` reads its marker]
+- `web-taint-mark.py` stays wired under every option but G3. [observed: `soft_gate` reads its marker]
 
 ## Prior art
 
-- `docs/working/research-2026-12-23-loops-stuck-on-approval.md` on branch `fix/loops-stuck-on-approval`: found the same cause for one session (23 shell asks and 2 writes) and built G1. This document counts all sessions and finds the larger write group G1 leaves.
+- `docs/working/research-2026-12-23-loops-stuck-on-approval.md` on branch `fix/loops-stuck-on-approval`: found the same cause for one session and built G1. Its 23 shell asks and 2 writes are replay answers, some from before the session's first fetch; 20 and 1 really asked. This document counts all sessions and finds the larger write group G1 leaves.
 - The guard's worktree exemption (its header, "Worktrees"): the pattern G2 would follow.
 
 ## Gotchas
@@ -215,7 +232,7 @@ For each `*.jsonl` under the project's transcript folder: index `tool_use` block
 
 **Replace Q-475's body** with the first draft below, and open the second as a new entry. The two are independent. Also:
 - Q-098 (the watch on a global allow list) can close if Q-475 is answered [1]. Until then, take the `git status` line off its leak list.
-- Decision-log rows 23, 53 and 64 describe the auto-approve hook; an answer of [1] needs a new row that retires it. `README.md`, `guides/bare-host-hook-wiring.md`, the comment block in `hooks/wiring.json` and `test/link-claude-home-wiring.bats` name it too.
+- Decision-log rows 23, 53 and 64 describe the auto-approve hook; an answer of [1] needs a new row that retires it. `README.md`, `guides/bare-host-hook-wiring.md`, `devcontainer-config/Dockerfile` (which installs `shfmt` for it), the comment block in `hooks/wiring.json` and `test/link-claude-home-wiring.bats` name it too.
 - `docs/working/feedback/belegarth-herald.md` says an approved prompt leaves no trace. On 2.1.331 and later it does; the feedback guide could give the field name.
 
 ### Draft for Q-475
@@ -223,9 +240,9 @@ For each `*.jsonl` under the project's transcript folder: index `tool_use` block
 > ### Q-475 · auto-approve-hook-keep-retire-or-narrow
 > **Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** OPEN
 >
-> Remove the auto-approve hook, now that it approves nothing Claude Code does not already run?
+> Remove the auto-approve hook, now that everything it approved here in 30 days runs without it?
 >
-> **If you say no:** the hook stays, narrowed as it is on main. You see no difference.
+> **If you say no:** the hook stays, narrowed as it is on main. You would not notice a difference.
 >
 > The hook (`hooks/auto-approve-allowed-commands.sh`) was added in July so that piped and compound commands made of allowed parts would run without asking. Claude Code has since learned to do that itself.
 > - **In use:** in 30 days it approved 8 of 65,154 shell commands here. All 8 run without it.
@@ -234,13 +251,16 @@ For each `*.jsonl` under the project's transcript folder: index `tool_use` block
 >
 > **What would change the recommendation:** if you work outside `auto` mode in any project, [2] is worth more there.
 >
-> In the table, "the two leaks" are `git log --output=FILE`, which can overwrite a settings file, and `git diff --no-index`, which can read the login file. Both come in with the git rules, and there is no sandbox to stop them.
+> In the table, "the three leaks" come in with the `cd` and git rules, and there is no sandbox to stop them:
+> - `git log --output=FILE` can overwrite a settings file.
+> - `git diff --no-index` can read the login file.
+> - Going into a folder and running git there runs programs that folder's own git settings name. A downloaded folder could name anything.
 >
 > | Option | What it means | Cost to you | If it's wrong |
 > |---|---|---|---|
-> | **[1] remove it** (recommended) | The hook, its tests and its wiring go: about 1,800 lines | Reading one merge entry; it reaches you with the next release | Outside `auto` mode, some `cd` and `git` one-liners ask again. A revert and a release bring it back |
-> | **[2] keep it and widen it** | Ship the eight rules to every project | The same, and accepting the two leaks | In `auto` mode those commands skip the classifier. Undoing it means editing each project's settings by hand |
-> | **[3] keep it as it is** | No change | None | About 1,000 lines to keep matched to each Claude Code release, for no effect seen |
+> | **[1] remove it** (recommended) | The hook, its tests and its wiring go: about 1,800 lines | Reading one merge entry; it reaches you with the next release | Outside `auto` mode, in a project that allows `cd` and `git`, some one-liners ask again. A revert and a release bring it back |
+> | **[2] keep it and widen it** | Ship the eight rules to every project | The same, and accepting the three leaks | In `auto` mode those commands skip the classifier. Undoing it means editing each project's settings by hand |
+> | **[3] keep it as it is** | No change | None to you. About 0.2 s of hook time on each shell command | About 1,000 lines to keep matched to each Claude Code release, for no effect seen |
 >
 > - **Read:** `docs/working/research-2026-12-23-auto-approve-widening.md`, sections 2 and 3.
 > - **Interim:** the narrowed hook stays on main. Nothing more is changed in it.
@@ -256,15 +276,15 @@ For each `*.jsonl` under the project's transcript folder: index `tool_use` block
 > **If you say no:** after any web fetch, agents that write scratch files with certain names or places go on waiting for you.
 >
 > The write guard (`hooks/guard-trusted-writes.py`) asks before a write to a skill, memory or instruction file once a session has fetched a web page, so that a hostile page cannot plant instructions that later sessions trust.
-> - **It is the source of every permission prompt on record here:** 67 in 30 days, some held for over an hour. None aimed at a file it protects.
-> - **30 were shell commands.** The fix you sent back for a second try (Q-506, builds hanging on an approval nobody sees) turns those into a refusal the agent can work around.
-> - **37 were scratch files,** and that fix leaves them. They sat in the session's scratch folder, or in the `jobs/` folder under `~/.claude`. This question is about these.
-> - No allow rule, approving hook or permission mode can lift this ask. Only the guard can.
+> - **It is the source of every permission prompt on record here:** 67 in 30 days. None aimed at a file it protects.
+> - **30 were shell commands,** two of them held for over an hour. The fix you sent back for a second try (Q-506, builds hanging on an approval nobody sees) turns those into a refusal the agent can work around.
+> - **37 were scratch files,** and that fix leaves them. They sat in the session's scratch folder (6, none approved) or in a job's own `tmp` folder under `~/.claude/jobs` (31, all approved, half within 34 seconds, the longest after 13 minutes). This question is about these.
+> - Allow rules, the auto-approve hook and permission modes cannot lift this ask. A second hook that answers prompts could, but it would have to copy the guard's rules, so the change belongs in the guard.
 >
 > | Option | What it means | Cost to you | If it's wrong |
 > |---|---|---|---|
-> | **[1] pass scratch files** (recommended) | No ask in those two folders. Skills, memories and instruction files still ask | Reading one merge entry; it arrives with the next release | A planted file could mislead a session started inside a scratch folder. None normally is |
-> | **[2] stop asking at all** | The guard keeps its outright refusals and drops every ask | The same | A web page could steer an agent into changing a memory with nobody asked. Repository files still get review |
+> | **[1] pass scratch files** (recommended) | No ask in those two folders. Skills, memories and instruction files elsewhere still ask | Reading one merge entry; it arrives with the next release | A planted settings or instruction file could steer, or run commands in, a session started in a scratch folder. Only this repo's own test probes start there |
+> | **[2] stop asking at all** | The guard keeps its outright refusals and drops every ask | The same | A web page could steer an agent into changing a memory with no check at all, or a project's own settings and hooks, which run commands before any review |
 > | **[3] leave it** | No change | A prompt for each such write after a fetch | Agents wait unseen, as they did on 2026-12-04, 2026-12-09 and 2026-12-23 |
 >
 > [2] would also free builds that edit a skill, which the cycle now holds back in any session that has fetched a page. [1] does not.
