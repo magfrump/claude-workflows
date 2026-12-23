@@ -559,3 +559,11 @@ Trigger: roadmap Now changed since the last brainstorm and holds one item ready 
 - Stop build loops hanging on an approval nobody sees (signal: 12 commands held 10 to 87 minutes on 2026-12-23 UTC, two loops lost; replaying them through the write guard gives "ask" for each)
 - Name an agent that has waited over ten minutes on one tool call (signal: watch Q-346 met; the cycle listed those loops as running)
 - Do nothing yet about the clock that steps every 30 seconds (signal: the health-run-cost research; the brief in flight lists which tests it can break first)
+
+## Brainstorm 2026-12-23, second (iteration 2026-12-23-0938 UTC)
+
+Trigger: roadmap Now changed since the last brainstorm and holds no item ready for a brief in this session. Signals read: the stopped guard loop, this session's subagent transcripts, the digest. Three ideas.
+
+- Build briefs that need no web page say "fetch nothing" (signal: one session-wide mark held 13 commands and stopped three builds)
+- The check for a waiting agent looks for any call with no result, not at the last line (signal: the loop in Q-506 misread a pending call as finished)
+- Do nothing to fill the free slot: three finished units already wait for the owner's merge answer, and each review unit adds another (signal: Q-500, Q-501 and Q-503 open since 2026-12-22)

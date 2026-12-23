@@ -227,6 +227,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-22 (iteration 2026-12-23-0709 UTC):** `scanned 31cd488e45a94c00e23e434ed5ff99da648236cc..952b14ac1036d993d2dbc0aa2b9929ce99f396fa commits=23 missing=0 next-cursor=952b14ac1036d993d2dbc0aa2b9929ce99f396fa`. Not met.
 - **2026-12-23 (iteration 2026-12-23-0815 UTC):** `scanned 952b14ac1036d993d2dbc0aa2b9929ce99f396fa..06bbffe0d469af8e63a94a984974f57958374810 commits=18 missing=0 next-cursor=06bbffe0d469af8e63a94a984974f57958374810`. Not met.
 - **2026-12-23 (iteration 2026-12-23-0846 UTC):** `scanned 06bbffe0d469af8e63a94a984974f57958374810..6abe58a33f370bbf9b3ffeeea6ec8d55fe5f2f3e commits=16 missing=0 next-cursor=6abe58a33f370bbf9b3ffeeea6ec8d55fe5f2f3e`. Not met.
+- **2026-12-23 (iteration 2026-12-23-0938 UTC):** `scanned 6abe58a33f370bbf9b3ffeeea6ec8d55fe5f2f3e..bc794782bd4a0c5f42ed99a9799318cdca5399ce commits=21 missing=0 next-cursor=bc794782bd4a0c5f42ed99a9799318cdca5399ce`. Not met.
 
 ### Q-413 · approval-carry-build-trigger
 **Needs:** trigger · **Opened:** 2026-12-02 · **Status:** OPEN
@@ -277,6 +278,7 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-22 (iteration 2026-12-23-0709 UTC):** same counts as the line above (`would-carry=0`). Not met.
 - **2026-12-23 (iteration 2026-12-23-0815 UTC):** same counts as the line above (`would-carry=0`). Not met.
 - **2026-12-23 (iteration 2026-12-23-0846 UTC):** same counts as the line above (`would-carry=0`). Not met.
+- **2026-12-23 (iteration 2026-12-23-0938 UTC):** same counts as before (`would-carry=0`). Not met.
 
 ### Q-446 · merge-approval-revisit-3
 **Needs:** trigger · **Opened:** 2026-12-09 · **Status:** OPEN
