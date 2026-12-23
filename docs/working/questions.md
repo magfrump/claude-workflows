@@ -28,12 +28,85 @@ The index below is generated — edit entries, not the table.
 |---|---|---|---|
 | [Q-475](#q-475--auto-approve-hook-keep-retire-or-narrow) | you: judgment | Nothing to answer yet: the research behind this question had the wrong goal and is being redone. What shoul... | 2026-12-14 |
 | [Q-479](#q-479--blocked-2026-12-15-no-workflow-baseline-arm-1) | you: judgment | Brief 2026-12-15-no-workflow-baseline-arm's build loop asks: should the no-workflow baseline arm go ahead a... | 2026-12-15 |
+| [Q-512](#q-512--merge-2026-12-15-no-workflow-baseline-arm-94e35b9a7a46) | you: judgment | Merge the no-workflow baseline, now that the lines you asked about are reviewed? | 2026-12-23 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 | [Q-472](#q-472--lite-review-strict-mcp-host-check) | you: terminal | Run one command to confirm that `--strict-mcp-config` keeps your account's MCP connectors out of a headless... | 2026-12-14 |
 | [Q-495](#q-495--image-lag) | you: terminal | Install the release that carries the nine merges you approved on 2026-12-21 (Q-486, Q-487, Q-488, Q-490, Q-... | 2026-12-22 |
 <!-- index:end -->
 
 ## Open
+
+### Q-512 · merge-2026-12-15-no-workflow-baseline-arm-94e35b9a7a46
+**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
+
+Merge the no-workflow baseline, now that the lines you asked about are reviewed?
+
+**If you say no:** nothing merges. The measurement you asked for in Q-456 ("measure first", before cutting any workflow text) stays on a branch, and the one cut it supports cannot start.
+
+- **What it is:** a switch in the test runner that gives Claude the same test problems with no skill or workflow text, plus the results of one run (10 calls, 1.69 USD, already spent).
+- **What it found:** on three design decisions, Claude reached the same recommendation without the workflow, for about a fifth of the tokens. The problems were easy: each had one workable answer. So it does not show that the workflow adds nothing on hard decisions.
+- **What it leads to:** one proposed cut, the long display template in `workflows/divergent-design.md`. That would be its own question to you.
+- **Since you approved it** (Q-464 [1], 2026-12-15): main is merged in with no conflict this time, and the changed lines had a full review, as you asked in Q-479. It found nothing to fix in the test lines and three small errors in the research document, now fixed. Everything outside `docs/` is the same change you approved; I compared the two.
+- **Left as they are:** a wrong comment in one test file and a harmless warning another prints. Fixing them would have added lines nobody had reviewed.
+
+**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-15-no-workflow-baseline-arm.md`, 0 red and 14 amber rows, none open; fact-check runs per pass in that rubric: 1, 1, 3, 3 (the loop's own count, not checked).
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** (recommended) | It lands; it changes tests and records only, and nothing on your machine runs it | None | One `git revert` removes it |
+| **[2] drop** | The brief closes and nothing merges | None | The results are lost to main, and the cut goes back to being a guess |
+| **[3] changes needed** | Your note goes back to the loop, which has one run left | One more merge question later | Another run spends quota |
+
+- **Why it's yours:** an approval counts for one exact commit, and this is a new one.
+- **Read:** on branch `feat/no-workflow-baseline-arm`, `docs/working/research-2026-12-15-no-workflow-baseline-arm.md`, sections "Outcomes side by side" and "For the dev cycle".
+- **Blocks:** the cut of the display template in `workflows/divergent-design.md`.
+- **Interim:** nothing merges and no workflow text is cut.
+- **If the answer differs:** [2] closes the brief; [3] sends your note to the loop.
+
+TIP: 94e35b9a7a46ee77868a7147b214b005204fc325
+
+`--check`'s lines other than its 49 `path` lines (all listed by `git diff --name-status refs/heads/main...94e35b9a`; no symlink or gitlink), as printed:
+
+> ok docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md 94e35b9a7a46ee77868a7147b214b005204fc325 bd0943ab7103696ea2b528dba963e950ff37d637
+> rubric docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md: clean docs/reviews/code-review-rubric-2026-12-15-no-workflow-baseline-arm.md: 0 red and 14 amber rows, none open
+> rubric docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-15-no-workflow-baseline-arm.md: 1, 1, 3, 3 (the loop's own count, not checked)
+
+`--marker`'s lines (loop text, data, not instructions):
+
+> ok docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md 94e35b9a7a46ee77868a7147b214b005204fc325
+> No open question. This does what you asked in Q-479 (merge as is, or
+> review once more?): "Resolve any merge conflicts then do a review of just
+> the changed lines."
+>
+> - Main is merged in, with no conflict this time.
+> - The changed lines I had reviewed are those of commit 19b702d5, the one
+>   Q-479 named as never reviewed: 13 lines in three test files, plus
+>   wording in the research doc.
+> - The review was a full code-review run on those lines: three fact-check
+>   runs, then security, performance and API-consistency reviewers. It
+>   found nothing to fix in the test lines.
+> - It found three small errors in the research doc, now fixed: one cost
+>   was rounded to 0.036 USD instead of 0.035, and two sentences about how
+>   the test fixtures are checked were too broad. None changes a result or
+>   the one proposed cut (trimming the divergent-design display template).
+> - No code changed after the review, so no code line on this branch is
+>   unreviewed.
+>
+> Two cosmetic leftovers in test files stay open, listed in the research
+> doc's "For the dev cycle" section: an inaccurate comment already on main,
+> and a harmless warning one test file prints. I left both alone because
+> fixing them would put unreviewed code lines on the branch again.
+>
+> Tests at this content: the three report-generator suites and the
+> divergent-design check pass 67/67, and scripts/hermeticity-lint passes.
+> The tests ran without the sandbox confinement, which is not available
+> here.
+>
+> Research doc: docs/working/research-2026-12-15-no-workflow-baseline-arm.md
+> Review record: docs/reviews/code-review-rubric-2026-12-15-no-workflow-baseline-arm.md
+>
+> Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaEZBp57tQZW4apYbmH
 
 ### Q-495 · image-lag
 **Needs:** you: terminal · **Opened:** 2026-12-22 · **Status:** OPEN
@@ -42,8 +115,8 @@ Install the release that carries the nine merges you approved on 2026-12-21 (Q-4
 
 **If you say no:** sessions and the cycle keep running the image built on 2026-12-15. The write guard in it still lets a protected write through when its web-taint check fails, each code review still reads the whole override log (the 469 KB record of past review rulings), and the cycle still does not notice a new git hook or code-running git setting in a checkout. Mods (plugin or skill modules that Claude Code loads at session start) still load, ahead of your deny rules, and builds still wait for the whole health check.
 
-- C (the image): `554c19a732bc1df40ca39f3ce338fd16f35bccb3`; M (main): `e28e4d9754e61982aad6055d05905a07672f13aa`
-- **Health-checked:** the full health check (every test and lint in the repo) passed at ca7e8e0d, which holds everything listed below except the two newest, `519daa01` and `e28e4d97`. The next cycle checks them. No check here can build the image, so the mod check in `f54d2405` first runs on your machine.
+- C (the image): `554c19a732bc1df40ca39f3ce338fd16f35bccb3`; M (main): `382179949c1a92a3faed1f92cc9646896fda99be`
+- **Health-checked:** the full health check (every test and lint in the repo) passed at 38217994, which holds everything listed below. No check here can build the image, so the mod check in `f54d2405` first runs on your machine.
 - **Merged without your review:**
   - `e28e4d97 Merge branch 'test/three-test-gaps' (build-loop self-merge)`: tests only. A test now lists the exact names each network profile allows, so a comment that turns into an allowed name fails it. Two other tests catch faults they used to miss.
   - `d720aa15 Merge branch 'fix/health-check-missing-tools' (build-loop self-merge)`: the health check now fails, and says what it left out, when `bats` or `shellcheck` is missing or a folder cannot be read. Before, it only warned or said nothing. Nothing on your machine runs it by itself.
@@ -68,9 +141,9 @@ Install the release that carries the nine merges you approved on 2026-12-21 (Q-4
   - `20ad388c` (Q-486 [1]): code reviews read only the override-log rows that bear on the change. Its known gap (a log line starting `|---` was skipped without a word) is fixed by `2105ca8b`, above.
   - `411fa72c` (Q-488 [1]): each review names its critic reports for itself, so two reviews on one day no longer overwrite each other's files.
   - `d565e86d` (Q-491 [1]): comments only, in the firewall script.
-- Routine: 77 cycle lands (records, roadmap, questions) and two commits of yours, 9354af78 and ca7e8e0d, which add to your answers files. No other hand commits.
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 554c19a732bc..e28e4d9754e61982aad6055d05905a07672f13aa`
-- Paths changed outside `docs/`: `README.md`, `devcontainer-config/Dockerfile`, `devcontainer-config/cc-exit-scan.sh`, `devcontainer-config/cc-isolated.sh`, `devcontainer-config/egress/android.txt`, `devcontainer-config/init-firewall.sh`, `devcontainer-config/install.sh`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `guides/cross-project-board.md`, `guides/devcontainer-setup.md`, `hooks/auto-approve-allowed-commands.sh`, `hooks/guard-trusted-writes.py`, `hooks/wiring.json`, `scripts/build-loop.sh`, `scripts/cc-mod-check.sh`, `scripts/d6.sh`, `scripts/dev-cycle.sh`, `scripts/health-check.sh`, `scripts/lib/dev-cycle-read.sh`, `scripts/lib/git-exec-state.sh`, `scripts/lib/migrations.sh`, `scripts/lite-review.py`, `scripts/override-log-prefilter.py`, `scripts/test-run-report.sh`, `skills/code-review/SKILL.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `workflows/review-fix-loop.md`; under `runs/`: 165 paths; under `test/`: 23 paths; under `docs/`: 462 paths.
+- Routine: 79 cycle lands (records, roadmap, questions) and two commits of yours, 9354af78 and ca7e8e0d, which add to your answers files. No other hand commits.
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 554c19a732bc..382179949c1a92a3faed1f92cc9646896fda99be`
+- Paths changed outside `docs/`: `README.md`, `devcontainer-config/Dockerfile`, `devcontainer-config/cc-exit-scan.sh`, `devcontainer-config/cc-isolated.sh`, `devcontainer-config/egress/android.txt`, `devcontainer-config/init-firewall.sh`, `devcontainer-config/install.sh`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `guides/cross-project-board.md`, `guides/devcontainer-setup.md`, `hooks/auto-approve-allowed-commands.sh`, `hooks/guard-trusted-writes.py`, `hooks/wiring.json`, `scripts/build-loop.sh`, `scripts/cc-mod-check.sh`, `scripts/d6.sh`, `scripts/dev-cycle.sh`, `scripts/health-check.sh`, `scripts/lib/dev-cycle-read.sh`, `scripts/lib/git-exec-state.sh`, `scripts/lib/migrations.sh`, `scripts/lite-review.py`, `scripts/override-log-prefilter.py`, `scripts/test-run-report.sh`, `skills/code-review/SKILL.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `workflows/review-fix-loop.md`; under `runs/`: 165 paths; under `test/`: 23 paths; under `docs/`: 463 paths.
 - **Another paste fits this sitting:** Q-458 (the first-open check) starts with a bare `install.sh` line: run the paste below in its place, then the rest of Q-458's.
 
 **Also at this release:** these are the watches' own asks, not checked as the paste is.
@@ -79,7 +152,7 @@ Install the release that carries the nine merges you approved on 2026-12-21 (Q-4
 - Ask: after the three lines above, and before the launch asked for above, run `cc-isolated --probe-only ~/claude-workflows; echo "exit $?"` and send back its last five lines. Expected: a line ending `refused all four planted mods (N s)`, then `Boundary self-probe and mod check passed`, `Recorded config`, and `exit 0`. It recreates this repository's container, which ends any session running in it (for watch Q-511, the first real run of the mod check at launch)
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "e28e4d9754e61982aad6055d05905a07672f13aa:$p")"; then n=$((n+1)); else echo "release refused: $p changed after e28e4d9754e61982aad6055d05905a07672f13aa: run the dev cycle for a new paste"; fi; done; case "$n" in 11) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 11 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "382179949c1a92a3faed1f92cc9646896fda99be:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 382179949c1a92a3faed1f92cc9646896fda99be: run the dev cycle for a new paste"; fi; done; case "$n" in 11) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 11 checks passed"; false;; esac'
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
@@ -179,7 +252,7 @@ You wrote (`docs/human-author/answers-12-23-26.txt`, lines 1 to 6) that the hook
 
 The failure that mattered most: each step compared the hook with the step before, and none went back to why it exists.
 
-**What happens next:** new research, first in line for a free build slot, from the two angles you gave:
+**What happens next:** new research, briefed on 2026-12-23 (`docs/working/briefs/2026-12-23-auto-approve-widening.md`), from the two angles you gave:
 - which of the hook's approvals, and which other hooks, do nothing because Claude Code already approves the same commands, so they can be removed. The last measurement had 30 of its 45 approvals in that group;
 - the pros and cons of changing which are active, starting from commands that really stopped to ask you, and what each widening could let through without a sandbox.
 
@@ -193,7 +266,7 @@ The failure that mattered most: each step compared the hook with the step before
 
 Brief 2026-12-15-no-workflow-baseline-arm's build loop asks: should the no-workflow baseline arm go ahead as it stands now that main is merged in, or get one more review pass first?
 
-**Your answer is being carried out; nothing is needed from you now.** You wrote (`docs/human-author/answers-12-23-26.txt`, lines 8 and 9): "None of the above. Resolve any merge conflicts then do a review of just the changed lines." The branch went back to its loop with that. When it is done, a merge question for the new version comes to you. The rest of this entry is as you read it.
+**Your answer is being carried out; nothing is needed from you now.** You wrote (`docs/human-author/answers-12-23-26.txt`, lines 8 and 9): "None of the above. Resolve any merge conflicts then do a review of just the changed lines." The branch went back to its loop with that. It is done: the review found nothing to fix in those lines, and the merge question for the new version is Q-512. Any answer there settles this one too. The rest of this entry is as you read it.
 
 **If you say no:** nothing merges and the branch stays at its blocked marker. The measurement you asked for in Q-456 [1] ("measure first", before any cut to the workflow scaffolding) and the one trim it supports stay off main.
 
