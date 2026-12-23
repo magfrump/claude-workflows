@@ -83,6 +83,51 @@ section() {
     || fail "review-fix-loop.md does not send every other send-back to the cap decision"
 }
 
+# The "Exit conditions" section, up to the next heading, hard wraps collapsed.
+exits() {
+  [ -f "$LOOP" ] || { echo "missing: $LOOP" >&2; return 1; }
+  awk '$0 == "### Exit conditions (iterations 1–3)" { on = 1; next } on && /^##/ { exit } on' "$LOOP" \
+    | tr '\n' ' ' | tr -s ' '
+}
+
+@test "a loop ends after one clean pass, or at the third with its findings fixed" {
+  local x
+  x=$(exits)
+  [ -n "$x" ] || fail "review-fix-loop.md has no exit-conditions section"
+  echo "$x" | grep -qF 'raised no new Must Fix or Must Address finding, and none is open' \
+    || fail "exit 1 does not ask for a pass that raised nothing new"
+  echo "$x" | grep -qF 'One such pass is enough.' \
+    || fail "exit 1 does not say one clean pass is enough (Q-397)"
+  echo "$x" | grep -qF 'A pass whose findings were fixed after it is followed by another pass, unless it was the third' \
+    || fail "exit 1 does not send a pass with fixed findings to another pass"
+  echo "$x" | grep -qF 'only for a pass after which no Must Fix or Must Address finding was fixed' \
+    || fail "exit 2 lets a loop stop on fixes no pass read"
+  echo "$x" | grep -qF 'The loop ends without a fourth pass or a cap decision' \
+    || fail "exit 3 does not say what a loop does whose third pass's findings are fixed"
+}
+
+@test "pr-prep and its quick reference point to the exit conditions and do not restate them" {
+  local f p
+  p='(review-fix-loop.md#exit-conditions-iterations-13)'
+  grep -F '**e. Exit or repeat' "$PRPREP" | grep -qF "$p" \
+    || fail "pr-prep step 3e does not link to the exit conditions"
+  grep -F -- '- [ ] The loop ended on' "$PRPREP" | grep -qF "$p" \
+    || fail "pr-prep's checklist does not link to the exit conditions"
+  f="$REPO_ROOT/guides/pr-prep-quick-ref.md"
+  flat "$f" | grep -qF '(../workflows/review-fix-loop.md#exit-conditions-iterations-13)' \
+    || fail "pr-prep-quick-ref.md does not link to the exit conditions"
+  if flat "$PRPREP" | grep -qE 'Exit when no Must Fix|Final review loop introduced no new'; then
+    fail "pr-prep.md restates the exit rule"
+  fi
+}
+
+@test "pr-prep step 3d keeps a confirming pass confirming when its fact-check finds errors" {
+  flat "$PRPREP" | grep -qF "a pass started without the flag does not become a loop pass when its fact-check finds errors; the skill's Fact-Check Gate says what runs next." \
+    || fail "pr-prep step 3d lets a confirming pass turn into a loop pass"
+  grep -qxF '### Fact-Check Gate' "$SKILL" \
+    || fail "SKILL.md lost the Fact-Check Gate heading pr-prep names"
+}
+
 # The bash block under the send-back paragraph (up to the next heading), run as the loop runs it.
 sendback_block() {
   awk '/A send-back with an unchanged code diff needs no cap decision/ { on = 1 }

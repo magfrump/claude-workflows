@@ -243,7 +243,7 @@ If a fix touched code broadly enough that the narrower diff covers most of the P
 **First-red short-circuit on intermediate passes (decision 032 #4).** Pass `--loop-pass` to
 `/code-review` on any pass you expect to be followed by a fix — i.e., every pass except the one
 you run to *confirm* the branch is clean — and run that final confirmation pass **without** it
-and without `--range`, so the full panel runs over the whole diff and the amber inventory is complete. The mechanics, the measured savings
+and without `--range`, so the full panel runs over the whole diff and the amber inventory is complete. In a run with no user, a pass started without the flag does not become a loop pass when its fact-check finds errors; the skill's Fact-Check Gate says what runs next. The mechanics, the measured savings
 and why recall is not at risk are owned by code-review's SKILL.md ("First-red short-circuit").
 
 **Scope drift.** If a re-review finding would expand the PR beyond the scope set in step 1 (size, files touched, stated intent), the default is to file a follow-up issue and decline the change in this PR. Comply only when the finding is a hard blocker for merge (correctness bug or unsafe state). When triggered, log a `follow-up issue filed: <id/title>` line in the review artifact so the deferral is visible to the reviewer.
@@ -252,22 +252,22 @@ and why recall is not at risk are owned by code-review's SKILL.md ("First-red sh
 
 **Tracking iteration scope:** Note in the review artifact whether each iteration used full or incremental scope, and how many prior findings were verified as resolved vs. still-open. This supports evaluating whether incremental re-review reduces review output length and duplicate findings over time.
 
-**e. Exit or repeat (hard cap: 3 iterations).** Exit when no Must Fix items remain and every Must Address item is resolved or acknowledged with a discoverable TODO or a concrete revisit trigger. Otherwise repeat; each loop should be strictly smaller than the last. The exit conditions, the per-iteration header, the [early split trigger](review-fix-loop.md#early-split-trigger-after-any-iteration) and the [size re-check](review-fix-loop.md#size-re-check-after-any-iteration-and-before-merge) (both checked after every iteration; the size re-check again before merge), the iteration-4 `escalate | split | abandon` gate and the escalation template are owned by [review-fix-loop.md § Hard cap](review-fix-loop.md#hard-cap-3-iterations). Do not begin a fourth iteration without that gate's written decision.
+**e. Exit or repeat (hard cap: 3 iterations).** Exit when one of the [exit conditions](review-fix-loop.md#exit-conditions-iterations-13) holds. Otherwise repeat; each loop should be strictly smaller than the last. The exit conditions, the per-iteration header, the [early split trigger](review-fix-loop.md#early-split-trigger-after-any-iteration) and the [size re-check](review-fix-loop.md#size-re-check-after-any-iteration-and-before-merge) (both checked after every iteration; the size re-check again before merge), the iteration-4 `escalate | split | abandon` gate and the escalation template are owned by [review-fix-loop.md § Hard cap](review-fix-loop.md#hard-cap-3-iterations). Do not begin a fourth iteration without that gate's written decision.
 
 **Tracking:** Record the loop's outcome in the PR description (the merge commit message on the local-merge path):
 
 - **Converged cleanly:** `Review converged in N iterations; M Must Fix resolved, K Must Address acknowledged.`
-- **Cap reached:** the known issues or the escalation summary, per review-fix-loop.md.
+- **Any other end:** the known issues, the third pass's fixes that no pass read, or the escalation summary, per review-fix-loop.md.
 
 **Completion criteria:**
 - [ ] Every declined finding has a matching row in `docs/reviews/override-log.md` (counts equal)
 - [ ] Review artifacts exist in `docs/reviews/` for each review skill run
 - [ ] No Must Fix findings remain open
 - [ ] All Must Address findings are resolved or acknowledged with a discoverable TODO or a concrete revisit trigger, and listed in the PR description
-- [ ] Final review loop introduced no new Must Fix or Must Address findings
+- [ ] The loop ended on one of the [exit conditions](review-fix-loop.md#exit-conditions-iterations-13), or on the cap gate's written decision
 - [ ] The size re-check ran after each iteration (the before-merge run is step 6c's): the unit is at most 800 changed code lines (step 1a's command, `BASE` as in step 1a), OR the user waived it, the unit is within the waiver's limit, and the PR description records the waiver with its `Q-NNN` entry, as step 1a describes
 - [ ] Diff's files-touched match the plan's declared scope; if not, drift is flagged to the human for explicit acknowledgment
-- [ ] Loop outcome noted in PR description: convergence summary (`Review converged in N iterations; M Must Fix resolved, K Must Address acknowledged.`) if converged cleanly, or escalation summary if ceiling hit at 3
+- [ ] Loop outcome noted in PR description, in the form **Tracking** above gives for how the loop ended
 - [ ] If ceiling hit: remaining findings documented in PR description, or escalated to human review
 - [ ] If a plan doc exists (work arrived via RPI), the Plan-drift check restated the forwarded state as a `← carried from RPI: <state forwarded>` line in the PR's Workflow provenance field; if the work is standalone (no plan doc), the line is correctly omitted (no `← carried from: none` placeholder)
 - [ ] Review artifacts committed to the branch (see [PR Review Doc Inclusion guide](../guides/pr-review-doc-inclusion.md)); on the local-merge path this is what carries them into `main`
