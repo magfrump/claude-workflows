@@ -27,7 +27,7 @@ A1 to A8 are in `docs/working/research-2026-12-23-three-test-gaps.md`. A1 to A7 
 | A6 | Options 4 and 5 are said to need the same edits; a replaced name or port needs one only under 5 | Docs | Mostly accurate | Fact-check claim 15 | for-author | — | ✅ Fixed in 8c42039d | — |
 | A7 | The spread of the whole-file times is given as 2.3; two runs of one file differ by 2.7 | Docs | Mostly accurate | Fact-check claim 19b | for-author | — | ✅ Fixed in 8c42039d | — |
 | A8 | "Each new assertion ... the test as it was before passes there" is untrue of the last egress check, which restores one the old case had; and the count of 1200 clean lines had no planted fault of its own | Docs | Mostly accurate | Fact-check claim 1 (r1, r2; r3 Verified) | for-author | — | ✅ Fixed in the commit that adds this row: the exception is stated, and a fault for the count was run (the old test passes, the new one fails) | — |
-| A9 | Commit 8c42039d says "366 code lines against main"; the branch changes 82. The two-dot count also took in `main`'s later commits | Commit message | Incorrect | Fact-check claim 30 (all three) | for-author | — | ✅ Corrected in the message of the commit that adds this row; the old message itself cannot be edited, since the branch only gains commits | — |
+| A9 | Commit 8c42039d says "366 code lines against main"; the branch changes 82. The two-dot count also took in `main`'s later commits | Commit message | Incorrect | Fact-check claim 30 (all three) | for-author | — | ✅ Fixed in the commit that adds this row, whose message gives the right count; the old message itself cannot be edited, since the branch only gains commits | — |
 
 ---
 
