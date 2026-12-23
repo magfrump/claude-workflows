@@ -26,6 +26,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-393](#q-393--gradle-fronting-host-probe) | deferred | Q-393: met — the five lines are on record in this entry, sent back 2026-12-15 (answers file under Q-458, ... | 2026-12-01 |
 | [Q-496](#q-496--git-exec-state-release-checks) | deferred | Make the two checks owed once an image holds the git exec-state check (merged at 6977b1a4 on Q-487 [1]: the... | 2026-12-22 |
 | [Q-497](#q-497--loop-spend-revisit-2026-12-27) | deferred | Ask the owner again how many build loops the cycle may start, and whether it asks first, once this week's e... | 2026-12-22 |
+| [Q-511](#q-511--mod-check-at-launch-host-run) | deferred | Has the mod check at launch passed on the owner's machine? It merged at df82044d with `Live-verified: no`, ... | 2026-12-23 |
 | [Q-161](#q-161--revive-hermeticity-layer2-after-q125) | trigger | When Q-125's sandbox merges (bwrap in the cc-isolated image), decision 017's T2 fires: revive hermeticity l... | 2026-10-14 |
 | [Q-262](#q-262--merge-approval-revisit) | trigger | Q-262: met — merge entries exceeded 11 a week in 3 of the 4 weekly digests after 2026-11-06: 8 (2026-11-1... | 2026-11-06 |
 | [Q-264](#q-264--gloss-rule-falsifier) | trigger | Q-264: met — counted on 2026-11-11 at five entries opened since the install (Q-269 to Q-273): the falsifi... | 2026-11-06 |
@@ -344,6 +345,18 @@ Make the two checks owed once an image holds the git exec-state check (merged at
 - **At the next release:** after the install, start `cc-isolated` on a repository with a linked worktree (this one has several), exit the session without doing anything, and say whether the exit printed a line starting `WARNING:` (none is expected).
 - **Interim:** the running image has no such section; nothing reads the new scan yet.
 - **Closes:** when both results are on record here.
+
+### Q-511 · mod-check-at-launch-host-run
+**Needs:** deferred · **Opened:** 2026-12-23 · **Status:** OPEN
+
+Has the mod check at launch passed on the owner's machine? It merged at df82044d with `Live-verified: no`, because a build loop has no Docker.
+
+- **Read:** `docs/working/research-2026-12-23-mod-check-at-launch.md` ("For the dev cycle", with the expected lines in full).
+- **Condition:** an image and launcher at or past df82044d are installed (release entry Q-495).
+- **At the next release:** after the three lines above, and before the launch asked for above, run `cc-isolated --probe-only ~/claude-workflows; echo "exit $?"` and send back its last five lines. Expected: a line ending `refused all four planted mods (N s)`, then `Boundary self-probe and mod check passed`, `Recorded config`, and `exit 0`. It recreates this repository's container, which ends any session running in it.
+- **Also read then:** the seconds in the check's own line. Five or more refutes the design's guess that it adds under 5 seconds to a launch.
+- **Interim:** nothing changes on the host until that release.
+- **Closes:** when the owner's lines show the pass. A `PROBE FAIL (mods)` line is a finding: file agent work with the lines quoted. A pass does not show how the real `devcontainer exec` hands back a failing status.
 
 ### Q-497 · loop-spend-revisit-2026-12-27
 **Needs:** deferred · **Opened:** 2026-12-22 · **Status:** OPEN
