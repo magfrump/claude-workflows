@@ -70,15 +70,15 @@ services.gradle.org
 # proxy admitted no other connection to the name in that window, so the check did
 # not exercise an artifact download through it.
 #
-# DOMAIN FRONTING (host test 2026-11-07, questions-archive Q-255). Refused for the
-# four Hosts tried: the test sent SNI plugins-artifacts.gradle.org with Host
-# www.google.com, www.python.org, www.cloudflare.com and github.com, and each got
-# 403 Forbidden (the probe command and a one-line record of the result are in
-# docs/working/history-terminal-entries-2026-11-18.md). That is a refusal for those
-# Hosts, not for every tenant of the name's front end (Q-045 says the same of its
-# own 403s). The test had no direct comparison and tried no Host shown to be served
-# by that front end, so a front end that routes by Host among its own tenants would
-# also have refused all four; the test does not rule that out. On 2026-11-20 the
+# DOMAIN FRONTING (two host tests, GET / only). SNI plugins-artifacts.gradle.org
+# routes by Host to Gradle's own plugin portal: with Host plugins.gradle.org it
+# served that portal on 2026-12-15 (watch Q-393 in docs/working/watching.md). That
+# name is listed below in its own right, so this adds no reach. Each outside Host
+# tried got 403 Forbidden: www.google.com, www.python.org, www.cloudflare.com and
+# github.com on 2026-11-07 (questions-archive Q-255; no direct comparison; output in
+# docs/human-author/answers-11-7-26.txt), and registry.npmjs.org,
+# repo.maven.apache.org and www.cloudflare.com on 2026-12-15, each of which answered
+# 200 directly. A Host nobody tried is not covered. On 2026-11-20 the
 # proxy reached the name at the two addresses it also used for plugins.gradle.org
 # and services.gradle.org (104.16.72.101, 104.16.73.101; the output pasted for
 # Q-255), so the name added no address then; a shared address does not show a
