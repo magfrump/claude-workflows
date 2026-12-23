@@ -49,6 +49,11 @@ with_hook() {  # a checkout whose hook runs an in-checkout script
 launch() { fo_launch "$WS" pid123 > "$OUT"; }
 narrowed() { [ "${FO_CLAUDE[*]}" = "--setting-sources user" ]; }
 widened() { [ "${#FO_CLAUDE[@]}" -eq 0 ]; }
+# hold_clock, slow: SECONDS as a plain variable that moves only when slow adds the 2 s a slow read would take. The
+# real one follows the wall clock, so 2 s of sleep reads as none when that clock steps back 2 s.
+# It starts at 100, so that a file or record read that sets it back to 0 misses the overrun and fails the test.
+hold_clock() { unset SECONDS; SECONDS=100; }
+slow() { SECONDS=$((SECONDS + 2)); }
 digest() { sed -n 's/^Digest: //p' "$OUT"; }
 
 @test "a checkout with no project configuration keeps settings on; every find runs with LC_ALL=C exported" {
@@ -211,7 +216,15 @@ digest() { sed -n 's/^Digest: //p' "$OUT"; }
 @test "reading the matched files past FO_TIMEOUT keeps settings off and names the gap" {
   mkdir -p "$WS/a/.claude" "$WS/b/.claude"
   printf '{}\n' | tee "$WS/a/.claude/settings.json" "$WS/b/.claude/settings.json" > /dev/null
-  fo_jq() { sleep 2; }  # a slow read; the deadline is checked before the next file
+  # First, the script's own clock runs: a read sees SECONDS move, which it does within about a second, step or not.
+  fo_jq() {
+    [ ! -e "$TEST_TMPDIR/moved" ] || return 0  # seen in the first file: no second wait
+    local from=$SECONDS n=0
+    until ((SECONDS != from)); do ((n++ < 40)) || return 1; sleep 0.1; done
+    : > "$TEST_TMPDIR/moved"
+  }
+  launch; [ -e "$TEST_TMPDIR/moved" ]
+  hold_clock; fo_jq() { slow; }  # a slow read; the deadline is checked before the next file
   FO_TIMEOUT=1 launch; narrowed
   grep -q 'check incomplete: reading the matched files took longer than FO_TIMEOUT (1s)' "$OUT"
   rm -r "$WS/b"; FO_TIMEOUT=1 launch; narrowed  # the only file: a final check sees the overrun
@@ -223,13 +236,13 @@ digest() { sed -n 's/^Digest: //p' "$OUT"; }
   printf 'x\n' > "$WS/.claude/hooks/a.sh"
   jq -n '{hooks: {Stop: [{hooks: [{type: "command", command: "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/a.sh"},
                                   {type: "command", command: "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/a.sh"}]}]}}' > "$WS/.claude/settings.json"
-  fo_cmd() { sleep 2; }  # one slow record: the next one must not be modelled
+  hold_clock; fo_cmd() { slow; }  # one slow record: the next one must not be modelled
   FO_TIMEOUT=1 launch; narrowed
   grep -q 'check incomplete: reading the matched files took longer than FO_TIMEOUT (1s)' "$OUT"
   unset -f fo_cmd
   # shellcheck source=../devcontainer-config/cc-first-open.sh
   source "$CONFIG_SRC/cc-first-open.sh"
-  fo_rec() { [[ "$1" != *a.sh ]] || sleep 2; FO_REC+=(x); }  # the named script slow to hash
+  fo_rec() { [[ "$1" != *a.sh ]] || slow; FO_REC+=(x); }  # the named script slow to hash
   FO_TIMEOUT=1 launch; narrowed
   grep -q 'check incomplete: reading the matched files took longer than FO_TIMEOUT (1s)' "$OUT"
 }
