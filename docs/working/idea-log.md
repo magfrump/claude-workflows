@@ -577,3 +577,11 @@ Trigger: roadmap Now holds no item ready for a brief and has changed since the l
 - Fill the free slot with the parallel lint, already in Ideas (signal: it is measured, needs no owner answer and merges itself; ten finished or stopped units and choices already wait for the owner)
 - Say that `/clear` ends the write guard's web-fetch mark, and check it by the current session ID (signal: two builds held for "a new session" were released by the owner's `/clear`; the task folder still names the old, marked ID)
 - Do nothing to add review units while the owner's queue is this long (signal: ten open judgment entries, the oldest from 2026-12-14)
+
+## Brainstorm 2026-12-23, fourth (iteration 2026-12-23-1739 UTC)
+
+Trigger: roadmap Now changed since the last brainstorm and holds no item ready for a brief (its one ready item was briefed at iteration 2026-12-23-1655). Signals read: this digest, the refused merge of Q-503, the full health check's warnings, the Ideas, the seeds below the last heading; the idea source in `docs/dev-cycle.md` (`docs/working/feature-ideas*.md`) has not changed since 2026-03-23 and added nothing. Three ideas.
+
+- Compare the failure-pattern numbers of the branches waiting to merge before asking the owner (signal: Q-500 and Q-503 both took FP-214, so an approved merge was refused and asked again as Q-510)
+- Clear or retire the three persona-age warnings in the health check (signal: printed on every run, 234 days against a limit of 180)
+- Do nothing to add work now: all three slots are full, and the two items held for the owner need only Q-510 (signal: this digest's section 5)
