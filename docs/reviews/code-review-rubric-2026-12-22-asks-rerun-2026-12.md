@@ -1,11 +1,11 @@
-Commit: 9be64be4
-Fact-check runs: 1
+Commit: bbf646dc
+Fact-check runs: 1, 3
 
 # Code Review Rubric
 
-**Scope:** `main...HEAD` (research/asks-rerun-2026-12) | **Reviewed:** 2026-12-22 | **Status: 🟡 CONDITIONAL PASS** — 0 red; 10 amber fixed after pass 1, not yet re-reviewed
+**Scope:** `main...HEAD` (research/asks-rerun-2026-12) | **Reviewed:** 2026-12-22 | **Status: 🟡 CONDITIONAL PASS** — 0 red; all 18 amber fixed, the last 8 not yet re-reviewed
 
-Pass 1 (9be64be4, a loop pass) ran one fact-check, the security critic and the API-consistency critic.
+Pass 1 (9be64be4, a loop pass) ran one fact-check, the security critic and the API-consistency critic. Pass 2 (bbf646dc, full branch) ran three fact-checks and the same two critics; A11 to A18 and C9 to C14 are its findings. The drafted Q-482 lines that A2, A6, A7 and A13 to A18 are about were then replaced by a separate watch.
 
 ---
 
@@ -32,6 +32,14 @@ None in any pass.
 | A8 | Candidate [16] both waits for a slip and may ride with another unit | API | Inconsistent | API 2 | for-author | — | 🟡 Fixed | Riding removed, with the reason |
 | A9 | Forced merge entries go uncounted once Q-446 closes | API | Inconsistent | API 3 | for-author | — | 🟡 Fixed | The Interim says what the closing step adds; blind spots listed in section 8 |
 | A10 | Condition 1 lost its sources and dating rule | API | Inconsistent | API 5, Security 2 | for-author | — | 🟡 Fixed | Restored, with commands |
+| A11 | Said the gap tripped both fired conditions; condition 2 stays over its bar without the gap (26 for 31), and the nine unforced entries are the other cause | Accuracy | Incorrect (high), doc only | Fact-check 1 of pass 2 (1 of 3 runs) | for-author | — | 🟡 Fixed | Corrected in sections 1, 3.3 and 3.6 |
+| A12 | A gap can shift the approved share (0.65 against 0.71) | Accuracy | Mostly accurate | Fact-check 2 | for-author | — | 🟡 Fixed | Said in 3.3 and 8 |
+| A13 | The drafted Q-482 test does not leave out the brief file, so read strictly it never fires | Accuracy | Mostly accurate | Fact-check 3 (2 of 3 runs) | for-author | — | 🟡 Fixed | Draft replaced; the new check leaves it out |
+| A14 | The rider rule was stated incompletely | Accuracy | Mostly accurate | Fact-check 4 | for-author | — | 🟡 Fixed | Reworded |
+| A15 | The drafted path check prints `free` when the library did not load | Security | Medium | Security 1 | for-author | — | 🟡 Fixed | The new block stops with `check failed`; run from the wrong directory and in zsh |
+| A16 | The Q-482 lines give one brief two follow-ups, and one firing would end both counts | API | Inconsistent | API 1 | for-author | — | 🟡 Fixed | Q-482 is left unchanged; a separate watch instead |
+| A17 | A by-choice brief with a plain record label is seen by neither test | API | Inconsistent | API 2, Security 2 | for-author | — | 🟡 Fixed | The new watch reads every merge entry, whatever the labels |
+| A18 | "Every brief an `8.` line names" pulls in old briefs; the window's start is unstated | API | Inconsistent | API 3, Security 3 | for-author | — | 🟡 Fixed | The new watch counts merge entries opened on or after its own date |
 
 ---
 
@@ -47,6 +55,12 @@ None in any pass.
 | C6 | No stated end for the new watch | API 6 | Minor | for-author | — | 🟢 Fixed |
 | C7 | Roadmap notes not ready to paste | API 8 | Minor | for-author | — | 🟢 Fixed |
 | C8 | "Three research docs" not named in the entry | API 9 | Minor | for-author | — | 🟢 Fixed |
+| C9 | Self-merge being off also forces review | Security 4 | Low | for-author | — | 🟢 Fixed |
+| C10 | `cannot tell` cannot be settled; paths named only in a goal are missed | API 4 | Minor | for-author | — | 🟢 Fixed (the diff is read, not the brief) |
+| C11 | The Q-446 hand-off covers one ending and sets no bar | API 5 | Minor | for-author | — | 🟢 Fixed |
+| C12 | Condition 1 lost two clarifying clauses | API 6 | Minor | for-author | — | 🟢 Fixed |
+| C13 | Conditions 3 and 4 swap meaning against Q-381 | API 7 | Minor | for-author | — | 🟢 Fixed |
+| C14 | The decision 040 fallback is in no pasted text | API 8 | Minor | for-author | — | 🟢 Fixed |
 
 ---
 
