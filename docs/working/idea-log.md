@@ -593,3 +593,11 @@ Trigger: Now holds no item ready for a brief and has changed since the fourth, a
 - Close three small test gaps in one build: the in-loop deadline checks of the first-open check, the network profiles' comment lines, the scrub test's long line (signal: three finished builds each named one and none was large enough for a brief alone)
 - Give each health run a view of only its own processes, or make every test that needs a real hidden process take a shared lock (signal: a build's reproduction of the T92 leak failed the cycle's own health check at 331c608e; the running fix may settle this, so nothing is filed yet)
 - Do nothing about the persona-age warnings until a session with web access is free: re-sampling needs it, and builds share this session's web-fetch mark (signal: three warnings on every health run)
+
+## Brainstorm 2026-12-23, sixth (iteration 2026-12-23-1947 UTC)
+
+Trigger: Now holds no item ready for a brief and its text has changed since the fifth, and two of three build slots are free. Read: this digest, the Ideas, the two newest builds' "For the dev cycle" sections; the idea source in `docs/dev-cycle.md` has not changed since 2026-03-23. Three ideas.
+
+- Close the places where the health check still stops or skips without a word, in one build (signal: the missing-tools build named four, and the parallel-lint build one)
+- Refuse a test that hides a process from every reader (signal: T92 did, and other installer tests failed for it; only a comment in `test/install-host.bats` now says not to)
+- Do nothing about `override-log-prefilter.py` missing from this container: the next release brings it (signal: a review build ran main's copy instead)
