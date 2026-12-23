@@ -386,7 +386,7 @@ accepting it. Their commits carry
   (`/run/cc-sni-proxy/proxy.log`). A name under no listed domain is refused by the
   resolver instead, which does not log — it surfaces as `EAI_AGAIN`/`getaddrinfo`.
 - The image build stops with a `cc-mod-check:` line — the Claude Code being installed did
-  not treat planted mods as expected. No container starts. See the next section.
+  not treat planted mods as expected. No session starts. See the next section.
 
 ### When the mod check fails
 
@@ -394,14 +394,16 @@ accepting it. Their commits carry
 
 | Exit | The line says | What it means |
 |---|---|---|
-| 2 | a usage message | The script was called wrongly: a bug in the Dockerfile line. |
+| 2 | a usage message | The script was called wrongly (a bug in the Dockerfile line), or `CC_MOD_CHECK_TIMEOUT` is not a number of seconds. |
 | 3, plain run | `LOADED planted mods` | This version does not honour the managed file. Do not work around the check: the deny rules and hooks can be bypassed. |
 | 3, `--control` | `refused planted mods` | The mods did not load even without the file. Either the file was already there, or this version refuses mods by itself. |
-| 4 | `cannot tell` | No verdict: Claude Code did not start, ran out of time, or logs in words the script does not know. The control may still hold, but nothing shows it. |
+| 4, with `admitted, did not run` | `cannot tell` | Treat it as `LOADED`: Claude Code let the mod in, and only the mod's own write failed. |
+| 4, otherwise | `cannot tell` | No verdict: Claude Code did not start, was stopped, ran out of time, or logs in words the script does not know. The control may still hold, but nothing shows it. |
 
 What to do, in this order:
 
-1. **On exit 4, launch again.** A slow machine can run out of the 60 seconds.
+1. **On exit 4, launch again.** A slow machine can run out of the 60 seconds. If it always
+   does, set `CC_MOD_CHECK_TIMEOUT` (seconds) in front of the script on both `RUN` lines.
 2. **Fetch the current version** if the image's Claude Code is old: see
    [Refreshing the image's Claude Code](#refreshing-the-images-claude-code). Versions
    before 2.1.328 probably lack the option (2.1.316 did not list its plugin).
@@ -409,26 +411,31 @@ What to do, in this order:
    `devcontainer-config/devcontainer.json` set the build arg `CLAUDE_CODE_VERSION` to a
    version known to work (2.1.354 and 2.1.356 were measured), and add
    `"DISABLE_AUTOUPDATER": "1"` to `containerEnv`, or the container updates itself to
-   the bad version again.
+   the bad version again. This build is slow: the version is an input to every layer, so
+   the Android, Rust and .NET ones are built again too.
 4. **If the image builds but the container's own update brings in a bad version,** only
    the `DISABLE_AUTOUPDATER` line is needed. The install layer stays cached, so the image
    keeps the version that passed.
+5. **On exit 3 from `--control`,** check that no earlier Dockerfile step writes the managed
+   file. If none does, this version refuses mods by itself: hold the image as in 3 until
+   the control step is changed to suit.
 
-For 3 and 4, commit the edit (the file needs a `Live-verified:` trailer) and run
+For 3, 4 and 5, commit the edit (the file needs a `Live-verified:` trailer) and run
 `./devcontainer-config/install.sh`, which installs and blesses it. `cc-isolated --bless`
 alone would bless the unchanged installed copy. **Undo the edits** once a build with a new
 refresh date passes both check steps on `latest`; until then the container stays off
 `latest` without saying so.
 
-If exit 4 persists and the log wording has changed, the fix is in `judge()` in the
-script, and in the stub in `test/scripts/cc-mod-check.bats`.
+If exit 4 persists, no mod was admitted, and the log wording has changed, the fix is in
+`judge()` in the script, and in the stub in `test/scripts/cc-mod-check.bats`.
 
 ### Refreshing the image's Claude Code
 
-Put today's date in `ARG CLAUDE_CODE_REFRESH=` in `devcontainer-config/Dockerfile`,
+Put a new date in `ARG CLAUDE_CODE_REFRESH=` in `devcontainer-config/Dockerfile`,
 commit it with a `Live-verified:` trailer, and run `./devcontainer-config/install.sh`. The
-next launch reinstalls Claude Code at the current `latest`, rebuilds the small Lean layer
-below it, and runs the mod check on the new version. The layers above stay cached.
+next launch reinstalls Claude Code at the current `latest`, rebuilds the Lean layer below
+it (small while `LEAN_TOOLCHAINS` is empty), and runs the mod check on the new version.
+The layers above stay cached.
 
 ## Migrating from the 015 per-repo launcher
 
@@ -481,8 +488,9 @@ Do not maintain both. Two copies of `init-firewall.sh` is exactly the drift deci
   toolchain installed above it, such as uv, Rust, Android or .NET; elan and Lean sit
   below it), `CLAUDE_CODE_REFRESH` gets a new date
   ([how](#refreshing-the-images-claude-code)), or the build cache is pruned: nothing in the launcher passes
-  `--build-no-cache`, and the egress profile and the config hash are the *last* layer
-  in the Dockerfile, so projects on different profiles still share every heavy layer.
+  `--build-no-cache`, and the egress profile and the config hash come *below* every heavy
+  layer in the Dockerfile (only the mod check follows them), so projects on different
+  profiles still share every heavy layer.
   A re-bless changes the baked config hash, so the next launch of each project
   recreates its container automatically; that reinstalls CC only when the re-blessed
   change is the refresh date or sits above the install layer. Newer CC versions arrive through Claude Code's

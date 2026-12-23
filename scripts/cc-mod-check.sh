@@ -3,7 +3,7 @@
 # stay out? Plants four harmless ones in a throwaway config, one per load path, starts one
 # logged-out session of the claude on PATH, and reads what Claude Code decided about each.
 #
-# usage: cc-mod-check.sh [--control | --help]
+# Usage: cc-mod-check.sh [--control | --help]
 #   no argument  every mod must be refused: the managed settings file is doing its work
 #   --control    every mod must load: run it before that file exists, so that a later
 #                refusal means the file worked
@@ -14,7 +14,7 @@
 #
 # Exit: 0 as expected
 #       1 not used, so that an ordinary error cannot pass for a verdict
-#       2 bad usage
+#       2 bad usage, or a bad CC_MOD_CHECK_TIMEOUT
 #       3 the opposite, for at least one mod
 #       4 cannot tell: no session, out of time, interrupted, or a mod with no clear verdict
 #
@@ -25,7 +25,8 @@
 #
 # "Refused" covers a logged-out session with feature flags off, nothing more. No key or
 # login is passed on, so no request reaches a model.
-# CC_MOD_CHECK_TIMEOUT (seconds, default 60) limits all claude calls together.
+# CC_MOD_CHECK_TIMEOUT (seconds, default 60) limits all claude calls together; a stalled
+# one gets up to 5 seconds more before it is killed.
 set -u
 exec < /dev/null
 
@@ -82,6 +83,9 @@ setup() {
 }
 setup || unsure "could not write the probe mods under $T"
 
+# Claude's own words, on one line and without control bytes, so that they cannot pass for
+# a line of this script.
+words() { head -c 300 "$1" | tr -c '[:print:]' ' '; }
 run() {  # run ARG...: claude with a clean environment; one deadline covers every call
   # --foreground: without it a Ctrl-C at the terminal does not reach claude
   local left=$((LIMIT - SECONDS)) rc
@@ -91,13 +95,13 @@ run() {  # run ARG...: claude with a clean environment; one deadline covers ever
   rc=$?
   case $rc in
     124|137) unsure "out of time after $LIMIT s, or killed, in: claude $1" ;;
-    125|126|127) unsure "claude did not start: $(head -c 300 "$T/err")" ;;
+    125|126|127) unsure "claude did not start: $(words "$T/err")" ;;
   esac
   [ $rc -lt 128 ] || unsure "claude was ended by signal $((rc - 128)) in: claude $1"
   return $rc
 }
 if run --version; then
-  v=$(head -n 1 "$T/out"); v=${v% (Claude Code)}; v=${v:-unknown}
+  v=$(words "$T/out"); v=${v%% *}; v=${v:-unknown}
 fi
 # Neither its exit status nor its output is a verdict: a logged-out session always ends
 # with 1. The debug log holds the verdicts.
@@ -130,7 +134,7 @@ for m in flag user project cache; do
     esac
   fi
 done
-stale="The probe mods or the log wording may no longer fit this version. $(head -c 300 "$T/err")"
+stale="The probe mods or the log wording may no longer fit this version. $(words "$T/err")"
 
 if [ $want = refused ]; then
   if [ -n "$ran" ]; then

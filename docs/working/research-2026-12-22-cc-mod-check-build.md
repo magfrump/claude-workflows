@@ -22,7 +22,7 @@ The design measured Claude Code 2.1.354; the container now has 2.1.356. Its stor
 
 ## The sketch, read afresh (criterion 3)
 
-The method holds. What was changed, and why:
+The method holds. The main changes, and why (smaller ones: `timeout`'s own exit 125 also counts as "did not start", and the version is printed without its suffix):
 
 | In the sketch | Now |
 |---|---|
@@ -30,9 +30,10 @@ The method holds. What was changed, and why:
 | A refusal was any line containing "left out" | The whole phrase `: hooks module left out by ` |
 | `claude` crashing (signal other than KILL) after logging four refusals passed | Any death by signal is exit 4 |
 | No message gave a way forward, which criterion 4 asks for | Exits 3 and 4 name one and the guide section |
-| Ctrl-C while `claude` ran: if `claude` caught the signal and exited by itself, bash could carry on | A trap ends the check with exit 4 once `claude` has ended, and then removes the temp dir |
+| Ctrl-C while `claude` ran: if `claude` caught the signal and exited by itself, bash carried on, and a stub that had logged four refusals passed | A trap ends the check with exit 4 once `claude` has ended, and then removes the temp dir |
 | A relative `TMPDIR` gave relative paths, and a cleanup from `/` that missed the dir | The temp path is resolved first |
 | A failed write of a config file showed up only as "no verdict" | It stops with its own message |
+| Up to 300 bytes of `claude`'s stderr were printed as they came, so a line of it could look like the script's own | One line, control bytes replaced |
 | The control's exit 3 said "with no managed file", which it does not know | It names both possible causes |
 
 ## Choices
@@ -67,6 +68,7 @@ The `/etc/cc-egress-profile` lines write a root-owned file the same way. The des
 ## Gotchas
 
 - Failure-pattern grep: FP-120, FP-150, FP-162, FP-168 (see Prior failures section)
+- Failure-pattern skip: the fix commits mend this unit's own review findings before it merges; none is a shipped bug with a cause worth grepping for
 - The write guard refuses a Bash command whose text names a managed settings file or a `.claude` path, even when it writes elsewhere. The script, the Dockerfile lines and this doc were written with the Write and Edit tools.
 - bats may start tests with SIGINT ignored, which bash cannot trap. The Ctrl-C test restores the default first.
 
@@ -79,15 +81,15 @@ The `/etc/cc-egress-profile` lines write a root-owned file the same way. The des
 ## For the dev cycle
 
 - **Unit 2 (the launch check in `devcontainer-config/cc-isolated.sh`) can be filed.** What it needs to know:
-  - Call `/opt/claude-workflows/scripts/cc-mod-check.sh` with no argument, as `node`. Never `--control`: with the file in place it exits 3.
-  - A failure with exit 3 or 4 prints its finding on stderr, then a line starting `cc-mod-check: way forward:`. The launcher should print its own rebuild commands after that. Success prints one line on stdout, ending with the seconds taken.
+  - Call `/opt/claude-workflows/scripts/cc-mod-check.sh` with no argument, as `node`. Never `--control`: with the file in place it exits 3. Exit 4 with `admitted, did not run` in the line means that a mod got in, so word it like exit 3.
+  - A failure with exit 3 or 4 prints its finding on stderr (after bash's own `Killed` line, if `claude` was killed), then a line starting `cc-mod-check: way forward:`. The launcher should print its own rebuild commands after that. Success prints one line on stdout, ending with the seconds taken.
   - The version is printed as `2.1.356`, without `(Claude Code)`.
   - It can take 65 seconds (a limit of 60, then 5 before a kill). A SIGTERM is acted on once `claude` has ended, so within the same limit.
-  - Text from `claude` (up to 300 bytes of its stderr, and the version) is passed on unfiltered, so keep the design's `scan_vis` step.
+  - Branch on the exit code, never on the text, and do not pass 3 and 4 on as the launcher's own status (there they describe the exit scan). Text from `claude` is cut to 300 bytes, on one line, printable ASCII only; the design's `scan_vis` step does no harm.
   - The guide says in "Mods do not load" that the check does not cover a Claude Code that updated itself. Unit 2 changes that.
 - **Q-494 (the watch for the file seen working in a real image) needs different words.** Its first observation is a line in the image build's output, which only the host sees. A loop inside the new container can make an equal one: `/etc/claude-code/managed-settings.json` is there, root-owned and mode 0444, and `/opt/claude-workflows/scripts/cc-mod-check.sh` prints "refused all four planted mods" and exits 0. Its second observation (a logged-in session logs `hooks module left out by` for a planted mod) stands. Its interim line should say that mods still load until the image is rebuilt from a release holding this unit.
 - **Wanted, and refused to this unit by the self-merge floor:** adding `scripts/cc-mod-check.sh` to the gate-code list `GATE_CODE` in `scripts/lib/dev-cycle-read.sh`, and naming it among the live headless `claude -p` callers in the repo's instruction file.
-- **The next release reinstalls Claude Code** (the refresh date), and rebuilds the small Lean layer. If `latest` on that day fails the check, no container starts; the guide has the two edits that get past it.
+- **The next release reinstalls Claude Code** (the refresh date), and rebuilds the small Lean layer. Moving `ARG CLAUDE_CODE_VERSION` down beside it would make a version hold cheap, at the cost of one full rebuild: worth doing with the next change that rebuilds the upper layers anyway. If `latest` on that day fails the check, no session starts; the guide has the edits that get past it.
 
 ## Files read
 

@@ -410,10 +410,11 @@ RUN sed -i "s/^export LANG='en_US.UTF-8'\$/export LANG='C.UTF-8'/; s/^export LC_
 # Install Claude
 #
 # Docker reuses this layer until something above it changes, so `latest` means the
-# latest on the day it was built. To fetch the current one, put today's date in
+# latest on the day it was built. To fetch the current one, change the date in
 # CLAUDE_CODE_REFRESH: the command below uses it, so a new value re-runs the install
-# (and the small elan layer below). It sits here and not at the top of the file, where
-# a new value would also rebuild the Android, Rust and .NET layers.
+# and the elan layer below (small while LEAN_TOOLCHAINS is empty). It sits here and not
+# at the top of the file, where a new value would also rebuild the Android, Rust and .NET
+# layers. Set it only here: a value in devcontainer.json would override this one.
 ARG CLAUDE_CODE_REFRESH=2026-12-22
 RUN : "$CLAUDE_CODE_REFRESH" && npm install -g @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}
 
@@ -548,7 +549,7 @@ USER node
 # Keep mods out (docs/working/research-2026-12-22-mod-gap-design.md). A mod is a plugin
 # or skill hooks module that Claude Code loads at session start. A loaded one answers
 # tool calls before the deny rules and the hooks see them, and a session can write one.
-# The root-owned file below makes Claude Code refuse every mod that is not itself managed.
+# The root-owned file below makes Claude Code refuse every mod except managed and built-in ones.
 #
 # The option belongs to a built-in plugin and works in this file only under the long id.
 # The short id (sec-default@builtin) and a top-level allowManagedModsOnly do nothing

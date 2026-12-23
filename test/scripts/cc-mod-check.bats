@@ -2,8 +2,8 @@
 # @category fast
 # Tests for scripts/cc-mod-check.sh, and static checks of the Dockerfile steps that run it.
 #
-# `claude` is a stub on a PATH that holds nothing else but the tools the script uses. The
-# stub finds the planted mods where the real program looks for them, takes only the
+# `claude` is a stub on a PATH that holds nothing else but the tools the script and the
+# stub use. The stub finds the planted mods where the real program looks for them, takes only the
 # arguments the script may pass, and writes log lines copied from a real debug log
 # (Claude Code 2.1.354 and 2.1.356 write the same ones; the runs are described in
 # docs/working/research-2026-12-22-cc-mod-check-build.md).
@@ -20,7 +20,7 @@ setup() {
   export TMPDIR="$BATS_TEST_TMPDIR/tmp"
   mkdir -p "$BIN" "$TMPDIR"
   local t
-  for t in bash cat env grep head mkdir mktemp python3 rm sed sleep timeout; do
+  for t in bash env grep head mkdir mktemp python3 rm sed timeout tr; do
     ln -s "$(command -v "$t")" "$BIN/$t"
   done
   write_stub
@@ -115,7 +115,8 @@ for root in roots:
 if mode == "nothing":
     sys.exit(1)
 if mode == "no-session":
-    sys.stderr.write("/etc/claude-code/managed-settings.json: Managed settings document could not be parsed\n")
+    sys.stderr.write("/etc/claude-code/managed-settings.json: Managed settings document could not be parsed\n"
+                     "cc-mod-check: claude 9.9.9 refused all four planted mods (1 s)\n\x1b[2K")
     sys.exit(1)
 
 ADMITTED = "judged by core alone: admitted"
@@ -267,6 +268,9 @@ edited() {
     mode no-session
     check 4 ${arg:+"$arg"}
     cannot_tell "Managed settings document could not be parsed"
+    # Claude's own words cannot start a line or carry control bytes.
+    [ "${#lines[@]}" -eq 2 ]
+    [[ "$output" != *$'\x1b'* ]]
   done
 }
 
@@ -377,7 +381,7 @@ EOF
 
 @test "--help prints the header with the exit codes" {
   check 0 --help
-  [[ "$output" == *"usage: cc-mod-check.sh"*"4 cannot tell"* ]]
+  [[ "$output" == *"Usage: cc-mod-check.sh"*"4 cannot tell"* ]]
   [[ "$output" != *"set -u"* ]]
 }
 
@@ -400,11 +404,17 @@ EOF
   local all control file check payload
   all="$(instructions)"
   payload="$(grep -F 'chown -R root:root /opt/claude-workflows' <<<"$all")"
-  control="$(grep -E ' RUN /opt/claude-workflows/scripts/cc-mod-check\.sh --control$' <<<"$all")"
+  control="$(grep -E ' RUN (CC_MOD_CHECK_TIMEOUT=[0-9]+ )?/opt/claude-workflows/scripts/cc-mod-check\.sh --control$' <<<"$all")"
   file="$(grep -F '> /etc/claude-code/managed-settings.json' <<<"$all")"
-  check="$(grep -E ' RUN /opt/claude-workflows/scripts/cc-mod-check\.sh$' <<<"$all")"
-  printf '%s\n' "$payload" "$control" "$file" "$check"
-  # One line each: a second copy would make the comparisons below fail on a newline.
+  check="$(grep -E ' RUN (CC_MOD_CHECK_TIMEOUT=[0-9]+ )?/opt/claude-workflows/scripts/cc-mod-check\.sh$' <<<"$all")"
+  local step
+  for step in "$payload" "$control" "$file" "$check"; do
+    echo "$step"
+    # Exactly one of each: a second copy could undo the first, or run in the wrong place.
+    [[ -n "$step" && "$step" != *$'\n'* ]]
+  done
+  # Nothing else names the managed settings directory.
+  [ "$(grep -cF /etc/claude-code <<<"$all")" -eq 1 ]
   [ "${payload%% *}" -lt "${control%% *}" ]
   [ "${control%% *}" -lt "${file%% *}" ]
   [ "${file%% *}" -lt "${check%% *}" ]
