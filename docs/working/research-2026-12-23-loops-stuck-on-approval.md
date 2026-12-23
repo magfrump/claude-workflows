@@ -3,7 +3,7 @@
 - **Goal**: A background build loop or reviewer no longer hangs because the write guard asks, about a shell command, for an approval nobody sees; the guard protects the same files as before.
 - **Problem framing**: The guard's ask is right to stop a shell command it cannot read, and wrong to wait for an answer where nobody is looking. Considered and discarded: "the guard should read the command's real target" (that lowers the number of asks, but every command it still cannot read would hang as today).
 - **Project state**: this branch delivers the guard change, its tests and its guide text · standalone fix of the roadmap item "stop build loops hanging on an approval nobody sees" · not blocked (cite: docs/working/briefs/2026-12-23-loops-stuck-on-approval.md)
-- **Task status**: in-progress (built, in review)
+- **Task status**: paused (built and tested; no review pass has finished, see "Review state")
 
 ## Summary
 
@@ -30,7 +30,7 @@ A replay of every Bash, Edit, Write and MultiEdit call of session 2d0ab6ea's sub
 | Write, ask | 1 | 0 | 1 |
 
 - The 12 are the brief's 12. Some of the short ones came before the session's first fetch, so they were not asked at the time.
-- I read the write and name lines of all 23 Bash commands. None writes a policy file. Three hold no write at all: `/home/node/...` followed by ` -c` (as in `head -c 29000`) reads to `WRITE_PRIMITIVE` as `node -c`.
+- I read the write and name lines of all 23 Bash commands. None writes a policy file. Four hold no write at all: `/home/node/...` followed by ` -c` (as in `head -c 29000`) reads to `WRITE_PRIMITIVE` as `node -c`.
 - The main thread's 324 calls in the same session: no ask.
 
 ### Reproduction
@@ -130,7 +130,7 @@ Survivors: 2, 5, 6.
 
 ### Smaller choices
 
-- **Edit, Write and MultiEdit keep the ask in a subagent.** Two options, so no matrix. There the target is known, so every ask is about a real policy file, and a refusal would end any loop that edits a skill in a marked session with no way for the owner to say yes. The cost is that such an ask can wait unseen. It is the owner's to change, so the marker asks.
+- **Edit, Write and MultiEdit keep the ask in a subagent.** Two options, so no matrix. There the target is known, so every ask is about a real policy file, and a refusal would end any loop that edits a skill in a marked session with no way for the owner to say yes. It would also push the agent to `sed -i` on `skills/x/SKILL.md`, which the guard does not see in a checkout, so the refusal would weaken the protection. The cost is that such an ask can wait unseen, on every edit of a build whose job is a skill (next section). It is the owner's to change, so the ready marker is to ask.
 - **`agent_id`, not `agent_type`:** a main thread started with `--agent` has a type and an owner at the screen.
 - **New test file:** `guard-trusted-writes.bats` has over 1,500 lines.
 - **No decision-log row:** the merge entry holds the choice and this document the reasons.
@@ -175,6 +175,7 @@ No family is newly open.
 From the hooks and settings in this repo:
 
 - **This guard's ask on Edit, Write or MultiEdit** for a soft policy file in a marked session. One Write waited 17.7 minutes in the measured session, on a test fixture named `.claude/settings.json`.
+  - **A build that edits a skill meets it on every edit** once any agent in the session has fetched a page (the dev cycle's orchestrator reported this during the build, and I repeated it on the image's guard and on this branch's). In a checkout, an Edit asks for `skills/dev-cycle/SKILL.md`, `skills/code-review/references/rubric.md`, `CLAUDE.md`, `AGENTS.md` and `global-instructions/CLAUDE.md`. It gets no opinion for `hooks/guard-trusted-writes.py`, `test/hooks/guard-trusted-writes.bats`, `workflows/pr-prep.md` and `devcontainer-config/cc-sni-proxy.py`, nor for any of the nine in a session that fetched nothing. This branch does not change that.
 - **Claude Code's own prompt for a Bash command no rule allows.** `hooks/wiring.json` ships only `deny` rules, so what runs unasked depends on the owner's settings and permission mode; `hooks/auto-approve-allowed-commands.sh` can only allow, and stays silent on substitutions, redirects to a file, loops and interpreters.
 - **Claude Code's own prompt for a file-tool write under `.claude/`**, which an allow rule does not stop (`scripts/build-loop.sh`, the comment on `--worktree-base`).
 - **Any other tool that needs approval** in the owner's mode, such as a web fetch or a connector.
@@ -186,6 +187,14 @@ These cannot hang one: `hooks/live-verify-gate.sh` and `hooks/claude-config-audi
 - The new test file passes, and so do the guard's and the marker's existing ones, unchanged.
 - **Live run** (`runs/guard-subagent-deny-2026-12-23/`): the real Claude Code 2.1.357 against a fake API, so no model and no quota. A background subagent and the main thread each send the same command. With the old guard both prompt. With the new one the subagent gets the refusal text and its next call runs; the main thread still prompts. Both callers report the same `session_id`.
 - **Replay** of the measured session with `agent_id` set: no Bash call asks. The 23 that asked are refused. The two Write asks stay.
+
+## Review state
+
+No review pass has finished, so there is no rubric. Pass 1 (`/code-review --loop-pass`, full branch) started one fact-check run at 09:06:54 UTC on 2026-12-23. Its last recorded step ended at 09:14:40, and it had returned no report 30 minutes after it started, so it was stopped and the loop with it, as the build loop's rules say. It was not waiting on an approval: its last call had returned. No critic ran.
+
+The files it left agree with this document where they reach: the new tests against both guards (5 of 8 fail on the old one), the 144 older tests, the replay, and a second live run. They corrected one count, above (four commands with no write, not three). They also raise a point for the next pass to judge: a few reads are refused even alone (`cat` of a skill under `/home/node` with a later ` -c`, a `grep` for `->`), so splitting does not free them; the text's other route, the Read tool, does.
+
+**Next dispatch:** run pass 1 again from the start. Nothing else is open but the review loop, the full test gate, the brief's status line and the ready marker with the owner's question.
 
 ## Files read
 
@@ -209,7 +218,8 @@ docs/failure-patterns.md
 ## For the dev cycle
 
 - **After the next release:** replay that session's subagent calls through the image's guard, with each call's `agent_id` set. Expect no Bash `ask`. Then look for an agent that stopped after a refusal. The replay script is short and was not kept: it feeds each Bash, Edit, Write and MultiEdit call of `subagents/*.jsonl` to the guard and counts the decisions by how long the call waited.
-- **For the owner, in the marker:** whether a subagent's Edit or Write to a policy file should be refused too, instead of asked.
-- **Idea, not built:** `WRITE_PRIMITIVE` reads `/home/node/... -c` as `node -c`, so `head -c` on a skill counts as a write. At least 3 of the 23 asks came from it. The same pattern feeds the hard rules, so a fix loosens them and needs its own unit.
+- **Skill-editing briefs still need a session that has fetched nothing.** This branch does not lift that hold: their Edit calls ask as before.
+- **For the owner, in the ready marker:** whether a subagent's Edit or Write to a policy file should be refused too, instead of asked.
+- **Idea, not built:** `WRITE_PRIMITIVE` reads `/home/node/... -c` as `node -c`, so `head -c` on a skill counts as a write. Four of the 23 asks came from it. The same pattern feeds the hard rules, so a fix loosens them and needs its own unit.
 - **Idea, not built:** `SOFT_FRAG` names `.claude/skills` only, so a shell write to `skills/x/SKILL.md` in a checkout gets no opinion while an Edit of the same file asks.
 - **The roadmap's idea to name an agent that has waited over ten minutes on one call** still has a use: the other prompts listed above remain.
