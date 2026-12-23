@@ -1,6 +1,6 @@
 # Research: three places where a fault could enter and no test would fail
 
-**All three gaps are closed by changes to tests only, and no new assertion fails on the present code.** Each new assertion was run against a copy with its fault planted: it fails there, and the test as it was before passes there.
+**All three gaps are closed by changes to tests only, and no new assertion fails on the present code.** Each was run against a copy with its fault planted: it fails there, and the test as it was before passes there. The one exception is the last egress check, which keeps something the replaced case already caught.
 
 - **Goal**: Make a test fail when a deadline check inside a loop of `cc-first-open.sh` is removed, when a comment line in an egress profile loses its `#`, and when the digest's scrub stops part way through a long line.
 - **Problem framing**: three existing tests look at a result that stays the same when the fault is present. Considered and discarded: "the scripts need a second safeguard"; each script is right today, and the brief rules script changes out.
@@ -28,7 +28,7 @@ The `android.txt` case, which pinned a list of names, and the held clock. Both a
 ## Gotchas
 
 - Failure-pattern grep: no matches found
-  (keywords `cc-first-open|FO_TIMEOUT|deadline|comment-line|scrub`. A wider grep on `egress|allowlist|vacuous` finds the general class, `cause:vacuous-assertion`, an assertion that cannot fail, but no entry for a lost `#` or for these tests. FP-139, FP-140 and FP-142 are about the egress lists being too wide in other ways.)
+  (keywords `cc-first-open|FO_TIMEOUT|deadline|comment-line|scrub`. A wider grep on `egress|allowlist|vacuous` finds the general class, `cause:vacuous-assertion`, an assertion that cannot fail, but no entry for a lost `#` or for these tests. FP-139 and FP-140 are about the egress lists being too wide in other ways, and FP-142 about who can write a profile.)
 - A test that greps for the timeout message passes with any one loop check gone, because the check after the loops prints the same message.
 - The composer drops duplicates and always includes `base`. Composing `base` plus a profile therefore hides a stray name that `base` already grants, so the new test composes each profile alone.
 
@@ -48,7 +48,7 @@ Choices with fewer than three viable options: counting calls was the way the ear
 
 1. Do nothing: keep the `android.txt` case only.
 2. A shape rule: every composed line must parse as an entry (`--print-entries`).
-3. The shape rule, plus a ban on comment lines whose whole text is a name, with one exception: `#scholar.google.com`, which must be there.
+3. The shape rule, plus a ban on comment lines whose whole text is a name, with two exceptions that must stay comments: `#scholar.google.com` and the `.frame.claudeusercontent.com` line in `base.txt`.
 4. Pin the number of names in each profile.
 5. Pin the names of each profile, in one case that loops over the directory.
 6. Pin a hash of each profile's composed names.
@@ -75,7 +75,7 @@ Prior pruning grep: no matches found for [egress, allowlist, profile] on how to 
 |---|---|---|---|---|---|
 | 1 | ✗ | ✗ | ✓ | ✓ | pruned |
 | 2 | ✗ misses `#scholar.google.com` | ✓ | ✓ | ✓ | pruned |
-| 3 | ✓ with the exception | ✓ | ✓ | ~ a copy of the name grammar and one exception | survives |
+| 3 | ✓ with the exceptions | ✓ | ✓ | ~ a copy of the name grammar and two exceptions | survives |
 | 4 | ✓ | ✓ | ✓ | ~ a number per profile | survives |
 | 5 | ✓ | ✓ | ✓ | ✗ 49 names | survives |
 | 6 | ✓ | ✓ | ✓ | ✗ | pruned: as 5, but a failure does not say which name |
@@ -108,6 +108,7 @@ Option 5 beats 4 for a little more upkeep: it sees a swapped name, and its failu
 | the scrub stops after 1201 deletions in a line | passes | fails: `U+009B left in the output` |
 | the scrub stops after 2000 deletions in a line | passes | fails: `U+009B left in the output` |
 | the scrub stops after 1201 deletions, on lines under 3000 bytes only, so only the 1200-line run is hit | passes | fails: `U+009B left in the output` |
+| the scrub drops every second line it cleans | passes | fails: `600 of 1200 lines came out clean` |
 | any grant gives every profile | fails | fails: the last check lists the extra names |
 | `#scholar.google.com` loses its `#` | passes | fails: `< scholar.google.com` |
 | a new `egress/new.txt` | passes | fails: `egress/new.txt has no list in this test` |
