@@ -1,5 +1,6 @@
 """Tests for devcontainer-config/cc-sni-proxy.py: the ClientHello SNI parser, the
-allowlist semantics, and one end-to-end splice against a loopback upstream.
+allowlist semantics, one end-to-end splice against a loopback upstream, and,
+in-process, how a relay is held and ended.
 
 No network: the ClientHello bytes are built here, and the splice test runs the
 proxy as a subprocess with its --upstream-port test seam pointed at a fake
@@ -13,6 +14,7 @@ import gc
 import importlib.util
 import os
 import pathlib
+import resource
 import socket
 import struct
 import subprocess
@@ -165,7 +167,10 @@ class Splice(unittest.TestCase):
         cls.proc = subprocess.Popen(
             [sys.executable, str(PROXY), "--listen", f"127.0.0.1:{cls.px_port}",
              "--allowlist", al, "--upstream-port", str(cls.up_port)],
-            stdout=cls.log_f, stderr=subprocess.STDOUT, text=True)
+            stdout=cls.log_f, stderr=subprocess.STDOUT, text=True,
+            # The soft limit the proxy inherits in the container.
+            preexec_fn=lambda: resource.setrlimit(
+                resource.RLIMIT_NOFILE, (1024, resource.getrlimit(resource.RLIMIT_NOFILE)[1])))
         deadline = time.time() + 5
         while time.time() < deadline:
             try:
@@ -222,6 +227,10 @@ class Splice(unittest.TestCase):
     def test_non_tls_is_refused(self):
         self.assertEqual(self._send(b"GET / HTTP/1.0\r\n\r\n"), b"")
 
+    def test_raises_its_soft_descriptor_limit(self):
+        soft, hard = resource.prlimit(self.proc.pid, resource.RLIMIT_NOFILE)
+        self.assertEqual(soft, min(proxy.DESCRIPTORS, hard))
+
     def test_daemon_requires_pidfile(self):
         r = subprocess.run([sys.executable, str(PROXY), "--daemon", "--allowlist", "/dev/null"],
                            capture_output=True, text=True)
@@ -231,7 +240,7 @@ class Splice(unittest.TestCase):
 
 class Relay(unittest.TestCase):
     """In-process, so a test can force the garbage collection that drops a relay
-    nothing refers to. Peers are plain sockets: a stream would keep the relay alive."""
+    nothing refers to."""
 
     def relay(self, scenario):
         """Run scenario(loop, connect); connect() gives a (client, upstream) pair the

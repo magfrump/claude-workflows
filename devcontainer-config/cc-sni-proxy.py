@@ -19,8 +19,8 @@ below is a convenience for the Python unit tests' loopback splice cases only.
   2. admits the connection only if the SNI matches the allowlist file exactly, or
      is the zone / a subdomain of an entry written as `.zone`;
   3. resolves THE SNI NAME ITSELF and connects to that address on 443, then
-     splices bytes in both directions until both sides have ended, either resets,
-     or the client is gone.
+     splices bytes in both directions until both sides have ended, a side still
+     being read or written resets, or a client that has finished sending is gone.
 
 Step 3 is why a forged SNI cannot steer a connection: the original destination
 (SO_ORIGINAL_DST) is read for the log line only and is never connected to. A
@@ -42,6 +42,7 @@ import asyncio
 import os
 import pwd
 import re
+import resource
 import select
 import signal
 import socket
@@ -58,6 +59,7 @@ CONNECT_TIMEOUT = 10.0
 KEEPALIVE = (30, 30, 29)      # idle s, interval s, probes: under conntrack's 60 s for a half-closed flow; ~15 min in all
 GONE_CHECK = 30.0             # upload(): how often to ask whether a client that stopped sending has gone
 TCP_CLOSE = 7                 # netinet/tcp.h; not exposed by the socket module
+DESCRIPTORS = 8192            # soft limit to ask for, two per relay; the inherited 1,024 fills at about 500 relays
 READY_TIMEOUT = 30.0          # daemonize(): how long the parent waits for the child to bind
 LABEL = re.compile(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?$")
 
@@ -247,6 +249,8 @@ async def handle(client_r, client_w, allow, upstream_port):
 
 
 async def serve(args, ready_fd=None):
+    soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+    resource.setrlimit(resource.RLIMIT_NOFILE, (max(soft, min(DESCRIPTORS, hard)), hard))
     allow = Allowlist.load(args.allowlist)
     host, _, port = args.listen.rpartition(":")
     server = await asyncio.start_server(
