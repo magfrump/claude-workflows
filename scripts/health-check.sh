@@ -521,9 +521,9 @@ check_shellcheck() {
     # Lint 8 files at a time. Each lint leaves its exit status in a file of its
     # own, and the verdicts below read those files, in list order. `wait -n` only
     # paces the starts, so a status it reports or misses decides nothing. It can
-    # miss a lint that has already ended (seen under `bash -c`, as the tests run
-    # this, and for killed lints), so the running ones are counted before each
-    # start; one start per `wait -n` would lose a slot at each miss.
+    # miss a job that has already ended (seen under `bash -c`, as the tests run
+    # this, and when the job itself is killed), so the running ones are counted
+    # before each start; one start per `wait -n` would lose a slot at each miss.
     local workers=8 out i rc relpath
     if ! out="$(mktemp -d)"; then
         fail "no temporary directory for shellcheck's output, so nothing was linted"

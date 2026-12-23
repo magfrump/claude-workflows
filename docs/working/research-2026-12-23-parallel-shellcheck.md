@@ -49,7 +49,7 @@ No script here runs its own pool: `rg 'wait -n|xargs.*-P' scripts hooks` found n
 
 - Failure-pattern grep: FP-147, FP-174, FP-190 (see Prior failures section)
 - A comment line that starts with `# shellcheck` is read as a directive, and the lint then fails on the script that runs it. It happened twice while writing this change; the check caught both.
-- `wait -n` can miss a process that has already ended, so its status must not decide anything, and it cannot be the only count of free slots. The first version of the pool started one lint per `wait -n`; it took 40.0, 15.5 and 21.2 s, at a load near 2, which fits slots lost one by one. The review reproduced the miss in bash 5.2.15 under `bash -c`, which is how the timing script and the tests run the check, and for killed lints; run as a script file, as the real health check is, bash did not miss lints that ended normally. So the real check may never have lost slots. Counting the running lints before each start keeps the pool full either way. No test covers this: it costs time, never a result.
+- `wait -n` can miss a process that has already ended, so its status must not decide anything, and it cannot be the only count of free slots. The first version of the pool started one lint per `wait -n`; it took 40.0, 15.5 and 21.2 s, at a load near 2, which fits slots lost one by one. The review reproduced the miss in bash 5.2.15 under `bash -c`, which is how the timing script and the tests run the check, and when the background job that records the status is itself killed. Run as a script file, as the real health check is, bash did not miss jobs that ended normally, nor a job whose `shellcheck` was killed. So the real check may never have lost slots. Counting the running lints before each start keeps the pool close to full either way. No test covers this: it costs time, never a result.
 - The lint depends on the directory the script is started from, in the old version too: `shellcheck -x` looks for sourced files there. Started one directory up, both versions fail two clean files (`test/cc-first-open.bats` and `docs/reviews/execution-logs/sec-5bdee46-iter4-probes.sh`). Out of scope here.
 
 ## Prior failures
@@ -62,7 +62,7 @@ No script here runs its own pool: `rg 'wait -n|xargs.*-P' scripts hooks` found n
 
 ## Decision: how to run 8 at once
 
-Divergent design, seeded with `docs/constraints.md` and the brief. Prior pruning grep for `parallel`, `xargs`, `jobs`, `lint` in the records' "Pruned candidates" sections: only record 017 (`docs/decisions/017-polyglot-test-hermeticity.md`), for `lint`, about the hermeticity lint and not relevant here.
+Divergent design, seeded with `docs/constraints.md` and the brief. Prior pruning grep for `parallel`, `xargs`, `jobs`, `lint` in the records' "Pruned candidates" sections: record 017 (`docs/decisions/017-polyglot-test-hermeticity.md`) for `lint`, about the hermeticity lint, and record 015 (`docs/decisions/015-cc-process-isolation-docker-devcontainer.md`) for `jobs`, about agent jobs. Neither is relevant here.
 
 Hard constraints: same lines in the same order (success: `cmp` of old and new output); fails closed, H2 (success: a bats case each for a killed lint, one that cannot start, and a missing result); hermetic tests, H3 (success: `scripts/hermeticity-lint --root .` is clean); no new dependency (success: only bash and coreutils are called). Soft: S7 (measured saving), S8 (small), S3 (reuse).
 
@@ -122,19 +122,9 @@ An empty list keeps its existing case. The existing cases pass unchanged.
 
 Ten altered copies of the script, one change each, all failed at least one of these cases: status always 0, an unknown status passes, a missing status reads as 0, 1 worker, 9 workers, no final `wait`, an unquoted path, a dropped option, a missing temporary directory passes, the finding not printed. The unaltered copy passed.
 
-What changes for someone watching: the verdict lines now appear together once all files are linted, not one by one. Ctrl-C still stops the running lints at once, but leaves the temporary directory (lint output only) behind, as `check_bats` does with its own.
+What changes for someone watching: the verdict lines now appear together once all files are linted, not one by one. Ctrl-C still stops the running lints at once, but leaves the temporary directory (lint output only) behind, as `check_bats` does with its own. A SIGTERM to the script leaves the directory too, and up to 8 running lints, which end by themselves within seconds.
 
 - Failure-pattern skip: no bug was fixed here; the branch makes a check faster
-
-## For the dev cycle
-
-- Check 6 is about 30 to 65 s shorter, more on a busy machine, and so is the lint inside `test/scripts/health-check.bats`. How much a whole health run gains was not measured: that suite runs beside others.
-- No doc outside this brief's paths needs an edit. `docs/working/research-2026-12-22-health-run-cost.md` says "one file at a time", but as a dated measurement. The roadmap item "lint 8 files at a time in the health check" can be closed.
-- **Memory:** 8 lints at once can need about 3 GB, where one needed about 1 GB (measured in review with the 8 most memory-hungry files). The machine has 20 GB. A lint killed for memory fails the check, never passes it.
-- **Follow-up, older than this branch:** if `find` cannot read a directory, check 6 skips the files in it, prints only `find`'s error and passes, because the exit status of `find` is not read. That breaks constraint H2 (a gate fails closed). It was reproduced in review with an unreadable directory. This brief leaves out which files are linted, so it needs its own brief; the fix must tolerate a directory that vanishes mid-listing (FP-174 in `docs/failure-patterns.md`).
-- Idea: start the biggest files first, for about 2.6 s a lint (simulated in review from measured times).
-- Idea: make check 6 independent of the directory it starts in (see Gotchas); today a run from elsewhere fails two clean files.
-- Watch: a `could not start or did not finish` line in a health run means the machine killed a lint (memory, most likely), not that the file is bad. Rerun before changing the file.
 
 ## Files read
 
@@ -147,3 +137,14 @@ Last verified: 2026-12-23
 - docs/failure-patterns.md
 - docs/working/research-2026-12-22-health-run-cost.md
 - docs/working/briefs/2026-12-23-parallel-shellcheck.md
+
+## For the dev cycle
+
+- Check 6 was 48 to 67 s shorter in the paired runs on a busy machine; the lint alone, on a quieter one, 35 to 36 s. The lint inside `test/scripts/health-check.bats` gains the same. How much a whole health run gains was not measured: that suite runs beside others.
+- No doc outside this brief's paths needs an edit. Two say the lint takes one file at a time, both as dated records: `docs/working/research-2026-12-22-health-run-cost.md` and `docs/working/research-2026-12-23-health-suite-cost-and-clock.md`. The roadmap item "lint 8 files at a time in the health check" can be closed.
+- **Memory:** 8 lints at once can need 3 to 4 GB, where one needed about 1 GB (2.9 to 3.7 GB measured in review with the 8 most memory-hungry files). The machine has 20 GB. A lint killed for memory fails the check, never passes it.
+- **Follow-up, older than this branch:** if `find` cannot read a directory, check 6 skips the files in it, prints only `find`'s error and passes, because the exit status of `find` is not read. That breaks constraint H2 (a gate fails closed). It was reproduced in review with an unreadable directory. This brief leaves out which files are linted, so it needs its own brief; the fix must tolerate a directory that vanishes mid-listing (FP-174 in `docs/failure-patterns.md`).
+- **Follow-up for the same brief, also older:** with no `shellcheck` installed, check 6 warns, lints nothing and passes, where H2 says a missing dependency must refuse. The devcontainer image installs `shellcheck`, so this is unlikely here.
+- Idea: start the biggest files first, for about 3 s a health run's lint (simulated in review from measured times).
+- Idea: make check 6 independent of the directory it starts in (see Gotchas); today a run from elsewhere fails two clean files.
+- Watch: a `could not start or did not finish` line in a health run usually means the machine killed a lint (exit status 137; memory, most likely), not that the file is bad. Rerun before changing the file. 126 or 127 means `shellcheck` could not start; `none` means the status was never written. One case has no such line: if a lint's output file cannot be opened, the check fails with a bare `✗ path`, and bash's own error goes to stderr.
