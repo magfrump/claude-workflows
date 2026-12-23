@@ -3,7 +3,7 @@
 - **Goal**: a red `scripts/health-check.sh` says how loaded the machine was when a test failed, and a mistyped test category and an unusable freshness path or date are named.
 - **Problem framing**: a person cannot tell a failure caused by load from a real one, and three skips say nothing. Considered and discarded: "make the suites pass under load" (retries, longer timeouts), because the brief rules out anything that turns a red check green.
 - **Project state**: this branch delivers the change, its tests and this doc · follow-up to the silent-gaps build · not blocked (cite: docs/working/research-2026-12-23-health-check-silent-gaps.md)
-- **Task status**: in-progress (built and tested, review next)
+- **Task status**: complete
 
 ## What exists
 
@@ -18,11 +18,11 @@
 - The load lines change no verdict and nothing retries. [tested]
 - Which docs check 11 reads, and what makes one stale: any commit to a listed path since the date. The seven docs here give the same seven lines, with the same counts, as before. [observed]
 - A bad path or date stays a warning. [tested]
-- `scripts/lib/` is not edited (gate code). `run_log_newest` there is only used.
+- `scripts/lib/` is not edited (gate code), and `health-check.sh` sources nothing new: `test/scripts/health-check-lock.bats`, outside the brief's paths, copies it with only three of the libraries. [observed: sourcing a fourth failed its three tests in a full run]
 
 ## Prior art
 
-`scripts/lib/run-log.sh` already finds the newest run log, for `run-tests.sh` and `test-run-report.sh`; check 5 now uses it too. The missing-tag error in `collect_tests` is the pattern for the mistyped one.
+`run_log_newest` in `scripts/lib/run-log.sh` already finds the newest run log. Check 5 does not use it, for the reason above, but takes the first name of `ls -1r`, which is how that function says bats picks it. The missing-tag error in `collect_tests` is the pattern for the mistyped one.
 
 ## Gotchas
 
@@ -51,14 +51,14 @@ Divergent design, with the constraints of `docs/constraints.md` and the brief as
 
 Option 5 is the only one that meets the hard line, so it is chosen (Path A, one survivor). Option 1 is the fallback where the log shows no failed test (the runner refused to start, a `setup_file` failed), and the output says so.
 
-**How it works.** While a set runs, a background loop looks at the newest run log every 2 s. When the count of failed tests has gone up, it writes down the time and a reading, for the first three such looks. One more look follows the end of the set. A test's failure is therefore read at most about 2 s late (more if the machine is too busy to run the loop on time), and the 10 s pressure average then covers the failure itself. The readings are printed only when the set is red.
+**How it works.** While a set runs, a background loop looks at the newest run log every 2 s. When the count of failed tests has gone up, it writes down the time and a reading, for the first three such looks. One more look follows the end of a red set. A test's failure is therefore read at most about 2 s late (more if the machine is too busy to run the loop on time), and the 10 s pressure average then covers the failure itself. The readings are printed only when the set is red.
 
 Other choices, none with three viable options:
 
 - **Test seam:** three plain variables set after sourcing, as `REPO_ROOT` already is, not new environment variables that need documenting.
 - **Which unknown paths are named:** those outside parentheses. Words such as "e.g." look like paths. Paths inside parentheses still count for staleness, as before.
 - **A doc with an unknown path and no newer commit** is not called fresh, and counts under "missing fields", as a bad date already does.
-- **Ever tracked:** `git log --full-history`, because the default leaves out a file that was added and deleted on a merged side branch.
+- **Ever tracked:** `git log --full-history`, because the default leaves out a file that was added and deleted on a merged side branch. A file that only another branch holds is still named, and the warning says where it looked.
 
 ## Plan
 
@@ -68,6 +68,7 @@ Other choices, none with three viable options:
 |---|---|
 | The reading describes the end of the run | The case whose runner lowers the load after the failure |
 | A failure of an earlier run counts as this one's | The stub log directory of each case holds such a log |
+| A newly sourced library breaks a test that copies the script | The full health check found it; nothing new is sourced |
 | The background loop outlives the run or holds its output open | It is killed and waited for; it ends by itself when the script is gone; its output is closed |
 | The background loop cannot be stopped, and the run hangs, where TERM is ignored | It is stopped with KILL; each load case runs with TERM ignored |
 | An unreadable load file ends the run | The case with no stub files |
@@ -83,10 +84,10 @@ Each new case fails on the old scripts (525aa083) and passes on the new:
 | 1 | gate 5: a red set prints the load at the time of the failure, not after the run | Only `✗ Fast BATS suites failed` |
 | 1 | gate 5: with no failed test in the log the load is read after the run; files it cannot read are named; a green set prints none | Only `✗ Slow BATS suites failed` |
 | 2 | a category that is neither fast nor slow fails the run and names the file and the tag | `--fast` runs the other files and does not mention it |
-| 3 | gate 11: `dir/` and globs are followed; a path git never tracked and a date that is no real day are warned about | `dir/` reads as missing, `src/*.sh` and the mistyped `scr/` as fresh, 2021-02-30 is accepted |
+| 3 | gate 11: `dir/` and globs are followed; a path git does not know and a date that is no real day are warned about | `dir/` reads as missing, `src/*.sh` and the mistyped `scr/` as fresh, 2021-02-30 is accepted |
 
 - With the real `run-tests.sh`, bats and load files, in a throwaway repo with two failing tests 6 s apart: two readings, 6 s apart, before the end of the run.
-- With the loop stopped by TERM instead of KILL, the second case is killed at its time limit and fails.
+- With the loop stopped by TERM instead of KILL, both load cases are killed at their time limit and fail.
 - `scripts/hermeticity-lint --root .`: exit 0.
 - `scripts/confine-tests.sh --probe`: exit 3, "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." So hermeticity rests on the lint and the runner here.
 - Failure-pattern skip: no new shape; the dropped inputs are the silent skips the last build recorded, and the load lines are a feature
@@ -97,6 +98,7 @@ Last verified: 2026-12-23
 - scripts/health-check.sh
 - scripts/run-tests.sh
 - scripts/lib/run-log.sh
+- test/scripts/health-check-lock.bats
 - test/scripts/health-check.bats
 - test/scripts/run-tests.bats
 - guides/doc-freshness.md
@@ -109,5 +111,4 @@ Last verified: 2026-12-23
 ## For the dev cycle
 
 - Every item of the brief is done, item 3 included: about 260 changed lines outside `docs/`.
-- Small doc fix in gate code, so outside this brief: the header of `scripts/lib/run-log.sh` names two scripts that source it; `scripts/health-check.sh` is now a third.
-- Idea, small: check 11 still does not see the second line of a list that wraps, a name with neither `/` nor `.` (`Makefile`; the guide now says to write `./Makefile`), a `[ab]` glob, or a date in the future, which reads as fresh for years. No doc here has one.
+- Idea, small: check 11 still does not see the second line of a list that wraps, a name with neither `/` nor `.` (`Makefile`; the guide now says to write `./Makefile`), or a date in the future, which reads as fresh for years. It splits a `[ab]` glob: `src/[ab].sh` is read as `src/` and `.sh`, and `.sh` is warned about. No doc here has one of these.

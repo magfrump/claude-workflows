@@ -59,7 +59,7 @@ git log --oneline --since="2026-03-23" -- workflows/ skills/
 - **Non-empty output** → the document is **potentially stale**. Read the commits to determine if the changes affect the document's claims.
 - **Empty output** → the document is **fresh**. No changes to tracked paths since last verification.
 
-In this repo, check 11 of `scripts/health-check.sh` runs this for spike records, onboarding docs and the shared thoughts that carry the fields. It reads the `Relevant paths:` line only, takes the words on it that hold a `/`, a `.` or a `*` and at least one letter, digit or `_` (list `Makefile` as `./Makefile`), and warns about a path outside parentheses that git never tracked.
+In this repo, check 11 of `scripts/health-check.sh` runs this for spike records, onboarding docs and the shared thoughts that carry the fields. It reads the `Relevant paths:` line only, takes the words on it that hold a `/`, a `.` or a `*` and at least one letter, digit or `_` (list `Makefile` as `./Makefile`), and warns about a path outside parentheses that is neither in git's index nor in the branch's history.
 
 ## Which documents to track
 

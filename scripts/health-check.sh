@@ -68,8 +68,8 @@
 #   9. Skill test-fixture coverage report (soft warning, not a gate)
 #  10. (Retired with the self-improvement loop; later checks keep their numbers.)
 #  11. Document freshness: flag stale spikes, onboarding and thoughts docs, a listed
-#      path or glob that git never tracked, and a date that is no real day (soft
-#      warning; only a directory it cannot read fails)
+#      path or glob found in neither git's index nor this branch's history, and a
+#      date that is no real day (soft warning; only a directory it cannot read fails)
 #  12. Persona freshness: flag persona critique skills last sampled >~6 months ago
 #  13. MD file semantic divergence: diff CLAUDE.md/AGENTS.md/GEMINI.md (soft warning)
 #  14. Running-questions doc: entry grammar, unique ids, index freshness (gate)
@@ -92,8 +92,6 @@ source "$REPO_ROOT/scripts/lib/log-format.sh"
 source "$REPO_ROOT/scripts/lib/md-utils.sh"
 # shellcheck source=lib/skill-paths.sh
 source "$REPO_ROOT/scripts/lib/skill-paths.sh"
-# shellcheck source=lib/run-log.sh
-source "$REPO_ROOT/scripts/lib/run-log.sh"
 
 pass() { green "  ✓ $*"; }
 fail() { red   "  ✗ $*"; FAIL=1; }
@@ -478,19 +476,19 @@ _load_reading() {
 }
 
 # _note_load <dir>: adds a reading to <dir>/load when the newest run log holds
-# more failed tests than at the last call, up to three readings. The first call
-# only notes what is there. bats writes a test's line as the test ends, also
+# more failed tests than at the last call, or is a new one that holds any, up to
+# three readings. The first call only notes what is there. bats writes a test's line as the test ends, also
 # under --jobs, where its output comes much later.
 _note_load() {
     local logs="$REPO_ROOT/.bats/.bats/run-logs" log n seen="" seen_log=""
-    log="$(run_log_newest "$logs")"
+    log="$(ls -1r "$logs" 2>/dev/null | sed -n 1p)" || log=""   # as bats picks it
     n="$(grep -c '^failed ' "$logs/$log" 2>/dev/null)" || n="${n:-0}"
     [[ ! -f "$1/seen" ]] || read -r seen seen_log <"$1/seen" || true
     [[ "$log" == "$seen_log" || -z "$seen" ]] || seen=0
     if (( n > ${seen:-$n} )) && [[ "$(grep -c 'system-wide' "$1/load" 2>/dev/null)" != 3 ]]; then
         printf '    %(%H:%M:%S)T, %s failed so far:\n%s\n' -1 "$n" "$(_load_reading)" >>"$1/load"
     fi
-    echo "$n $log" >"$1/seen.new" && mv "$1/seen.new" "$1/seen"   # whole, or not at all
+    echo "$n $log" >"$1/seen.$BASHPID" && mv "$1/seen.$BASHPID" "$1/seen"   # whole, or not at all
 }
 
 # _run_suites <dir> <runner and its arguments...>: runs them with _note_load
@@ -556,7 +554,7 @@ check_bats() {
     if ! RUN_TESTS_NOT_RUN_FILE="$nr_dir/fast" _run_suites "$nr_dir" "$runner" --fast --jobs "$jobs"; then
         fail "Fast BATS suites failed — slow suites not run (fix fast first)"
         _say_load "$nr_dir"
-        rm -rf "$nr_dir"
+        rm -rf "$nr_dir" || warn "could not remove $nr_dir"
         return
     fi
     fast_nr="$(_not_run_count "$nr_dir/fast")"
@@ -570,7 +568,7 @@ check_bats() {
         fail "Slow BATS suites failed"
         _say_load "$nr_dir"
     fi
-    rm -rf "$nr_dir"
+    rm -rf "$nr_dir" || warn "could not remove $nr_dir"
 
     if (( fast_nr + slow_nr > 0 )); then
         warn "$((fast_nr + slow_nr)) report-dependent BATS suite(s) NOT RUN — no generated reports for their skill (listed in the runner output above; generate with bash test/skills/generate-reports.bash <skill>, then commit test/skills/<skill>/output/)"
@@ -1012,7 +1010,7 @@ check_doc_freshness() {
                 warn "$relpath: git could not look up the listed path $path"
                 unknown=1
             elif [[ -z "$found" ]]; then
-                warn "$relpath: lists $path, which matches nothing git tracks or ever tracked"
+                warn "$relpath: lists $path, which matches nothing in git's index or this branch's history"
                 unknown=1
             fi
         done <<< "$(sed 's/([^)]*)//g' <<< "$raw_paths" | _listed_paths)"

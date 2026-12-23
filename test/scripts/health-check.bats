@@ -942,7 +942,7 @@ STUB
   [[ "$output" == *"FAIL=0"* ]]
 }
 
-@test "gate 11: dir/ and globs are followed; a path git never tracked and a date that is no real day are warned about" {
+@test "gate 11: dir/ and globs are followed; a path git does not know and a date that is no real day are warned about" {
   local root doc; root="$(_fixture_repo)"
   mkdir -p "$root/docs/spikes" "$root/src/sub"
   export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_{AUTHOR,COMMITTER}_{NAME,EMAIL}=t
@@ -968,7 +968,7 @@ STUB
   done
   # A deleted path was tracked once, and what is in parentheses is commentary.
   [[ "$output" == *"✓ docs/spikes/quiet.md: fresh"* && "$output" != *"quiet.md: lists"* ]]
-  [[ "$output" == *"⚠ docs/spikes/typo.md: lists scr/, which matches nothing git tracks or ever tracked"* ]]
+  [[ "$output" == *"⚠ docs/spikes/typo.md: lists scr/, which matches nothing in git's index or this branch's history"* ]]
   [[ "$output" != *"typo.md: fresh"* ]]
   [[ "$output" == *"⚠ docs/spikes/noglob.md: lists src/*.py, which matches nothing"* ]]
   [[ "$output" == *"⚠ docs/spikes/noday.md: 'Last verified' is not a valid date: 2021-02-30"* ]]
