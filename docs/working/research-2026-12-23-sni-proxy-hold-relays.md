@@ -65,13 +65,13 @@ The higher limit costs memory only when used: about 14 KB for an idle held relay
 Where the pick is worse than today, as far as the reviews found:
 
 - **Relays held for good.** A live half-closed client whose server never answers: today a collection drops its relay, now it is held.
-- **A burst.** About 4,000 fully closed clients with open servers inside roughly two minutes stop new connections for up to about two minutes.
+- **A burst.** About 4,000 fully closed clients with open servers inside roughly two minutes stop new connections for up to about two and a half minutes.
 - **Upload bytes** after a full close, in the case described under "How the check works".
 - **The end of an answer.** The server closes with some of the client's bytes unread, which makes its kernel send a reset, while a slow client is still sending. The relay now ends at that reset, not at the client's next send. In that shape 128,000 of 200,000 bytes arrived, against 193,536 on today's proxy. With no proxy, 128,000 arrived in a similar run. When the server had read what the client sent, both proxies delivered the same.
 - **A network outage** longer than about 15 minutes ends idle connections that used to survive it.
 - **Memory**, as above, if thousands of relays stall both ways.
 
- The present log shows 544 connections in ten hours. [observed]
+The present log shows 544 connections in ten hours. [observed]
 
 Single choices with fewer than three options, one line each:
 
