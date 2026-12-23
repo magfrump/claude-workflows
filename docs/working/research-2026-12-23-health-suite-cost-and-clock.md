@@ -54,7 +54,7 @@ With check 1 off the script ended "All checks passed", so nothing else in the ru
 
 ## 3. Other tests that a 2 s step back can break
 
-Not changed. Found by searching `test/` and the scripts it runs for every way they read a clock or compare file times, then reading each hit. "Can it fail here" uses the step seen on this machine: 1.7 s back for about 0.2 s, every 33 s.
+Not changed. Found by searching `test/` and the scripts it runs for every way they read a clock or compare file times, then reading each hit. "Can it fail here" uses the step seen on this machine: 1.7 s back for about 0.2 s, every 33 s. The spacings and the "3 of 8" below were read off the screen on a quiet machine and no log of them was kept; under load the spacings are longer.
 
 | Test | What it compares | Can it fail here? |
 |---|---|---|
@@ -79,7 +79,7 @@ Looked at and safe on a 2 s step back:
 
 | Run | Rhythm | Result |
 |---|---|---|
-| All 2925 tests, new versions | every 1 s | all passed |
+| All 2925 tests, new versions | every 1 s | none failed: 2915 passed, 10 were skipped, none of them about a clock |
 | 14 clock-related suites and the old `--ended` file, 845 tests | every 0.7 s | 1 failed: `cc-first-open.bats:211` |
 | the same | every 1.5 s | 1 failed: `install-host.bats` T93 (below) |
 | the same | every 2.3 s | 1 failed: the old `--ended` test, with "ENDTIME is in the future" |
@@ -90,7 +90,7 @@ So the check can find such a failure, but it misses most on any one run: a 2 s w
 
 ## What exists
 
-- `check_shellcheck` in `scripts/health-check.sh` lints every `.sh`, `.bash` and `.bats` file one at a time and drops the tool's stderr. `check_skill_frontmatter` is check 1. `main` runs all checks and exits non-zero if any failed.
+- `check_shellcheck` in `scripts/health-check.sh` lints every `.sh`, `.bash` and `.bats` file outside `.git/`, `.claude/`, `.worktrees/`, `external/` and `archive/`, one at a time, and drops the tool's stderr. `check_skill_frontmatter` is check 1. `main` runs all checks and exits non-zero if any failed.
 - `test/scripts/health-check.bats` runs the script once in `setup_file`, and its first 11 tests of 40 read that output. The two check-1 tests each run it again with a broken copy of `skills/`.
 - `scripts/build-loop.sh` parses `--ended LOCKTIME ENDTIME`: ENDTIME later than now, or before LOCKTIME, is a usage error.
 
