@@ -325,7 +325,7 @@ E4 passes, including "a comment-only edit to an egress list passes without a tra
 
 ## Claim 18: Commit messages 4f3af792, a720d781, d155b96d: what changed and since when, the hashes, "Size: 61" and "Size: 70 code lines against main"
 
-**Location:** commits 4f3af792, a720d781, d155b96d
+**Location:** commits 4f3af792, a720d781, d155b96d (text now at `guides/bare-host-hook-wiring.md:222`)
 **Type:** Reference / Configuration
 **Verdict:** Verified
 **Confidence:** High
@@ -346,7 +346,7 @@ E4 passes, including "a comment-only edit to an egress list passes without a tra
 
 ## Claim 19: "Drift check over the fix commit: three "unverified claim" findings, each checked against its source and correct."
 
-**Location:** commit b025acdd
+**Location:** commit b025acdd (tracked at `docs/reviews/code-review-rubric-2026-12-22-hook-and-egress-text-fixes.md:38`)
 **Type:** Reference
 **Verdict:** Unverifiable
 **Confidence:** High
