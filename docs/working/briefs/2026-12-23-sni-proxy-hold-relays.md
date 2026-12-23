@@ -49,6 +49,6 @@ It is review by choice: whether a fix for a loss nobody has been shown to suffer
 - The name pattern's trailing newline (`cc-sni-proxy.py:58`), a separate roadmap Idea.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`.
 
-Dispatched: 1
+Dispatched: 2
 Asked: Q-507@355632a1b566dc14168301524b49b1cade8e3100
 Applied: Q-507=redispatch
