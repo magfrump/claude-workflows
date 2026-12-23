@@ -1,604 +1,611 @@
 # Code Fact-Check Report
 
-**Commit:** 86e3c846
-**Repository:** claude-workflows (`/workspace/.worktrees/wt-2026-12-23-auto-approve-widening`)
-**Scope:** `git diff main...HEAD -- docs/working/`, one new file: `docs/working/research-2026-12-23-auto-approve-widening.md` (called DOC below). `docs/reviews/` on this branch was excluded as briefed. A grep for hook timings printed some lines of this branch's performance review; no verdict here rests on them.
+**Repository:** /workspace/.worktrees/wt-2026-12-23-auto-approve-widening
+**Commit:** 648858c6
+**Scope:** `git diff main...HEAD -- docs/working/`: one new file, `docs/working/research-2026-12-23-auto-approve-widening.md` (333 lines, read whole). Files under `docs/reviews/` on this branch were not checked or used for verdicts. One exception: I read `perf2.md` in the scratch folder while looking for the source of a timing range, and it is a critic's output.
 **Checked:** 2026-12-23
 **Total claims checked:** 33
-**Summary:** 29 verified, 2 mostly accurate, 0 stale, 2 incorrect, 0 unverifiable
+**Summary:** 27 verified, 5 mostly accurate, 0 stale, 1 incorrect, 0 unverifiable
 
-**Provenance for every `executed` claim**
-- D = `/tmp/claude-1000/s/660792527168/scratchpad/2026-12-23-auto-approve-widening`. M = `D/rev-fc2-cONrAn`.
-- `python3 M/n1.py`, `M/n2.py`, `M/n3.py` recount the stops, waits, denials, write judges and hook records from `D/scan`. Each exited 0 at 2026-12-23T22:24Z, output in `M/n1.out` to `M/n3.out`. The scripts change into `D/scan`.
-- `python3 M/n4.py` replays the 67 stops and 21 spellings through the branch guard, replays the 67 through the `fix/loops-stuck-on-approval` guard, and times the hooks. Run at 22:24:47Z to a complete final output in `M/n4.out`. It was piped, so its own exit code was not captured. An earlier run printed the same guard answers, then exited 1 on a scripting error in the timing part.
-- Probe counts were recomputed at about 22:20Z by a read-only inline `python3` in `D/probe`, plus `python3 gain.py` there. I did not save that output; the inputs are the stored files `D/probe/res/cf-*.json`. I did not re-run the Claude Code binary, so those verdicts rest on the stored runs.
-- Hallucination-pattern log read. No claim matches a logged pattern.
+**Provenance for every "executed" claim.**
+- My folder is `R=/tmp/claude-1000/s/660792527168/scratchpad/2026-12-23-auto-approve-widening/rev-fc3-VA4fZz`.
+- Commands were `python3 X.py` in cwd `R`, exit 0, 2026-12-23 22:51 to 22:52 UTC, with output in `R/X.out`:
+  - `a`: counts and waits
+  - `b`: judges, rejections and stored probe results
+  - `c`: scratch worktrees
+  - `e`: prompt reasons and the wiring merge
+  - `g`: guard spellings, and the 67 replayed on three guards
+  - `h`: folders on disk, and what the guard's pattern matched
+- The one new binary run is in `R/p`: `cf.py main-old-proj` and `cf.py hookacc`, exit 0, Claude Code 2.1.357 on the fake API, about 22:45 UTC. Results are in `R/p/res/`.
+- Stored author results are in `D/probe/res/`, where D is the evidence folder. I re-tallied them; I did not re-run them, apart from `hookacc`.
+- "Doc" below means the research document. Statements about counts are paraphrased — no quote available because they come from tallying 65,154 transcript rows.
+- `hallucination-patterns.md` exists on the branch. I did not compare claims against it.
 
 ---
 
 ## Claim 1: "In 30 days, 67 calls stopped to ask. All 67 replay as the guard's 'ask', in the 4 sessions where it fired, each after a web fetch"
 
-**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:10`
+**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:10-11`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers this project's transcripts and the guard's replayed answers; does not establish anything for prompts older than 30 days or for other repositories.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the total, the guard answers, 4 sessions, order after the first fetch, and 37 Write plus 30 shell; does not establish anything about transcripts outside this container.
 
-`n1.out` gives 67 asks: 54 with `source=user_temporary` and accepted, 13 `user-rejected`, across 4 sessions. `n2.out` prints `asks after first fetch 67`. The only other `user_temporary` records are 3 `AskUserQuestion` calls, which DOC:229 excludes.
+67 asks replay: 37 Write and 30 Bash, all 67 later than their session's first fetch. The installed guard and the branch's guard agree on all 67. No Write target is a protected file, and the shell write targets I listed are scratch files, commit messages or a tracked file under `docs/`.
 
-**Evidence:** `M/n1.out`, `M/n2.out`
+**Evidence:** `R/a.out`, `R/b.out`, `R/g.out`, `R/e.out`
 
 ---
 
-## Claim 2: "None of the 67 aimed at a file the guard protects. 37 were scratch files ... 30 were shell commands that wrote scratch files, a commit message or a tracked file under `docs/`, or wrote nothing"
+## Claim 2: "55 sessions, 2026-11-24 to 2026-12-23 21:08 UTC, Claude Code 2.1.331 to 2.1.356 … 65,154 Bash, 2,986 Write and 1,398 Edit calls; 59,631 of the Bash calls are subagents'"
 
-**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:11`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** executed
-**Scope:** Covers the 37 paths in full and pattern-extracted write targets of the 30 commands; does not establish the effect of scripts those commands ran.
-**Legibility-target:** for-orchestrator-synthesis
-
-31 paths match `/.claude/jobs/ID/tmp/` and 6 are `.claude/` fixtures under a scratchpad. The policy-named shell targets are scratch fixtures or copies. The one tracked-file write is a `sed -i` on `docs/failure-patterns.md`.
-
-**Evidence:** `M/n1.out`, `M/n2.out`, `M/n3.out`
-
----
-
-## Claim 3: "It approved 8 of 65,154 shell commands, and Claude Code runs all 8 without it"; six `branch -d`, two `show`; the installed hook is 05245c92b
-
-**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:12, 65`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the records and the stored no-hook default-mode replay; does not establish what the auto-mode classifier would have said to the 8.
-**Legibility-target:** for-orchestrator-synthesis
-
-There are 8 `source=hook, decision=accept` Bash records, 6 `branch -d` and 2 `show`. `cf-hookacc.json` is 8 of 8 RAN. `cmp` of the installed hook against `git show 05245c92b:` found no difference.
-
-**Evidence:** `M/n1.out`, `M/n2.out`, `D/probe/res/cf-hookacc.json`
-
----
-
-## Claim 4: What lifts an "ask": the three-row table, `bypassPermissions` included, and the `PermissionRequest` row
-
-**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:13, 105-111, 135`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers three harmless commands on the main thread of 2.1.357 in stored runs; does not establish a subagent's prompt (DOC says so), or that a narrow `PermissionRequest` hook would work.
-**Legibility-target:** for-orchestrator-synthesis
-
-`cf-m-ask-allow` and all five `cf-m-ask-MODE` files are 3 of 3 PROMPTED. `preq.out` shows 3 of 3 RAN in `default`, `auto` and `bypassPermissions`, `fired 9 cancel 9`, and a no-hook control of 3 PROMPTED. "Not a floor" follows from that.
-
-**Evidence:** `D/probe/res/cf-m-ask-*.json`, `D/rev-fc1/preq.sh`, `D/rev-fc1/preq.out`
-
----
-
-## Claim 5: "Of 400 real commands replayed in the default mode, 323 prompt. The hook with this project's rules saves 0, with the shelved 778-rule list 11, with 8 rules 10"
-
-**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:14`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the fixed-seed sample against the stand-in tree; does not establish the saving in another repository.
-**Legibility-target:** for-orchestrator-synthesis
-
-Prompts are 323 for `nat-proj` and `new-proj`, 312 for `new-wide`, and 313 for `new-small`. No command was lost in any variant.
-
-**Evidence:** `D/probe/res/cf-nat-proj.json`, `cf-new-proj.json`, `cf-new-wide.json`, `cf-new-small.json`
-
----
-
-## Claim 6: Period and record counts: 55 sessions, dates, versions, 65,154 / 2,986 / 1,398 calls, 59,631 by subagents, 54,037 and 5,020 distinct commands
-
-**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:19, 32`
+**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:19`
 **Type:** Configuration
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers `calls.jsonl` as extracted; does not establish that the extraction missed no transcript.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers these figures in `calls.jsonl`; does not establish that the extraction missed no transcript line.
 
-Every figure recomputes exactly. The first call is 2026-11-24T00:04Z, the last 2026-12-23T21:08Z, on versions 2.1.331 to 2.1.356.
+Every figure matches.
 
-**Evidence:** `M/n1.out`, `M/n2.out`, `D/scan/ext.py`, `D/probe/mk.py`, `D/probe/mk2.py`
+**Evidence:** `R/a.out`
 
 ---
 
-## Claim 7: 54 approved and 13 declined; hook records show 31 Write and 23 Bash; 11 more declined calls the guard does not ask about, and one it refuses
+## Claim 3: "gives 'ask' for exactly 67 calls. 54 … approved … 13 as declined. No call the guard asks about ran without a person's answer" (with the 31 and 23 hook records, and the 11 + 1 uncounted calls)
 
-**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:21-27, 193`
+**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:22-27`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the counts; does not establish why each of the 12 other calls ended.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers calls after a first fetch plus every recorded stop (7,017 replayed); does not establish guard answers for calls made before a fetch.
 
-`n3.out` finds 31 and 23 `hook_success` records carrying "ask" on the asked calls. `v.py` prints `other stops Counter({'-': 11, 'deny': 1})`.
+54 carry `user_temporary` and 13 `user-rejected`; no ask lacks one of them. The other workspace stops are 11 with no guard opinion and 1 deny.
 
-**Evidence:** `M/n1.out`, `M/n3.out`, `D/scan/v.py`
+**Evidence:** `R/a.out`, `D/scan/hooks_seen.py`
 
 ---
 
-## Claim 8: The kinds table (31/6/23/7, with 31/0, 0/6, 18/5, 5/2)
+## Claim 4: "400 commands drawn at random (fixed seed) from the 54,037 distinct ones that ran unasked, and 200 more from the main thread's 5,020 …"
 
-**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:38-44`
-**Type:** Behavioral
+**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:32`
+**Type:** Configuration
 **Verdict:** Verified
-**Confidence:** Medium
+**Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the Write rows exactly and the 23/7 shell split by reading each command's policy-name lines; does not establish a mechanical rule for that split.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the pool sizes, seeds, credential filter, chunk of 40, user-level rules, stub shell and fake API; does not establish that verdicts equal those in the real tree, which the document says itself.
 
-The Write rows are exact. `v.py`'s own pattern finds 6 fixture commands, 5 of them approved. The seventh is a declined command that copies a tree (`cp -r cl cl2`) and works on the skill file in the copy, which fits the row's "or a copy".
+`mk.py` and `mk2.py` draw as described, and both pools recount exactly.
 
-**Evidence:** `M/n1.out`, `M/n2.out`, `M/n3.out`, `D/scan/v.py`
+**Evidence:** `R/b.out`, `D/probe/mk.py`, `D/probe/mk2.py`, `D/probe/cf.py`
 
 ---
 
-## Claim 9: Who, how long, where (65 of 67 subagents; medians 9 min and 34 s; 10 over 10 min; maxima 87, 13 and 129 min; dates 8/32/27)
+## Claim 5a: the kinds table: 31 (31/0), 6 (0/6), 23 (18/5), 7 (5/2)
 
-**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:46-48`
+**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:40-44`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers elapsed time between call and result; does not separate waiting from running (DOC:28 says so).
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers counts and splits; does not establish that a "declined" call was a real "no".
 
-Approved shell commands: median 9.02 min, maximum 86.5, 10 over 10 min. Approved writes: median 0.563 min, maximum 12.65. Longest declined: 128.9 min. Both main-thread asks were Writes, so all 30 shell asks were subagents'.
+A pattern finds 6 of the 7 fixture commands (5 approved). The seventh is a declined `cp -r cl cl2` copy, which gives 7 (5/2) and 23 (18/5).
 
-**Evidence:** `M/n1.out`
+**Evidence:** `R/a.out`, `R/h.out`, `D/scan/v.py`
 
 ---
 
-## Claim 10: "389 shell commands the guard refused outright, 74 deletions ..., 6 calls the auto-mode classifier refused or could not judge, and 5 refused by a deny rule"
+## Claim 5b: "Shell command that writes something and only mentions a skill or instruction file | 23"
 
-**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:49`
+**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:42`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-author
+**Scope:** Covers the row's label; does not affect its count or any conclusion.
+
+At least one of the 23 writes nothing. For the command of 2026-12-09 07:03 the guard's only match was the tail of a path under `/home/node/…` followed by `| head -c`, which its pattern reads as `node … -c`:
+
+```python
+# hooks/guard-trusted-writes.py:583
+r"|\b(python[0-9.]*|node|perl|ruby)\b[^\n]*\s-[ce]\b"  # inline interpreters
+```
+
+(excerpt ends :583; the `WRITE_PRIMITIVE` pattern continues to :584 — read). Doc `:11` has it right ("or wrote nothing"). Precise label: "writes something, or looks to the guard as if it does".
+
+**Evidence:** `R/h.out`, `hooks/guard-trusted-writes.py:576-584`
+
+---
+
+## Claim 6: who, how long, where, and "What did not stop to ask"
+
+**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:46-49`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers Bash calls in this project; does not cover 6 Read/Glob denials in throwaway probe projects.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers all listed waits, dates and refusal counts; does not establish how much of a wait was run time.
 
-All 389 hook rejections carry the guard's text, so none is `live-verify-gate.sh`'s. All 74 safety-check results carry the removal message. The classifier count is 5 plus 1, and the deny-rule count is 3 plus 2.
+- **Who:** 65 of 67 were subagents.
+- **Approved shell:** median 9.0 min, 10 over 10 min, longest 86.5.
+- **Approved writes:** median 34 s, longest 12.7 min.
+- **The 13 others:** 10.4 to 128.9 min.
+- **Dates:** 8, 32 and 27, the last in two sessions.
+- **Refusals:** 389 guard, 74 safety check, 6 classifier, 5 deny rule. All 74 safety messages are about removals.
 
-**Evidence:** `M/n1.out`, `M/n3.out`, `M/n4.out`
+**Evidence:** `R/a.out`, `R/b.out`, `R/e.out`
 
 ---
 
-## Claim 11: The other-repositories table and the sentences after it
+## Claim 7: the other repositories' table and "5 of its 9 asks were on `CLAUDE.md` or memory files, all approved"
 
-**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:51-59`
+**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:53-59`, `:191`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers agreement with the feedback files; does not establish those files' own counts.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers agreement with the feedback files; does not establish the original events.
 
-F-007: "Count 9 prompts in 2 sessions" and "All 9 were approved" (`belegarth-herald.md:207-220`). F-003 and F-011 give 2 + 1 shell prompts, each declined or interrupted. F-021: "about 937 Write/Edit calls ... each one eligible for an ask" (`philosophy-research.md:174`).
+`docs/working/feedback/belegarth-herald.md` F-007 lists "`CLAUDE.md` three times, two memory files" and "All 9 were approved". F-003 and F-011 give 2 + 1 declined or interrupted shell commands. The philosophy file gives "about 937" eligible writes. A search of the behemoth file found no reported stop.
 
-**Evidence:** `docs/working/feedback/belegarth-herald.md:22-25, 94-125, 207-220, 265-277`, `docs/working/feedback/philosophy-research.md:153-175`
+**Evidence:** `docs/working/feedback/belegarth-herald.md:94-125`, `:207-225`, `:265-277`, `docs/working/feedback/philosophy-research.md:153-175`
 
 ---
 
-## Claim 12: The by-shape section: 168-call corpus, 45 approved = 30 native + 13 not + 2; the narrowing took 5 of the 13; the shape rows
+## Claim 8: "It approved 8 of 65,154 commands: six `branch -d` and two `show` … all 8 run. The installed hook is the one from before the narrowing (05245c92b)"
 
-**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:67-79`
+**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:65`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the stored 2.1.357 corpus run; does not separately re-compare it call for call with the 2.1.354 results.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the 8 commands with this project's rules on 2.1.357 in default mode; does not establish the classifier's view of them.
 
-`compare-all.out` has 30 ALLOW/RAN, 13 ALLOW/PROMPTED, 2 ALLOW/MISSING, 97 SILENT/PROMPTED and 26 SILENT/RAN, which is 168. The 13 split into 5 path-rule calls and 8 matching the other rows. `old-proj` and `new-proj` are identical on all 400.
+I re-ran them with no hook: 8 of 8 RAN. The installed hook's hash equals the extracted 05245c92b copy.
 
-**Evidence:** `D/probe/res/compare-all.out`, `D/probe/res/compare.out`, `docs/working/research-2026-12-22-auto-approve-narrowing.md` (Cost section)
+**Evidence:** `R/a.out`, `R/p/res/cf-hookacc.json`
 
 ---
 
-## Claim 13: The other wired hooks and their counts (94 notices, 260 and 15 reminders, 2.3 MB log, no trailer refusal)
+## Claim 9: the by-shape table and "45 … 30 are native, 13 are not, and 2 … The narrowing took 5 of the 13"
 
-**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:81-92`
+**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:69-79`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the counts and each hook's stated job from its header; does not establish that the logs or reminders are useful.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the stored corpus comparison and the 600-command column; does not establish behaviour for shapes outside the corpus.
 
-`n2.out` gives 94, 260 and 15. The usage log is 2,352,240 bytes, written the same day. No rejection came from the trailer gate (claim 10).
+The 13 split as 5 under a prefix rule, 2 `$'…'`, 2 closed descriptors, 1 expansion, 1 heredoc, 1 `cd /tmp; ls` and 1 two-line. The old and new hooks agree on all 400 (323 prompt with each). `6818d351` is dated 2026-07-09.
 
-**Evidence:** `M/n2.out`, `M/n4.out`, `hooks/wiring.json`, `hooks/live-verify-gate.sh`, `hooks/claude-config-audit.sh`
+**Evidence:** `D/probe/res/compare.out`, `D/probe/res/compare-all.out`, `R/b.out`
 
 ---
 
-## Claim 14: Removal candidate row: 1,073 and 759 lines; 0.16 s installed, 0.23 s on main; "the slowest of the three hooks that run together"
+## Claim 10: the "other wired hooks" table
+
+**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:87-92`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers jobs and counts; does not establish that each hook works in every case.
+
+There are 88 + 6 = 94 fetch notices. All 389 hook refusals carry the guard's text, so none came from `live-verify-gate.sh`. No audit finding is on record. The usage log is 2.36 MB. The batch reminder count is 261 now against 260 in the document, because the transcripts are still growing.
+
+**Evidence:** `R/b.out`, `R/e.out`, `D/scan/hooks_seen.py`, `hooks/wiring.json`
+
+---
+
+## Claim 11: "(1,073 and 759 lines) … 0.16 s as installed, 0.23 s as on main … slowest of the three hooks … fell by 40 to 75 percent, 0.04 to 0.2 s, in timings on a loaded machine"
 
 **Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:98`
-**Type:** Performance / Configuration
+**Type:** Performance
 **Verdict:** Verified
 **Confidence:** Medium
 **Verification mode:** executed
-**Scope:** Covers the cited figures and the ordering; does not establish the exact saving, since every timing was taken on a loaded machine.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the line counts, the cited 163 and 229 ms, and the ranking; does not establish idle-machine cost, and the range describes earlier runs rather than a bound.
 
-`wc -l` gives 1073 and 759. The cited review's 268 KB row reads 163 ms old and 229 ms new. In my run, at load about 45, both versions were slower (minimum 345 and 152 ms) than the guard (59) and the gate (56). I do not use my absolute numbers.
+My 10-round run at load about 53 (`python3 t.py`, cwd `R`, exit 0, about 22:49 UTC) also put this hook slowest. The medians for all three hooks were:
+- 413 ms with the installed version
+- 193 ms with main's version
+- 127 ms without the hook
 
-**Evidence:** `docs/reviews/performance-review-2026-12-22-auto-approve-narrowing.md:34`, `M/n4.out`
+That is a 69 and a 34 percent saving, or 0.29 and 0.07 s, just outside the stated range at both ends. My output was not saved to a file, so the stronger evidence is the cited review.
+
+**Evidence:** `docs/reviews/performance-review-2026-12-22-auto-approve-narrowing.md:33-47`, `R/t.py`
 
 ---
 
-## Claim 15: "in `auto` mode a hook's 'allow' is recorded in place of the classifier's verdict"
+## Claim 12: what lifts an "ask" and what does not, the `PermissionRequest` row, and "not a floor"
 
-**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:113`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** executed
-**Scope:** Covers what is recorded for the 8 calls; does not establish that the classifier was not consulted (DOC marks that as inferred).
-**Legibility-target:** for-orchestrator-synthesis
-
-The 8 records have source and reason type `hook`; 64,162 others are `config` / `classifier`.
-
-**Evidence:** `M/n1.out`
-
----
-
-## Claim 16: The widening table's numbers and cells
-
-**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:115-131`
+**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:13`, `:109-113`, `:135`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers every count and the leak cells backed by the stored leak runs; does not establish the live classifier's answers, or `bypassPermissions` on the 400 (DOC says "expected").
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers stored runs on 2.1.357, main thread, three harmless commands; does not establish subagents, other versions, or a prompt answered before the second hook finishes.
 
-Prompts: 323, 323, 322, 312, 313, 311 and 0. Main thread: 177 for every † row and 174 for the older hook. Rule files hold 20, 798 (20 + 778), 28 and 1 rules. `touch` with no rule ran under `bypassPermissions`.
+- Ask plus allow plus matching rules: PROMPTED 3 of 3.
+- Ask in each of the five modes: PROMPTED 3 of 3.
+- With the `PermissionRequest` hook: RAN 3 of 3 in all three modes, with 9 firings and a no-hook control that prompted. The probe's driver held its own answer for 4 s so the hook could win.
 
-**Evidence:** `D/probe/res/cf-*.json`, `D/probe/rules/*.json`
+**Evidence:** `D/probe/res/cf-m-*.json`, `D/rev-fc1/preq.sh`, `D/rev-fc1/preq.out`, `R/b.out`
 
 ---
 
-## Claim 17: "Of the 323, 273 hold a line that changes or sets a folder, 187 use a variable, about 100 run an interpreter, and 4 are single simple commands"; reasons 134, 69, 98
+## Claim 13: the widening table's numbers and cells
+
+**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:117-131`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers 323, 323, 322, 312, 313, 311, 0, the 177 and 174 of 200, and the leak cells; does not establish the `auto` row, which was not replayed.
+
+All default-mode totals match the stored results. The author's results hold no main-thread run for the † row "Restore what 54f4eb4c removed". I ran it, and it gives 177 of 200, as stated.
+
+**Evidence:** `D/probe/res/cf-*.json`, `R/p/res/cf-main-old-proj.json`
+
+---
+
+## Claim 14: "273 hold a line that changes or sets a folder, 187 use a variable, about 100 run an interpreter, and 4 are single simple commands … 134 … 69 … 98"
 
 **Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:133`
 **Type:** Behavioral
 **Verdict:** Verified
-**Confidence:** Medium
+**Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the counts under `gain.py`'s patterns; does not establish exact semantics. 187 is "sets or uses" (176 use one), and "about 100" is a hand reading.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the counts under the author's patterns; does not account for the other 22 prompts, which have assorted reasons.
 
-273, 187 and 4 recompute exactly. An interpreter word appears in 174 commands, and at a command position in at least 89, so "about 100" is fair. Reasons: 134 contain "can't be checked before it runs", 69 name the folder change before version control, and 98 are empty.
+134, 69 and 98 are exact, as are 273, 187 and 4. "About 100" is a judgment: the author's word search gives 174, and mine at command position gives 91.
 
-**Evidence:** `D/probe/gain.py`, `D/probe/res/cf-nat-proj.json`
+**Evidence:** `R/e.out`, `R/b.out`, `D/probe/gain.py`
 
 ---
 
-## Claim 18: The Q-098 leak table and "the third row needs no widening at all"
+## Claim 15: the leak table and "they gain 10 of the 11 commands the 778 rules gain, and the 8 rules alone gain none"
 
-**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:137-148`
+**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:141-149`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers prompt or no prompt in default mode; does not establish the leaks themselves, since a stub shell ran.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers every cell in default mode; does not establish what a command would do once run (stub shell), nor the classifier's view.
 
-All 16 cells match the four stored leak runs. `git status`, `git diff`, `git log -p` and `git show` RAN with no rules.
+All 16 cells match. The 8 rules alone leave 323, with the hook 313, and the 778 rules with the hook 312. The leak list matches watch Q-098.
 
-**Evidence:** `D/probe/res/cf-leak-none.json`, `cf-leak-small-new.json`, `cf-leak-wide.json`, `cf-leak-wide-new.json`
-
----
-
-## Claim 19: "together they gain 10 of the 11 commands the 778 rules gain, and the 8 rules alone gain none"
-
-**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:149`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the 400-command sample; does not establish the gain elsewhere. The 11 is the 778 rules with the hook (alone they gain 1).
-**Legibility-target:** for-orchestrator-synthesis
-
-`cf-nat-small` prompts 323, a gain of 0. The 10 gained by `new-small` are all among the 11 gained by `new-wide`, and each is `cd DIR && git ...`.
-
-**Evidence:** `D/probe/res/cf-nat-small.json`, `cf-new-small.json`, `cf-new-wide.json`
+**Evidence:** `D/probe/res/cf-leak-*.json`, `D/probe/res/cf-nat-small.json`, `docs/working/watching.md:78`
 
 ---
 
-## Claim 20: Two routes past the ask exist today: `sed -i` on `skills/NAME/SKILL.md` by relative path, and a shell write to a memory file
+## Claim 16a: "any shell write to a memory file" draws no answer
 
-**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:154`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers those two spellings in a marked session; does not establish that they are the only routes. Claims 22b and 23 list others.
-**Legibility-target:** for-orchestrator-synthesis
-
-Both get no answer from the branch guard. `SOFT_FRAG` needs `\.claude/(skills|memories|commands|agents)` or a policy file name (`hooks/guard-trusted-writes.py`), and neither spelling has one.
-
-**Evidence:** `M/n4.out`, `hooks/guard-trusted-writes.py` (`SOFT_FRAG`, `bash_targets`)
-
----
-
-## Claim 21: G1: "a subagent's shell command is refused with advice, not asked about", 30 as refusals; owner answered re-dispatch in Q-506
-
-**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:159`
-**Type:** Behavioral / Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the unmerged branch's guard on the 67 inputs with `agent_id` set for subagents; does not establish that the branch lands as it is.
-**Legibility-target:** for-orchestrator-synthesis
-
-The fix guard gives 30 Bash `deny` and 37 Write `ask`. `docs/working/questions-archive.md:17018-17020` records Q-506 answered [1], re-dispatch.
-
-**Evidence:** `M/n4.out`, `docs/working/questions-archive.md:17018-17036`
-
----
-
-## Claim 22a: G2 covers "37; all 67 with G1"
-
-**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:160` (also `:15`)
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the recorded paths; does not establish that an implementation can recognise "this session's scratchpad" (DOC:185 leaves that open).
-**Legibility-target:** for-orchestrator-synthesis
-
-All 37 paths are under a session scratchpad (6) or `jobs/ID/tmp/` (31). The other 30 are G1's.
-
-**Evidence:** `M/n1.out`, `M/n4.out`
-
----
-
-## Claim 22b: "For a `.claude/` settings file or a `CLAUDE.md` in scratch, only a script run by path"
-
-**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:160`
-**Type:** Behavioral
-**Verdict:** Incorrect
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the guard's silence on named shell spellings in a marked session; does not establish how the auto-mode classifier judges them.
-**Legibility-target:** for-author
-
-The second half is right: `echo x > SCRATCH/.claude/settings.json` is denied, and `echo x > SCRATCH/CLAUDE.md` asks. "Only a script" is not. In a marked session the guard gave no answer to any of these, with SCRATCH a scratch folder:
-
-- `ln -sf /tmp/p.json SCRATCH/.claude/settings.json`
-- `ln -s a SCRATCH/CLAUDE.md`
-- `wget -O SCRATCH/CLAUDE.md u`
-- `tar -xf p.tar -C SCRATCH`
-- `git clone x SCRATCH`
-- `cp -r tmpl/. SCRATCH/`
-
-The guard's own note lists most of the gap: "write primitives not recognised here ... `ln -sf`, `curl -o`, `wget -O`, `tar -C` / `tar -x`, `unzip -d`, `sponge`, `python3 script.py` (non-inline interpreters), `git checkout` / `git restore` over a tracked policy file" (`hooks/guard-trusted-writes.py`, `TODO(A8)` above `WRITE_PRIMITIVE`; excerpt ends inside that comment, rest read).
-
-The error understates what is already possible, so correcting it strengthens G2.
-
-**Evidence:** `M/n4.out`, `hooks/guard-trusted-writes.py` (`TODO(N2)`, `TODO(A8)`, `WRITE_PRIMITIVE`, `bash_targets`)
-
----
-
-## Claim 23: G3: "For project settings, nothing plain: the guard refuses the shell write"; and G3 "gives up the one check on memory files and on a project's own settings and hooks"
-
-**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:161, 181`
-**Type:** Behavioral
-**Verdict:** Incorrect
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the guard's answers to plain shell commands that replace a project's settings file; does not establish the classifier's verdict on them, or that Claude Code would run them outside `auto` mode.
-**Legibility-target:** for-author
-
-A redirect or a `cp` onto `.claude/settings.json` is denied. These plain commands, run from the project root in a marked session, draw no answer:
-
-- `git checkout other -- .claude/settings.json`
-- `git restore --source=x .claude/settings.json`
-- `ln -sf /tmp/p.json .claude/settings.json`
-- `curl -so .claude/settings.json URL`
-- `git log -1 --format=%B --output=.claude/settings.json`
-- `tar -xf p.tar -C .claude`
-- `cp -r tmpl/. .`
-
-The cause is the first test in `bash_targets`: `has_write = bool(WRITE_PRIMITIVE.search(cmd))`, then `if not has_write: return None` (`hooks/guard-trusted-writes.py`; excerpt ends inside `bash_targets`, rest read). These tools are not in that pattern, or the command names no policy file.
-
-"The one check" at `:181` fails twice. DOC:154 already records a silent shell write to a memory file. DOC:173 says a project settings edit goes to the classifier in `auto` mode.
-
-This matters because G3 is described as the honest rival, and this difference is one of the two reasons given for rejecting it. The Write and Edit ask is still a real gate on the file-tool route, and G1 plus G2 still remove every recorded stop, so the recommendation can stand on that first reason. Suggested wording for the cell: "a redirect or copy is refused; `git checkout`, `ln -sf`, `curl -o` and an unpacked archive are not seen by the guard".
-
-**Evidence:** `M/n4.out`, `hooks/guard-trusted-writes.py` (`bash_targets`, `WRITE_PRIMITIVE`, `TODO(A8)`)
-
----
-
-## Claim 24: "A skill, `CLAUDE.md` or `AGENTS.md` in the workspace | 98 | The permission mode for 67, the classifier for 31"
-
-**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:170`
+**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:155`
 **Type:** Behavioral
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the row's count and label; does not affect the other three rows, which recompute exactly.
 **Legibility-target:** for-author
+**Scope:** Covers redirect, append, `cp` and `sed -i` onto a file under `projects/…/memory/`; does not establish other writers.
 
-98 = 67 + 31 recomputes, but 10 of the 67 are not what the label says. They are `.bats` files under `test/skills/`, caught because the counting script tests `'/skills/' in p` (`D/scan/w2.py`, function `k`). The guard would not ask about them: `_is_soft_parts` requires `suffix in (".md", ".txt", "")` for a `skills` segment.
+Those four draw no answer. "Any" is too wide: the memory path contains `.claude`, so if the command's text also names `CLAUDE.md` or the word "hooks", it is denied.
 
-The precise row is **88: the permission mode for 57, the classifier for 31** (83 `.md` files under `skills/` and 5 `CLAUDE.md`). The conclusion holds: 57 of 83 skill edits passed on the mode alone.
+```python
+# hooks/guard-trusted-writes.py:617-621
+if CLAUDE_MD.search(cmd) and HOME_INDICATOR.search(cmd):
+    return "hard"
+# A10: settings*.json / hooks plus the config dir named anywhere.
+if SETTINGS_OR_HOOKS.search(cmd) and CFG_INDICATOR.search(cmd):
+    return "hard"
+```
 
-**Evidence:** `M/n2.out` (`pol` lines), `D/scan/w2.py`, `hooks/guard-trusted-writes.py` (`_is_soft_parts`)
+(excerpt ends :621; `bash_targets()` continues to :625 — read). Precise: "an ordinary shell write to a memory file". The `sed -i` half of the line is right, and an absolute path passes too.
+
+**Evidence:** `R/g.out`, `hooks/guard-trusted-writes.py:610-625`
 
 ---
 
-## Claim 25: The other rows (23, 24, 14) and the sentences after: "none of the 47 ... prompted", "a memory edit would meet no check at all", project settings go to the classifier
+## Claim 16b: `git checkout REF -- FILE`, `ln -sf`, `curl -o`, unpacking, or copying a whole folder draw no answer; "A redirect or a plain copy that names a settings file is refused"
 
-**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:164-173`
+**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:156-158`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers each named route onto a project's `.claude/` settings and onto `CLAUDE.md` or `AGENTS.md`, in a marked session; does not establish what the classifier then does.
+
+Every named route gave no answer on both the installed and the branch guard. `cp` and `>` onto `.claude/settings.json` gave deny. `cp` or `>` onto `AGENTS.md` still asks.
+
+**Evidence:** `R/g.out`
+
+---
+
+## Claim 16c: "The guard's own notes list these gaps (`TODO(A8)`)"
+
+**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:156`
+**Type:** Reference
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-author
+**Scope:** Covers which note holds which gap; does not affect whether the gaps exist.
+
+`TODO(A8)` lists "`ln -sf`, `curl -o`, `wget -O`, `tar -C` / `tar -x`, `unzip -d`" and "`git checkout` / `git restore`" (`hooks/guard-trusted-writes.py:570-575`). Whole-folder copies are in the other note, `TODO(N2)`: "whole-tree copies into the config dir" (`:566`), and only for the config dir, not a project. Precise: "(`TODO(A8)`; `TODO(N2)` for folder copies into the config dir)".
+
+**Evidence:** `hooks/guard-trusted-writes.py:555-575`
+
+---
+
+## Claim 17: options G0 to G4: 0; 30 as refusals; 37, and 67 with G1; 67; 67 as refusals, with their risk cells
+
+**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:160-166`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the counts and the fix branch's behaviour; does not establish an implementation of G2, G3 or G4, which do not exist.
+
+The fix branch's guard, given an `agent_id`, answers deny for all 30 shell commands and still asks for all 37 writes. All 30 came from subagents, so G1 reaches each one. The sessions recorded under scratch folders have probe-style names. That they are all this repository's own probes is inferred from those names.
+
+**Evidence:** `R/g.out`, `R/a.out`, `fix/loops-stuck-on-approval:hooks/guard-trusted-writes.py`
+
+---
+
+## Claim 18: "What still looks at a write once the guard is silent" (23, 24, 88 = 57 + 31, 14) and the sentences after it
+
+**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:168-183`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the four rows, "none of the 47", the two probes and the audit hook's limits; does not establish that a write into another session's job folder also skips the classifier.
+
+- The counts match. 88 leaves out 10 test files under `test/skills/`, which is right for "a skill". No `AGENTS.md` write is among the 88.
+- Real scratch records agree with the one probe on a bare `CLAUDE.md`: 3 ran on the built-in rule.
+- In the `auto` probe, a write to a made-up job's `tmp/` did go to the classifier. The built-in rule may cover only the session's own job, which is the safer direction.
+- The audit hook passed plain planted instructions in all four files I tried. The scanner's HIGH results are hidden characters and bypass directives.
+
+**Evidence:** `R/b.out`, `R/g.out`, `D/probe/res/cf-w-auto.json`, `hooks/claude-config-audit.sh:76-124`, `scripts/claude_config_audit.py:13-17`
+
+---
+
+## Claim 19: "It leaves 6 of the 37: the ones that were never approved, held for a median of 28 minutes"; job state above `tmp/`; "the guard has no such input today"
+
+**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:193-196`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the 6, their median, all 31 under `jobs/ID/tmp/`, and the fields the guard reads; does not establish what Claude Code keeps in each job folder.
+
+The median is 28.05 minutes, range 17.7 to 28.1. `main()` reads only `tool_name`, `tool_input` and `session_id` (paraphrased — no quote available because the reads are spread over `hooks/guard-trusted-writes.py:645-683`).
+
+**Evidence:** `R/a.out`, `hooks/guard-trusted-writes.py:628-732`
+
+---
+
+## Claim 20: "the cycle now holds those back in any session that has fetched a page, and G2 does not change that"
+
+**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:191`, `:302`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** Medium
-**Verification mode:** executed
-**Scope:** Covers writes in `auto` mode, in the job folder these sessions used; does not establish another job's `tmp/`, or a `CLAUDE.md` or `AGENTS.md` or `skills/` file in scratch outside a `.claude/` folder.
-**Legibility-target:** for-orchestrator-synthesis
-
-Counts are exact: 23 and 14 by reason type `other`, 24 by `classifier`. In `cf-w-auto.json` the project settings write reached the classifier, which the fake API cannot answer.
-
-Two residues bear on G2:
-- In that same probe a write to `jobs/ab12/tmp/a.sh`, not the session's own job, also went to the classifier. "A built-in rule" was seen only for real sessions' job folders.
-- The table has no row for a `CLAUDE.md` in scratch. The probe's ran with no classifier, and 4 of 5 recorded policy-named scratch writes outside `.claude/` passed on a built-in rule. Under G2 such a file meets no check.
-
-**Evidence:** `M/n1.out`, `D/probe/res/cf-w-auto.json`, `D/scan/w3.py`
-
----
-
-## Claim 26: Design-choice facts: 6 of 37 left by the cautious variant, "held for a median of 28 minutes"; job state above `tmp/`; the guard has no scratchpad input today; belegarth's 5 of 9
-
-**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:181-185`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers these supporting facts; does not cover the "one check" wording at `:181` (claim 23).
-**Legibility-target:** for-orchestrator-synthesis
-
-The six were held 17.7 to 28.1 minutes, median 28.05, none approved. A job folder holds `state.json` and `timeline.jsonl` beside `tmp`. `main()` reads only `tool_name`, `tool_input` and `session_id`. F-007 lists `CLAUDE.md` three times and two memory files.
-
-**Evidence:** `M/n1.out`, `hooks/guard-trusted-writes.py` (`main`), `docs/working/feedback/belegarth-herald.md:214-217`
-
----
-
-## Claim 27: The undo-cost table
-
-**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:199-206`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the merge program's treatment of hook entries and allow rules; does not establish a run of it with the hook removed.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers current practice; does not establish a written rule in the skill, where it is still only a roadmap Idea.
 
-A hook group is dropped when every command `contains($dir + "/hooks/")`, for each event the wiring still carries, and `PreToolUse` stays. For permissions, "any other rule the wiring no longer carries is never removed" (`hooks/lib/wiring-merge.jq`).
+The cycle record says "edits a skill file, held as step 6 says" (`docs/working/cycles/cycle-2026-12-23.md:182`). The roadmap adds that "the owner's `/clear` was enough" to end such a hold (`docs/roadmap.md:520`), which the draft does not mention. It makes option [2]'s added benefit smaller than the draft suggests.
 
-**Evidence:** `hooks/lib/wiring-merge.jq`, `hooks/wiring.json`
+**Evidence:** `docs/roadmap.md:517-520`, `docs/working/cycles/cycle-2026-12-23.md:182`
 
 ---
 
-## Claim 28: Invariants: deny beats a hook's "allow"; outright refusals untouched; `web-taint-mark.py` stays wired under every option but G3
+## Claim 21a: "this repository has merged at least two branches that were checked out in a scratchpad (3ae0a0524, d14102f63)"; the `.git` file sign
 
-**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:210-212`
+**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:195`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers both merges, their scratchpad checkouts, and the sign in a real test worktree; does not establish the unbuilt check.
+
+Both are merge commits, and the transcripts show `git worktree add` into a scratchpad for each branch. A real worktree has a regular `.git` file. The guard asks there today for policy-named files. An ordinary file in a scratchpad worktree gets no opinion; under `jobs/ID/tmp/` every file asks.
+
+**Evidence:** `R/c.out`, `R/g.out`
+
+---
+
+## Claim 21b: "The recorded folders are gone, so it is not confirmed that none of the 37 was in a worktree"
+
+**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:195`
+**Type:** Behavioral
+**Verdict:** Incorrect
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-author
+**Scope:** Covers the 37 recorded paths on disk now; does not establish whether the 6 scratchpad fixtures sat in a worktree.
+
+31 of the 37 are not gone. All the job-folder files still exist under `~/.claude/jobs/…/tmp/`, and no folder above any of them holds a `.git` entry, so as the folders stand none was in a worktree. Only the 6 scratchpad fixtures are gone. (Paraphrased — no quote available because the claim is about directory layout.) The error understates the evidence for G2: its "37" is confirmed for 31 and open for 6. Suggested text: "The 31 job-folder files are still there and none is in a worktree; the 6 scratchpad folders are gone, so that is not confirmed for them."
+
+**Evidence:** `R/h.out`, `R/e.out`
+
+---
+
+## Claim 22: the undo table
+
+**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:208-217`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the merge program's effect on hook entries and allow rules; does not establish the image release steps.
+
+Running `wiring-merge.jq` through wire, retire and revert gave 1, 0 and 1 entries for the hook, with no hand edit. An allow rule that the wiring stopped carrying stayed in the settings.
+
+**Evidence:** `R/e.out`, `hooks/lib/wiring-merge.jq`
+
+---
+
+## Claim 23: the three invariants
+
+**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:221-223`
 **Type:** Invariant
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers agreement with the re-test's table and the guard's code; does not re-run P1 or P2 on 2.1.357.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the options as written; does not cover the document's own variant of G3 that keeps the ask for a project's settings, which would still need the marker hook.
 
-The re-test row reads "A hook `allow` does not override deny ... **Still holds.** | P1, P2". `soft_gate` calls `taint_state`, which stats the marker that `web-taint-mark.py` creates.
+`soft_gate` reads the marker through `taint_state(sid)` (`hooks/guard-trusted-writes.py:272`). The refusals are decided before it runs. The hook header records that its "allow" does not override a deny rule on three versions.
 
-**Evidence:** `docs/working/research-2026-12-15-permission-premises-retest.md:35`, `hooks/guard-trusted-writes.py` (`taint_state`, `soft_gate`)
+**Evidence:** `hooks/guard-trusted-writes.py:248-281`, `:653-730`, `hooks/auto-approve-allowed-commands.sh:53-66`
 
 ---
 
-## Claim 29: References: log rows 23, 53, 64 and 88; Q-098; FP-016, FP-185, FP-214; the stuck-loop research's 23 and 2 against 20 and 1; the files that name the hook; the feedback file's "no trace"
+## Claim 24: "Its 23 shell asks and 2 writes are replay answers, some from before the session's first fetch; 20 and 1 really asked"
 
-**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:189, 216, 221-222, 234-236, 296-321`
+**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:227`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers session 2d0ab6ea; does not re-check the other document's further claims.
+
+The branch document reports 23 and "two Write asks". This session has 21 real stops: 20 shell and 1 write.
+
+**Evidence:** `R/a.out`, `fix/loops-stuck-on-approval:docs/working/research-2026-12-23-loops-stuck-on-approval.md:33`, `:189`
+
+---
+
+## Claim 25: references: log rows, Q-IDs, FP-IDs, and the files that name the hook
+
+**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:200`, `:232-247`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers existence and content of each reference; does not re-count the "20 and 1" beyond the per-session totals.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers rows 23, 53 and 64, Q-098, Q-475 and Q-506, FP-016, FP-185 and FP-214, and the five named files; does not claim a full list of mentions in `docs/` or `archive/`.
 
-All resolve and say what DOC says. Rows 23, 53 and 64 date from 2026-07-30, 2026-09-18 and 2026-09-28. Session `2d0ab6ea` has 21 asks, one of them a Write. The five files listed as naming the hook do; `hooks/guard-trusted-writes.py` also mentions "any auto-approve hook" in one comment.
+All exist and say what is claimed. Outside `docs/`, `runs/` and `archive/`, the search finds no other file that names this hook, apart from the hook, its test and a passing phrase in the guard.
 
-**Evidence:** `docs/decisions/log.md:46, 76, 87, 111`, `docs/working/watching.md:78-95`, `docs/failure-patterns.md:158, 327, 356`, `docs/working/feedback/belegarth-herald.md:22-25, 277`
+**Evidence:** `docs/decisions/log.md:46`, `:76`, `:87`, `docs/working/watching.md:78`, `docs/working/questions-archive.md:17018`, `docs/failure-patterns.md:158`, `:327`, `:356`
 
 ---
 
-## Claim 30: The Q-475 draft: every number, the three leaks, the costs and "If it's wrong" cells
+## Claim 26: the Q-475 draft
 
-**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:240-267`
+**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:251-278`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers agreement with the body, the stored runs and the merge program; does not establish the classifier's present answer to the three leak commands (DOC:150 says unmeasured).
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers every number and the three leaks; does not establish that the classifier is skipped, which the body marks as inferred while the draft states it flatly.
 
-8 of 65,154, 323 of 400, 0 and 10, about 1,800 lines (1,832) and about 0.2 s all match. The leak commands prompt with no rules and run with the eight rules and the hook. [2]'s hand edit follows from the merge program.
+8 of 65,154, 323, 0, 10, "about 1,800 lines" (1,832) and the undo costs all match. The third leak is right as worded. Plain `git status` runs with no rule, but `cd` to another folder followed by git prompts today.
 
-**Evidence:** `M/n1.out`, `D/probe/res/cf-leak-small-new.json`, `cf-new-small.json`, `hooks/lib/wiring-merge.jq`
+**Evidence:** `R/a.out`, `R/b.out`, `R/e.out`, `D/probe/res/cf-leak-*.json`
 
 ---
 
-## Claim 31a: The write-guard draft's numbers and its options [1] and [3]
+## Claim 27a: the numbers in the write-guard draft
 
-**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:271-286, 288-294`
+**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:290-293`, `:299`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the counts, waits, dates and the [1] and [3] cells; does not establish "only this repo's own test probes start there" beyond the absence of a counter-example.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers 67, 30, two over an hour, 37, 6 at 18 to 28 minutes, 31 with half within 34 s and the longest after 13 min, and the dates; does not establish who saw which prompt.
 
-67, 30 and 37 (6 + 31) match. Two shell commands were held over an hour (86.5 and 128.9 min). Scratch writes stopped on all three dates named in [3].
+All match. The 6 fall on 2026-12-04 (5) and 2026-12-23 (1), and the 31 on 2026-12-09.
 
-**Evidence:** `M/n1.out`, `M/n4.out`
+**Evidence:** `R/a.out`
 
 ---
 
-## Claim 31b: Option [2]: "A web page could steer an agent into changing a memory with no check at all, or a project's own settings and hooks, which run commands before any review"
+## Claim 27b: "[1] … The guard no longer asks in those two folders"
 
-**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:287`
+**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:297`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-author
+**Scope:** Covers the draft against G2 as defined in the body; does not affect the 37 or 67 counts.
+
+G2 is limited to "Write and Edit" (doc `:164`). A shell command that writes in those folders and names a policy file would still ask on the main thread, or be refused in a subagent after the Q-506 fix. Precise: "The guard no longer asks about Write and Edit calls in those two folders".
+
+**Evidence:** `docs/working/research-2026-12-23-auto-approve-widening.md:163-164`, `hooks/guard-trusted-writes.py:653-680`
+
+---
+
+## Claim 27c: "[2] … changing a memory or a skill with nothing to stop it first"
+
+**Location:** `docs/working/research-2026-12-23-auto-approve-widening.md:298`
 **Type:** Behavioral
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the cell against the body and the guard; does not establish how often the classifier would refuse a planted settings edit.
 **Legibility-target:** for-author
+**Scope:** Covers the risk cell in `auto` mode; does not establish what the classifier would decide.
 
-Both risks are real, but the cell leaves out three facts that bear on choosing [2]:
-- In `auto` mode, which these sessions use, a project settings write still goes to the classifier (DOC:173, `cf-w-auto.json`). "Before any review" is true only of a person's review.
-- Shell routes already pass the guard with no ask for memories and skills (DOC:154), and for project settings (claim 23). So part of the risk exists today, and the draft does not say so.
-- [2] also drops the ask on skills, `CLAUDE.md` and `AGENTS.md`. The body's G3 row names skills and `AGENTS.md`; the cell names neither.
+This is right for memories (14 of 14 on a built-in rule). For skills it holds for most, not all: the classifier judged 31 of the 88 writes. The body says it correctly at `:183` ("nor most skill edits"). The draft also omits the body's advice that if this option is chosen, the ask should stay for a project's own settings and hooks (`:191`). An owner who picks [2] would get the wider version without being told of the narrower one. Precise: "a memory, or most skills, with nothing to stop it first", plus the narrower variant.
 
-The first two make [2] look worse than it is, and the third makes it look narrower than it is. A more precise cell: "A web page could steer an agent into changing a memory with no check at all, a skill or instruction file with only later review, or a project's own settings and hooks, which only the auto-mode classifier would judge before they run. Some shell commands can already do this today without an ask."
-
-**Evidence:** `D/probe/res/cf-w-auto.json`, `M/n1.out`, `M/n4.out`
+**Evidence:** `R/b.out`, `docs/working/research-2026-12-23-auto-approve-widening.md:174-175`, `:183`, `:191`
 
 ---
 
 ## Claims Requiring Attention
 
 ### Incorrect
-- **Claim 22b** (`DOC:160`): "only a script run by path" is wrong. `ln -s`, `wget -O`, `tar -x`, `git clone` and `cp -r` into scratch also draw no answer from the guard. The correction favours G2.
-- **Claim 23** (`DOC:161, 181`): "nothing plain" lets a project settings change through, and "the one check", are wrong. `git checkout -- .claude/settings.json`, `git restore`, `ln -sf`, `curl -o` and `git log --output=` pass the guard silently. Reword the G3 cell and the reason against G3.
+- **Claim 21b** (`docs/working/research-2026-12-23-auto-approve-widening.md:195`): 31 of the 37 recorded files still exist and none is in a worktree; only the 6 scratchpad folders are gone.
 
 ### Stale
 - None.
 
 ### Mostly Accurate
-- **Claim 24** (`DOC:170`): 98 (67 + 31) includes 10 `test/skills/*.bats` files. The labelled group is 88 (57 + 31).
-- **Claim 31b** (`DOC:287`): option [2]'s risk cell omits the classifier on project settings, the shell routes open today, and that skills and instruction files lose their ask too.
+- **Claim 5b** (`:42`): at least one of the 23 commands writes nothing; adjust the row label.
+- **Claim 16a** (`:155`): "any shell write to a memory file" is too wide; text that also names `CLAUDE.md` or "hooks" is denied.
+- **Claim 16c** (`:156`): folder copies are in `TODO(N2)`, for the config dir only, not in `TODO(A8)`.
+- **Claim 27b** (`:297`): option [1] covers Write and Edit only; say so.
+- **Claim 27c** (`:298`): "nothing to stop it" holds for memories and most skill edits, not all; the draft also leaves out the body's narrower form of this option.
 
 ### Unverifiable
 - None.
 
 ## Goal-Alignment Note
 
-- **Success criterion restated:** a complete fact-check report of the document, so that its owner drafts can be relied on.
-- **Answered:** yes, for all nine weighted areas. The Q-475 draft can be relied on as written. The write-guard draft's numbers and its recommended option hold; its option [2] cell needs claim 31b's fix, and the body's case against G3 needs claim 23's. Neither changes which option the evidence favours, because G1 plus G2 still remove all 67 recorded stops.
-- **Out of scope:** whether G2 is the right policy; the files under `docs/reviews/`; the live auto-mode classifier's answers; a fresh run of the Claude Code binary (stored results were used).
-- **Escalate:** nothing needs the owner before the fixes. For the author: consider adding to the G2 row that a `CLAUDE.md` in scratch would meet no check at all, not even the classifier (claim 25). No repo file was changed, and no process I started is still running.
+- **Success criterion:** a complete fact-check report of the document, so that its owner drafts can be relied on.
+- **Answered:** yes. Every number in both drafts matches the data, and no finding changes either recommendation. Before the drafts go out, fix 27b and 27c in the write-guard draft. The Q-475 draft needs no correction. The one incorrect statement (21b) is in the body and understates the support for G2.
+- **Out of scope:** whether the recommendations are wise, the classifier's real verdicts (they need a live model), subagent behaviour of a `PermissionRequest` hook, idle-machine timing, and the files under `docs/reviews/`.
+- **Escalate:** nothing needs the owner. For the author's judgment: draft line `:302` could say that `/clear` already ends the hold on skill-editing builds (`docs/roadmap.md:520`), since that lowers what option [2] adds.
+- **Side effects:** nothing in the repo changed, and no process I started is still running. My scratch files are in `R`. An early `mktemp` call may also have left an empty sibling folder.

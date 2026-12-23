@@ -1,11 +1,12 @@
-Commit: 86e3c846
-Fact-check runs: 1, 3
+Commit: 648858c6
+Loop closed at 648858c6
+Fact-check runs: 1, 3, 3
 
 # Code Review Rubric
 
-**Scope:** `main...research/auto-approve-widening` (one new document) | **Reviewed:** 2026-12-23 | **Status: 🟡 fixes made after passes 1 and 2, confirming pass to follow**
+**Scope:** `main...research/auto-approve-widening` (one new document) | **Reviewed:** 2026-12-23 | **Status: ✅ PASSES REVIEW** — single-sample review; absence of findings is not an attestation
 
-"DOC" is `docs/working/research-2026-12-23-auto-approve-widening.md`. Line numbers in A1 to A9 and C1 to C7 are those of 9c81fdca (pass 1); the rest are those of 86e3c846 (pass 2).
+"DOC" is `docs/working/research-2026-12-23-auto-approve-widening.md`. Line numbers in A1 to A9 and C1 to C7 are those of 9c81fdca (pass 1); A10 to A13 and C8 to C10 those of 86e3c846 (pass 2); the rest those of 648858c6 (pass 3, the confirming pass). The pass 3 fixes are in the commit that adds this version, and no later pass read them; the new facts in them were checked by the submitted-claims run.
 
 ---
 
@@ -34,6 +35,11 @@ Fact-check runs: 1, 3
 | A11 | "A memory edit would meet no check at all": the audit hook scans it afterwards (DOC `:173`, `:287`) | Accuracy | Incorrect | Fact-check r3 23b and 34, r2 24 and 31, r1 31b | for-author | — | ✅ Fixed | |
 | A12 | The scratch exemption would also cover a repository worktree checked out in scratch, whose files reach main (DOC `:160`, `:185`, `:286`) | Security | Medium | Security pass 2, 1 | for-author | — | ✅ Fixed | A worktree keeps its ask, in the option, the design rules and the draft |
 | A13 | Smaller: 98 is 88; the sample's filter; the share of hook time saved; "no ask" holds in `auto` mode only; the audit hook's row | Accuracy | Mostly accurate | Fact-check r1 24, r2 11, r3 7, 12b, 22, 33a | for-author | — | ✅ Fixed | |
+| A14 | "As 6 did" counts writes; two agents waited, 28 and 18 minutes (DOC `:299`) | Accuracy | Incorrect | Fact-check 42 | for-author | — | ✅ Fixed | |
+| A15 | "The classifier still judges those shell commands" is false for a simple relative `sed -i` or redirect onto a skill (DOC `:158`) | Accuracy, security | Incorrect | Fact-check 22 | for-author | — | ✅ Fixed | Also in option G3's row, as the security critic asked |
+| A16 | "The recorded folders are gone": 31 of the 37 files remain, none in a worktree (DOC `:195`) | Accuracy | Incorrect | Fact-check 32 | for-author | — | ✅ Fixed | |
+| A17 | The first fix for A15 also named a copy onto an instruction file, which the guard does ask about | Accuracy | Incorrect | Submitted claim 45b | for-author | — | ✅ Fixed | The phrase was removed before the commit |
+| A18 | Smaller: memory writes that are refused; `TODO(N2)`; one job folder only; "only stop"; row 23; `-m 1`; Write and Edit only; "most skills"; a row label (DOC `:42`, `:155`, `:156`, `:172`, `:191`, `:200`, `:215`, `:297`, `:298`) | Accuracy | Mostly accurate | Fact-check 6, 19 to 21, 25, 27, 33, 37, 41, 43 | for-author | — | ✅ Fixed | |
 
 ---
 
@@ -51,6 +57,10 @@ Fact-check runs: 1, 3
 | C8 | The guard draft presents the ask as complete (DOC `:278`, `:286`) | security pass 2, 2 | Low | for-author | — | Fixed |
 | C9 | The guard draft leaves out the 18 to 28 minute holds, and calls 2026-12-09 unseen (DOC `:281`, `:288`) | performance pass 2, 1 and 2; fact-check r2 32 | Low | for-author | — | Fixed |
 | C10 | Hook times need a range (DOC `:98`, `:263`) | performance pass 2, 3 | Informational | for-author | — | Fixed |
+| C11 | The scratch exemption also covers other jobs' folders, unsaid (DOC `:164`, `:196`, `:297`) | security pass 3, 1 | Low | for-author | — | Fixed: a design rule and the risk cells |
+| C12 | "Started in that folder" should be "in or below" (DOC `:164`, `:297`) | security pass 3, 2 | Informational | for-author | — | Fixed |
+| C13 | Two stalls could be read as six waits (DOC `:292`) | performance pass 3, optional | Informational | for-author | — | Fixed |
+| C14 | "Refused two of this unit's own read-only commands" (DOC `:236`) can be checked only from the author's session | fact-check 38 | Unverifiable | for-orchestrator-synthesis | — | Kept: the author saw the refusals |
 
 ---
 
@@ -64,7 +74,12 @@ No prior overrides matched this diff.
 
 ## ✅ Confirmed Good
 
-Left to the confirming pass.
+| Item | Verdict | Evidence | Source | Legibility-target |
+|---|---|---|---|---|
+| The 67 stops replay as the guard's "ask" | ✅ Confirmed | DOC `:10`, "67 calls stopped to ask"; replayed by all three runs | Fact-check 1 | for-orchestrator-synthesis |
+| The auto-approve hook approved 8 commands, and each runs without it | ✅ Confirmed | DOC `:65`, "It approved 8 of 65,154 commands" | Fact-check 9 | for-orchestrator-synthesis |
+| The numbers and risk statements of the Q-475 draft | ✅ Confirmed | DOC `:251-278`; each number recounted by all three runs | Fact-check 39 | for-orchestrator-synthesis |
+| The guard asks for a Write to another job's script and is silent for a redirect onto it | ✅ Confirmed | `hooks/guard-trusted-writes.py:393`, "return \".claude\" in low" | Submitted claim 44, executed | for-orchestrator-synthesis |
 
 ---
 
