@@ -35,3 +35,5 @@ Paths: docs/working/briefs/2026-12-22-killed-resume-test-race.md docs/working/re
 - The health check's own speed or parallelism.
 - A failure-pattern entry in `docs/failure-patterns.md`, which would send this branch to the owner: draft it in the research doc if one is earned, and give the skip line the gate asks for.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`.
+
+Dispatched: 1
