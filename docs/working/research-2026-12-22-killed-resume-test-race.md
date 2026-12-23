@@ -85,7 +85,7 @@ Test strategy: the changed tests are the tests; the counts above are the evidenc
 
 ## For the dev cycle
 
-The old test name "deny rules in the settings files no longer change the hook's decision (Q-092)" is still quoted in `docs/reviews/` (four `code-fact-check-report-q092b-*` reports and one `q092a` one) and in `runs/probe-rerun-2-1-348-2026-12-15/` and `runs/probe-rerun-2-1-354-2026-12-22/` (`results/retest/corpus-bats.txt`), in `docs/working/research-2026-12-22-hook-and-egress-text-fixes.md`, which asked for the rename, and in this brief. All are records, left as they are.
+The old test name "deny rules in the settings files no longer change the hook's decision (Q-092)" is still quoted in `docs/reviews/` (four `code-fact-check-report-q092b-*` reports and one `q092a` one) and in `runs/probe-rerun-2-1-348-2026-12-15/` and `runs/probe-rerun-2-1-354-2026-12-22/` (`results/retest/corpus-bats.txt`), in `docs/working/research-2026-12-22-hook-and-egress-text-fixes.md`, which asked for the rename, and in the brief, `docs/working/briefs/2026-12-22-killed-resume-test-race.md`. All are records, left as they are.
 
 ## Files read
 
