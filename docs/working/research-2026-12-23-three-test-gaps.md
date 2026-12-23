@@ -12,7 +12,7 @@
 - `fo_due` in `devcontainer-config/cc-first-open.sh` is true once the check has failed or its reads are past the deadline. It is called at the top of three loops: over the walk's matched files and over the scripts they name (both in `fo_scan`), and over one settings file's records (`fo_jq`). A last call after the loops sets the same error message. [observed]
 - `test/cc-first-open.bats` has a held clock (`hold_clock`, `slow`) and two deadline tests. Both check that message and that settings stay off, which is the same whichever check stops the reads. [observed]
 - `init-firewall.sh --print-domains` prints what the profiles compose to: every line of `base.txt` and the granted profiles that is neither blank nor a comment, sorted, without duplicates. `CC_EGRESS_DIR` points it at another directory. [observed]
-- `test/cc-isolated-functions.bats` pinned the exact names of `android.txt` only. `test/init-firewall-rules.bats` pins those of `claude-config.txt`, and checks some of `scholar.txt`'s names and that `scholar.google.com` is not among them. The brief's "the other profiles have no such test" is therefore not quite right; base and the other seven had none. [observed]
+- `test/cc-isolated-functions.bats` pinned the exact names of `android.txt` only. `test/init-firewall-rules.bats` pins those of `claude-config.txt`, and checks some of `scholar.txt`'s names and that `scholar.google.com` is not among them. The brief's "the other profiles have no such test" is therefore not quite right; `base` and the other six had no exact list. [observed]
 - The scrub test in `test/scripts/dev-cycle.bats` has two long-line runs: one 80 KB line beside a line of 1000 nested sequences (now 2040), and 1200 lines of 1300 nested sequences. The second checked only the exit status. [observed]
 
 ## Invariants
@@ -131,7 +131,7 @@ Seconds, on a machine other sessions were also using. The changed cases were run
 | `test/cc-isolated-functions.bats` | 1.6 to 1.8 | 1.6 to 1.9 | 156 | 240 |
 | `test/scripts/dev-cycle.bats` | 9.5 to 9.8 | 9.6 to 10.0 | 61 | 64 |
 
-The changed cases take the same time as before. The whole-file times follow the machine's load: other runs of the same new files took from 24 to 117 seconds.
+The changed cases take the same time as before. The whole-file times follow the machine's load: earlier runs of nearly the same new files took 24, 44 to 117, and 137 seconds, in the table's order.
 
 ## Test runs
 
