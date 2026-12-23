@@ -3,7 +3,7 @@
 - **Goal**: A background build loop or reviewer no longer hangs because the write guard asks, about a shell command, for an approval nobody sees; the guard protects the same files as before.
 - **Problem framing**: The guard's ask is right to stop a shell command it cannot read, and wrong to wait for an answer where nobody is looking. Considered and discarded: "the guard should read the command's real target" (that lowers the number of asks, but every command it still cannot read would hang as today).
 - **Project state**: this branch delivers the guard change, its tests and its guide text · standalone fix of the roadmap item "stop build loops hanging on an approval nobody sees" · not blocked (cite: docs/working/briefs/2026-12-23-loops-stuck-on-approval.md)
-- **Task status**: in-progress (implementing)
+- **Task status**: in-progress (built, in review)
 
 ## Summary
 
@@ -181,6 +181,12 @@ From the hooks and settings in this repo:
 
 These cannot hang one: `hooks/live-verify-gate.sh` and `hooks/claude-config-audit.sh` answer with an exit code, and the logging and reminder hooks give no permission decision.
 
+## Results
+
+- The new test file passes, and so do the guard's and the marker's existing ones, unchanged.
+- **Live run** (`runs/guard-subagent-deny-2026-12-23/`): the real Claude Code 2.1.357 against a fake API, so no model and no quota. A background subagent and the main thread each send the same command. With the old guard both prompt. With the new one the subagent gets the refusal text and its next call runs; the main thread still prompts. Both callers report the same `session_id`.
+- **Replay** of the measured session with `agent_id` set: no Bash call asks. The 23 that asked are refused. The two Write asks stay.
+
 ## Files read
 
 Last verified: 2026-12-23
@@ -199,3 +205,11 @@ runs/edit-deny-probe-2026-12-15/harness/
 runs/guard-taint-check-2026-12-15/
 docs/working/research-2026-11-19-guard-worktree-taint.md
 docs/failure-patterns.md
+
+## For the dev cycle
+
+- **After the next release:** replay that session's subagent calls through the image's guard, with each call's `agent_id` set. Expect no Bash `ask`. Then look for an agent that stopped after a refusal. The replay script is short and was not kept: it feeds each Bash, Edit, Write and MultiEdit call of `subagents/*.jsonl` to the guard and counts the decisions by how long the call waited.
+- **For the owner, in the marker:** whether a subagent's Edit or Write to a policy file should be refused too, instead of asked.
+- **Idea, not built:** `WRITE_PRIMITIVE` reads `/home/node/... -c` as `node -c`, so `head -c` on a skill counts as a write. At least 3 of the 23 asks came from it. The same pattern feeds the hard rules, so a fix loosens them and needs its own unit.
+- **Idea, not built:** `SOFT_FRAG` names `.claude/skills` only, so a shell write to `skills/x/SKILL.md` in a checkout gets no opinion while an Edit of the same file asks.
+- **The roadmap's idea to name an agent that has waited over ten minutes on one call** still has a use: the other prompts listed above remain.
