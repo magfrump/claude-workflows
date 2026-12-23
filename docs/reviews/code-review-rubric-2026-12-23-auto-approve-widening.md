@@ -1,11 +1,11 @@
-Commit: 9c81fdca
-Fact-check runs: 1
+Commit: 86e3c846
+Fact-check runs: 1, 3
 
 # Code Review Rubric
 
-**Scope:** `main...research/auto-approve-widening` (one new document) | **Reviewed:** 2026-12-23 | **Status: 🟡 fixes made after pass 1, confirming pass to follow**
+**Scope:** `main...research/auto-approve-widening` (one new document) | **Reviewed:** 2026-12-23 | **Status: 🟡 fixes made after passes 1 and 2, confirming pass to follow**
 
-"DOC" is `docs/working/research-2026-12-23-auto-approve-widening.md`. Line numbers are those of the reviewed commit.
+"DOC" is `docs/working/research-2026-12-23-auto-approve-widening.md`. Line numbers in A1 to A9 and C1 to C7 are those of 9c81fdca (pass 1); the rest are those of 86e3c846 (pass 2).
 
 ---
 
@@ -30,6 +30,10 @@ Fact-check runs: 1
 | A7 | The scratch exemption's risk is understated and its "today" cell is wrong for settings files (DOC `:156`, `:266`) | Security | Medium | Security 4, fact-check 37 | for-author | — | ✅ Fixed | |
 | A8 | The Q-475 draft names two of three leaks (DOC `:237`) | Security | Medium | Security 5 | for-author | — | ✅ Fixed | |
 | A9 | Small inaccuracies: what the 30 commands wrote, end time, the 24/6 split, hook time, the 8 rules' gain, "12 such calls", 23 and 2, the Dockerfile, the draft's title | Accuracy | Mostly accurate | Fact-check 2, 7b, 12, 18, 20a, 22, 29, 32, 33, 34 | for-author | — | ✅ Fixed | |
+| A10 | The guard-table cells "only a script run by path" and "nothing plain", and "the one check", are wrong: links, archives, folder copies and `git checkout` pass the guard (DOC `:160`, `:161`, `:181`) | Accuracy, security | Incorrect | Fact-check r1 22b and 23, r2 21 and 22, r3 20 and 21 | for-author | — | ✅ Fixed | The routes are listed once, above the table |
+| A11 | "A memory edit would meet no check at all": the audit hook scans it afterwards (DOC `:173`, `:287`) | Accuracy | Incorrect | Fact-check r3 23b and 34, r2 24 and 31, r1 31b | for-author | — | ✅ Fixed | |
+| A12 | The scratch exemption would also cover a repository worktree checked out in scratch, whose files reach main (DOC `:160`, `:185`, `:286`) | Security | Medium | Security pass 2, 1 | for-author | — | ✅ Fixed | A worktree keeps its ask, in the option, the design rules and the draft |
+| A13 | Smaller: 98 is 88; the sample's filter; the share of hook time saved; "no ask" holds in `auto` mode only; the audit hook's row | Accuracy | Mostly accurate | Fact-check r1 24, r2 11, r3 7, 12b, 22, 33a | for-author | — | ✅ Fixed | |
 
 ---
 
@@ -43,7 +47,10 @@ Fact-check runs: 1
 | C4 | Claude Code's own check might still prompt on 6 of the 37 (DOC `:156`) | security 7 | Low | for-author | — | Fixed: 24 such writes ran in `auto` mode without a prompt |
 | C5 | Design notes lack two path rules (DOC `:168`) | security 8 | Informational | for-author | — | Fixed |
 | C6 | The marker invariant omits G4 (DOC `:195`) | security 9 | Informational | for-author | — | Fixed |
-| C7 | Not checkable from the extracted data: the hook records behind 31 and 23, and four figures in the other-hooks table (DOC `:23`, `:88-92`) | fact-check 9, 17b | Unverifiable | for-orchestrator-synthesis | — | 🟢 Open |
+| C7 | Not checkable from the extracted data: the hook records behind 31 and 23, and four figures in the other-hooks table (DOC `:23`, `:88-92`) | fact-check 9, 17b | Unverifiable | for-orchestrator-synthesis | — | Fixed: all three runs of pass 2 reproduced them |
+| C8 | The guard draft presents the ask as complete (DOC `:278`, `:286`) | security pass 2, 2 | Low | for-author | — | Fixed |
+| C9 | The guard draft leaves out the 18 to 28 minute holds, and calls 2026-12-09 unseen (DOC `:281`, `:288`) | performance pass 2, 1 and 2; fact-check r2 32 | Low | for-author | — | Fixed |
+| C10 | Hook times need a range (DOC `:98`, `:263`) | performance pass 2, 3 | Informational | for-author | — | Fixed |
 
 ---
 
