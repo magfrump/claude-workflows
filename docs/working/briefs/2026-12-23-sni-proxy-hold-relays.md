@@ -51,3 +51,4 @@ It is review by choice: whether a fix for a loss nobody has been shown to suffer
 
 Dispatched: 1
 Asked: Q-507@355632a1b566dc14168301524b49b1cade8e3100
+Applied: Q-507=redispatch
