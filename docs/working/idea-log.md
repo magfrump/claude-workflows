@@ -520,3 +520,11 @@ Trigger: a week since the last brainstorm (2026-12-14). Signals read: the 10 see
 - Cut the exit scan's walk of standard loop worktrees when the digest runs it (signal: the git exec-state loop measured 7 to 20 s per digest on this checkout, past the ~10 s revisit line in the override log; its rubric rows A7, A8 and C31)
 - Give the critic skills' standalone runs per-review report names too, when their eval reports are next regenerated (signal: the critic-report-names loop left four skills' fixed default names, which can still collide outside code-review)
 - Have the build-loop gate print a branch's changed code lines and flag a count over the unit cap when no waiver is cited (signal: the mod-check loop reviewed a 698-line unit without a split or a waiver, and only its hand-back said so; Q-501)
+
+## Brainstorm 2026-12-22 (iteration 2026-12-23-0311 UTC)
+
+Trigger: roadmap Now held one item ready for a brief and has changed since the last brainstorm. Signals read: the four seeds since 2026-12-21, today's six cycle blocks and three health runs, the four loops' hand-backs, the open entries. `docs/working/feature-ideas.md` (the listed idea source) has not changed since 2026-03-23 and added nothing. Three ideas; no new direction.
+
+- Measure why a health run takes about 19 minutes beside running loops, then cut that cost without dropping a check for code changes; joins the Idea on docs-only merges and moves to Next 4 (signal: three full runs on 2026-12-22, one of them red from load alone, each holding a free slot)
+- Put the waiting notes for decision records in front of the owner in one paste; already an Idea, given its fourth note (signal: decision 036's re-run drafted new trigger words the cycle may not write)
+- Do nothing about the briefs that misstate a figure they quote (signal: the decision 036 brief read "1 of 43" as the count of commits touching both sides; the loop caught it, and it is the first seen)
