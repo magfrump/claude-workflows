@@ -115,6 +115,7 @@ All sixteen new cases fail on the old scripts (b63f3ec1) and pass on the new:
 | 5 | gate 6: the lint gives the same result from any starting directory | `✗ user.sh` outside the repo root |
 
 - Lint of this repo started from `/`: the old script fails `docs/reviews/execution-logs/sec-5bdee46-iter4-probes.sh`; the new one passes, and its output is byte for byte that of a start in the repo root.
+- `HEALTH_CHECK_LOCK_WAIT=3600 scripts/health-check.sh` at 75df2221, the final code: exit 0, "All checks passed.", no failing test.
 - `scripts/hermeticity-lint --root .`: exit 0.
 - `scripts/confine-tests.sh --probe`: exit 3, "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." So hermeticity rests on the lint and the runner here.
 
