@@ -548,3 +548,5 @@ Trigger: roadmap Now changed since the last brainstorm and holds no item ready f
 - Find out whether the sandbox's network proxy drops a live connection (signal: two lines new in this digest's reading of the proxy log, "Task was destroyed but it is pending!" on a connection handler)
 - Take the owner's Idea of splitting the dev-cycle skill into a core and per-step files into Next (signal: the skill loads whole at every wakeup, and most of today's iterations were light passes that skip four of its steps)
 - Do nothing yet about hung review subagents beyond the re-dispatch Idea (signal: Q-427 and Q-502; the proxy brief may find a cause first)
+- A confirming review pass runs its critics even when its fact-check finds errors (signal: the fix-discipline-passes research, 4 of 50 loops)
+- Make the two review-exit texts agree (signal: the same research, item 3; Q-504)
