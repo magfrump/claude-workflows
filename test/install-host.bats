@@ -87,11 +87,13 @@ path_without() {
 # set BG to its PID once it is running. One per test; stop it with stop_bg.
 # teardown does that for a test that failed or was interrupted, and the kernel
 # stops the process if the test's shell dies without a teardown (--pdeathsig).
-# fd 3 is closed so bats does not wait on it.
+# The PID to stop is kept in a variable, not in $S: TERM to bats deletes $S while
+# the test runs on. fd 3 is closed so bats does not wait on the process.
+BG_RUNNING=
 start_bg() {
   (cd "$1" && exec setpriv --pdeathsig TERM sleep 300) >/dev/null 2>&1 3>&- &
   BG=$!
-  echo "$BG" > "$S/bg-pid"
+  BG_RUNNING=$BG
   for _i in $(seq 600); do
     [ "$(tr '\0' ' ' 2>/dev/null < "/proc/$BG/cmdline")" = 'sleep 300 ' ] && return 0
     kill -0 "$BG" 2>/dev/null || break
@@ -101,9 +103,9 @@ start_bg() {
   return 1
 }
 stop_bg() {
-  [ -f "$S/bg-pid" ] || return 0
-  kill "$(cat "$S/bg-pid")" 2>/dev/null || true
-  rm -f "$S/bg-pid"
+  [ -n "$BG_RUNNING" ] || return 0
+  kill "$BG_RUNNING" 2>/dev/null || true
+  BG_RUNNING=
 }
 
 teardown() {

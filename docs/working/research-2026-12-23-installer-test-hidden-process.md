@@ -91,15 +91,17 @@ Both are facts about the kernel, so losing them is acceptable. The installer's o
 | The whole file twice at once at `--jobs 8`, four rounds, load 21 to 27 | 840 passes, no failure, no skip |
 | A watcher for hidden processes during those rounds | saw none |
 | `install.sh` changed to skip an unreadable process; to skip it only when another can be read; to leave it out of the message; to drop its command line | T92 fails each time. T91 misses the second |
-| `install.sh` changed to ask who owns a file in the `/proc` directory instead of the directory | T92 fails, on its check of that line |
+| `install.sh` changed to ask who owns a file in the `/proc` directory instead of the directory | T92 fails, on its check of that line. T91 misses it |
 | T92 six times at once, three times | 18 passes |
 | T92 where the Landlock call does not exist | skips: "no Landlock here: Function not implemented" |
 
 All [observed].
 
-The first three rows were run before T92 gained its second process. With it, two more rounds of the whole file twice at once gave 420 passes and no failure, at load 25 to 26, and the watcher saw none.
+The first three rows were run before T92 gained its second process. With it, two more rounds of the whole file twice at once gave 420 passes and no failure, at load 25 to 26. After the last change to the process helper, another two gave the same, at load 17 to 19. The watcher saw none in either.
 
-**Stopping processes.** T88, T91 and T92 each start one `sleep 300` through a shared helper, `start_bg`. It is stopped by its PID when the test ends, fails or is interrupted. If the test's shell is killed outright, the kernel stops it (`setpriv --pdeathsig`). Tried on T88 and T92 with TERM to bats, TERM and INT to the group, and KILL to the test: nothing was left. After TERM to bats alone, bats' orphaned test first runs to its end. T92's second process was tried the same way. Before the helper, TERM to bats alone and KILL left the process running. [observed]
+**Stopping processes.** T88, T91 and T92 each start one `sleep 300` through a shared helper, `start_bg`. It is stopped by its PID when the test ends, fails or is interrupted. If the test's shell is killed outright, the kernel stops it (`setpriv --pdeathsig`). Tried on T88 and T92 with TERM and INT to the group, and KILL to the test: nothing was left. T92's second process was tried the same way.
+
+TERM to bats alone is harder. bats deletes the test's temp directory at once, and its orphaned test runs on to its end. The helper first kept the PID in a file there, so T88 could lose it and wait on its own `sleep` for up to 300 s. Review saw this in 8 of 30 runs. The PID is now in a shell variable, and 52 runs of T88, T91 and T92, with the signal at different moments, left nothing. Before the helper, TERM to bats alone and KILL left the process running. [observed]
 
 **Time**
 
@@ -107,11 +109,11 @@ The first three rows were run before T92 gained its second process. With it, two
 |---|---|---|
 | Whole file, one test at a time (sum of bats' own times) | 259 s and 254 s, two runs side by side | 280 s |
 | 1-minute load at the start and end of those runs | about 10 and 11 | 9 and 11, with a 5-minute load of 18 at the end |
-| T88, T91 and T92 together, from those runs | 2.7 s and 3.0 s | 1.7 s |
+| T88, T91 and T92 together, from those runs | 2.7 s and 3.0 s | 1.7 s, before T92 had its second process |
 | T92 alone | 0.42 s and 0.32 s, from those runs | 0.42 to 0.59 s, three runs, with its second process; it grows with load and with the number of processes |
-| Whole file at `--jobs 8` | 58 s, beside a run of the same file at `--jobs 4`, load 9 at the start | 70 to 86 s, two at once, load 21 to 27 |
+| Whole file at `--jobs 8` | 58 s, beside a run of the same file at `--jobs 4`, load 9 at the start | 63 to 86 s, two at once, load 17 to 27 |
 
-The machine was busy throughout, so the whole-file rows show load more than the change. Only the three tests in the third row do different work now, and together they got no slower. T93 and T94 each gained one `echo`. [observed]
+The machine was busy throughout, so the whole-file rows show load more than the change. Only the three tests in the third row do different work now. No run compares them before and after at equal load with T92 in its final form. T93 and T94 each gained one `echo`. [observed]
 
 ## 6. The same leak elsewhere
 
@@ -121,7 +123,7 @@ Tests in `test/cc-isolated-functions.bats` that run the installer were also at r
 
 ## What exists
 
-- `procs_in_checkout` in `devcontainer-config/install.sh` scans every process of this user under `/proc`. It lists those working inside the checkout, and those whose working directory cannot be read. `agent_gate` refuses when the list is not empty.
+- `procs_in_checkout` in `devcontainer-config/install.sh` scans this user's processes under `/proc`, except the installer's own ancestors and descendants. It lists those working inside the checkout, and those whose working directory cannot be read. `agent_gate` refuses when the list is not empty.
 - `agent_gate` runs at startup, after each prompt and before the host files are staged, so one installer run can meet a short-lived process at any of four points.
 
 ## Invariants
@@ -136,7 +138,7 @@ Tests in `test/cc-isolated-functions.bats` that run the installer were also at r
 
 ## Plan
 
-One commit: the helper, T92, and the two added `echo` lines. Failures to prevent: a T92 that passes for the wrong reason (the changed installers in section 5); a silent skip (it prints the error, and skips only on the three errors that mean Landlock is not offered); a process left behind (the interrupt runs above).
+The helper, T92, and the two added `echo` lines. Failures to prevent: a T92 that passes for the wrong reason (the changed installers in section 5); a silent skip (it prints the reason, and skips only on the three errors that mean Landlock is not offered, or where python3 has no `ctypes`); a process left behind (the interrupt runs above).
 
 ## Gotchas
 

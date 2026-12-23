@@ -1,11 +1,13 @@
-Commit: 9d0ab767
-Fact-check runs: 1
+Commit: 628d7ae5
+Fact-check runs: 1, 3
 
 # Code Review Rubric
 
-**Scope:** main...HEAD (full branch) | **Reviewed:** 2026-12-23 | **Status: 🟡 CONDITIONAL PASS** — every row fixed; the confirming pass is next
+**Scope:** main...HEAD (full branch) | **Reviewed:** 2026-12-23 | **Status: 🟡 CONDITIONAL PASS** — every row fixed; a last pass over the fixes is next
 
 Iteration 1 of 3 (`--loop-pass`): one fact-check run at 9eb17b46, then the security and performance critics, in parallel, at 9d0ab767, which already held the fact-check's fixes. All read one shared block.
+
+Iteration 2 of 3 (full branch): three fact-check runs at 628d7ae5, saved as `-r1`, `-r2` and `-r3`. One found A7, so this could not be the closing pass. The security and performance critics read the commit that fixes it.
 
 ---
 
@@ -25,6 +27,12 @@ None.
 | A4 | `in_landlock`'s comment said only alpha has other syscall numbers; MIPS has too | Docs | Incorrect (comment) | Pass 1 fact-check 28 | for-author | — | ✅ Fixed | The sentence is gone |
 | A5 | `in_landlock`'s comment left out that the domain refuses renames and links between directories | Docs | Mostly accurate | Pass 1 fact-check 25 | for-author | — | ✅ Fixed | 9d0ab767 |
 | A6 | Seven loose statements in the research doc | Docs | Mostly accurate | Pass 1 fact-check 2, 4, 6, 15c, 18, 19, 20 | for-author | — | ✅ Fixed | 9d0ab767 |
+| A7 | After TERM to bats alone, T88 could keep its `sleep 300`, and wait on it, for up to 300 s: bats had deleted the file with its PID. The doc said nothing was left | Tests | Incorrect (doc and test helper) | Pass 2 fact-check, run 1, 14b; runs 2 and 3 verified it, so contested | for-author | — | ✅ Fixed | The PID is in a shell variable; 52 runs left nothing |
+| A8 | The research doc's plan said "one commit" | Docs | Stale | Pass 2 fact-check, run 2, 26 | for-author | — | ✅ Fixed | The count is gone |
+| A9 | T92 also skips without python3's `ctypes`; the doc and db6ed989's message did not say so | Docs | Mostly accurate | Pass 2 fact-check, all runs | for-author | — | ✅ Fixed in the doc | The commit message stands |
+| A10 | The doc's 1.7 s was measured before T92 had its second process | Docs | Mostly accurate | Pass 2 fact-check, run 3, 24 | for-author | — | ✅ Fixed | |
+| A11 | The scan leaves out the installer's own ancestors and descendants; the doc said every process | Docs | Mostly accurate | Pass 2 fact-check, run 1, 17 | for-author | — | ✅ Fixed | |
+| A12 | 62197a5a's message says the skip prints the errno; it prints the error's text | Commit message | Mostly accurate | Pass 2 fact-check, run 3, 30b | for-author | — | Accepted | Commit messages are not rewritten here |
 
 ---
 
