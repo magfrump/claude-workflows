@@ -43,3 +43,5 @@ Paths: docs/working/briefs/2026-12-23-installer-test-hidden-process.md docs/work
 - An entry in `docs/failure-patterns.md`: the self-merge floor refuses it. Write the `Failure-pattern skip:` line and draft the entry in the research doc if one is earned.
 - Stopping any process this build did not start.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
+
+Dispatched: 1
