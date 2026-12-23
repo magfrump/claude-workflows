@@ -152,13 +152,33 @@ _isolated_skills_dir() {
   printf '%s' "$dir"
 }
 
+# The two tests below look at gate 1 alone but run the whole script, so a stub
+# stands in for shellcheck there: the real one lints every shell file each time
+# (about 45 s a test), and the gate 6 tests cover it. The stub passes only the
+# call check_shellcheck makes, on a file that exists. Anything else exits 2 and
+# says so on stdout (the script drops stderr), which _run_linted_by_stub refuses:
+# a failed lint would otherwise satisfy the tests' non-zero exit.
+_run_linted_by_stub() {
+  local bin="$BATS_TEST_TMPDIR/shellcheck-bin"
+  mkdir -p "$bin"
+  cat > "$bin/shellcheck" <<'STUB'
+#!/bin/sh
+[ $# -eq 8 ] && [ "$1 $2 $3 $4 $5 $6 $7" = "-x -e SC1091 -s bash -S warning" ] && [ -f "$8" ] && exit 0
+echo "shellcheck stub: unexpected call: $*"
+exit 2
+STUB
+  chmod +x "$bin/shellcheck"
+  PATH="$bin:$PATH" HEALTH_CHECK_SKILLS_DIR="$1" run bash "$SCRIPT"
+  [[ "$output" != *"shellcheck stub: unexpected call"* ]] || { echo "$output"; return 1; }
+}
+
 @test "detects skill file with no YAML frontmatter" {
   local skills_dir
   skills_dir="$(_isolated_skills_dir)"
   printf '# A skill file with no YAML frontmatter\n\nJust plain markdown.\n' \
     > "$skills_dir/_test_no_frontmatter.md"
 
-  HEALTH_CHECK_SKILLS_DIR="$skills_dir" run bash "$SCRIPT"
+  _run_linted_by_stub "$skills_dir"
 
   echo "$output"
   [ "$status" -ne 0 ]
@@ -171,7 +191,7 @@ _isolated_skills_dir() {
   printf -- '---\nname: test-broken-skill\n---\n\nBody text.\n' \
     > "$skills_dir/_test_missing_desc.md"
 
-  HEALTH_CHECK_SKILLS_DIR="$skills_dir" run bash "$SCRIPT"
+  _run_linted_by_stub "$skills_dir"
 
   echo "$output"
   [ "$status" -ne 0 ]
