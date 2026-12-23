@@ -166,6 +166,7 @@ mig record-6-roadmap-holds record f7f4746bca47b0bd - - 'none: the record'"'"'s 6
 mig record-6-ideas-to-now record 27e00a653c3ba2a2 - - 'none: the record'"'"'s 6. line'"'"'s moved list only gained an Ideas-to-Now move; every record written before stays valid'
 mig record-7-10-ended record 8e5db9c25b607a70 - - 'none: the record'"'"'s 7. and 10. lines only gained a task ID, a notification time and a lock time (build-loop.sh --ended); every record written before stays valid'
 mig record-7c-hash-line record 81cc4749eb504322 - - 'none: the record template only shows the Git exec state hash line that step 0.4 already has the cycle copy below Main at, once the digest has section 7c; every record written before stays valid'
+mig record-1-10-health-running record 6aa0314ca174b86b - - 'none: a new record'"'"'s 1. line says the health check is running and its 10. line opens with the result; step 1 still reads the older passed at and unchanged since forms, so every record written before stays valid'
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
   set -uo pipefail
