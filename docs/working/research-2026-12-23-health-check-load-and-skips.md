@@ -26,7 +26,7 @@
 
 ## Gotchas
 
-- Failure-pattern grep: FP-129, FP-174, FP-175, FP-182 (see Prior failures section)
+- Failure-pattern grep: FP-174, FP-175, FP-182 (see Prior failures section)
 - Load averages in `/proc/loadavg` also count threads waiting for the disk, so the pressure figure and the running threads are printed instead. [inferred from the kernel's documentation, from memory]
 - A `*` in a git path also matches `/`. [observed: `**/a.sh` and `src/*.sh` both work]
 
@@ -35,7 +35,7 @@
 `grep -inE 'load|pressure|glob|pathspec|doc_freshness|category|health-check' docs/failure-patterns.md`; these bear on the design:
 
 - FP-174 and FP-175: checks that failed only under load. The motive.
-- FP-129 and FP-182: a read that finds nothing ends a `set -e` script silently. So every load read is guarded.
+- FP-182: an optional read that finds nothing ends a `set -e` script silently. So every load read is guarded.
 
 ## Choice: when to read the load
 
@@ -69,6 +69,7 @@ Other choices, none with three viable options:
 | The reading describes the end of the run | The case whose runner lowers the load after the failure |
 | A failure of an earlier run counts as this one's | The stub log directory of each case holds such a log |
 | The background loop outlives the run or holds its output open | It is killed and waited for; it ends by itself when the script is gone; its output is closed |
+| The background loop cannot be stopped, and the run hangs, where TERM is ignored | It is stopped with KILL; each load case runs with TERM ignored |
 | An unreadable load file ends the run | The case with no stub files |
 
 `/pre-mortem` and `/architecture-review`: not triggered (small, reverts cleanly, no enforcement file, no module boundary). **Rollback:** `git revert -m 1` of the merge commit; nothing installed or stored changes.
@@ -107,4 +108,5 @@ Last verified: 2026-12-23
 ## For the dev cycle
 
 - Every item of the brief is done, item 3 included: about 260 changed lines outside `docs/`.
+- Small doc fix in gate code, so outside this brief: the header of `scripts/lib/run-log.sh` names two scripts that source it; `scripts/health-check.sh` is now a third.
 - Idea, small: check 11 still does not see the second line of a list that wraps, a name with neither `/` nor `.` (`Makefile`; the guide now says to write `./Makefile`), a `[ab]` glob, or a date in the future, which reads as fresh for years. No doc here has one.

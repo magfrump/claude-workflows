@@ -490,22 +490,22 @@ _note_load() {
     if (( n > ${seen:-$n} )) && [[ "$(grep -c 'system-wide' "$1/load" 2>/dev/null)" != 3 ]]; then
         printf '    %(%H:%M:%S)T, %s failed so far:\n%s\n' -1 "$n" "$(_load_reading)" >>"$1/load"
     fi
-    echo "$n $log" >"$1/seen"
+    echo "$n $log" >"$1/seen.new" && mv "$1/seen.new" "$1/seen"   # whole, or not at all
 }
 
-# _run_suites <dir> <runner and its arguments...>: runs them, noting the load at
-# each failure, and returns the runner's status.
+# _run_suites <dir> <runner and its arguments...>: runs them with _note_load
+# looking on, and returns the runner's status.
 _run_suites() {
     local dir="$1" rc=0 watcher
     shift
     rm -f "$dir/seen" "$dir/load"
     _note_load "$dir"
-    # Ends by itself if this script is killed. Holds no output of the caller's
-    # open (3 is bats' own), so nothing waits for its last sleep.
+    # Ends by itself if this script is killed. Its output, and bats' own fd 3, are
+    # closed, so a reader of either does not wait for the last sleep.
     while sleep "$LOAD_POLL" && kill -0 "$$"; do _note_load "$dir"; done >/dev/null 2>&1 3>&- &
     watcher=$!
     HEALTH_CHECK_SKIP_BATS=1 "$@" || rc=$?
-    kill "$watcher" 2>/dev/null || true
+    kill -KILL "$watcher" 2>/dev/null || true   # TERM may be ignored, by inheritance
     wait "$watcher" 2>/dev/null || true
     (( rc == 0 )) || _note_load "$dir"   # a failure since the last look
     return "$rc"
@@ -517,7 +517,7 @@ _say_load() {
         echo "    How loaded the machine was as tests failed (for triage only; at most the first three readings):"
         cat "$1/load"
     else
-        echo "    The run log shows no failed test. How loaded the machine was after the run (for triage only):"
+        echo "    No failed test was seen in a run log. How loaded the machine was after the run (for triage only):"
         _load_reading
     fi
 }
@@ -921,11 +921,12 @@ _freshness_field() {
 }
 
 # _listed_paths: the path-like words of the field on stdin, one per line: those
-# with a "/", a "." or a "*" ("dir/" and globs too), less closing punctuation.
+# with a "/", a "." or a "*" ("dir/" and globs too) and a letter, digit or "_",
+# less a closing "." or "-".
 # Separators and commentary vary between docs.
 _listed_paths() {
     { grep -oE '[A-Za-z0-9_./*?-]+' || [[ $? -eq 1 ]]; } \
-        | sed -E 's/[.?-]+$//; /[A-Za-z0-9_]/!d; \,[/.*],!d'
+        | sed -E 's/[.-]+$//; /[A-Za-z0-9_]/!d; \,[/.*],!d'
 }
 
 check_doc_freshness() {
@@ -1000,14 +1001,14 @@ check_doc_freshness() {
             continue
         fi
 
-        # A path that git does not track and never did cannot make the doc stale,
-        # so it is named, and the doc is not called fresh. Words in parentheses
-        # are likely commentary ("e.g."), so none of them is named.
+        # A path in neither the index nor this branch's history cannot make the
+        # doc stale, so it is named, and the doc is not called fresh. A word in
+        # (plain) parentheses is likely commentary ("e.g."), so it is not named.
         local path found unknown=""
         while IFS= read -r path; do
             [[ -n "$path" ]] || continue
-            if ! found="$(git -C "$REPO_ROOT" ls-files -- "$path" 2>/dev/null \
-                    && git -C "$REPO_ROOT" log -1 --full-history --format=%h -- "$path" 2>/dev/null)"; then
+            if ! found="$(git -C "$REPO_ROOT" ls-files -- "$path" 2>/dev/null)" || { [[ -z "$found" ]] \
+                    && ! found="$(git -C "$REPO_ROOT" log -1 --full-history --format=%h -- "$path" 2>/dev/null)"; }; then
                 warn "$relpath: git could not look up the listed path $path"
                 unknown=1
             elif [[ -z "$found" ]]; then

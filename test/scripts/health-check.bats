@@ -386,7 +386,7 @@ _run_with_load() {
   printf '%s\n' '#!/usr/bin/env bash' "$@" > "$BATS_TEST_TMPDIR/runner"
   chmod +x "$BATS_TEST_TMPDIR/runner"
   run env -u HEALTH_CHECK_SKIP_BATS -u HEALTH_CHECK_JOBS HEALTH_CHECK_RUN_TESTS="$BATS_TEST_TMPDIR/runner" \
-    bash -c 'source "$1"; REPO_ROOT="$2" LOAD_PROC="$3/proc" LOAD_CGROUP="$3/cgroup" LOAD_POLL=0.1
+    timeout 60 bash -c 'trap "" TERM; source "$1"; REPO_ROOT="$2" LOAD_PROC="$3/proc" LOAD_CGROUP="$3/cgroup" LOAD_POLL=0.1
       check_bats; echo "FAIL=$FAIL"' _ "$SCRIPT" "$BATS_TEST_TMPDIR/repo" "$LOAD"
   echo "$output"
 }
@@ -405,7 +405,7 @@ _run_with_load() {
 
 @test "gate 5: with no failed test in the log the load is read after the run; files it cannot read are named; a green set prints none" {
   _run_with_load '[ "$1" = --fast ]'
-  [[ "$output" == *"✗ Slow BATS suites failed"*"shows no failed test"*"system-wide: CPU pressure 1.25%"* ]]
+  [[ "$output" == *"✗ Slow BATS suites failed"*"No failed test was seen"*"system-wide: CPU pressure 1.25%"* ]]
   [[ "$output" == *"FAIL=1"* ]]
   _run_with_load 'exit 0'
   [[ "$output" != *"CPU pressure"* && "$output" == *"FAIL=0"* ]]
@@ -957,7 +957,7 @@ STUB
   _doc() { printf '**Last verified:** %s\n**Relevant paths:** %s\n' "$2" "$3" > "$root/docs/spikes/$1.md"; }
   _doc dir 2021-01-01 'src/'
   _doc glob 2021-01-01 '`src/*.sh`'
-  _doc star 2021-01-01 '**/a.sh'
+  _doc star 2021-01-01 '**/a.s?'
   _doc quiet 2021-01-01 'src/sub/, src/s*/b.sh, gone.sh (e.g. was/here.sh)'
   _doc typo 2021-01-01 'src/sub/, scr/'
   _doc noglob 2021-01-01 'src/*.py, src/a.sh'
