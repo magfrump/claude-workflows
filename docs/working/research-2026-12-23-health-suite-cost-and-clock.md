@@ -20,7 +20,7 @@
 | Before | 146.4 s | 1.2, 7.7, 12.4 | 45.6 s and 48.4 s |
 | After | 64.0 s | 2.8, 7.1, 11.0 | 2.2 s and 2.4 s |
 
-The target was under 90 s. A first run after the change took 137.0 s while other loops pushed the load from 1 to 27, so it says nothing about the file and is given only for completeness. Most of what is left is `setup_file`, which runs the real lint once.
+The totals are the timer's printed lines; only the 64.0 s one was kept in a log. The target was under 90 s. A first run after the change took 137.0 s while other loops pushed the load from 1 to 27, so it says nothing about the file and is given only for completeness. Most of what is left is `setup_file`, which runs the real lint once.
 
 **Each still fails when check 1 is broken.** In a scratch clone the call `check_skill_frontmatter` in `main` was replaced with `:`: [observed]
 
@@ -40,6 +40,8 @@ With check 1 off the script ended "All checks passed", so nothing else in the ru
 **Cause.** The test took ENDTIME as now, then started `build-loop.sh`, which refuses an ENDTIME later than its own now. An 80 s probe on this machine saw three steps, each 1.7 s back and then 4.4 s forward 0.1 to 0.2 s later, 33 s apart. A script started inside that short window reads a time before the test's. [observed]
 
 **Change.** The three places that used now use 30 seconds ago. The order the test needs still holds with room to spare: the loop's commit is 3 minutes old and the later lock 1 minute old, both before ENDTIME. The future case still passes a time an hour ahead and is still refused, and the LOCKTIME comparison is unchanged.
+
+**What it gives up.** An ENDTIME of exactly now is no longer tried, so a script that wrongly refused one would pass. That fault can only refuse too much, and the old test caught it only when both readings fell in the same second.
 
 **Proof.** A stub `date` first on `PATH` returns now 2 s behind and leaves given times alone. In this test only the script reads now without `-d`, so every reading the script takes is 2 s behind the test's: [observed]
 
@@ -61,7 +63,7 @@ Not changed. Found by searching `test/` and the scripts it runs for every way th
 | `test/install-host.bats:779` T38 "backups are capped at the last 3 installs" | the epoch each install writes; the oldest is pruned. Installs are 1.5 to 2 s apart on a quiet machine | **Yes, rarely**: 3 of 8 runs failed with installs 2 to 4 reading 2 s behind the first |
 | `test/install-host.bats:285` T8 "a host install writes nothing outside the host destination" | file times: everything in the test's home but the destination must be older than a stamp made just after it | **Yes, rarely**: the step must fall between the two. Fails with the stamp set 2 s back |
 | `test/scripts/board.bats:305` "answer writes one answers-class commit..." | the date the board wrote against the date read after it | **Only in a step across local midnight** (inferred). The ordinary passing of midnight breaks it too |
-| `test/scripts/health-check.bats` "gate 12: a persona last sampled long ago..." | today's date in the test against the script's | **Only in a step across local midnight** (inferred): it would read -1 days |
+| `test/scripts/health-check.bats:520` "gate 12: a persona last sampled long ago..." | today's date in the test against the script's | **Only in a step across local midnight**: it then reads -1 days. The ordinary passing of midnight breaks it too (both shown by the fact-check with a stub `date`) |
 
 Looked at and safe on a 2 s step back:
 
@@ -70,7 +72,8 @@ Looked at and safe on a 2 s step back:
 - `test/scripts/build-loop-dispatch.bats`'s other lock tests compare against a 2-hour limit.
 - `test/scripts/run-tests.bats` reads logs named by the second, but renames each one to a fixed old time between runs.
 - `test/scripts/board.bats`'s "today is the local date" test retries when the date moves. `test/scripts/dev-cycle.bats`'s uses of today's date only ever widen the window when the clock goes back.
-- `test/guides-paste-check.py` uses the monotonic clock.
+- `test/guides-paste-check.py` uses the monotonic clock. `test/guides-paste-check.bats:89` waits 0.4 s on zsh's `SECONDS`, which follows the wall clock, under a 3 s limit; the suite still passes with that wait set to 2.4 s.
+- Git lists commits on different branches by commit time. `test/scripts/live-verify-trailer-scan.bats` already allows either order.
 
 **Cross-check.** A preloaded library made `time`, `gettimeofday` and `clock_gettime` alternate between true and 2 s behind.
 
@@ -83,12 +86,12 @@ Looked at and safe on a 2 s step back:
 
 So the check can find such a failure, but it misses most on any one run: a 2 s wait sees no change at a 1 s rhythm, for example. It does not move file times, and a program started with a cleared environment escapes it. A clean run is weak evidence; the reading above is what the list rests on. [observed]
 
-**T93 is not explained.** `test/install-host.bats` T93 failed once at the 1.5 s rhythm because the installer's "Aborted" text was missing from the terminal output, at a load near 15. It then passed 24 of 24 alone (8 each at the true clock, 1.5 s and 0.7 s). It compares no times in its own text, so load is the likelier cause, but that is a guess. [inferred]
+**T93 is not explained.** `test/install-host.bats` T93 failed once at the 1.5 s rhythm, on its first check of the installer's output, at a load near 15. That output was not kept, so which text was missing is not known. It then passed 24 of 24 alone (8 each at the true clock, 1.5 s and 0.7 s). It compares no times in its own text, so load is the likelier cause, but that is a guess. [inferred]
 
 ## What exists
 
 - `check_shellcheck` in `scripts/health-check.sh` lints every `.sh`, `.bash` and `.bats` file one at a time and drops the tool's stderr. `check_skill_frontmatter` is check 1. `main` runs all checks and exits non-zero if any failed.
-- `test/scripts/health-check.bats` runs the script once in `setup_file` and reads that output in most tests. The two check-1 tests each run it again with a broken copy of `skills/`.
+- `test/scripts/health-check.bats` runs the script once in `setup_file`, and its first 11 tests of 40 read that output. The two check-1 tests each run it again with a broken copy of `skills/`.
 - `scripts/build-loop.sh` parses `--ended LOCKTIME ENDTIME`: ENDTIME later than now, or before LOCKTIME, is a usage error.
 
 ## Invariants
@@ -154,4 +157,4 @@ int timespec_get(struct timespec *t,int b){ clock_gettime(CLOCK_REALTIME,t); ret
 1. **Candidate: steady the four tests that can fail on any step** (section 3, first four rows; tests only except where noted). T38 needs installs more than 3 s apart, or stamps it writes itself. T8 needs its stamp made a few seconds after the home directory, or the directory's time set back. The two `cc-first-open.bats` tests need sleeps of 4 s or more; the cause is `SECONDS` in `devcontainer-config/cc-first-open.sh`, which also means a real launch's read limit can be off by a few seconds, harmless at its default of 60.
 2. **Candidate: a failure-pattern entry** for "a test hands a script a time from now, and the clock steps back before the script reads it". It is not added here because `docs/failure-patterns.md` would send a self-merge branch to the owner's review.
 3. **Watch: `install-host.bats` T93** if it turns a health run red. One unexplained failure is on record here.
-4. **The health run's slow set is now bounded by `install-host.bats`**, as the 2026-12-22 research expected, so the next saving there is not in `health-check.bats`.
+4. **The health run's slow set is now bounded by `install-host.bats`**, as the 2026-12-22 research expected, so a whole health run may end little sooner: that research put this change at about 6% of suite time, within its error. No full run was timed before and after. The next saving in the slow set is in `install-host.bats`.
