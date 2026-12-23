@@ -231,6 +231,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-21 (iteration 2026-12-22-0350 UTC):** `scanned 54f4eb4cb6615624271a10f1704ada1b7237c52d..b5cb1e90b8cfe2bb9b02810b939dc752ccfdb51c commits=13 missing=0 next-cursor=b5cb1e90b8cfe2bb9b02810b939dc752ccfdb51c`. Not met.
 - **2026-12-22 (iteration 2026-12-22-2140 UTC):** `scanned b5cb1e90b8cfe2bb9b02810b939dc752ccfdb51c..6977b1a4240e7f8f5c3ae26ec76f22940eb644b9 commits=72 missing=0 next-cursor=6977b1a4240e7f8f5c3ae26ec76f22940eb644b9`. Not met (the five approved merges change gated files and carry their trailers).
 - **2026-12-22 (iteration 2026-12-23-0141 UTC):** `scanned 6977b1a4240e7f8f5c3ae26ec76f22940eb644b9..4b76eb9d44353bbccb34fe451bb978d6ecf9d87e commits=24 missing=0 next-cursor=4b76eb9d44353bbccb34fe451bb978d6ecf9d87e`. Not met.
+- **2026-12-22 (iteration 2026-12-23-0311 UTC):** `scanned 4b76eb9d44353bbccb34fe451bb978d6ecf9d87e..10a6c6163330d3223f7ba9260e5b0cf312b3cddc commits=28 missing=0 next-cursor=10a6c6163330d3223f7ba9260e5b0cf312b3cddc`. Not met.
 
 ### Q-413 · approval-carry-build-trigger
 **Needs:** trigger · **Opened:** 2026-12-02 · **Status:** OPEN
@@ -275,6 +276,7 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-21 (iteration 2026-12-22-0350 UTC):** `--since 2026-12-02`: `counts: code-changed=3 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
 - **2026-12-22 (iteration 2026-12-22-2140 UTC):** `--since 2026-12-02`: `counts: code-changed=3 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
 - **2026-12-22 (iteration 2026-12-23-0141 UTC):** `--since 2026-12-02`: `counts: code-changed=3 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
+- **2026-12-22 (iteration 2026-12-23-0311 UTC):** `--since 2026-12-02`: `counts: code-changed=3 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
 
 ### Q-446 · merge-approval-revisit-3
 **Needs:** trigger · **Opened:** 2026-12-09 · **Status:** OPEN
@@ -372,6 +374,7 @@ Does the owner still get a merge entry for a branch that could have merged itsel
 - **By choice:** if nothing forces it and the brief says `review by choice:`, the entry is `by choice` when the owner's answer to it can still change what the reason names. When the reason is one the rule excludes, it is `left to Q-482` while watch Q-482 is open, and `nothing forced` once Q-482 has closed.
 - **Fires on:** the first `nothing forced`. Then move the roadmap Idea "Flag a review brief that nothing forces to review" to Now.
 - **Before this watch:** nine such entries from 2026-12-09 to 12-15, two of them after the rule merged (Q-490, Q-491).
+- **2026-12-22 (iteration 2026-12-23-0311 UTC):** Q-500: `forced` (`skills/code-review/SKILL.md`, a skill file, and `docs/decisions/log.md`, both asked for by its brief). Q-501 is a self-merge brief, so it is not read. Not met.
 - **Closes unmet:** when ten cycle record files (`docs/working/cycles/cycle-*.md`) are dated after the Opened date, every entry opened so far is read, and none has fired it. A `Policy: review` brief written before the tenth record whose loop has not ended keeps it open until its entry is read or it is dropped. The closing line gives the count of each kind. If no entry was read as `forced`, `by choice` or `nothing forced`, it says `not shown`, which is no evidence that the rule works.
 - **Interim:** the rule stands as merged; no script checks it.
 
