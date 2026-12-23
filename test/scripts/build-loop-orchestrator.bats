@@ -874,6 +874,41 @@ shim() {
     [[ "$s" != *"health check from WT"* ]] || { echo "$s"; return 1; }
 }
 
+@test "SKILL.md starts the health check in step 1 without waiting, and skips it only on a recorded pass at the same SHA with nothing but chore commits since (brief 2026-12-23-dispatch-before-health-ends)" {
+    q=$'\x60'; s="$(sect '### 1. Health and cleanup')"
+    want() { [[ "$1" == *"$2"* ]] || { echo "missing: $2"; return 1; }; }
+    for f in "in the background, and go on without waiting: the ${q}1.${q} line reads ${q}health check running at W${q}" "step 10 waits for the result once it has dispatched" \
+        "The check is skipped only when step 0.2 listed only ${q}chore${q} lines and no ${q}refuse${q} line (cycle lands carry no code) and the previous block" \
+        "read from the default branch and never from WT" "its ${q}1.${q} line reads ${q}passed at P${q} or ${q}unchanged since P${q}; or its ${q}1.${q} line reads ${q}running at P${q} and its ${q}10.${q} line opens, right after the ${q}10. dispatch:${q} label, with ${q}health check passed at P${q}, the same P" \
+        "Anything else runs the check: a commit since that is not ${q}chore${q}, another SHA, ${q}failed at${q}, ${q}not run${q}, no result (a session that ended first), or ${q}passed at${q} later in the ${q}10.${q} line." \
+        "A stop at any step while it runs stops the check, its whole process group (${q}kill -- -PGID${q})" "then removes HC with ${q}worktree remove --force${q}" "which step 10 records as ${q}not run${q}"; do want "$s" "$f" || return 1; done
+    # Nothing in the skill still waits for the check before step 10, or records its result on the 1. line.
+    a="$(tr '\n' ' ' < "$REPO_ROOT/skills/dev-cycle/SKILL.md" | tr -s ' ')"
+    for f in "wait for it to finish before steps" "health check <passed at MAIN" "record that and skip the step's check"; do [[ "$a" != *"$f"* ]] || { echo "stale: $f"; return 1; }; done
+    grep -qxF '1. health and cleanup: <done>; health check <running at MAIN / unchanged since P / skipped: reason>' "$REPO_ROOT/skills/dev-cycle/SKILL.md"
+    grep -q '^10\. dispatch: <first, once a check the 1\. line calls running ends: health check passed at SHA / failed at SHA / not run: REASON, ended UTC TIME;> <per brief: ' "$REPO_ROOT/skills/dev-cycle/SKILL.md"
+    for f in "→ 10 dispatch, land → wait for 1's health check, land its result → final message" "(not on the end of its health check)" "when the ${q}1.${q} line reads ${q}running at W${q}, a line saying that check of W had not ended when this was written"; do want "$a" "$f" || return 1; done
+}
+
+@test "SKILL.md step 10 dispatches, lands, waits for the health check, then always lands its result at the head of the 10. line (brief 2026-12-23-dispatch-before-health-ends)" {
+    q=$'\x60'; s="$(sect '### 10. Dispatch')"; rest="$s"
+    # The order: each of these is found after the one before it.
+    for f in "start one background subagent" "Then land again as step 9 does (1 to 4): the briefs' ${q}Dispatched:${q} lines" "now wait for the check inside this iteration, never by a wakeup" \
+        "Remove HC (step 0.3's form)." "Then write the result on the ${q}10.${q} line" "Land as step 9 does (1 to 4), always" "Then remove WT" "**Final message**"; do
+        [[ "$rest" == *"$f"* ]] || { echo "missing, or out of order: $f"; return 1; }
+        rest="${rest#*"$f"}"
+    done
+    for f in "When the ${q}1.${q} line reads ${q}running at${q}, and whether or not anything was dispatched" "Exit 0 alone is a pass (a red run whose failure then passes alone stays ${q}failed at${q})" \
+        "right after its label and before any dispatch, all on that one line: ${q}health check passed at SHA${q}, ${q}health check failed at SHA${q}" "or ${q}health check not run: REASON${q} (exit 75, or a run that ended without a verdict), with ${q}ended UTC TIME${q}, SHA being the ${q}1.${q} line's in full" \
+        "The ${q}1.${q} line stays as it landed: ${q}--cycle-diff${q} refuses a change to it." "this land is never skipped or left for the next block. Refused, the result counts as not recorded and the next iteration runs the check." \
+        "A red fast set stops the slow one, so then run that apart before HC goes" "${q}( cd HC && scripts/run-tests.sh --slow --jobs 8 )${q}" \
+        "gets a fix brief now" "which takes the next free slot, ahead of all others" "the fix brief a failed check's ${q}10.${q} line names first, then briefs step 7 sends back, then absent ones" "With a slot free for a failed check's fix brief, the next iteration starts at once instead." \
+        "After a failure, a release entry this iteration wrote (step 0.1) is corrected to say so." "names what this iteration merged and dispatched before it did" \
+        "(those two lines go with the check's result below or, with no check running, join the next iteration's block)"; do
+        [[ "$s" == *"$f"* ]] || { echo "missing: $f"; return 1; }
+    done
+}
+
 @test "SKILL.md puts WT, HC and GT under WTB from --worktree-base, never under .claude/, and keeps a file write apart from what depends on it (brief 2026-11-19-worktrees-outside-dot-claude)" {
     K="$REPO_ROOT/skills/dev-cycle/SKILL.md"
     s="$(tr '\n' ' ' < "$K" | tr -s ' ')"
@@ -1069,6 +1104,32 @@ blk() { printf '%s\n' "## Iteration 2026-10-11-$1" "Branch: chore/dev-cycle-2026
     lc_is "$E" --main "$M"
     git checkout -q main -- "$R"; { echo; blk 0300 c; } >> "$R"; commit_all fixed; bl --land-cycle --main "$M"
     [ "$status" -eq 0 ] && [[ "$output" == "landed $B "* ]] || { show; return 1; }
+}
+
+@test "a cycle record's landed 10. line takes the health check's result, its 1. line never does, and the iteration's three lands all read chore (brief 2026-12-23-dispatch-before-health-ends)" {
+    R=docs/working/cycles/cycle-2026-10-12.md; B=chore/dev-cycle-2026-10-12; S="$(git rev-parse main)"
+    git checkout -q -b "$B"
+    # land_ok: commit the record and land it; the output line names B.
+    land_ok() { git add -A; cd_is ok; commit_all "$1"; bl --land-cycle --main "$(git rev-parse main)"; [ "$status" -eq 0 ] && [[ "$output" == "landed $B "* ]] || { show; return 1; }; }
+    # Step 9's land, then step 10's: the check still running.
+    mkdir -p "${R%/*}"; { echo '# Cycle 2026-10-12'; echo; printf '%s\n' '## Iteration 2026-10-12-0100' "Branch: $B" "Main at: $S" '### Steps' "1. health and cleanup: done; health check running at $S" '9. land: this commit.' '10. dispatch: (after the land)' '### Paths landed' '### Roadmap diff'; } > "$R"
+    land_ok first
+    sed -i 's/^10\. dispatch: .*/10. dispatch: x dispatched 1, task a1, lock UTC 2026-10-12T01:05:00Z/' "$R"; land_ok dispatch
+    L="refuse $R: the base's last block (## Iteration 2026-10-12-0100) changed other than its 9. land: and 10. dispatch: lines and lines added under its ### Paths landed; an iteration only appends its own block"
+    # The result on the 1. line, or on a line of its own, refuses: with the 10. line right or not.
+    sed -i "s/health check running at/health check passed at/" "$R"; git add -A; cd_is "$L"
+    sed -i "s/^10\. dispatch: /&health check passed at $S, ended UTC 2026-10-12T01:20:00Z; /" "$R"; git add -A; cd_is "$L"; git reset -q --hard
+    sed -i "/^10\. dispatch: /a health check passed at $S" "$R"; git add -A; cd_is "$L"; git reset -q --hard
+    # At the head of the 10. line it lands, a failure and a run that checked nothing as well as a pass.
+    for r in "failed at $S (x.bats; fix brief y)" "not run: exit 75" "passed at $S"; do
+        sed -i "s/^10\. dispatch: /&health check $r, ended UTC 2026-10-12T01:20:00Z; /" "$R"; git add -A; cd_is ok
+        [[ "$r" == passed* ]] || git reset -q --hard
+    done
+    land_ok result
+    git show "main:$R" | grep -qxF "10. dispatch: health check passed at $S, ended UTC 2026-10-12T01:20:00Z; x dispatched 1, task a1, lock UTC 2026-10-12T01:05:00Z"
+    git show "main:$R" | grep -qxF "1. health and cleanup: done; health check running at $S"
+    # So the next iteration sees chore commits alone.
+    bl --main-log "$S"; [ "$status" -eq 0 ] && [ "${lines[0]}" = "main $(git rev-parse main) 3" ] && [ "$(grep -c '^chore ' <<<"$output")" -eq 3 ] || { show; return 1; }
 }
 
 # legacy: the questions files questions.sh init writes, plus an owner entry (Q-001) and three legacy
