@@ -1,70 +1,58 @@
-Commit: 78a24e95
+Commit: d1551d1f
 
-# Performance Review — branch fix/override-log-silent-skips
+# Performance Review — fix/override-log-silent-skips (pass 3)
 
-**Scope:** `git diff main...HEAD` at 78a24e95
+**Scope:** `git diff main...HEAD` at d1551d1f; the only runtime code changed is `read_rows` and three regexes in `scripts/override-log-prefilter.py`
 **Date:** 2026-12-22
-**Based on:** the merged fact-check summary of this pass (three replicates at 78a24e95)
+**Based on:** the merged fact-check summary in this pass's shared review block (three replicates at d1551d1f)
 
-## Data Flow and Hot Paths
+### Data Flow and Hot Paths
 
-`scripts/override-log-prefilter.py` runs once per code-review pass (Step 3.5 of `skills/code-review/SKILL.md`), as a short-lived process: a cold path. It calls git four or five times, reads the log once, and tests each row against the diff's facts. The diff changes only `read_rows`, plus two regexes; the other changed files are prose and tests. The log today is 493,075 bytes and 1,100 rows, and grows by appended rows.
+The script runs once per code-review pass (Step 3.5 of `skills/code-review/SKILL.md`), as a CLI: a cold path. It reads the
+whole override log, 494,880 bytes and 1,104 rows in this worktree (longest row 1,383 characters), and the log grows by
+appended rows. The diff adds one `replace`, one `split("\n")` in place of `splitlines()`, and one `DATED_RE.findall` per row.
 
-The script exists to save the reviewing agent's context, so the cost that matters is how often it exits 2 and the agent reads the whole log, not its own run time.
+Measured here, main's script against the branch's, on this worktree's log:
 
-Measured here, `read_rows` from cd7435d0 against 78a24e95 (median of 30 runs):
-
-| Input | Old | New |
+| Measurement | main | branch |
 |---|---|---|
-| Real log, 1,100 rows | 2.7 ms | 2.7 ms |
-| Real log with its rows repeated to 11,000 | 51 ms | 47 ms |
+| `read_rows`, minimum of 20 runs | 2.94 ms | 4.91 ms |
+| `read_rows` on the rows repeated ten times, minimum of 5 runs | 37.85 ms | 60.29 ms |
+| Whole script on `6977b1a4^1...6977b1a4^2`, median of 7 runs | 788.9 ms | 757.0 ms |
 
-The whole script on range `6977b1a4^1...6977b1a4^2`, 15 alternating runs each: median 617 ms old, 623 ms new, inside the run-to-run spread (516 to 998 ms).
+The parse costs about 2 ms more, below the run-to-run noise of the whole script. The end-to-end figures do not show the
+branch to be faster. Both versions returned the same rows and printed 273,511 bytes at exit 0 on that range.
 
-## Findings
+`DATED_RE` starts with `\|\s*`, so it was timed on single lines of 10,000, 20,000 and 40,000 repeats: a pipe then
+spaces took 0.21, 0.42 and 0.80 ms; all pipes 0.35, 0.78 and 1.44 ms; alternating pipe and space 0.55, 1.14 and 2.46 ms.
+Time grew roughly in proportion to length, with no backtracking blow-up on these shapes.
 
-#### One malformed log line makes every later review pass read the whole log
+The other cost to price is a refusal, which sends the reviewer to the full log. The new refusals make that possible for
+more malformed logs, by design (H2). The fact-check summary records the five merged ranges as byte-identical, and the
+range run here exited 0, so today's log does not trigger one.
 
-**Severity:** Informational
-**Location:** `scripts/override-log-prefilter.py:150-153` (same effect at `:145-149`)
-**Move:** Price the deployment environment; find the work that moved to the wrong place
-**Classification:** Micro (fixed cost per pass) / Cold path (once per review pass)
-**Confidence:** High on the mechanism, Low on how often it will happen
-**Baseline:** 493,075 bytes, the size of `docs/reviews/override-log.md` at 78a24e95, measured in this review
-**Legibility-target:** for-orchestrator-synthesis
+### Findings
 
-Evidence:
+No findings.
 
-```
-        elif line.strip() and i != rule:
-            if not ROW_RE.match(line):  # a row it cannot date, it might drop wrongly
-                raise PrefilterError(
-                    f"{log_path}:{i + 1} is not a dated table row; read the log in full")
-```
+### Endorsements (evidence-gated)
 
-A refusal depends on the log, not on the diff under review. Once a bad line is in the log, every later pass exits 2 and reads all of it (roughly 123,000 tokens at an assumed 4 bytes a token) until someone repairs the line, and the log is treated as append-only. The old script already did this for undated lines; the branch adds stray `|---` lines, a header with no clean rule line under it, and any `|` between the heading and the header. This is the direction H2 asks for, and it is not silent: stderr names the line, and Step 3.5 makes the rubric open its overrides section with `Scan: full read (<the stderr line>)`. Today's log triggers none of the refusals.
+- `read_rows` makes one pass over the lines, with a fixed number of regex checks per line. `[read: scripts/override-log-prefilter.py:130-160]`
 
-**Recommendation:** No change needed on this branch. If a `Scan: full read` line naming a log line ever appears in a rubric, repair that line then rather than letting later passes pay for it.
-
-## Endorsements
-
-- `read_rows` stays one pass over the lines, with constant work per line apart from the regex and substring scans of that line. `[read: scripts/override-log-prefilter.py:129-157]`
-- The printed rows are unchanged on the five merged ranges, so the output the reviewing agent reads costs the same there. `[fact-check: old and new output byte-identical on five merged ranges — Verified, executed]`
-- `HEADER_RE` and `RULE_RE` each have one unnested repeat, so a near-miss line should cost linear time; in a probe here a failing match took about 0.8 ms on roughly 100,000 characters and 9 ms on roughly 1,000,000. `[unverified — submitted as claim]`
-
-## Summary Table
+### Summary Table
 
 | # | Finding | Severity | Location | Confidence |
 |---|---------|----------|----------|------------|
-| 1 | One malformed log line makes every later review pass read the whole log | Informational | `scripts/override-log-prefilter.py:150-153` | High (mechanism), Low (frequency) |
+| - | none | - | - | - |
 
-## Overall Assessment
+### Overall Assessment
 
-The change is neutral on run time: no measurable difference in the parser or the whole script, and the parser scales linearly to ten times today's rows. The one cost it can add is more full reads when the log is malformed, which is the intended trade under H2 and is reported each time. Nothing needs fixing before merge, and no further profiling is needed.
+The change adds about 2 ms to a script that takes about 0.8 s and runs once per review pass, and the parse stays
+near-linear at ten times today's rows. Nothing needs fixing for performance, and no further profiling is needed.
 
 ## Goal-Alignment Note
 
 - Success criterion: a report saved to docs/reviews/performance-review-2026-12-22-fix-override-log-silent-skips.md in the worktree, structured per the skill.
 - Answered: yes
-- Out of scope: which rows match a diff or how much is printed (by the brief); the fact-check's correctness items (two entries joined on one line, text above the heading), which have no performance side
+- Out of scope: which rows match a diff and how much is printed (excluded by the brief)
 - Escalate: nothing

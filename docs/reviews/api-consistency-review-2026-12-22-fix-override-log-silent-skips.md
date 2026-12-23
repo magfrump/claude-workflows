@@ -1,111 +1,74 @@
-Commit: 78a24e95
+Commit: d1551d1f
 
-# API Consistency Review — fix/override-log-silent-skips
+# API Consistency Review — fix/override-log-silent-skips (pass 3)
 
-**Scope:** `git diff main...HEAD` at 78a24e95: the CLI contract of `scripts/override-log-prefilter.py` against `skills/code-review/SKILL.md` Step 3.5, and three record formats
+**Scope:** `git diff main...HEAD` at d1551d1f: the CLI contract of `scripts/override-log-prefilter.py` against `skills/code-review/SKILL.md` Step 3.5, and three record formats
 **Date:** 2026-12-22
-**Based on:** the merged fact-check summary in the pass's shared block (`docs/reviews/code-fact-check-report-2026-12-22-fix-override-log-silent-skips.md`)
+**Based on:** the merged fact-check summary in the pass's shared block (three replicates at d1551d1f)
 
 ### Baseline Conventions
 
-- **Exit codes and stderr.** Exit 0 prints a `# override-log-prefilter:` summary, the table header and `L<line> <rules> <row>`. Exit 2 prints nothing on stdout and one line starting `override-log-prefilter: `. `scripts/canon-instance.py:238` and `scripts/harness-feedback.py:681` use the same `<tool>: <reason>` on stderr and `return 2`.
-- **Caller.** Step 3.5 (`skills/code-review/SKILL.md:175`) reads the log in full on any non-zero exit or a first line that is not the summary, and copies the stderr line into the rubric's `Scan: full read (...)` line. It parses no message text.
-- **Override log.** `## Entries`, a comment, `| Date | PR ref | ... |`, `|---|...|`, then one dated row per line.
-- **Decision log.** Five columns, numbered in sequence, source and row links in the last one.
-- **Failure patterns.** `- **FP-NNN** date symptom: cause: fix: ref:` with no spaces inside a value; causes and fixes reuse the listed vocabulary.
+- **Caller contract (Step 3.5).** Run the installed script with `--range` and `--branch`. Exit 0 with a first line starting `# override-log-prefilter:` means use the rows. Any non-zero exit, or another first line, means read the log in full and quote the stderr line in the rubric's `Scan:` line.
+- **Errors.** `<script name>: <reason>` on stderr, exit 2, nothing on stdout. `scripts/harness-feedback.py:681-685` and `scripts/canon-instance.py:239-262` use the same prefix and code for usage or input errors.
+- **Names.** Module-level patterns are `<NOUN>_RE` (`scripts/harness-feedback.py:48-56`, `scripts/lite-review.py:149,212`).
+- **Records.** Decision log rows have 5 cells, override log rows have 6, and failure patterns are one line `FP-NNN date symptom: cause: fix: ref:` with no spaces inside a value and categories from the file's vocabulary.
 
 ### Name-Pattern Audit
 
-No new flag, exit code, output field or exported function. The new names are module-level constants and record IDs.
+No new flag, exit code, output field or public function. The new names are module-level constants, record IDs and stderr wordings.
 
 | New name | Category | Closest existing | Precedent path | Verdict |
 |---|---|---|---|---|
-| `HEADER_RE`, `RULE_RE` | constant | `ROW_RE`, `PATH_RE`, `HUNK_RE` | `scripts/override-log-prefilter.py:45-61` | Consistent |
-| log row `95` | record ID | rows 92, 93, 94 | `docs/decisions/log.md` | Consistent: next number, five columns |
-| `FP-214`, `FP-215` | record ID | `FP-211` to `FP-213` | `docs/failure-patterns.md` | Consistent: sequential, same field order |
-| `cause:delimiter-handling`, `cause:fail-open`, `fix:fail-closed` | vocabulary | the same tokens | `docs/failure-patterns.md:60,76,88` | Consistent: all reused |
+| `DATED_RE`, `HEADER_RE`, `RULE_RE` | constant | `ROW_RE`, `PATH_RE`, `HEADING_RE` | `scripts/override-log-prefilter.py:45-62`, `scripts/harness-feedback.py:48-56` | Consistent |
+| `… is not the \|---\| line under the table header` | stderr reason | `… is not a dated table row; read the log in full` | `scripts/override-log-prefilter.py` (`read_rows`) | Consistent: `path:line` then the reason |
+| `… may hold a row above the table header`, `… may hold two rows; read the log in full` | stderr reason | the same | the same | Consistent |
+| log row `95` | record ID | `93`, `94` | `docs/decisions/log.md` | Consistent, next number |
+| `FP-214`, `FP-215` | record ID | `FP-212`, `FP-213` | `docs/failure-patterns.md` | Consistent, next numbers; `fail-open`, `delimiter-handling` and `fail-closed` are in the vocabulary |
 
 ### Findings
 
-#### The header promises more than exit 0 gives when one line holds two entries
+#### 1. The header promises exit 2 for any line that is not one dated row, but one such line still exits 0
 
 **Severity:** Minor
-**Location:** `scripts/override-log-prefilter.py:29-30`
-**Move:** Trace the consumer contract (#3)
-**Confidence:** High (executed)
-**Legibility-target:** for-author
-
-Evidence, the script header:
-
-```
-names the gap; the caller reads the log in full, as on exit 1 (a crash). Unread
-entries are never "no rows" (FP-070, FP-120). Only LF or CR LF ends a line of
-```
-
-A log line that holds two dated entries joined by a form feed is now one row, judged with the first entry's PR ref. In a probe whose second entry names this branch and has no path, this script exits 0 with `0 of 1 rows` and `# no row reaches this diff by any rule`. The cd7435d0 script printed that entry as `L6 branch`. The caller would then record a clean scan for an entry the old script surfaced. The same promise does not cover rows above the first `## Entries` line or prose without a `|` between it and the table (fact-check). The format allows one entry per line and today's log holds none of these, so no current consumer is affected.
-
-**Recommendation:** Either refuse a row in which a second dated cell follows a non-LF separator, or narrow the header sentence to say that each line is judged as one entry.
-
-#### The design doc the script header cites still describes the gap as open
-
-**Severity:** Minor
-**Location:** `docs/working/research-2026-12-14-override-log-prefilter.md:65` (also `:97`)
-**Move:** Trace the consumer contract (#3), documentation drift
-**Confidence:** High
-**Legibility-target:** for-author
-
-Evidence, line 65 (excerpt, ends inside its line):
-
-```
-Known gap (final pass 2026-12-15, rubric A1): any line after the header that starts `|---` is skipped as a separator, and the log is split with `splitlines()`
-```
-
-The script's header sends readers to this doc for "Design, measurements, recall check". After this branch the doc states an exit-code contract the script no longer has: a stray `|---` line now exits 2. A reader who checks the contract there gets the old answer.
-
-**Recommendation:** Add to both lines that the gap closed on 2026-12-22, with a link to `docs/working/research-2026-12-22-override-log-silent-skips.md`.
-
-#### A reworded header or a spaced rule line is refused, with a reason that can mislead
-
-**Severity:** Informational
-**Location:** `scripts/override-log-prefilter.py:47-48`
-**Move:** Verify error consistency (#4)
+**Location:** `scripts/override-log-prefilter.py:28-30`
+**Move:** 3, trace the consumer contract (documentation drift)
 **Confidence:** High (executed)
 **Legibility-target:** for-author
 
 Evidence:
 
 ```
-HEADER_RE = re.compile(r"\| Date \|[A-Za-z |]*")
-RULE_RE = re.compile(r"\|---[-|: ]*")
+the header, any later non-blank line that is not one dated row): a stderr line
+names the gap; the caller reads the log in full, as on exit 1 (a crash). An
+unread table row below `## Entries` is never "no rows" (FP-070, FP-120). Only LF
 ```
 
-A header column with any other character (`PR/ref`) is reported as `may hold a row above the table header`, though the line is the header itself. A rule line a Markdown formatter spaced out (`| --- | --- |`) is reported as `is not the |---| line under the table header`; the old script refused that one too. Step 3.5 copies the stderr line into the rubric, so its reader sees that reason. Both cases exit 2 and lead to the full read, which is the safe direction, and the current header and rule line pass.
+This is the fact-check's "Mostly accurate" claim, seen from the caller's side. `DATED_RE` recognises a second row only by a `YYYY-MM-DD` cell. In a probe, a dated row that matches no rule was joined, by a missing newline, to a row dated `2026-1-5` whose PR ref is this branch. The script exited 0 and printed neither. Step 3.5 falls back only on a non-zero exit or a wrong first line, so the caller cannot learn of the gap. It takes two slips on one line, today's log has none, and main's script gives the same result, so this is not a regression: only the documented contract is wider than the behaviour.
 
-**Recommendation:** None needed now. If the log's columns are ever renamed, change `HEADER_RE` in the same commit.
+**Recommendation:** Narrow the wording, as already planned: say that a second row on a line is recognised by its `YYYY-MM-DD` date cell, and qualify the "never" sentence to match. No code change is needed.
 
 ### What Looks Good
 
-- Every new refusal keeps the exit 2, empty stdout and `override-log-prefilter: ` prefix contract, so Step 3.5 needs no change.
-- On the real log the run exits 0 with the summary, header and rows in the documented shape. A log with a header, a rule line and no rows also exits 0 (executed), so a newly created log still works.
-- The one reworded message (`may hold a row above the table header`) has no reader outside the test suite, which was updated with it.
-- The `SKILL.md` overview clause agrees with Step 3.5. It leaves out the "first line is not the summary" trigger, but defers to that step, which holds the full rule.
-- Row 95 and both FP entries follow their files' formats, and both `ref:` documents exist.
+- **Exit codes and streams.** Run against copies of the real log: no rule line, no header, a file ending at the header, an undated line and a missing file each exit 2 with 0 bytes on stdout and one prefixed stderr line that fits the `Scan: full read (<its stderr line>)` form. No arguments and an empty range exit 2; `--help` exits 0.
+- **Stdout shape is unchanged.** Summary line, header, separator, then `L<n> <rules> <row>`. The real log exits 0 (360 of 1104 rows for this range) and a CR LF copy exits 0.
+- **Compatible for the only caller.** The new refusals use the existing exit 2, which Step 3.5 already handles. No flag or default changed.
+- **SKILL.md agrees with itself.** The overview clause (lines 73-74) names the same two fallbacks as Step 3.5 (line 175), and line 1383 points to that step.
+- **Records parse.** All 208 failure-pattern entries match the schema; log row 95 has 5 cells; the five new override rows have 6 cells, and their verdict wordings have precedent on main.
+- **Tests track the contract.** The changed message is updated in the suite; 14 of 14 cases pass.
 
 ### Summary Table
 
 | # | Finding | Severity | Location | Confidence |
 |---|---|---|---|---|
-| 1 | Header promises more than exit 0 gives when one line holds two entries | Minor | `scripts/override-log-prefilter.py:29-30` | High |
-| 2 | Cited design doc still describes the gap as open | Minor | `docs/working/research-2026-12-14-override-log-prefilter.md:65`, `:97` | High |
-| 3 | Reworded header or spaced rule line refused with a misleading reason | Informational | `scripts/override-log-prefilter.py:47-48` | High |
+| 1 | Header promises exit 2 for any line that is not one dated row; a second row with an odd date passes | Minor | `scripts/override-log-prefilter.py:28-30` | High |
 
 ### Overall Assessment
 
-The change fits the established contract. It adds refusals without changing the exit codes, the output shape or the caller's fallback, and nothing breaks an existing consumer. The two Minor findings are text that disagrees with behaviour and can be fixed in place. The three records match their files' formats.
+The change is consistent with the script's existing contract and with its caller. It adds refusals through an exit path the caller already handles, keeps the stdout shape, and its records follow their files' formats. The one finding is a header sentence that claims slightly more than the code does, fixable in place by wording. Nothing breaks a consumer.
 
 ## Goal-Alignment Note
 
-- Success criterion: "a report saved to docs/reviews/api-consistency-review-2026-12-22-fix-override-log-silent-skips.md in the worktree, structured per the skill."
+- Success criterion: a report saved to docs/reviews/api-consistency-review-2026-12-22-fix-override-log-silent-skips.md in the worktree, structured per the skill.
 - Answered: yes
-- Out of scope: which rows match a diff and how much is printed, old log rows, the roadmap and questions files (all excluded by the brief)
+- Out of scope: which rows match a diff and how much is printed (the brief); the settled rows C2-C6, not raised again.
 - Escalate: nothing
