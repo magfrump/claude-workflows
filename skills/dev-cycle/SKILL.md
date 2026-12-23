@@ -322,7 +322,7 @@ the iteration with no record, so the next one starts from the same `Main at:`:
    CR, another control or bidi character, or bytes that are not UTF-8 written as
    `(withheld: see SHA)` (questions.sh finds its `<!-- index:` markers anywhere in a line,
    and `--check-answer` refuses an unclosed `<!--`); a backtick, `<` or `>` is shown, a
-   path holding a backtick in a double-backtick span with spaces inside it; unless a recorded health check pass covers M (of M itself, or with only `chore` commits since), a line giving the last commit that passed, any later result (`failed at P` and its fix brief, `not run` or `skipped`), and that what merged after that pass is not checked; while step 1's check of W runs, also that the day's record will give its result (so written before step 9's land, and in step 7's rerun); the asks waiting for this release, when there are any (`**Also at this release:**`, below); and the one paste, alone on one line of a fenced block, with A, M (all 40 hex digits) and PATHS written out (and `master` for `main` where that is the default branch):
+   path holding a backtick in a double-backtick span with spaces inside it; unless a recorded health check pass covers M (of M itself, or with only `chore` commits since), a line giving the last commit that passed, any later result (`failed at P` and its fix brief, `not run` or `skipped`), and that what merged after that pass is not checked; while step 1's check of W runs, also that the day's record will give its result, for W only (so written before step 9's land, and in step 7's rerun); the asks waiting for this release, when there are any (`**Also at this release:**`, below); and the one paste, alone on one line of a fenced block, with A, M (all 40 hex digits) and PATHS written out (and `master` for `main` where that is the default branch):
    `sh -c 'n=0; if cd "A"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in PATHS devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "M:$p")"; then n=$((n+1)); else echo "release refused: $p changed after M: run the dev cycle for a new paste"; fi; done; case "$n" in 11) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 11 checks passed"; false;; esac'`
    (host; then a new sandbox launch), interim: the image's gate runs. The paste runs from a
    checkout at main's tip: the cycle's lands move main past M but carry no gate code. It
@@ -1304,7 +1304,7 @@ keep-or-drop entry for a brief.
 Write the record `docs/working/cycles/cycle-YYYY-MM-DD.md`, dated as the digest dates
 (`date +%F`, local time; the branch name's DATE-HHMM is UTC): one file per day, each
 iteration appending its own block below the earlier ones and never editing them (reading
-them only for what steps 0.1 (the last check's result), 0.5, 1, 2, 4, 4b and 7 take from the
+them only for what steps 0.1 (the last pass and any later result), 0.5, 1, 2, 4, 4b and 7 take from the
 last ones, and step 10 (a failed check's fix brief): `0.` (a refused result), `1.`, `4.`,
 `7.` and `10.`
 lines, verdicts and `Model:` from the last full block, step 4's count from ten days' blocks,

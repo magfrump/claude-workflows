@@ -14,11 +14,11 @@
 | Rules, step 0.3, flow diagram | step 10 has more than one land; steps 2 to 4b do not wait for the check's end; WT goes after the last land |
 | Step 0.1 | a release entry says so when no recorded pass covers its commit: the last pass, any later result, and that a check is running |
 | Step 1 | starts the check and goes on; the skip rule; a stop ends the whole process group |
-| Step 9 | readers of old blocks also read the `10.` line; the record template |
+| Step 9 | readers of old blocks also read the `10.` line and, after a refused land, the `0.` line; the record template |
 | Step 10 | fix brief first; "The check's result": wait, triage, remove the health checkout, write the result, land; what to do when that land is refused |
 | Final wait rule | the next iteration starts at once for a build loop that finished during the wait, or for a fix brief with a free slot |
 
-Size of the skill: 124,407 bytes before, 128,904 after.
+Size of the skill: 124,407 bytes before, 128,927 after.
 
 Outside the skill:
 
