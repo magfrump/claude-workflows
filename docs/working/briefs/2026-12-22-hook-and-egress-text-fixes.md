@@ -34,3 +34,5 @@ Paths: docs/working/briefs/2026-12-22-hook-and-egress-text-fixes.md docs/working
 - What becomes of the auto-approve hook: that is the owner's open question Q-475.
 - The other half of the roadmap item (a row of `docs/working/plan-build-loop-handoff.md` and a pointer in another research doc): the self-merge floor refuses both files.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
+
+Dispatched: 1
