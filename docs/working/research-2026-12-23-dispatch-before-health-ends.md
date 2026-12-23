@@ -12,13 +12,13 @@
 | Where in `skills/dev-cycle/SKILL.md` | Change |
 |---|---|
 | Rules, step 0.3, flow diagram | step 10 has more than one land; steps 2 to 4b do not wait for the check's end; WT goes after the last land |
-| Step 0.1 | a release entry written while the check runs says so, says what the check does not cover, and names the last result when that was not a pass |
+| Step 0.1 | a release entry says so when no recorded pass covers its commit: the last pass, any later result, and that a check is running |
 | Step 1 | starts the check and goes on; the skip rule; a stop ends the whole process group |
 | Step 9 | readers of old blocks also read the `10.` line; the record template |
 | Step 10 | fix brief first; "The check's result": wait, triage, remove the health checkout, write the result, land; what to do when that land is refused |
 | Final wait rule | the next iteration starts at once for a build loop that finished during the wait, or for a fix brief with a free slot |
 
-Size of the skill: 124,407 bytes before, 128,847 after.
+Size of the skill: 124,407 bytes before, 128,904 after.
 
 Outside the skill:
 
@@ -62,7 +62,7 @@ H2 is the hard line in `docs/constraints.md` that a gate fails closed. The next 
 | The red result lands but nobody acts, since the slots are full | The fix brief is written then, ahead of all others, and starts an iteration at once if a slot is free; pinned |
 | The slow suites hide a second failure behind a red fast set | The slow set runs apart before the checkout goes; pinned |
 | Another session's pass hides this session's red | Both ran the code; the red is in this session's final message, and its fix brief is carried to the next iteration. Its record line is not on main: accepted, since two orchestrators at once is rare |
-| A known red vanishes when the next iteration rewrites the release entry | The entry names the last recorded result when it was not a pass, whether or not a new check started; pinned |
+| A known red vanishes when the next iteration rewrites the release entry | Unless a recorded pass covers the entry's commit, the entry names the last pass and any later result; pinned |
 | The owner releases a main that turns out red | The entry says the check had not ended and where the result will be; it is corrected unless the check passed. An owner who installs before the check ends still can: accepted by section 5 |
 
 The tests pin the skill's words, two run the real gate, and one runs the slow-set command. No test can show that a session follows the words.
@@ -122,7 +122,8 @@ To file as a watch in `docs/working/watching.md` (the ID is the cycle's to take)
 > - **Also look at:** red runs with no change to blame. Two in the ten (3 in 48 before) is a reason to see what else was running, not a verdict.
 > - **What a pass means:** the order works. It does not show that 200 minutes were saved.
 
-Two things found on the way, not done here:
+Three things found on the way, not done here:
 
 - `scripts/health-check.sh` warns and can still exit 0 when `bats` or `shellcheck` is missing, so such a run would be recorded as a pass. The image has both. (Out of scope: the script.)
 - Neither the check nor step 10's wait has a time limit once the lock is taken. Worth one if a check ever hangs.
+- The watch on briefs marked for review by choice (Q-482 in `docs/working/watching.md`) counts `8.` lines only. A fix brief written in step 10 gives its reason on the `10.` line, so the count should be `rg -n '^(8\. briefs|10\. dispatch): .*review by choice' docs/working/cycles/`.
