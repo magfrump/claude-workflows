@@ -593,8 +593,8 @@ case "$f" in *13.sh) echo "finding in 13"; exit 1 ;; esac'
   [[ "$output" == *"FAIL=1"* ]]
 }
 
-# The locked directories are empty, so rm -rf can remove them even when a killed
-# run never gets to unlock them: find fails on an empty one all the same.
+# The locked directories are empty, so rm -rf can remove them though nothing
+# unlocks them; find fails on an empty one all the same.
 @test "gate 6: a directory the listing cannot read fails the gate by name; one in a skipped directory does not" {
   [ "$(id -u)" -ne 0 ] || skip "root reads every directory"
   local root bin
@@ -604,7 +604,7 @@ case "$f" in *13.sh) echo "finding in 13"; exit 1 ;; esac'
   [[ "$output" == *"FAIL=0"* ]]
   mkdir "$root/locked"; chmod 000 "$root/locked"
   PATH="$bin:$PATH" _run_gate "$root" check_shellcheck
-  [[ "$output" == *"✗ could not list every shell file in three tries, so some were not linted"* ]]
+  [[ "$output" == *"✗ could not list every shell file in three tries, so some may not have been linted"* ]]
   [[ "$output" == *"$root/locked"*": Permission denied"* ]]
   [[ "$output" == *"FAIL=1"* ]]
   [ "$(_verdicts | grep -c '✓ f ')" -eq 20 ]   # what could be listed is still linted

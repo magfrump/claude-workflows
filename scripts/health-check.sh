@@ -10,8 +10,8 @@
 #
 # Missing tools: without bats (check 5) or shellcheck (check 6) the run fails
 # and says what went unchecked; so does a directory check 6 cannot read while it
-# lists files. HEALTH_CHECK_SKIP_BATS=1 (below) only warns. Without jq, check 8's
-# wiring half warns: it never fails a run.
+# lists files. HEALTH_CHECK_SKIP_BATS=1 (below) only warns, as does a missing jq
+# (check 8's wiring half).
 #
 # Environment:
 #   HEALTH_CHECK_SKILLS_DIR  Directory scanned for skill files (checks 1, 9, 12, 13).
@@ -529,7 +529,8 @@ check_shellcheck() {
     # Another session can delete or rename things while find walks the tree. find
     # then fails, as it does for a directory it cannot read, or lists a path that
     # is gone. So a listing counts only when find reported no error and every
-    # listed file is still there; otherwise wait a moment and list again.
+    # listed file is still there; otherwise wait a moment and list again. A file
+    # moved during the walk to where find has already looked is missed unnoticed.
     for try in 1 2 3; do
         (( try == 1 )) || sleep 1
         listed=1
@@ -541,7 +542,7 @@ check_shellcheck() {
         [[ -z "$listed" ]] || break
     done
     if [[ -z "$listed" ]]; then
-        fail "could not list every shell file in three tries, so some were not linted — make the paths below readable or remove them (if they are gone by now, just rerun):"
+        fail "could not list every shell file in three tries, so some may not have been linted — make each path below, and the directory it is in, readable, or remove it (if it is gone by now, just rerun):"
         sort -u "$out/errors"
     fi
 

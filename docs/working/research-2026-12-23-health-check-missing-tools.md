@@ -7,7 +7,7 @@
 
 ## What exists
 
-- `check_bats` and `check_shellcheck` in `scripts/health-check.sh` warned and returned when their tool was missing; only `fail` sets the exit status. [observed]
+- `check_bats` and `check_shellcheck` in `scripts/health-check.sh` warned and returned when their tool was missing; `warn` does not change the exit status, `fail` does. [observed]
 - `check_shellcheck` read two `find` calls through process substitutions, which drop the exit status. `find` also walked into the five directories whose files it left out (`-not -path` filters names, it does not stop the walk). [observed]
 - `HEALTH_CHECK_SKIP_BATS=1` is set for the runs that `test/scripts/health-check.bats` makes. [observed]
 
@@ -50,7 +50,7 @@ Divergent design, seeded with `docs/constraints.md` and the brief. Hard: a real 
 | 5 | `git ls-files` | Drops untracked files, so the set changes |
 | 6 | Python's `os.walk` with an error handler | Exact, but another order and a second language in the function |
 
-Option 1 dominates (Path A): it is what the repo's earlier review of this race settled on. It does not need to tell the cases apart: an unreadable directory fails every try. What it can get wrong is a listing in which something vanishes on all three tries, which fails the check, the closed side. That is unlikely because `find` no longer enters `.git`, `.worktrees` and the other three skipped directories, where other sessions do their work.
+Option 1 dominates (Path A): it is what the repo's earlier review of this race settled on. It does not need to tell the cases apart: an unreadable directory fails every try. What it can get wrong is a listing in which something vanishes on all three tries, which fails the check, the closed side. What it still misses, as the old script did: a file moved during the walk to where `find` has already looked (`x.bats` renamed to `x.sh` between the two calls, or a file moved into a directory already read) is never listed, and the check passes. Reproduced in review. The next run lints it. That is unlikely because `find` no longer enters `.git`, `.worktrees` and the other three skipped directories, where other sessions do their work.
 
 One-line choices:
 
@@ -71,7 +71,7 @@ One-line choices:
 | 6 lint | yes | `shellcheck` missing; listing errors | Fixed |
 | 8 hooks executable | yes | No hooks at all only warned | Fixed |
 | 14 questions doc | yes | No: `questions.sh check` fails when the live or archive file is missing; `watching.md` is optional by design | None needed |
-| 7, 8's wiring half, 9, 11, 12, 13 | no, only warn (but a `hooks/wiring.json` that is not JSON stops the run, non-zero) | Not applicable | Unchanged |
+| 7, 8's wiring half, 9, 11, 12, 13 | no, only warn (but two inputs stop the run, non-zero: a `hooks/wiring.json` that is not JSON, and in check 11 a spike, onboarding or thoughts doc without a readable date or paths field) | Not applicable | Unchanged |
 
 The lock: without `flock` the script exits 127 with bash's "command not found", having checked nothing, so it is closed. [inferred from `take_lock`]
 
@@ -88,7 +88,7 @@ Nobody found. `rg 'health-check\.sh'` over the repo, dot files included, finds t
 | Failure to prevent | Guard |
 |---|---|
 | The listing's error is dropped again | The unreadable-directory case |
-| The race makes the check flaky, or a renamed file goes unlinted | The case that deletes a directory and renames a file, with the real `find` |
+| The race makes the check flaky, or a file renamed after it was listed goes unlinted | The case that deletes a directory and renames a file, with the real `find` |
 
 `/pre-mortem`: not triggered (small, reverts cleanly, not an enforcement file by `hooks/live-verify-gate.sh`'s patterns). **Rollback:** `git revert -m 1` of the merge commit.
 
@@ -118,5 +118,6 @@ Last verified: 2026-12-23
 
 - The roadmap item "the health check fails when `bats` or `shellcheck` is missing" can be closed.
 - No guide says a missing tool is skipped (`rg` for both names near "missing", "not installed", "skip").
+- **Follow-up, small, older than this branch:** check 11 is meant to warn about a doc with no `Last verified` date or no `Relevant paths`, but its `grep` finds nothing, `set -e` ends the script there with exit 1, and no message, later check or summary is printed. It fails closed but does not say why. Reproduced three times in review; no doc triggers it today.
 - Idea, small: checks 1 and 4 find their directories with shell globs, which skip an unreadable one without a word, and `scripts/run-tests.sh` does not read its `find`'s exit status. In a full health run check 6 now fails for nearly all such directories; `run-tests.sh` alone has no such backstop. Not seen in practice.
 - Idea, small: `guides/subtraction-checklist.md` greps the health check for "Workflow complexity" warnings, which the script no longer prints.

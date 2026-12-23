@@ -1,191 +1,189 @@
-Commit: f9051aae
+Commit: 3fa1b1bf
 
-# Security Review — fix/health-check-missing-tools
+# Security Review — fix/health-check-missing-tools (final confirming pass)
 
-**Scope:** `main...HEAD` (f9051aae): `scripts/health-check.sh`, `test/scripts/health-check.bats`, research doc
+**Scope:** full diff `main...HEAD` (HEAD 3fa1b1bf), docs/reviews/ excluded; `scripts/health-check.sh` checks 1–6 and 8a, `take_lock` and `main` read whole
 **Date:** 2026-12-23
-**Based on:** shared.md (diff, threat model S1/H1/H2, Stage 1 fact-check summary)
+**Based on:** Stage 1 merged fact-check summary (k=3) in shared2.md
 
-**Method:** I read `check_bats`, `check_shellcheck`, `_list_shell_files`, checks 1-4, 8 and 14, `take_lock`, `main`, and `run-tests.sh` lines 60-420. I sourced the old script (main) and the new one and ran single checks on nine fixtures with each. The full health check and the bats suite were not run, as briefed.
+**Result:** no regression and no new false pass found. There is one Medium, which is on main too and which the branch does not worsen, and two Informational.
 
-## Trust Boundary Map
+### Trust Boundary Map
 
 ```
-B1 (moved): [filesystem walk, changed by other sessions] → [find ×3, exit status]            → [list of files to lint]
-B2 (new):   [shellcheck exit 2 + stat text]              → [is it ENOENT?]                   → [warn (passes) | fail]
-B3 (moved): [PATH: bats, shellcheck]                     → [command -v]                      → [fail | run]
-B4:         [HEALTH_CHECK_SKIP_BATS from environment]    → [== 1]                            → [warn, suites not run]
-B5 (moved): [repo globs, checks 2/4/8]                   → [count > 0]                       → [pass | fail]
+B1: [tool presence on PATH]            → [command -v bats / shellcheck]              → [FAIL / "All checks passed."]
+B2: [working tree, changed by others]  → [find status + -e test, 3 tries] (moved)    → [list of files to lint]
+B3: [fixtures, hooks, instruction .md] → [zero-count tests in checks 2, 4, 8] (new)  → [FAIL]
+B4: [listed file]                      → [shellcheck exit status in a file]          → [per-file verdict]
 ```
 
-| Source | Mutability | Trust per sink |
+| Source | Mutability | Trust per sink class |
 |---|---|---|
-| S1: file tree under `$REPO_ROOT` | runtime-mutable (other sessions) | UNTRUSTED for the verdict "everything was linted"; paths reach subprocesses as their own argv elements |
-| S2: `find` exit status and errors | runtime | trusted for the verdict (non-zero refuses); the text is only printed |
-| S3: `shellcheck` status and `stat` text | runtime | `stat` text decides fail against warn, so it is UNTRUSTED for completeness |
-| S4: PATH and environment | caller-set | trusted under S1 (honest loop); a wrong value is an honest slip |
+| S1: PATH tools | deploy-time | Trusted for exec; NOT trusted for availability (a tool may be missing; H2 applies) |
+| S2: file names and directory modes in the tree | runtime-mutable (concurrent sessions) | Untrusted for list completeness; as shell or argv text they pass as single quoted elements |
+| S3: `HEALTH_CHECK_*` environment | run-time, operator-set | Trusted (documented seams, unchanged) |
 
-Listing errors are now fail-closed. The one place the diff adds a pass is B2: a file that was listed but not linted no longer fails the run.
+The gate now trusts a listing only when both `find` calls exit 0 and every listed path still exists. It no longer assumes that silence means the walk was complete. It still assumes that a file does not change its name between being missed by one `find` and being looked for by the next (Finding 1).
 
-## Findings
+### Findings
 
-#### 1. Files renamed or moved after the listing are never linted, and the gate passes
+#### 1. A file renamed during the walk can be missing from the list, and check 6 still passes
 
-**Severity:** Medium
-**Location:** `scripts/health-check.sh:576-582` (list fixed at 539, zero-file guard at 543)
-**Boundary:** B2, B1
-**Move:** #4 (time of check to time of use), #3 (error path), #11
-**Confidence:** High on the mechanism (executed). Low on how often it happens: it needs a rename between the listing and that file's lint.
-**Legibility-target:** the branch author, and whoever trusts a green run before a merge
-**On main:** No, this is a regression. Main fails in the same situation.
+**Severity:** Medium (set by the skill's floor rule: a named mechanism, and concurrency between sessions is in scope; the unlikelihood is in Confidence). I would not block the merge on it.
+**Location:** `scripts/health-check.sh:483-488`, `529-542`
+**Boundary:** B2
+**Move:** 4 (time of check to time of use), 11
+**Confidence:** High that the mechanism exists (reproduced); Low that it happens in practice
+**Same on main:** Yes, identical result
+**Legibility-target:** the author, and a later reader who relies on the comment at 529-532
 
-**Evidence:**
+**Evidence (verbatim):**
 ```
-                if [[ "$rc" == 2 && "$(LC_ALL=C stat -- "${shell_files[i]}" 2>&1)" == *": No such file or directory" ]]; then
-                    warn "$relpath: deleted while the check ran, so not linted"
-```
-Probe: real shellcheck, four files in `lib/`, and `lib/` renamed to `lib2/` once linting starts. All four files still exist.
-```
-main:   ✗ lib/3.sh  ✗ lib/2.sh  ✗ lib/4.sh  ✗ lib/1.sh   FAIL=1
-branch: ⚠ lib/3.sh: deleted while the check ran, so not linted   (same for all four)   FAIL=0
-```
-ENOENT on the old path does not mean the file is gone. A rename, a move, or another session switching branches in a shared checkout looks the same. The new path was never listed, so nothing lints it. The warning then says "deleted", which is wrong.
-
-There is also no floor. The guard at line 543 counts files *listed*, not files *linted*, so a run that linted nothing passes check 6. Moving the whole root away gave the same `FAIL=0`. In a full run, check 8 would then fail for want of hooks, by reading. A renamed test subdirectory or a single renamed file has no such backstop.
-
-This is an honest concurrency slip, so it is in scope under S1. It is also the outcome H2 and this PR set out to remove. The warning does name each old path, so it is not silent.
-
-**Recommendation:** Keep the warning for real deletions, but when any file has vanished, list again. Fail if the second listing errors or holds a path that was not in the first ("appeared while the check ran, not linted: rerun"). Also fail if no file was linted. A bats case that renames a directory from the shellcheck stub would cover it.
-
-#### 2. Three different directories vanishing on three tries fails a healthy repo, with misleading advice
-
-**Severity:** Informational
-**Location:** `scripts/health-check.sh:529-538`
-**Boundary:** B1
-**Move:** #3
-**Confidence:** High that it can happen (by reading; the fact-check agrees). Low likelihood.
-**Legibility-target:** whoever reads the failure
-**On main:** No. Main ignored listing errors, so it never failed here.
-
-**Evidence:**
-```
-    # deletes during the walk. Only the first kind fails every try, and only a
+    find "$REPO_ROOT" "$@" -type f \( -name '*.sh' -o -name '*.bash' \) -print0 || rc=1
+    find "$REPO_ROOT" "$@" -type f -name '*.bats' -print0 || rc=1
 ```
 ```
-        fail "could not list every shell file, so some were not linted — make what find names here readable, or remove it, then rerun:"
+    # is gone. So a listing counts only when find reported no error and every
+    # listed file is still there; otherwise wait a moment and list again.
 ```
-This is the closed side, and pruning the busy directories makes it unlikely. But the comment is too strong. The message also offers no useful step when `find` printed "No such file or directory", or printed nothing (probe E gave the heading with no path under it).
 
-**Recommendation:** Say "usually" in the comment, and add "or just rerun, if it names something already deleted" to the message.
+I used a `find` wrapper that renames `sub/b.bats` to `sub/b.sh` just before the second call. Both main and the branch print only `✓ a.sh` and `FAIL=0`; `sub/b.sh` is never named. Both `find` calls exit 0 and every listed path exists, so the new acceptance rule has nothing to detect. The fact-check also reports a second form, a move into a directory already read; I did not re-run it. The trigger needs another session to rename a shell file in the same checkout, outside the pruned directories, during the walk. The result is one file unlinted in that run.
 
-#### 3. Checks 4 and 5 can still print a pass over an unreadable directory; only check 6 catches it
+**Recommendation:** For this merge, one comment line stating the limit is enough, for example "a file renamed during the walk may be missed". If you want to narrow it, one `find` over all three suffixes, split into `.sh`/`.bash` and then `.bats` in bash, keeps the set and order and removes the window between the two calls. The move into an already-read directory would remain.
 
-**Severity:** Informational
-**Location:** `scripts/health-check.sh:346-370`; `scripts/run-tests.sh:256-258` (outside this PR's allowed files)
-**Boundary:** B5
-**Move:** #11
-**Confidence:** High for check 4 (executed). Medium for check 5 (read only).
-**Legibility-target:** whoever picks up the research doc's follow-up
-**On main:** Yes, for both checks. Main was worse, because check 6 did not fail there either.
+#### 2. Checks 1 and 4 skip an unreadable directory without a word; check 6 is the backstop in a full run
 
-**Evidence:**
+**Severity:** Informational. No full run was found to pass because of it.
+**Location:** `scripts/health-check.sh:331-332`, `346-347`, `373` (check 1: `107-109`)
+**Boundary:** B3
+**Move:** 3, 11
+**Confidence:** High for check 4 (executed); Medium for check 1 (read only)
+**Same on main:** Yes for the skip. On main check 6 did not fail either, so this branch adds the backstop.
+**Legibility-target:** the author
+
+**Evidence (verbatim):**
 ```
-        for fixture in "$skill_dir"/fixtures/*; do
-            [[ -f "$fixture" || -d "$fixture" ]] || continue
+    [[ $count -gt 0 ]] || fail "No fixtures found under test/skills/, so none were checked"
 ```
+
+The zero-count test covers "none at all", not "some skipped". With one readable skill and one mode-000 sibling, check 4 printed `✓ s: all fixtures have verdicts and vice versa` and `FAIL=0`. A `fixtures/` directory of mode 300 holding an unlisted extra fixture also passed. In a full run, check 6 walks the same tree and fails on a directory it cannot read (shown with a mode-100 directory). The research doc already lists the gap.
+
+**Recommendation:** None for this branch.
+
+#### 3. The failure text misdescribes a `find` that is broken or fails silently
+
+**Severity:** Informational. The gate closes correctly; only the advice is off.
+**Location:** `scripts/health-check.sh:543-546`
+**Boundary:** B2
+**Move:** 3
+**Confidence:** High
+**Same on main:** No. On main a silent failure of the second `find` passed (`FAIL=0`), so the branch is strictly better.
+**Legibility-target:** whoever reads the failed run
+
+**Evidence (verbatim):**
 ```
-  done < <(find "$TEST_DIR" -name '*.bats' -print0 | sort -z)
+        fail "could not list every shell file in three tries, so some were not linted — make the paths below readable or remove them (if they are gone by now, just rerun):"
+        sort -u "$out/errors"
 ```
-With a `fixtures/` directory of mode 300 holding `a` and `b`, and a verdict only for `a`, check 4 printed `✓ x: all fixtures have verdicts and vice versa`, `FAIL=0`. Check 6 on the same tree reported the listing failure for that directory. So the full run fails, but `run-tests.sh` run alone has no such backstop.
 
-**Recommendation:** Nothing before merge. Add `run-tests.sh`'s listing to the existing follow-up about checks 1 and 4.
+With a `find` that exits 1 and prints nothing, the message promises "the paths below" and nothing follows. This matches the fact-check's third item.
 
-#### 4. An exported `HEALTH_CHECK_SKIP_BATS=1` still ends in "All checks passed." with no suite run
+**Recommendation:** Optional: when `$out/errors` is empty, print "find failed without a message".
 
-**Severity:** Informational
-**Location:** `scripts/health-check.sh:413-416`
-**Boundary:** B4
-**Move:** #5
-**Confidence:** High (by reading)
-**Legibility-target:** the owner, as a known limit
-**On main:** Yes, identical. The PR keeps it on purpose and its header says so.
+### Bypass candidates tried
 
-**Evidence:**
-```
-        warn "HEALTH_CHECK_SKIP_BATS=1 — BATS gate skipped (nested run; the outer run gates the suites)"
-```
-The variable is needed as a recursion guard. A caller that leaves it exported gets a green outer run, and the warning then wrongly says an outer run covers the suites.
-
-**Recommendation:** None required here. A later fix could make the final line say "passed, BATS suites not run".
-
-## Bypass candidates tried (move #11)
-
-| Candidate | Main | Branch |
+| Candidate | main | branch |
 |---|---|---|
-| Directory renamed after listing | fails | **passes (Finding 1)** |
-| Whole root moved after listing | fails | **check 6 passes (Finding 1)** |
-| `find` exits 1, prints a partial list and no error | passes | fails |
-| `find` exits 1, lists nothing | fails | fails |
-| File of mode 000, real shellcheck | fails | fails |
-| Directory readable but not searchable | fails | fails |
-| Empty `fixtures/`, verdicts file without keys | aborts, exit 1, no message | same: closed but unexplained |
-| Unlistable `fixtures/` | check 4 passes, check 6 does not flag the listing | check 4 passes, check 6 fails on the listing |
-| Glob characters in the root path (`g[1]`) | archive/ is linted too | same: over-lints, never under-lints |
+| Neither bats nor shellcheck on PATH, through `main()` with the other checks stubbed | not run | exit 1, "Some checks failed.", both named |
+| Directory of mode 100 (search only) | `FAIL=0` | `FAIL=1`, named |
+| Directory of mode 400 holding a file | `FAIL=1` | `FAIL=1`, named |
+| Directory of mode 400 holding a file and a subdirectory | `FAIL=1` | `FAIL=1`, both paths named |
+| Unreadable file | `FAIL=1` | `FAIL=1` |
+| Only the second `find` fails, silently | `FAIL=0` | `FAIL=1` |
+| Both `find` calls exit 1; are killed; or write to a full disk | `FAIL=1` | `FAIL=1` |
+| Repo root reached through a symlink | `FAIL=1` | `FAIL=1` (nothing listed) |
+| Unreadable AGENTS.md, check 2 | not run | `FAIL=1` |
+| Empty `fixtures/` and empty verdicts file, check 4 | not run | aborts with exit 1 and no message (closed) |
+| Rename between the two `find` calls | `FAIL=0` | `FAIL=0` (Finding 1) |
+
+**False failures tried:**
+- Both real trees pass check 6 with a stub linter (/workspace and this worktree).
+- A dangling `x.sh` symlink and a newline in a file name both pass.
+- A locked directory under `.worktrees/`, and a directory deleted during the walk, do not fail the check (the branch's own cases).
+- One false failure exists but is exotic. If the repo's own path contains `[…]`, `-path` reads it as a pattern, the prunes stop matching, and a locked directory under `.worktrees/` then fails the gate. Main has the same pattern mismatch (it enters those directories and lints them) but did not fail. It closes loudly and names the path, so no action.
 
 ## Untested bypass candidates
 
-- **A file renamed during the walk without any `find` error** (moved from an unvisited directory to a visited one). It would be missed silently. Not tested because the timing is hard to force; main has the same gap.
-- **A `stat` binary whose own failure text ends in "No such file or directory"** (for example a broken interpreter). It would turn an exit 2 into a warning. Not tested because it needs a broken coreutils.
+- `SHELLCHECK_OPTS` exported in the caller's environment could silence findings. This is the lint step, which the diff leaves unchanged, so I did not run it.
+- A move into a directory already read: taken from the fact-check, not re-run.
+- Sustained churn, where something vanishes on all three tries: by reading, this fails closed. I did not measure how often it would happen.
 
-## Endorsement Claims
+### Endorsement Claims
 
-- **Claim:** When `find` exits non-zero on every try, check 6 sets FAIL=1, even with no error text and a partial list.
-  **Location:** `scripts/health-check.sh:483-488, 532-538`
+- **Claim:** With neither tool on PATH and `HEALTH_CHECK_SKIP_BATS` unset, the script's `main` exits 1 and names both the unrun suites and the unlinted files.
+  **Location:** `scripts/health-check.sh:418-421`, `493-496`
   **Evidence:** executed
-  **Verified:** `find` stubs with a partial and an empty listing. The partial case gave FAIL=0 on main and FAIL=1 on the branch.
-  **Not verified:** a listing that fails because the temp filesystem is full.
+  **Verified:** ran `main` with a PATH holding only `dirname`, the other twelve checks stubbed and the lock marked held; exit 1.
+  **Not verified:** the same run through `take_lock`'s `flock` child.
   **route: code-fact-check**
-- **Claim:** A shell file that exists but is unreadable (mode 000), or sits in a directory without search permission, fails check 6 with the real shellcheck.
-  **Location:** `scripts/health-check.sh:576-582`
+
+- **Claim:** When either `find` call exits non-zero on all three tries, check 6 sets `FAIL=1`, including when `find` prints nothing and the other call succeeds.
+  **Location:** `scripts/health-check.sh:483-488`, `533-546`
   **Evidence:** executed
-  **Verified:** both cases gave FAIL=1. This covers the case the fact-check notes the bats test does not really exercise, since that test uses a readable file.
-  **Not verified:** `stat` implementations other than the one in this container.
-  **route: code-fact-check**
-- **Claim:** With bats or shellcheck absent from PATH, the check calls `fail` before returning.
-  **Location:** `scripts/health-check.sh:418-421, 493-496`
-  **Evidence:** read-static
-  **Verified:** both branches, and that `main` exits with `$FAIL`.
-  **Not verified:** I did not run the two new bats cases for this.
+  **Verified:** the mode-100 directory and the four failing `find` stubs in the table above.
+  **Not verified:** a `find` that skips an entry and still exits 0.
   **route: code-fact-check**
 
-## Primitive sweep
+- **Claim:** On the current trees, check 6 passes the same files in the same order as main's version.
+  **Location:** `scripts/health-check.sh:518-542`
+  **Evidence:** executed
+  **Verified:** both versions with a stub linter; the pass lines have equal md5 sums, 438 lines in /workspace and 402 in the worktree.
+  **Not verified:** a repo path containing pattern characters combined with files in the pruned directories.
+  **route: code-fact-check**
 
-Primitive: process execution with filesystem-derived arguments, on changed or adjacent lines
+- **Claim:** The stricter checks 2, 4 and 8 pass on this repo as it stands.
+  **Location:** `scripts/health-check.sh:256-259`, `373`, `650-654`
+  **Evidence:** executed
+  **Verified:** each called alone against the worktree; `FAIL=0` for all three.
+  **Not verified:** a full health-check run (not allowed in this pass).
+  **route: code-fact-check**
+
+- **Claim:** The branch's five new test cases pass, and both changed shell files lint clean with the real shellcheck under the gate's own flags.
+  **Location:** `test/scripts/health-check.bats`
+  **Evidence:** executed
+  **Verified:** ran a copy without `setup_file` and `setup`. Every fixture-based case passed (9–45, all five new ones included). The cases that read the cached full run failed because I had removed that cache; this says nothing about the branch.
+  **Not verified:** those cached-output cases, which need the full run.
+  **route: code-fact-check**
+
+### Primitive sweep
+
+Primitive: process execution over tree-derived names
 
 | Call site | Source | Guard | Disposition |
 |---|---|---|---|
-| `health-check.sh:485-486` `find` | S1 root path | quoted argv; the root is absolute | cleared: an unescaped pattern only over-lints (probe H) |
-| `health-check.sh:564` `shellcheck` | S1 | quoted argv, absolute path | cleared |
-| `health-check.sh:578` `stat` | S1 | `--`, quoted | cleared for injection; its meaning is Finding 1 |
-| `health-check.sh:545, 586` `rm -rf "$out"` | `mktemp -d` result | returns early if `mktemp` fails | cleared |
+| `health-check.sh:485`, `486` (`find`) | S2 root path | quoted argv, absolute path | cleared; pattern-character note above |
+| `health-check.sh:571` (`shellcheck`) | S2 file names | quoted array element, starts with `$REPO_ROOT` | cleared; unchanged by the diff |
+| `health-check.sh:340`, `352`, `552`, `587` (`rm -rf "$out"` at the last two; `grep` on fixture names at 352) | `mktemp -d` result / S2 | `$out` set only after `mktemp` succeeds; `grep -qF` with a quoted pattern | cleared |
 
-## Summary Table
+The diff adds no `eval`, `sh -c` or `shell: true` to the script. The new tests pass values as `"$1"` and `"$2"` to a static body.
 
-| # | Finding | Severity | Boundary | Location | Confidence | On main |
-|---|---|---|---|---|---|---|
-| 1 | Renamed or moved files go unlinted and the gate passes | Medium | B2, B1 | `health-check.sh:576-582` | High (mechanism) | No, regression |
-| 2 | Three separate races fail a healthy repo; advice misleads | Informational | B1 | `health-check.sh:529-538` | High | No |
-| 3 | Checks 4 and 5 pass over an unreadable directory | Informational | B5 | `health-check.sh:346-370`, `run-tests.sh:256-258` | High / Medium | Yes |
-| 4 | Exported SKIP_BATS still ends green | Informational | B4 | `health-check.sh:413-416` | High | Yes |
+### Summary Table
 
-## Overall Assessment
+| # | Finding | Severity | Boundary | Location | Confidence |
+|---|---|---|---|---|---|
+| 1 | File renamed during the walk goes unlisted and the check passes (same on main) | Medium | B2 | `health-check.sh:483-488`, `529-542` | mechanism High, occurrence Low |
+| 2 | Checks 1 and 4 skip unreadable directories silently; check 6 backstops | Informational | B3 | `health-check.sh:331-373` | High / Medium |
+| 3 | Failure text does not fit a broken or silent `find` | Informational | B2 | `health-check.sh:543-546` | High |
 
-The branch closes the holes it names, and its listing logic fails closed in every error case I ran. Finding 1 is the one to address. To tolerate deletions, the branch now passes when listed files were not linted, and it cannot tell a deletion from a rename. The fix is small and local, not architectural. Apart from Finding 1 there are no findings above Informational within the code paths read; endorsement claims are pending execution verification.
+### Overall Assessment
 
-## Goal-Alignment Note
+The change does what it claims for missing tools and failed listings, and each failure path I ran closes and says so. It turns three silent passes on main into failures: a missing tool, an unreadable directory, and a second `find` that fails. I found no input that passed on main without a problem and now fails, apart from the bracketed-path case. The one remaining way to pass with a file unlinted is the rename race, which main also has; documenting it is proportionate under S1. No findings block the merge within the code paths read; the routed claims await execution verdicts from the fact-check.
+
+### Goal-Alignment Note
 
 - **Success criterion:** a critique in the security-reviewer skill's structure, returned in the final message.
-- **Answered:** Yes. *Can it still pass without having checked?* Yes: Finding 1 (new in this branch) and Finding 4 (already on main, intended). Finding 3 is a false pass line inside a run that check 6 fails. *Can it fail when nothing is wrong?* Only in the unlikely race of Finding 2.
-- **Out of scope:** hostile branches or planted tools (constraints S1); the missing-`flock` and unbounded-wait items deferred earlier; changes to `run-tests.sh`.
-- **Escalate:** nothing meets the HALT bar. Finding 1 needs a decision before merge: fix it, or accept it on record.
-- **Leftovers:** my probe fixtures remain in `/tmp/claude-1000/s/660792527168/scratchpad/2026-12-23-health-check-missing-tools/sec`. My first probe script was refused by the harness safety check because it contained `rm`, so the version I ran deletes nothing. Permissions on the locked directories were restored. No probe process was left running.
+- **Answered:** yes. *Can it still pass without checking what it says?* Only through the rename race (Finding 1, also on main), plus the documented `HEALTH_CHECK_SKIP_BATS=1`, which warns. *Can it now fail when nothing is wrong?* Not on either real tree; only with a bracketed repo path plus a locked skipped directory, or churn on all three tries.
+- **Out of scope:** `flock` missing and the unbounded lock wait (deferred earlier), check 11's silent stop, `run-tests.sh` ignoring its `find` status, docs/reviews/.
+- **Escalate:** one choice, not blocking: document the rename window in the comment, or narrow it with a single `find`. I recommend documenting it.
+
+Probe files are removed, no process is left running, and the worktree's `git status` is clean.
