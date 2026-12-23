@@ -1,104 +1,83 @@
-Commit: d73da547
+Commit: 078a0b9a
 
-# Performance Review — fix/clock-step-tests (pass 1)
+# Performance Review — fix/clock-step-tests (pass 2)
 
-**Scope:** `main...HEAD` at d73da547, tests and docs only
+**Scope:** full branch diff, main...HEAD at 078a0b9a, in `/workspace/.worktrees/wt-2026-12-23-clock-step-tests`
 **Date:** 2026-12-23
-**Based on:** Stage 1 code fact-check (21 verified, 4 mostly accurate, 1 unverifiable), as summarised in shared.md
+**Based on:** the Stage 1 fact-check summary in `shared2.md` (k=3, at 8f6ee5f5, so before the newest commit) and the pass 1 performance review. I did not repeat pass 1's `commit_all` measurement.
 
-**Result: one Informational finding, no blocker.** The extra `git add --renormalize :/` costs about 1 ms per `commit_all` call. That is an estimated 1.0 to 1.3 s in total over the eight suites (279 tests), about 0.4% of their estimated serial time. The same branch takes about 8.5 s off `cc-first-open.bats`, and about 5 s off two tests in `install-host.bats`.
+**Result: one Informational finding. Nothing here needs fixing before merge.** The new clock wait typically adds about 1.5 to 1.8 s to one test and is bounded. That test is still about 2 s faster than on main.
 
 ### Data Flow and Hot Paths
 
-- `commit_all` in `test/lib/build-loop-fixtures.bash` is called directly, and through `settings`, `constraints`, `brief` and `work`. Eight suites load it, all tagged `@category fast`.
-- Each fixture repo is small. The largest I saw at any sampled call tracked 9 files.
-- `install-host.bats` has its own `commit_all` (line 129), without `--renormalize`, so this cost does not reach it.
-- Path temperature: cold. This is test setup, called from 0 to 33 times per sampled test.
+Everything changed is test code or docs, so every path is cold: it runs once per test in a suite run.
+
+- **`commit_all`:** adds one `git add --renormalize :/` per call. Pass 1 measured about 1.0 to 1.2 ms a call at fixture sizes, or an estimated 1.0 to 1.3 s over eight suites. Nothing in the newest commit changes that.
+- **`install-host.bats` T8 and T38:** fixed times replace real sleeps.
+- **First `cc-first-open.bats` deadline test (new in 078a0b9a):** before it takes the clock over, a stand-in `fo_jq` polls every 0.1 s until `SECONDS` moves. `fo_scan` calls `fo_jq` once per settings file. The fixture has two such files, so N = 2.
 
 ### Findings
 
-#### `commit_all` starts one more git process and re-reads every tracked file
+#### The clock wait runs twice where once is enough
 
 **Severity:** Informational
-**Location:** `test/lib/build-loop-fixtures.bash:32`
-**Move:** Count the hidden multiplications; what is the size of N?
-**Classification:** Micro (fixed cost per call at these repo sizes) / Cold path (test setup)
-**Confidence:** High on the cost per call, Medium on the suite total (sampled)
-**Baseline:** 4.7 ms per `commit_all` body before the change, at 5 tracked files (run 1 median of 60, `CLOCK_MONOTONIC_RAW`, load average 2.9)
-**Legibility-target:** for-orchestrator-synthesis
+**Location:** `test/cc-first-open.bats:219-224`
+**Move:** Count the hidden multiplications
+**Classification:** Micro (fixed cost, N = 2) / Cold path (one test, once per suite run)
+**Confidence:** High on the cost and the double wait; Medium on the saving, which I did not measure
+**Baseline:** 0.75 s, median wall time of this test with the wait removed (20 runs, `CLOCK_MONOTONIC_RAW`, 1-minute load 16 to 18, 16 cores)
+**Legibility-target:** for-author
 
-Evidence, `test/lib/build-loop-fixtures.bash:32`: `commit_all() { git add -A && git add --renormalize :/ && git commit -q --allow-empty -m "${1:-fixture}"; }`
+Evidence, `test/cc-first-open.bats:221-222`:
+```
+    until ((SECONDS != from)); do ((n++ < 40)) || return 1; sleep 0.1; done
+    : > "$TEST_TMPDIR/moved"
+```
 
-Cost per call, median of 60 for each version, interleaved, in two runs (load 2.6 to 2.9, 16 cores). Both columns include starting one `bash`.
+Time for this one test, including bats start-up. `HEAD` and "wait removed" were interleaved, and the other two ran in the first five rounds:
 
-| Tracked files | Old, run 1 / run 2 | New, run 1 / run 2 | Added, run 1 / run 2 |
-|---|---|---|---|
-| 1 | 4.51 / 4.65 ms | 5.54 / 5.63 ms | 1.03 / 0.98 ms |
-| 5 | 4.68 / 5.13 ms | 5.78 / 6.21 ms | 1.10 / 1.09 ms |
-| 20 | 4.71 / 4.79 ms | 5.75 / 5.97 ms | 1.04 / 1.18 ms |
-| 100 | 5.42 / 5.95 ms | 7.46 / 7.34 ms | 2.04 / 1.39 ms |
-| 1000 | 9.96 / 10.00 ms | 19.07 / 19.53 ms | 9.11 / 9.53 ms |
-
-The cost is flat up to about 20 files and then grows linearly with tracked files. The sampled fixtures sit in the flat part.
-
-Calls per suite are estimated from five tests in each, 40 of 279 in total, spaced by position except in `health-prep`, where they are tests 1 to 5. I counted with a logging copy of the fixture. I did not run whole suites, as the rules ask.
-
-| Suite | Tests | Calls in the five sampled | Estimated calls | Estimated added |
+| Version | Runs | Median | Range | Result |
 |---|---|---|---|---|
-| `build-loop-check` | 100 | 1, 5, 1, 4, 2 | 260 | 0.3 s |
-| `build-loop-merge` | 24 | 5, 4, 4, 6, 4 | 110 | 0.1 s |
-| `build-loop-orchestrator` | 70 | 1, 1, 0, 3, 3 | 112 | 0.1 s |
-| `build-loop-read` | 21 | 9, 33, 2, 22, 0 | 277 | 0.3 s |
-| `build-loop-dispatch` | 15 | 3, 2, 8, 2, 2 | 51 | under 0.1 s |
-| `build-loop-health-prep` | 9 | 6, 22, 3, 2, 3 | 65 | under 0.1 s |
-| `build-loop-free` | 19 | 2, 2, 5, 2, 3 | 53 | under 0.1 s |
-| `live-verify-trailer-scan` | 21 | 1, 1, 23, 1, 1 | 113 | 0.1 s |
-| **All eight** | **279** | | **about 1,040, standard error about 170** | **1.0 to 1.3 s at 1.0 to 1.2 ms a call** |
+| HEAD | 20 | 2.62 s | 2.01 to 4.35 s | all pass |
+| HEAD with the wait removed | 20 | 0.75 s | 0.47 to 1.21 s | all pass |
+| main (real `sleep 2`) | 5 | 4.75 s | 4.65 to 4.96 s | all pass |
+| HEAD, script clock stopped with `local -i SECONDS=0` | 5 | 4.86 s | 4.72 to 4.93 s | all fail at line 224, as intended |
 
-- The same sample puts the eight suites at about 290 s serial. That figure includes one bats start per test, so it overstates a real run and the 0.4% share is approximate.
-- Under `--jobs`, files run side by side, so the added wall time should be less than the serial sum. I did not measure that.
+- **Cost:** the median paired difference from the wait is 1.75 s (range 1.31 to 3.75 s).
+- **Wait alone:** I logged every poll against `/proc/uptime` in 230 more runs, at loads from 18 down to 2. All passed. The two waits together took 1.03 to 2.00 s, with medians of 1.16 s (60 runs) and 1.53 s (170 runs). No single wait exceeded 1.09 s. This supports the research doc's "up to about 2 s".
+- **Why twice:** both settings files wait, but the assertion needs only one movement. The first wait ends just after a tick, so the second usually takes close to a full second.
+- **Unexplained:** one untraced run had a paired difference of 3.75 s. It did not recur in the traced runs, and I do not know its cause. No clock step was seen in the traced runs, so they do not show behaviour during a real step.
 
-As a check, I ran three commit-heavy tests whole, 12 old/new pairs each (load 2.8 to 3.2):
+**Bound, from the code:**
+- **Stopped clock:** the first wait gives up after 40 polls, about 4 s. `fo_jq` then returns 1, and `fo_scan` breaks out of its loop (`|| break`), so the second file does not wait.
+- **Load:** it stretches each poll and does not cut the number of polls, so it lengthens the time allowed. It should not cause a false failure.
+- **Ceiling:** both waits together cannot exceed about 8 s plus poll overhead. That needs a clock that nearly stalls for both files.
 
-| Test | Calls | Old median | New median | Median paired difference (range) |
-|---|---|---|---|---|
-| `build-loop-read` 7 | 33 | 2013 ms | 1968 ms | -14 ms (-324 to 70) |
-| `live-verify-trailer-scan` 11 | 23 | 854 ms | 894 ms | 31 ms (-50 to 78) |
-| `build-loop-health-prep` 2 | 22 | 1240 ms | 1274 ms | 46 ms (-48 to 109) |
-
-The differences are within run-to-run noise. They fit a cost of tens of milliseconds for the heaviest tests, but do not measure it precisely.
-
-**Recommendation:** Keep it. It would only need another look if a future test calls `commit_all` in a repo of hundreds of files or more.
+**Recommendation:** Optional, and not worth another review round. Starting the stand-in with `[ ! -e "$TEST_TMPDIR/moved" ] || return 0` would skip the second wait and should save up to about 1 s.
 
 ### Endorsements (evidence-gated)
 
-Legibility-target for all four: for-orchestrator-synthesis.
+Legibility-target for all: for-orchestrator-synthesis.
 
-- The two `cc-first-open.bats` deadline tests advance `SECONDS` by assignment instead of `sleep 2`. `[read: test/cc-first-open.bats:52-55,215-239]`
-- `cc-first-open.bats` went from 25.1 s to 16.6 s in the author's logs at similar load (2.0 before, 2.8 after). Bats timed the two changed tests at 4164 and 4285 ms before, 157 and 274 ms after. I read these logs and did not re-run them. `[unverified — submitted as claim]`
-- T8 and T38 each drop their `sleep 1`; T38's ran four times. By bats' own wall-clock timing they went from 1592 + 6520 ms to 839 + 2386 ms, about 4.9 s less. The whole `install-host.bats` file did not get faster (142.2 s before, 142.4 s after), as the research doc says. Also from the author's logs. `[unverified — submitted as claim]`
-- T8's new `find ... -exec touch ... {} +` batches paths into few `touch` calls rather than one per file. `[read: test/install-host.bats:301]`
+- The stopped-clock exit is one wait of 40 polls, because a failed `fo_jq` breaks the file loop. `[read: test/cc-first-open.bats:219-224; devcontainer-config/cc-first-open.sh:275-310]`
+- The other deadline test, and the later launches in the first one, move `SECONDS` by assignment instead of `sleep 2`. `[read: test/cc-first-open.bats:54-55,225-245]`
+- Submitted claim: with a clean 2 s step back during a wait, the wait ends at the next poll and is not lengthened. I reasoned this from the code and did not run it. `[unverified — submitted as claim]`
 
 ### Summary Table
 
 | # | Finding | Severity | Location | Confidence |
 |---|---------|----------|----------|------------|
-| 1 | `commit_all` starts one more git process and re-reads every tracked file | Informational | `test/lib/build-loop-fixtures.bash:32` | High per call, Medium on total |
+| 1 | The clock wait runs twice where once is enough | Informational | `test/cc-first-open.bats:219-224` | High (saving: Medium) |
 
 ### Overall Assessment
 
-The branch lowers test time overall. It adds an estimated 1.0 to 1.3 s across the eight fixture suites and removes about 8.5 s from `cc-first-open.bats`, plus about 5 s from two `install-host.bats` tests. The added cost depends on fixture size, which is small. Nothing needs fixing for performance, and no further profiling is needed before the merge.
-
-**Limits of the measurements**
-- My first micro-benchmark was wrong and I discarded it: Python's `timeout=` polling rounded every time up to its sleep steps. The figures above come from blocking waits.
-- The suite total rests on 40 sampled tests. A test with a very high call count could have been missed.
-- All timings were taken at load 2.6 to 3.2. A busier machine will show a higher cost per call.
-
-**Scratch files:** `/tmp/claude-1000/s/660792527168/scratchpad/2026-12-23-clock-step-tests/perf1` holds `micro.py`, `count.py`, `ab.py`, the call logs and a clone named `tree`. The worktree was not changed, and no probe is still running.
+The performance posture is good. The newest commit gives back part of the time the branch saved in this test, in exchange for proof that the script's clock runs, and the test still beats main (2.62 s against 4.75 s). The failure path takes about as long as the old test did. I found no structural problem, and no more profiling is needed before merge.
 
 ### Goal-Alignment Note
 
 - **Success criterion:** "a report structured per the performance-reviewer skill, returned as your final message."
-- **Answered:** performance review of the diff; the cost of `--renormalize` per call (measured) and across the eight suites (estimated from a sample).
-- **Out of scope:** correctness of the clock-step fixes, and `--renormalize` behaviour with clean filters (fact-check claim 20).
-- **Escalate:** nothing.
+- **Answered:** the new wait's cost and bound, measured on both the passing and the stopped-clock path; the rest of the diff was reviewed by reading.
+- **Out of scope:** re-measuring `commit_all`; whole-suite timings (the shared rules forbid whole suites); correctness and security.
+- **Escalate:** nothing blocking. While I worked, the worktree showed uncommitted changes that are not mine: `docs/reviews/code-fact-check-report-2026-12-23-clock-step-tests.md` modified, plus untracked `-r1-` and `-r2-` reports. They look like this pass's fact-check output; check them before committing.
+
+My probes have exited. The scripts and test copies are in `/tmp/claude-1000/s/660792527168/scratchpad/2026-12-23-clock-step-tests/perf2` (`run.py`, `trace.py`, `trace2.py`).

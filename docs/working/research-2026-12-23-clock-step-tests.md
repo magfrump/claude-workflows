@@ -72,13 +72,15 @@ In scratch copies, old and new versions side by side: [observed]
 | T38: the stamp's time runs backwards; no stamp written; message gone | fail, all three | fail, all three |
 | Both `cc-first-open` tests: the deadline never due; limit fixed at 60 s; message changed | fail, all three | fail, all three |
 | First `cc-first-open` test: the final check removed; the script's clock made to stand still (three ways) | fail; fail | fail; fail |
-| Second `cc-first-open` test: the clock unset, or set back to 0, inside the function that reads a settings file | fail; fail in most runs | fail; fail |
+| Second `cc-first-open` test: the clock unset, or set back to 0, inside the function that reads a settings file | fail; fail in 16 of 63 runs | fail; fail |
 | Release paste: a changed gate file is not refused | fail | fail |
 | `build-loop-check.bats` 10: the walk's cache outlives a new main commit | fail | fail |
 
 A first draft of the `cc-first-open` fix moved the clock 100 s instead of 2. It passed with the limit fixed at 60 s, which the old test caught, so it was dropped.
 
-The review found that a script whose own `SECONDS` stands still passed both new deadline tests, since they supply the clock. The first test now also waits, before it takes the clock over, until a read inside the script sees `SECONDS` move. A step back counts as a move, so a step cannot fail it. A stopped clock fails it after about 4 s. The second old test caught that fault too; the second new one does not, and the first covers it in the three ways tried. The review then found one more place: a script that resets `SECONDS` inside a function the first test replaces. The held clock now starts at 100 instead of 0, so a reset to 0 misses the overrun and the second test fails, as the old one did.
+The review found that a script whose own `SECONDS` stands still passed both new deadline tests, since they supply the clock. The first test now also waits, before it takes the clock over, until a read inside the script sees `SECONDS` move. A step back counts as a move, so a step cannot fail it. A stopped clock fails it after about 4 s. The second old test caught that fault too; the second new one does not, and the first covers it in the three ways tried. The review then found one more place: a script that resets `SECONDS` inside a function the first test replaces. The held clock now starts at 100 instead of 0, so a reset to 0 misses the overrun and the second test fails every time; the old one failed only when the reset fell at the right moment in a second.
+
+One fault the old second test caught still passes: a read function that unsets `SECONDS` and then writes the same value back, which stops the clock without moving it. A test that supplies the clock cannot see that. It is a contrived form, and it is left.
 
 **Neither version catches** the removal of one of the three deadline checks inside the loops, because the final check reports the overrun anyway. That gap was there before.
 
