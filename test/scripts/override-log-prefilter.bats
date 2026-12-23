@@ -161,3 +161,52 @@ refuses() {
     printf '| undated | `z` | `scripts/tool.sh` | x | y | z |\n' >> docs/reviews/override-log.md
     refuses "override-log.md:23 is not a dated table row; read the log in full" --range main...HEAD
 }
+
+# A separator other than a newline does not end a row: the row prints whole,
+# its tail included, though the tail starts like the header's |--- line.
+prints_whole() {
+    local row="| 2026-02-01 | \`m\` | a claim$1|--- then \`scripts/tool.sh:3\` | 🟢 Consider | Won't-Fix | r13 |"
+    cd "$R" || exit 1
+    printf '%s\n' "$row" >> docs/reviews/override-log.md
+    run --separate-stderr python3 "$PF" --range main...HEAD
+    [ "$status" -eq 0 ] || fail "exit $status: $stderr"
+    [[ "${lines[0]}" == "# override-log-prefilter: 9 of 13 rows"* ]] || fail "${lines[0]}"
+    [ "${lines[-1]}" = "L23 path $row" ] || fail "last row: $(printf '%q' "${lines[-1]}")"
+}
+
+@test "a row holding U+2028 before |--- text prints whole" { prints_whole $'\xe2\x80\xa8'; }
+@test "a row holding a form feed before |--- text prints whole" { prints_whole $'\f'; }
+@test "a row holding a lone carriage return before |--- text prints whole" { prints_whole $'\r'; }
+
+@test "a row after one holding an in-row separator prints the line number sed counts" {
+    cd "$R" || exit 1
+    log=docs/reviews/override-log.md
+    printf "| 2026-02-01 | \`m\` | a claim\f|--- tail | x | y | r13 |\n| 2026-02-02 | \`n\` | bare tool.sh | x | y | r14 |\n" >> "$log"
+    run --separate-stderr python3 "$PF" --range main...HEAD
+    [ "$status" -eq 0 ] || fail "exit $status: $stderr"
+    n="${lines[-1]%% *}"
+    [ "${lines[-1]#* path }" = "$(sed -n "${n#L}p" "$log")" ] || fail "$n is not that row: ${lines[-1]}"
+}
+
+@test "refuses: a |--- line anywhere but under the header, or one holding more, or none there" {
+    cd "$R" || exit 1
+    log=docs/reviews/override-log.md
+    cp "$log" "$BATS_TEST_TMPDIR/good.md"
+    sed -i "11a |---| hidden \`scripts/tool.sh\` |" "$log"
+    refuses "override-log.md:12 is not a dated table row; read the log in full" --range main...HEAD
+    sed '10s/$/\f| 2026-02-01 | `m` | `scripts\/tool.sh` |/' "$BATS_TEST_TMPDIR/good.md" > "$log"
+    refuses "override-log.md:10 is not the |---| line" --range main...HEAD
+    sed 10d "$BATS_TEST_TMPDIR/good.md" > "$log"
+    refuses "override-log.md:10 is not the |---| line" --range main...HEAD
+}
+
+@test "a CR LF log prints the same rows as an LF one" {
+    cd "$R" || exit 1
+    log=docs/reviews/override-log.md
+    run --separate-stderr python3 "$PF" --range main...HEAD
+    lf="$(printf '%s\n' "${lines[@]:1}")"
+    sed -i 's/$/\r/' "$log"
+    run --separate-stderr python3 "$PF" --range main...HEAD
+    [ "$status" -eq 0 ] || fail "exit $status: $stderr"
+    [ "$(printf '%s\n' "${lines[@]:1}")" = "$lf" ] || fail "rows differ: $output"
+}

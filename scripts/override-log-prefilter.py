@@ -23,9 +23,11 @@ Each row printed is verbatim after `L<line> <rules> `. A row is printed if it:
              at all; the research doc's recall check covers that gap.
 Exit 0: a `#` summary line (and `# no row reaches...` if none), the table
 header, the rows; --help also exits 0. Exit 2 (bad arguments or range, git
-failed, an empty diff, an unreadable log, a table line above the header, an
-undated table line): a stderr line names the gap; the caller reads the log in
-full, as on exit 1 (a crash). Unread input is never "no rows" (FP-070, FP-120).
+failed, an empty diff, an unreadable log, a table line above the header, no
+|---| line right under it, any later non-blank line that is not a dated row):
+a stderr line names the gap; the caller reads the log in full, as on exit 1 (a
+crash). Unread input is never "no rows" (FP-070, FP-120). Only LF or CR LF ends
+a line of the log, so L<line> is the number `sed -n` counts.
 """
 
 import argparse
@@ -40,6 +42,7 @@ RECORD_DIRS = {"docs/working", "docs/working/briefs", "docs/reviews"}
 # Review output (rubrics, reports, this log) cites every path the log does.
 REVIEW_DIR = "docs/reviews/"
 ROW_RE = re.compile(r"^\| ?\d{4}-\d\d-\d\d ?\|")
+RULE_RE = re.compile(r"\|---[-|: ]*")  # the line under the header, nothing else on it
 # A path: a token with a slash, or a bare file name with a known extension.
 PATH_RE = re.compile(r"(?<![\w./~-])((?:[\w.~-]+/)+[\w.-]*|[\w.-]+\.(?:sh|py|md|bats"
                      r"|bash|json|txt|ya?ml|toml|js|ts|tsx|jsx|cfg|conf|ini|lock|env))")
@@ -122,21 +125,26 @@ def names_any(tokens, paths):
 
 def read_rows(log_path):
     try:
-        with open(log_path, encoding="utf-8") as fh:
-            lines = fh.read().splitlines()
+        # newline="" keeps a lone \r; not splitlines(), as in diff_facts().
+        with open(log_path, encoding="utf-8", newline="") as fh:
+            lines = fh.read().replace("\r\n", "\n").split("\n")
     except (OSError, UnicodeDecodeError) as exc:
         raise PrefilterError(f"cannot read the log {log_path}: {exc}") from exc
     if "## Entries" not in lines:
         raise PrefilterError(f"no '## Entries' heading in {log_path}")
-    rows, header = [], None
+    rows, header, rule = [], None, None
     for i in range(lines.index("## Entries") + 1, len(lines)):
         line = lines[i]
         if header is None:
             if line.startswith("| Date |"):
-                header = (line, lines[i + 1] if i + 1 < len(lines) else "")
+                rule = i + 1
+                header = (line, lines[rule] if rule < len(lines) else "")
+                if not RULE_RE.fullmatch(header[1]):
+                    raise PrefilterError(
+                        f"{log_path}:{rule + 1} is not the |---| line under the table header")
             elif line.lstrip().startswith("|"):  # any table line, dated or not
                 raise PrefilterError(f"{log_path}:{i + 1} is a row above the table header")
-        elif line.strip() and not line.startswith("|---"):
+        elif line.strip() and i != rule:
             if not ROW_RE.match(line):  # a row it cannot date, it might drop wrongly
                 raise PrefilterError(
                     f"{log_path}:{i + 1} is not a dated table row; read the log in full")
