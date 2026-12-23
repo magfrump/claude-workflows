@@ -393,8 +393,7 @@ check_fixture_verdicts() {
 # 8 or nproc when lower. One full-suite run at --jobs 8 took 140 s against
 # 451 s serial on 16 cores (Q-090, docs/working/questions-archive.md); each
 # of the gate's two runs is bounded by its slowest file, so the gate gains
-# less than that (first gate at --jobs 8: 171 s fast + 154 s slow, on a
-# loaded host). HEALTH_CHECK_JOBS=1 runs serially, for a suspected timing
+# less than that. HEALTH_CHECK_JOBS=1 runs serially, for a suspected timing
 # flake. The value is checked here with run-tests.sh's --jobs grammar (keep
 # the two regexes equal), so a bad one fails the gate by name rather than as
 # the runner's usage error mid-gate. Falling back to serial without GNU
@@ -519,20 +518,41 @@ check_shellcheck() {
         return
     fi
 
-    local all_ok=true
-    for f in "${shell_files[@]}"; do
-        local relpath="${f#"$REPO_ROOT"/}"
-        # -x follows sourced files; -e SC1091 skips missing sourced files;
-        # -s bash sets the shell for .bats files lacking a shebang;
-        # -S warning ignores info-level findings (SC2016 et al) so the
-        # gate trips only on genuine warnings or errors.
-        if shellcheck -x -e SC1091 -s bash -S warning "$f" 2>/dev/null; then
-            pass "$relpath"
-        else
-            fail "$relpath"
-            all_ok=false
-        fi
+    # Lint 8 files at a time. Each lint leaves its exit status in a file of its
+    # own, and the verdicts below read those files, in list order. `wait -n` only
+    # paces the starts, so a status it reports or misses decides nothing. It can
+    # miss a lint that has already ended, so the running ones are counted anew
+    # before each start; one start per `wait -n` would lose a slot at each miss.
+    local workers=8 out i rc relpath
+    if ! out="$(mktemp -d)"; then
+        fail "no temporary directory for shellcheck's output, so nothing was linted"
+        return
+    fi
+    for i in "${!shell_files[@]}"; do
+        while (( $(jobs -rp | wc -l) >= workers )); do wait -n || true; done
+        {
+            rc=0
+            # -x follows sourced files; -e SC1091 skips missing sourced files;
+            # -s bash sets the shell for .bats files lacking a shebang;
+            # -S warning ignores info-level findings (SC2016 et al) so the
+            # gate trips only on genuine warnings or errors.
+            shellcheck -x -e SC1091 -s bash -S warning "${shell_files[i]}" >"$out/$i" 2>/dev/null || rc=$?
+            echo "$rc" >"$out/$i.status"
+        } &
     done
+    wait
+
+    for i in "${!shell_files[@]}"; do
+        relpath="${shell_files[i]#"$REPO_ROOT"/}"
+        rc="$(cat "$out/$i.status" 2>/dev/null)" || rc=""
+        [[ ! -s "$out/$i" ]] || cat "$out/$i"
+        case "$rc" in
+            0) pass "$relpath" ;;
+            [1-4]) fail "$relpath" ;;  # the codes shellcheck itself exits with
+            *) fail "$relpath: shellcheck could not start or did not finish (exit status: ${rc:-none})" ;;
+        esac
+    done
+    rm -rf "$out"
 }
 
 # ── 7. Workflow value-justification frontmatter ───────────────────────────
