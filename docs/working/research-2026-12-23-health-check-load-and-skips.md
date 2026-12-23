@@ -86,6 +86,7 @@ Each new case fails on the old scripts (525aa083) and passes on the new:
 | 3 | gate 11: `dir/` and globs are followed; a path git never tracked and a date that is no real day are warned about | `dir/` reads as missing, `src/*.sh` and the mistyped `scr/` as fresh, 2021-02-30 is accepted |
 
 - With the real `run-tests.sh`, bats and load files, in a throwaway repo with two failing tests 6 s apart: two readings, 6 s apart, before the end of the run.
+- With the loop stopped by TERM instead of KILL, the second case is killed at its time limit and fails.
 - `scripts/hermeticity-lint --root .`: exit 0.
 - `scripts/confine-tests.sh --probe`: exit 3, "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." So hermeticity rests on the lint and the runner here.
 - Failure-pattern skip: no new shape; the dropped inputs are the silent skips the last build recorded, and the load lines are a feature

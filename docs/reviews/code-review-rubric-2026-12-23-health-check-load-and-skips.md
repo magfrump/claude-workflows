@@ -3,7 +3,7 @@ Fact-check runs: 1
 
 # Code Review Rubric
 
-**Scope:** main...HEAD (full branch, first loop pass) | **Reviewed:** 2026-12-23 | **Status: ✅ PASSES REVIEW** — no red; every amber fixed
+**Scope:** main...HEAD (full branch, first loop pass) | **Reviewed:** 2026-12-23 | **Status: ✅ PASSES REVIEW** — no red; every amber fixed, or acknowledged with a revisit trigger
 
 Iteration 1 of 3. "Doc" is `docs/working/research-2026-12-23-health-check-load-and-skips.md`.
 

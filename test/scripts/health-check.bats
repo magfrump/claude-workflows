@@ -386,7 +386,7 @@ _run_with_load() {
   printf '%s\n' '#!/usr/bin/env bash' "$@" > "$BATS_TEST_TMPDIR/runner"
   chmod +x "$BATS_TEST_TMPDIR/runner"
   run env -u HEALTH_CHECK_SKIP_BATS -u HEALTH_CHECK_JOBS HEALTH_CHECK_RUN_TESTS="$BATS_TEST_TMPDIR/runner" \
-    timeout 60 bash -c 'trap "" TERM; source "$1"; REPO_ROOT="$2" LOAD_PROC="$3/proc" LOAD_CGROUP="$3/cgroup" LOAD_POLL=0.1
+    timeout -s KILL 60 bash -c 'trap "" TERM; source "$1"; REPO_ROOT="$2" LOAD_PROC="$3/proc" LOAD_CGROUP="$3/cgroup" LOAD_POLL=0.1
       check_bats; echo "FAIL=$FAIL"' _ "$SCRIPT" "$BATS_TEST_TMPDIR/repo" "$LOAD"
   echo "$output"
 }
