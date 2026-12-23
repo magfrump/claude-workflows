@@ -928,8 +928,8 @@ new tip still gets its own merge entry.
   table, the grammar's closing lines below it, then the TIP, `--check`'s lines and any marker body): the full TIP (row 673), `--check`'s lines as printed (its advisory `rubric`
   lines included: an `open` row is a red or amber the check could not count as closed), the `**How it was reviewed:**` line (below), the `**Open points:**` line (below), and a note on each path
   that is an instruction or prompt file, a dot path or gate code, which self-merge's floor
-  would have refused (rows 680, 683; an enforcement file outside gate code is not one unless a
-  gate line says so), and on each `(symlink)` or `(gitlink)` path line. A `merge-gate-` entry also has a line
+  would have refused (rows 680, 683; being an enforcement file alone does not put a path
+  there), and on each `(symlink)` or `(gitlink)` path line. A `merge-gate-` entry also has a line
   `**What an attacker would want here:** WHAT`, naming outside parties only, such as a stranger's text
   that reaches a session, never the code's own author, who is out of scope. Options **[1] merge**, **[2] drop**, **[3] changes
   needed** (the answer's note goes back to the loop), and [4] for a loop's pick (below). A `refuse` verdict is filed as
@@ -975,45 +975,47 @@ verdict and adds no check.
 
 **Open points.** Every merge entry has, right after its `**If you say no:**` line, one line
 `**Open points:** WHAT. You are asked because REASON.`, in place of the grammar's `**Why it's
-yours:**` line. WHAT names each point below that holds for TIP, the weightiest first, in plain
-words, with the option that acts on it (a commit under one point only):
+yours:**` line, in the cycle's own words, never a quote. Read its two sources on the branch, the
+rubric and the loop's research doc, with `git -C WT show 'TIP:PATH'`. WHAT names each point below
+that holds for TIP, the weightiest first, in plain words, with the option that acts on it (a
+commit is named once, with every point it meets):
 - a `rubric` line reads `open` or `stale`, or `unread` for a fault in the file, or counts paths
   outside `docs/` with no rubric ([3]; the row or the reason stays in `**How it was
   reviewed:**`);
-- commits no review pass read ([3]), each with its changed lines: every hash followed by a
-  `diff --git` line (under a merge, a file resolved by hand) in the output of
-  `git -C WT -c log.showSignature=false log --full-history --remerge-diff --shortstat -p --format=%h STAMP..TIP --not refs/heads/main -- ':(top)' ':(top,exclude)docs/reviews/' ':(top,exclude)docs/working/'`,
-  STAMP being the `Commit:` line of the newest rubric a `rubric` line names, hex only and an
-  ancestor of TIP. When the brief's deliverable is a file under `docs/working/`, run it with
-  that path alone after `--` too. The docs-only `none` is this point, as "no review record,
-  docs only";
+- commits no review pass read ([3]), each with its changed lines. Send the output of
+  `git -C WT -c log.showSignature=false log --no-color --full-history --remerge-diff --shortstat -p --format=%h STAMP..TIP --not refs/heads/main -- ':(top)' ':(top,exclude)docs/reviews/' ':(top,exclude)docs/working/'`
+  (or `refs/heads/master`) to a file in the orchestrator's directory, then read only
+  `grep -E '^([0-9a-f]+$|diff --git | [0-9]+ files? changed)' FILE`: each hash followed by a
+  `diff --git` line is one (under a merge, a file resolved by hand). STAMP is the `Commit:` line
+  of the newest rubric a `rubric` line names, hex only and an ancestor of TIP. When the brief's
+  deliverable is a file under `docs/working/`, run it with that path alone after `--` too. The
+  docs-only `none` is this point, as "no review pass read it (docs only, so none was required)";
 - the loop's pick, when [4] is offered for it ([4]);
 - a departure from the brief, or a defect or a limit in how the merged result behaves ([3]),
-  that the marker ("the loop says ..."), a red or amber rubric row closed without a fix
-  (`Acknowledged`, `Deferred`, `Won't-Fix`, `Waived`, `Split`) or the entry's own text names,
-  but not a flaw only in a commit message, a review record or a comment. An empty marker body
-  adds "the loop named no departure or limit";
-- the unit removes or loosens a check, a refusal or a review, and no owner answer asks for that
-  removal ([2]); an earlier approval that only foresaw it is quoted here and settles nothing;
+  that the marker or the research doc ("the loop says ..."), a red or amber rubric row whose
+  Status is not a plain `Fixed` or `Resolved`, or the entry's own text names, but not a flaw
+  only in a commit message, a review record or a comment;
+- the unit removes or loosens a check, a refusal or a review ([2]); an earlier approval that only
+  foresaw it is named by its Q-ID and settles nothing;
 - the merge leaves something one `git revert` does not undo ([2] or [3]);
 - the entry's own text gives another reason to prefer [2] or [3].
-A point whose source could not be read (no usable STAMP beside a rubric, a failed git call, an
-`unread` line naming a failed read, a `--marker` skip) reads "not checked: WHY". One that an
-owner answer on the default branch settles, never one only the marker or the branch calls
-settled, reads "settled by you: POINT (Q-NNN [N], PATH:LINE)"; an approval of an earlier tip
+A point whose source could not be read (no usable STAMP beside a rubric, a git call that failed
+or warned, an `unread` line naming a failed read, a `--marker` skip) reads "not checked: WHY".
+One that an owner answer the Rules name asks for or settles reads "settled by you: POINT
+(WHERE)", WHERE its Q-ID and option, if any, and PATH:LINE; an approval of an earlier tip
 settles nothing about code changed since. With no point, none "not checked" and none settled,
 WHAT is "none that the record shows"; with only settled ones, "none open; settled by you: ...".
 Never say that there is nothing to decide, or that the change is safe.
-When a point names [3], the [3] row says what a bare [3] asks for (every point marked [3], if
-it says nothing else); when the brief has used its last dispatch, the line says that [3]
-starts no new pass.
+The [3] row says what a bare [3] asks for: every point marked [3], if it says nothing else; with
+no such point, that [3] needs a note. When the brief has used its last dispatch, the line says
+that [3] and [4] start no new loop run.
 REASON is the first of these that applies: the gate refused PATH (its `deny` lines stay with
 the quoted lines at the end); the approved tip changed, for a re-asked entry; the change edits
 gate code (PATH), for a `merge-gate-` heading; this repo's `Build-loop policy:` is review or
-unset; the brief's stated reason ("its brief says ..."); the reason in the record's `8.` line
-("the cycle record says ..."); else "its brief says review, without giving a reason". This line
-never says that the floor or a gate rule holds a path unless a gate line for TIP shows it;
-where a quoted reason claims that, give only the kind of file it names.
+unset; the brief's stated reason ("its brief says ..."); the reason on the `8.` line of the
+record that wrote the brief ("the cycle record says ..."); else "its brief says review, without
+giving a reason". This line never says that the floor or a gate rule holds a path unless a gate
+line for TIP shows it; where a stated reason claims that, give only the kind of file it names.
 The line is the cycle's reading: it changes no verdict and removes no option.
 
 **A merge refused for files in the main checkout.** When `--merge`, with or without
@@ -1488,8 +1490,7 @@ ones:
   isolation) whose prompt is every line after `dispatched N`, as printed, never retyped
   (plus, for a send-back, one last line: "Answered for you: Q-NNN, ..., read from the
   default branch's questions files." (an answers file's answer: its PATH:LINE added), the `Applied:` IDs for TIP, its merge entry's
-  included, whose answer carries a note for the loop or that offered [4], or that is [3] on an entry whose [3] row says
-  what a bare [3] asks for, given as "Q-NNN (its first `Q-NNN:` line, or PATH:LINE, decides: [4] applies
+  included, whose answer carries a note for the loop or is a merge entry's [3], or that offered [4], given as "Q-NNN (its first `Q-NNN:` line, or PATH:LINE, decides: [4] applies
   that row's option; a bare [3] asks for what its row says; no line keeps the pick)"; for an auto send-back, step 7's
   `auto@TIP12=redispatch` or refused approved merge, that line is instead "Sent back for
   you: the gate refused TIP: REFUSAL-LINE; merge the default branch in (see the merge rule

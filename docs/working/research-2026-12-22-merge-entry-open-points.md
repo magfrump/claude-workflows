@@ -37,8 +37,8 @@ Seeded with `docs/constraints.md` and the brief. H1 to H4 rule out nothing below
 | Option | Finds what the draft's finds | Cost in the skill | Kept? |
 |---|---|---|---|
 | a. The draft's commands | yes | about 9 lines | no |
-| b. One `log --full-history --remerge-diff -p --shortstat ... --not refs/heads/main` | yes, side branches included | about 5 lines | **yes** |
-| c. `git diff STAMP TIP` | no: it also counts what a merge of main brought in (78 files on Q-480) | 1 line | no |
+| b. One `log --full-history --remerge-diff -p --shortstat ... --not refs/heads/main` | yes, a side branch's commits included when they change a path the command reads | about 5 lines | **yes** |
+| c. `git diff STAMP TIP` | no: it also counts what a merge of main brought in (78 files outside `docs/` on Q-480) | 1 line | no |
 | d. A script or a gate line that prints them | yes | none | no: the brief rules out script changes |
 
 Path A: b is shorter and never worse on the evidence below.
@@ -48,7 +48,7 @@ Path A: b is shorter and never worse on the evidence below.
 | Option | Every rule holds | Size | Kept? |
 |---|---|---|---|
 | a. The draft word for word | yes | 46 lines, 3,925 bytes | no |
-| b. The draft's rules, reworded, with choice 1's command | yes | 43 lines, 3,566 bytes | **yes** |
+| b. The draft's rules, reworded, with choice 1's command | yes | 42 lines, 3,565 bytes before review, 44 and 3,871 after | **yes** |
 | c. b without the points few entries had | no | about 3 lines less | no |
 | d. A reference file read only when an entry is filed | yes | one pointer line | no: the brief puts the paragraph in step 7 |
 
@@ -58,12 +58,22 @@ One-line choices: the specimens of the three forms live in the test, not the ski
 
 ## Departures from the draft
 
-- **The commands.** One command replaces three and the `merge-base --is-ancestor` check on side branches. `--not refs/heads/main` leaves out what main brought in, so a side branch's own commits are listed by hash instead of being found through a parent. The draft's `--sparse` is gone: with `--full-history` it changed nothing.
+- **The commands.** One command replaces three and the `merge-base --is-ancestor` check on side branches. `--not refs/heads/main` leaves out what main brought in, so a side branch's own commits are listed by hash instead of being found through a parent. A side branch that changed only `docs/reviews/` or `docs/working/` no longer counts, as the branch's own commits there never did. The draft's `--sparse` is gone: with `--full-history` it changed none of the commits listed with a diff.
 - **`git -C WT` and the signature pin** are written in the command, not described after it.
 - **The document rule** says to run the command with that path alone. The draft said "run them for that file too".
 - **"A `none` rubric line leaves no STAMP: ... the other is the point above"** is cut. The first point already names the `none` that counts paths outside `docs/`.
-- **Wording only**: "a commit named under one point is not named again" is now "a commit under one point only"; "In this line, never state ..." is now "This line never says ...".
-- The four clauses for the "ready, review" bullet and step 10 are as drafted.
+- **A branch named `master`** is allowed for in a parenthesis; the draft wrote DEFAULT-BRANCH.
+- **Changed after review pass 1**, each to keep the "none" form honest or to agree with a rule already in the skill:
+  - The loop's research doc is a source beside the marker. Loops write their departures there, and the loop prompt asks for a marker body only for a question. The draft's words for an empty marker ("the loop named no departure or limit") are cut for the same reason: they would often be false.
+  - A rubric row counts unless its Status is a plain `Fixed` or `Resolved`. The draft listed five words, but the gate also closes a row whose Status says `Open` or `Stands` when its author note qualifies.
+  - The command's output goes to a file and only hashes, file headers and counts are read: patches ran to 98,678 bytes on one tip, and a shortened read would lose commits without an error.
+  - The settled form takes any owner answer the Rules name, a decision record included, and covers a removal the owner asked for. The draft's "never one the marker or the branch reports as settled" is left to that Rule.
+  - A commit is named once with every point it meets, so "not reviewed" is not lost under another point.
+  - Step 10 gives the loop the entry's ID for every [3], as step 7 already says, and the [3] row asks for a note when no point names [3].
+  - The line is in the cycle's own words, since the Rules ban quoted text at column 0.
+- **Known limits.** A commit after the stamp that edits only `docs/working/` or `docs/reviews/`, another brief included, is not listed (the loop prompt forbids that edit). A `Commit:` stamp that is valid but wrong goes unseen, as the gate's own fix count has it.
+- **Wording only**: "a commit named under one point is not named again" is now "a commit is named once"; "In this line, never state ..." is now "This line never says ...".
+- The clause on enforcement files and the one in step 10 are reworded (above); the other two are as drafted.
 
 ## Checks
 
@@ -79,11 +89,13 @@ One-line choices: the specimens of the three forms live in the test, not the ski
 | ab6ef295^2 (the design doc's branch) | aeeb02ee | nothing; for its research doc alone, 64d62b3d, 49 and 39 |
 | d6395450 (kept its own side of a conflict) | its first parent | itself, one file |
 
-**Against the draft's commands.** Of the 80 newest build-loop merges, 68 have a rubric with a usable stamp. On all 68, the draft's commit and merge commands and the new one named the same commits; 30 had at least one. So none of them holds an unread side branch, and that case rests on a scratch repo and the new test.
+The first five rows and the last were run again with the filter the skill now has, with the same result.
+
+**Against the draft's commands.** Of the 80 newest build-loop merges, 68 have a rubric with a usable stamp. On all 68 (main at 782b3b75), the draft's commit and merge commands and the new one named the same commits; 30 had at least one. So none of them holds an unread side branch, and that case rests on a scratch repo and the new test.
 
 **The test fails on the old text.** With the skill of 782b3b75, the new case fails at "no single Open points paragraph", and the two updated cases fail at their changed phrase. With `--remerge-diff` or `--not refs/heads/main` taken out of the command, the new case fails on the hashes.
 
-**Size.** `skills/dev-cycle/SKILL.md` gains 45 lines and 3,852 bytes (50 lines added, 5 removed; 124,407 to 128,259 bytes). The paragraph is 43 lines and 3,566 bytes of that, against the draft's 46 and 3,925.
+**Size.** `skills/dev-cycle/SKILL.md` gains 46 lines and 4,093 bytes (51 lines added, 5 removed; 124,407 to 128,500 bytes). The paragraph is 44 lines and 3,871 bytes of that, against the draft's 46 and 3,925.
 
 ## Gotchas
 
