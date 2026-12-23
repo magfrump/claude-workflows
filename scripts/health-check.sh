@@ -8,6 +8,11 @@
 #
 # No arguments or options. Exits 0 if all checks pass, non-zero otherwise.
 #
+# Missing tools: without bats (check 5) or shellcheck (check 6) the run fails
+# and says what went unchecked; so does a directory check 6 cannot read while it
+# lists files. HEALTH_CHECK_SKIP_BATS=1 (below) only warns. Without jq, check 8's
+# wiring half warns: it never fails a run.
+#
 # Environment:
 #   HEALTH_CHECK_SKILLS_DIR  Directory scanned for skill files (checks 1, 9, 12, 13).
 #                            Defaults to "$REPO_ROOT/skills". Test-only seam:
@@ -249,7 +254,7 @@ check_workflow_crossrefs() {
         local workflows
         workflows="$(extract_workflows "$path")"
         if [[ -z "$workflows" ]]; then
-            warn "$mdfile: no workflow references found"
+            fail "$mdfile: no workflow references found, so none were checked"
             continue
         fi
 
@@ -322,8 +327,10 @@ check_md_consistency() {
 check_fixture_verdicts() {
     section "Fixture ↔ expected-verdicts coverage"
 
+    local count=0
     for skill_dir in "$REPO_ROOT"/test/skills/*/; do
         [[ -d "$skill_dir/fixtures" ]] || continue
+        count=$((count + 1))
         local skill_name
         skill_name="$(basename "$skill_dir")"
         local verdicts_file="$skill_dir/expected-verdicts.bash"
@@ -363,6 +370,7 @@ check_fixture_verdicts() {
             pass "$skill_name: all fixtures have verdicts and vice versa"
         fi
     done
+    [[ $count -gt 0 ]] || fail "No fixtures found under test/skills/, so none were checked"
 }
 
 # ── 5. BATS tests ──────────────────────────────────────────────────────────
@@ -408,7 +416,7 @@ check_bats() {
     fi
 
     if ! command -v bats &>/dev/null; then
-        warn "bats not installed, skipping"
+        fail "bats is not installed, so no BATS suite was run — install it (Debian: apt-get install bats; the devcontainer image has it), then rerun"
         return
     fi
 
@@ -470,11 +478,20 @@ _not_run_note() {
 
 # ── 6. shellcheck ───────────────────────────────────────────────────────────
 
+# _list_shell_files <find prune arguments...>: the files to lint, NUL-separated,
+# .bats last (they're bash too). Non-zero when either find reported an error.
+_list_shell_files() {
+    local rc=0
+    find "$REPO_ROOT" "$@" -type f \( -name '*.sh' -o -name '*.bash' \) -print0 || rc=1
+    find "$REPO_ROOT" "$@" -type f -name '*.bats' -print0 || rc=1
+    return "$rc"
+}
+
 check_shellcheck() {
     section "shellcheck"
 
     if ! command -v shellcheck &>/dev/null; then
-        warn "shellcheck not installed, skipping"
+        fail "shellcheck is not installed, so no shell file was linted — install it (Debian: apt-get install shellcheck; the devcontainer image has it), then rerun"
         return
     fi
 
@@ -488,7 +505,7 @@ check_shellcheck() {
     # cycle's worktrees go there (build-loop.sh --worktree-base), and find does
     # not read the .gitignore that hides them from git.
     #
-    # Both prunes are ANCHORED at $REPO_ROOT. An unanchored '*/.claude/*' is
+    # The prunes are ANCHORED at $REPO_ROOT. An unanchored '*/.claude/*' is
     # matched against the absolute path, so when the checkout ITSELF sits under a
     # .claude/ dir — which is exactly where the worktrees above live — it excludes
     # every file in the repo, and the gate reports green having linted nothing.
@@ -496,25 +513,36 @@ check_shellcheck() {
     # ours to fix) and archive/ holds retired code kept for the record (the
     # 2026-08-20 benchmark archival moved scripts there precisely to take them
     # out of the live gates — run-tests.sh stopped collecting them; this gate
-    # must too).
-    local shell_files=()
-    while IFS= read -r -d '' f; do
-        shell_files+=("$f")
-    done < <(find "$REPO_ROOT" -type f \( -name '*.sh' -o -name '*.bash' \) \
-        -not -path "$REPO_ROOT/.git/*" -not -path "$REPO_ROOT/.claude/*" -not -path "$REPO_ROOT/.worktrees/*" \
-        -not -path "$REPO_ROOT/external/*" -not -path "$REPO_ROOT/archive/*" -print0)
+    # must too). find never enters a pruned directory, so nothing unreadable or
+    # short-lived in one can fail the listing.
+    local d prune=()
+    for d in .git .claude .worktrees external archive; do
+        prune+=(-path "$REPO_ROOT/$d" -prune -o)
+    done
 
-    # Also include .bats files — they're bash
-    while IFS= read -r -d '' f; do
-        shell_files+=("$f")
-    done < <(find "$REPO_ROOT" -type f -name '*.bats' \
-        -not -path "$REPO_ROOT/.git/*" -not -path "$REPO_ROOT/.claude/*" -not -path "$REPO_ROOT/.worktrees/*" \
-        -not -path "$REPO_ROOT/external/*" -not -path "$REPO_ROOT/archive/*" -print0)
+    local out try listed="" shell_files=()
+    if ! out="$(mktemp -d)"; then
+        fail "no temporary directory for shellcheck's output, so nothing was linted"
+        return
+    fi
+
+    # find fails on a directory it cannot read, and also on one another session
+    # deletes during the walk. Only the first kind fails every try, and only a
+    # listing without any error counts as complete.
+    for try in 1 2 3; do
+        if _list_shell_files "${prune[@]}" >"$out/files" 2>"$out/errors"; then listed=$try; break; fi
+    done
+    if [[ -z "$listed" ]]; then
+        fail "could not list every shell file, so some were not linted — make what find names here readable, or remove it, then rerun:"
+        sort -u "$out/errors"
+    fi
+    mapfile -d '' -t shell_files <"$out/files"
 
     # A zero-file scan is a broken discovery, not a clean repo: this gate exists
     # in a repo that is mostly shell. Fail rather than pass vacuously.
     if [[ ${#shell_files[@]} -eq 0 ]]; then
         fail "No shell files found — the discovery glob is broken, not the repo clean"
+        rm -rf "$out"
         return
     fi
 
@@ -524,11 +552,7 @@ check_shellcheck() {
     # miss a job that has already ended (seen under `bash -c`, as the tests run
     # this, and when the job itself is killed), so the running ones are counted
     # before each start; one start per `wait -n` would lose a slot at each miss.
-    local workers=8 out i rc relpath
-    if ! out="$(mktemp -d)"; then
-        fail "no temporary directory for shellcheck's output, so nothing was linted"
-        return
-    fi
+    local workers=8 i rc relpath
     for i in "${!shell_files[@]}"; do
         while (( $(jobs -rp | wc -l) >= workers )); do wait -n || true; done
         {
@@ -549,7 +573,13 @@ check_shellcheck() {
         [[ ! -s "$out/$i" ]] || cat "$out/$i"
         case "$rc" in
             0) pass "$relpath" ;;
-            [1-4]) fail "$relpath" ;;  # the codes shellcheck itself exits with
+            [1-4])  # the codes shellcheck itself exits with; 2: it could not read the file
+                # stat, not -e: a file behind a permission error still exists, and fails
+                if [[ "$rc" == 2 && "$(LC_ALL=C stat -- "${shell_files[i]}" 2>&1)" == *": No such file or directory" ]]; then
+                    warn "$relpath: deleted while the check ran, so not linted"
+                else
+                    fail "$relpath"
+                fi ;;
             *) fail "$relpath: shellcheck could not start or did not finish (exit status: ${rc:-none})" ;;
         esac
     done
@@ -617,7 +647,7 @@ check_hook_permissions() {
     done
 
     if [[ $count -eq 0 ]]; then
-        warn "No hook scripts found in hooks/"
+        fail "No hook scripts found in hooks/, so none were checked"
     else
         pass "$count hook(s) checked"
     fi
