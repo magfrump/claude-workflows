@@ -52,8 +52,8 @@ unsure() {
   exit 4
 }
 trap 'cd /; [ -z "$T" ] || rm -rf -- "$T"' EXIT
-# Bash runs this once the claude call in progress has ended, so nothing is still writing
-# to the temp dir when it goes.
+# Bash runs this once the claude call in progress has ended, so claude is no longer
+# writing to the temp dir when it goes.
 trap 'unsure "interrupted"' INT TERM HUP
 
 T=$(mktemp -d) || unsure "could not make a temp dir under ${TMPDIR:-/tmp}"

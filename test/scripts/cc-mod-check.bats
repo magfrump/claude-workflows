@@ -3,8 +3,8 @@
 # Tests for scripts/cc-mod-check.sh, and static checks of the Dockerfile steps that run it.
 #
 # `claude` is a stub on a PATH that holds nothing else but the tools the script and the
-# stub use. The stub finds the planted mods where the real program looks for them, takes only the
-# arguments the script may pass, and writes log lines copied from a real debug log
+# stub use. The stub finds the planted mods where the real program looks for them, takes
+# only the arguments the script may pass, and writes verdict lines copied from a real debug log
 # (Claude Code 2.1.354 and 2.1.356 write the same ones; the runs are described in
 # docs/working/research-2026-12-22-cc-mod-check-build.md).
 # These tests show the script's logic. That the real program honours the managed file is
@@ -410,7 +410,7 @@ EOF
   local step
   for step in "$payload" "$control" "$file" "$check"; do
     echo "$step"
-    # Exactly one of each: a second copy could undo the first, or run in the wrong place.
+    # Exactly one line of each form: a second copy could undo the first, or run in the wrong place.
     [[ -n "$step" && "$step" != *$'\n'* ]]
   done
   # Nothing else names the managed settings directory.

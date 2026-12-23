@@ -210,6 +210,9 @@ own refusal (`allowManagedModsOnly`).
   file exists and be refused after it, or the build stops.
 - **What the check does not cover:** a logged-in session, where the server can send
   feature flags, and a Claude Code that updated itself after the build.
+- **If your account's organization sends managed settings,** those replace this file by
+  default, without a warning, and the check still passes. The option must then be set there
+  too. `/status` in a session names the source in use.
 
 If the build stops there, see [When the mod check fails](#when-the-mod-check-fails). The
 reasoning and the measurements are in
@@ -395,15 +398,17 @@ accepting it. Their commits carry
 | Exit | The line says | What it means |
 |---|---|---|
 | 2 | a usage message | The script was called wrongly (a bug in the Dockerfile line), or `CC_MOD_CHECK_TIMEOUT` is not a number of seconds. |
-| 3, plain run | `LOADED planted mods` | This version does not honour the managed file. Do not work around the check: the deny rules and hooks can be bypassed. |
+| 3, plain run | `LOADED planted mods` | This version does not honour the managed file, or the file is missing, misspelled or not readable by `node`. Do not work around the check: the deny rules and hooks can be bypassed. |
 | 3, `--control` | `refused planted mods` | The mods did not load even without the file. Either the file was already there, or this version refuses mods by itself. |
-| 4, with `admitted, did not run` | `cannot tell` | Treat it as `LOADED`: Claude Code let the mod in, and only the mod's own write failed. |
-| 4, otherwise | `cannot tell` | No verdict: Claude Code did not start, was stopped, ran out of time, or logs in words the script does not know. The control may still hold, but nothing shows it. |
+| 4, plain run | `admitted, did not run` | Treat it as `LOADED`: Claude Code let the mod in, but the mod left no marker. |
+| 4, `--control` | `admitted, did not run` | Mods load, as they should here, but the planted ones no longer work on this version. The fix is in `plant()` in the script. |
+| 4, otherwise | `cannot tell` | No verdict: the script could not set up its temp dir, or Claude Code did not start, was stopped, ran out of time, or logs in words the script does not know. The control may still hold, but nothing shows it. |
 
 What to do, in this order:
 
-1. **On exit 4, launch again.** A slow machine can run out of the 60 seconds. If it always
-   does, set `CC_MOD_CHECK_TIMEOUT` (seconds) in front of the script on both `RUN` lines.
+1. **On exit 4, launch again,** unless the line says `admitted, did not run`. A slow
+   machine can run out of the 60 seconds. If it always does, set `CC_MOD_CHECK_TIMEOUT`
+   (seconds) in front of the script on both `RUN` lines.
 2. **Fetch the current version** if the image's Claude Code is old: see
    [Refreshing the image's Claude Code](#refreshing-the-images-claude-code). Versions
    before 2.1.328 probably lack the option (2.1.316 did not list its plugin).
@@ -420,11 +425,11 @@ What to do, in this order:
    file. If none does, this version refuses mods by itself: hold the image as in 3 until
    the control step is changed to suit.
 
-For 3, 4 and 5, commit the edit (the file needs a `Live-verified:` trailer) and run
+Commit every edit made in 1, 3, 4 or 5 (the file needs a `Live-verified:` trailer) and run
 `./devcontainer-config/install.sh`, which installs and blesses it. `cc-isolated --bless`
-alone would bless the unchanged installed copy. **Undo the edits** once a build with a new
-refresh date passes both check steps on `latest`; until then the container stays off
-`latest` without saying so.
+alone would bless the unchanged installed copy. **Undo a hold later:** the container stays
+off `latest` without saying so. Set `CLAUDE_CODE_VERSION` back to `latest` with a new
+refresh date, and once that build passes both check steps, drop `DISABLE_AUTOUPDATER`.
 
 If exit 4 persists, no mod was admitted, and the log wording has changed, the fix is in
 `judge()` in the script, and in the stub in `test/scripts/cc-mod-check.bats`.
