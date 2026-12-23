@@ -1,6 +1,6 @@
 # Research: two tests-only fixes to the suites every health run runs
 
-**`test/scripts/health-check.bats` alone now takes 64 s instead of 146 s, and the `--ended` test no longer fails when the clock steps back 2 s.** No script changed. Five other tests can fail on a clock step here; they are listed in section 3 and left alone.
+**`test/scripts/health-check.bats` alone now takes 64 s instead of 146 s, and the `--ended` test no longer fails when the clock steps back 2 s.** No script changed. Four other tests can fail on such a step, and two more only at midnight; section 3 lists them, unchanged.
 
 - **Goal**: Stop `health-check.bats` linting the whole repository for two check-1 tests, and make the `--ended` test in `build-loop-dispatch.bats` pass when the wall clock steps back.
 - **Problem framing**: the tests are at fault, not the code they test. Considered and discarded: "`build-loop.sh` should tolerate an ENDTIME slightly in the future". Its refusal is right, and the test is what hands it a time from a clock that then moved.
@@ -60,7 +60,7 @@ Not changed. Found by searching `test/` and the scripts it runs for every way th
 | `test/cc-first-open.bats:221` "the deadline holds inside one file's records..." | the same | **Yes, rarely**. Fails when the step is put in by hand |
 | `test/install-host.bats:779` T38 "backups are capped at the last 3 installs" | the epoch each install writes; the oldest is pruned. Installs are 1.5 to 2 s apart on a quiet machine | **Yes, rarely**: 3 of 8 runs failed with installs 2 to 4 reading 2 s behind the first |
 | `test/install-host.bats:285` T8 "a host install writes nothing outside the host destination" | file times: everything in the test's home but the destination must be older than a stamp made just after it | **Yes, rarely**: the step must fall between the two. Fails with the stamp set 2 s back |
-| `test/scripts/board.bats:303` "answer writes one answers-class commit..." | the date the board wrote against the date read after it | **Only in a step across local midnight** (inferred). The ordinary passing of midnight breaks it too |
+| `test/scripts/board.bats:305` "answer writes one answers-class commit..." | the date the board wrote against the date read after it | **Only in a step across local midnight** (inferred). The ordinary passing of midnight breaks it too |
 | `test/scripts/health-check.bats` "gate 12: a persona last sampled long ago..." | today's date in the test against the script's | **Only in a step across local midnight** (inferred): it would read -1 days |
 
 Looked at and safe on a 2 s step back:
