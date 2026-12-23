@@ -24,7 +24,7 @@ The Gradle name: the raw outputs are `docs/human-author/answers-11-7-26.txt` (un
 
 Failure-pattern grep: FP-073
 
-- FP-073 (a guard whose text deferred to deny rules that were never wired): prose about who enforces a deny rule must be checked against the code. Both hook statements were, in the table above. (Pattern: `fronting|gradle|auto-approve|deny-rule|doc-drift|stale-doc|comment-claim`.)
+- FP-073 (a guard whose text deferred to deny rules that were never wired): prose about who enforces a deny rule must be checked against the code. Both hook statements were, in the table above. (Pattern: `fronting|gradle|auto-approve|deny-rule|doc-drift|stale-doc|comment-claim`. It also hits FP-190, a swallowed `awk` failure, which does not bear on this change.)
 
 ## Design choices
 
@@ -56,8 +56,9 @@ sed 's/#.*//' devcontainer-config/egress/android.txt | grep -v '^[[:space:]]*$' 
 
 ## For the dev cycle
 
-Other current text checked for either claim (guides, comments, skills, tests, README, decisions). `README.md`'s entry on the hook, the hook's header and `init-firewall.sh` are already right. Outside this brief's Paths:
+Other current text checked for either claim (guides, comments, skills, tests, README, decisions). The hook's header and `init-firewall.sh` are already right. Outside this brief's Paths:
 
 1. `test/auto-approve-allowed-commands.bats`, the test named "deny rules in the settings files no longer change the hook's decision (Q-092)": the name is too wide since the narrowing, because an `Edit` deny rule does change it. The test body uses Bash deny rules only, so "Bash deny rules" in the name would fix it.
 2. `docs/decisions/log.md` row 76 (the decision that added `plugins-artifacts.gradle.org`) still calls the probe with a direct comparison "the open watch Q-393"; that watch was answered on 2026-12-15. The row also cites the profile's comment for the limit that no Host shown to be served was tried; the comment no longer says so, since one now was.
 3. `docs/working/watching.md`, the entry Q-393 (the host probe of 2026-12-15): its closing line still says "The name does not front"; the dated correction lower in the entry reverses it. The profile and the guide both point readers to that entry.
+4. `README.md` line 163, the entry on the hook: with an `Edit` deny rule it "gives no answer for a file write whose arguments are not all literal". The hook checks only `cp`, `mv`, `install`, `ln`, `tee` and `sed -i`, so the sentence should name them.
