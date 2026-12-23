@@ -14,6 +14,8 @@
 # A file's total is counted from the file as it is now, as bats' preprocessor
 # finds tests, running no bats and no test code; after an edit it can differ
 # from the run's. A failed name no longer in its file shows in bats' encoding.
+# A test killed with the run can count as failed: on a TERM bats' exit trap
+# records it unless the process reading bats' output died first.
 #
 # Exit status: 0 when a report or a one-line state was printed, 1 when
 # .bats/last-run is missing, 2 for a bad argument.
@@ -137,7 +139,7 @@ echo ""
 if [[ "$state" == running ]]; then
   echo "Next: wait for the run. To end a stuck test, kill that test's own process (the leaf under bats-exec-test in ps -ef --forest); bats ends the test and goes on, recording it as the test returns (usually failed). To stop the run, TERM its process group: kill -TERM -- -<pgid> (ps -o pgid= -p <bats pid>); a TERM to the bats process alone leaves the run and its lock alive. Not Ctrl-C, which makes bats delete this log. Then scripts/run-tests.sh --resume, under the same wrapper as the run."
 elif [[ "$next" == partial ]]; then
-  echo "Next: scripts/run-tests.sh --resume runs the tests without a result (under the same wrapper as the run, e.g. scripts/confine-tests.sh -- scripts/run-tests.sh --resume). If a resume adds no result, a setup_file failed or a file did not parse: the run's output names it."
+  echo "Next: scripts/run-tests.sh --resume runs the tests without a result (under the same wrapper as the run, e.g. scripts/confine-tests.sh -- scripts/run-tests.sh --resume). If a resume adds no result, a setup_file failed or a file did not parse: the run's output names it. A test killed with the run can be listed as failed; --failed re-runs it once the run is complete."
 elif [[ "$next" == unresolved ]]; then
   echo "Next: run the full selection again. $unresolved test(s) a --resume skipped have no earlier result (a log of the chain is gone), so --failed and --resume refuse this log."
 elif [[ "$failed" -gt 0 ]]; then

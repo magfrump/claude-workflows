@@ -97,12 +97,21 @@ wait_for() {
   return 1
 }
 
-# sleeper_fixture <path>: a fast suite whose second test parks in a sleep
-# (pid in $T/sleep.pid) and whose third fails.
+# PARK: the line a fixture test parks with (pid in $T/sleep.pid). The test's
+# process execs into the sleep, so a TERM to the run always leaves the test
+# without a result. Left as a bash waiting for a background sleep, it would run
+# bats' EXIT trap on the TERM, which records the test as failed whenever the
+# process reading bats' output outlives the trap's write to it: a race that a
+# loaded machine loses. The pid is written after the first exec, when that trap
+# is already gone, so once the file exists a TERM is safe.
+PARK='exec bash -c '\''echo $$ > "$1"; exec sleep 20'\'' _ "$BATS_TEST_DIRNAME/../sleep.pid"'
+
+# sleeper_fixture <path>: a fast suite whose second test parks and whose third
+# fails.
 sleeper_fixture() {
   fixture "$1" fast \
     '@test "s1" { true; }' \
-    '@test "s2" { sleep 20 & echo $! > "$BATS_TEST_DIRNAME/../sleep.pid"; wait; }' \
+    "@test \"s2\" { $PARK; }" \
     '@test "s3" { false; }'
 }
 
@@ -296,9 +305,7 @@ age_logs() {
 
   runner --failed
   [ "$status" -eq 1 ]
-  # 2 of 3 when s2's own failure line reaches the log before the TERM ends
-  # bats' output reader, which a loaded machine allows.
-  [[ "$output" == *"--failed: the last run ("*") recorded "[12]" of 3 tests: it did not complete"* ]]
+  [[ "$output" == *"--failed: the last run ("*") recorded 1 of 3 tests: it did not complete"* ]]
 }
 
 @test "--failed refuses the log of a run whose setup_file failed" {
@@ -514,13 +521,12 @@ parallel_shim() {
 
 # --- --resume and test-run-report.sh ----------------------------------------
 
-# hang_fixture <path>: a fast suite whose second test parks in a sleep (pid in
-# $T/sleep.pid) while $T/hang exists and passes otherwise, and whose third
-# fails.
+# hang_fixture <path>: a fast suite whose second test parks (see PARK) while
+# $T/hang exists and passes otherwise, and whose third fails.
 hang_fixture() {
   fixture "$1" fast \
     '@test "h1" { true; }' \
-    '@test "h2" { if [ -f "$BATS_TEST_DIRNAME/../hang" ]; then sleep 20 & echo $! > "$BATS_TEST_DIRNAME/../sleep.pid"; wait; fi; }' \
+    "@test \"h2\" { if [ -f \"\$BATS_TEST_DIRNAME/../hang\" ]; then $PARK; fi; }" \
     '@test "h3" { false; }'
 }
 
@@ -567,7 +573,7 @@ kill_hung_run() {
   [[ "$output" == *"Files: 2 selected, 1 complete, 1 partway, 0 not started"* ]]
   [[ "$output" == *"test/hang.bats (1 of 3)"* ]]
   [[ "$output" == *"test/alpha.bats: alpha flaky"* ]]
-  [[ "$output" == *"Next: scripts/run-tests.sh --resume"* ]]
+  [[ "$output" == *"Next: scripts/run-tests.sh --resume"*"A test killed with the run can be listed as failed; --failed re-runs it once the run is complete."* ]]
 
   # --failed refuses the incomplete log and points to --resume.
   runner --failed
