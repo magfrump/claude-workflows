@@ -539,3 +539,4 @@ Trigger: roadmap Now changed since today's earlier brainstorm and holds no item 
 - Re-dispatch a loop that stopped only because a subagent hung, without an owner entry (signal: Q-427, answered [1], and Q-502, the same stop)
 - A line that only looks like a range is a skip for an answered entry too (signal: the refused-range-line loop, review pass 1)
 - Remove the stray `.apir5-probe*.sh` files from the repo root (signal: the same loop's report)
+- The scrub test's 1200-line run asserts its output holds no control sequence (signal: the scrub-test-load-flake loop's review)
