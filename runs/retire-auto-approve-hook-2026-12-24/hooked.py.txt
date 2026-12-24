@@ -1,0 +1,9 @@
+"""usage: hooked.py IN.json OUT.json: add the real hook to a settings file."""
+import json
+import sys
+
+d = json.load(open(sys.argv[1]))
+d["hooks"] = {"PreToolUse": [{"matcher": "Bash", "hooks": [{
+    "type": "command",
+    "command": "bash \"$QPP_W/hooks/auto-approve-allowed-commands.sh\""}]}]}
+json.dump(d, open(sys.argv[2], "w"))

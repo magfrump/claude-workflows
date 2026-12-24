@@ -1,6 +1,6 @@
 # 023: Wire the hooks from the image, by merge rather than by link
 
-**Date:** 2026-07-30 · **Status:** Accepted · **Amended:** 2026-07-30 (A, B below)
+**Date:** 2026-07-30 · **Status:** Accepted · **Amended:** 2026-07-30 (A, B below), 2026-12-24 (C below)
 
 Installed and verified on 2026-07-30: the image was rebuilt, `link-claude-home.sh` ran,
 and all eight wiring entries are live in `~/.claude/settings.json` with `{{CLAUDE_DIR}}`
@@ -172,3 +172,11 @@ Notable consequences:
   superseded for cc-isolated**, the same way this decision superseded the batch-reminder
   wiring doc. It remains the procedure for a bare host. *(2026-09-18: now
   `guides/bare-host-hook-wiring.md` §3.)*
+
+## Amendment C (2026-12-24): the auto-approve hook is gone
+
+`auto-approve-allowed-commands.sh` and the image's `shfmt` layer are removed (Q-475 [1]; log
+row 97 has the evidence and what would bring them back). What this record says about either
+is history. So is "deep equality" in the merge's description and the consequence "Editing
+`wiring.json` strands the old entry": since FP-161's fix (2026-09-12) the merge matches our
+hook groups by where they live, which is why this removal reaches old settings by itself.

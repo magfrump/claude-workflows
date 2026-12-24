@@ -1,0 +1,35 @@
+#!/bin/bash
+# usage: rerun.sh CHECKOUT RESULTS_DIR
+# Records the bats corpus, then issues each group's commands in two real
+# Claude Code sessions against the fake API: no hook, and the hook wired.
+# Only the stub shell is ever run. HOME and the config dir are temp dirs.
+set -u
+exec < /dev/null
+B=$(cd "$(dirname "$0")" && pwd) || exit 1
+QPP_W=$(realpath -- "$1") RES=$(realpath -- "$2")
+W=$(mktemp -d "$B/run.XXXXXX") || exit 1
+cd "$W" || exit 1
+mkdir -p harness corpus tmp home/.claude || exit 1
+export HOME="$W/home" CLAUDE_CONFIG_DIR="$W/home/.claude" TMPDIR="$W/tmp" QPP_W
+cp -- "$B"/h/* harness/ && cp -- "$B"/c/* corpus/ || exit 1
+chmod +x harness/*.sh harness/*.py corpus/*.sh corpus/*.py || exit 1
+echo "start: $(timeout 30 claude --version)"
+cd "$W/harness" || exit 1
+QPP_TIER=user timeout 250 ./run-probe.sh p0-canary p0-canary.json p0-cmds.json >/dev/null
+python3 summarize.py ../out/p0-canary
+grep -q qpp-stub-canary ../out/p0-canary/shell.log || { echo "ABORT: stub shell not used"; exit 1; }
+cd "$W/corpus" || exit 1
+sed 's|^HOOK=.*|HOOK="'"$W"'/corpus/recorder.sh"|' -- "$QPP_W/test/auto-approve-allowed-commands.bats" > corpus.bats || exit 1
+timeout 900 bats corpus.bats > "$RES/corpus-bats.txt" 2>&1
+echo "bats exit: $? (tests that read the hook's own source are expected to fail)"
+python3 -I plan.py || exit 1
+for s in groups/g*.settings.json; do
+  g=$(basename "$s" .settings.json)
+  python3 -I "$B/hooked.py" "$s" "groups/$g.hooked.json" || exit 1
+  QPP_TIER=user timeout 250 ../harness/run-probe.sh "c-$g" "$s" "groups/$g.cmds.json" >/dev/null || echo "group $g nohook failed"
+  QPP_TIER=user timeout 250 ../harness/run-probe.sh "h-$g" "groups/$g.hooked.json" "groups/$g.cmds.json" >/dev/null || echo "group $g hooked failed"
+done
+python3 -I "$B/pairs.py" "$W" > "$RES/pairs.txt"
+cat "$RES/pairs.txt"
+echo "end: $(cd "$W" && timeout 30 claude --version)"
+echo "workdir $W"

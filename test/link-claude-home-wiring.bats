@@ -183,29 +183,63 @@ EOF
 }
 
 @test "a stale version of one of our groups is replaced, not duplicated" {
-  # Finding A7's second half. The fixture is this repo's own live settings.json
-  # as of 2026-09-12: a PreToolUse/Bash group carrying auto-approve but not
-  # live-verify-gate, written by a container start that predates 2d679ce.
-  # Under deep-equality subtraction the old group did not match the new one, so
-  # the merge left BOTH and auto-approve fired twice.
+  # Finding A7's second half (2026-09-12): a container start wrote a group, a
+  # later wiring.json added a hook to it, and under deep-equality subtraction the
+  # old group did not match the new one, so the merge left BOTH and the shared
+  # hook fired twice. The fixture is the UserPromptSubmit group with one of its
+  # two hooks missing.
+  cat > "$DEST/settings.json" <<EOF
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      { "hooks": [ { "type": "command", "command": "bash $DEST/hooks/batch-feedback-routing-reminder.sh" } ] }
+    ]
+  }
+}
+EOF
+  # Not vacuous: the wiring's group must hold that hook and at least one more.
+  [ "$(jq '[.hooks.UserPromptSubmit[] | select((.hooks | length) > 1)
+            | .hooks[] | select(.command | endswith("/batch-feedback-routing-reminder.sh"))] | length' "$WIRING")" -eq 1 ]
+  run bash "$LINKER"
+  [ "$status" -eq 0 ]
+  # Exactly the declared set, with nothing left over from the older group.
+  [ "$(settings_count)" -eq "$(wired_count)" ]
+  [ "$(jq '.hooks.UserPromptSubmit | length' "$DEST/settings.json")" -eq 1 ]
+  [ "$(jq --arg d "$DEST" \
+       '[.hooks.UserPromptSubmit[].hooks[] | select(.command == "bash \($d)/hooks/batch-feedback-routing-reminder.sh")] | length' \
+       "$DEST/settings.json")" -eq 1 ]
+}
+
+@test "the retired auto-approve hook leaves already-merged settings; the user's own Bash hook stays (Q-475)" {
+  # The Bash group as the last wiring that carried the hook merged it, the
+  # guard's group, and a Bash hook of the user's own. The hook's file is gone.
+  [ ! -e "$REPO_ROOT/hooks/auto-approve-allowed-commands.sh" ]
   cat > "$DEST/settings.json" <<EOF
 {
   "hooks": {
     "PreToolUse": [
+      { "matcher": "Bash", "hooks": [ { "type": "command", "command": "bash /user/own.sh" } ] },
+      { "matcher": "Edit|Write|MultiEdit|Bash",
+        "hooks": [ { "type": "command", "command": "python3 $DEST/hooks/guard-trusted-writes.py" } ] },
       { "matcher": "Bash",
-        "hooks": [ { "type": "command", "command": "bash $DEST/hooks/auto-approve-allowed-commands.sh" } ] }
+        "hooks": [ { "type": "command", "command": "bash $DEST/hooks/auto-approve-allowed-commands.sh" },
+                   { "type": "command", "command": "bash $DEST/hooks/live-verify-gate.sh" } ] }
     ]
   }
 }
 EOF
   run bash "$LINKER"
   [ "$status" -eq 0 ]
-  # Exactly the declared set, with nothing left over from the older group.
-  [ "$(settings_count)" -eq "$(wired_count)" ]
-  [ "$(jq '[.hooks.PreToolUse[] | select(.matcher == "Bash")] | length' "$DEST/settings.json")" -eq 1 ]
-  [ "$(jq --arg d "$DEST" \
-       '[.hooks.PreToolUse[].hooks[] | select(.command == "bash \($d)/hooks/auto-approve-allowed-commands.sh")] | length' \
-       "$DEST/settings.json")" -eq 1 ]
+  run grep -c 'auto-approve-allowed-commands' "$DEST/settings.json"
+  [ "$status" -eq 1 ]
+  [ "$output" -eq 0 ]
+  local name
+  for name in "bash /user/own.sh" "bash $DEST/hooks/live-verify-gate.sh" "python3 $DEST/hooks/guard-trusted-writes.py"; do
+    [ "$(jq --arg c "$name" '[.hooks.PreToolUse[].hooks[] | select(.command == $c)] | length' \
+         "$DEST/settings.json")" -eq 1 ] || { echo "not wired exactly once: $name"; return 1; }
+  done
+  # The wiring's set plus the user's one, and nothing else.
+  [ "$(settings_count)" -eq "$(( $(wired_count) + 1 ))" ]
 }
 
 @test "a foreign group is kept even when it shares an event with ours" {
@@ -269,9 +303,8 @@ EOF
 
 @test "the merged settings carry the Bash deny rule for the credentials file (Q-077)" {
   # cc-isolated has no sandbox, so Read(.credentials.json) is the only other
-  # rule on that file and it does not cover Bash. Claude Code applies it even
-  # after the auto-approve hook says allow (host test Q-082), so the hook no
-  # longer reads it (Q-092).
+  # rule on that file and it is not made to cover every shell read. Claude Code
+  # applies this one even after a hook says allow (host test Q-082).
   bash "$LINKER"
   [ "$(jq '[.permissions.deny[] | select(. == "Bash(*.credentials.json*)")] | length' "$DEST/settings.json")" -eq 1 ]
   # Idempotent like every other rule.
