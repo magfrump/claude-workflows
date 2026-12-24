@@ -1,202 +1,171 @@
-Commit: 325e6608
-
 # Security Review — fix/review-briefs-installed-skills
 
-**Scope:** `git diff main...HEAD` (4 files; two skill texts, one bats file, one research doc)
+Commit: 175b3e74
+
+**Scope:** `git diff main...HEAD` (`docs/reviews/` left out, per the brief)
 **Date:** 2026-12-23
-**Based on:** `docs/reviews/code-fact-check-report-2026-12-23-review-briefs-installed-skills.md` (k=1), as summarized in the shared context
+**Based on:** Stage 1 fact-check results in `shared4.md`; threat model H1, H2, S1 from `docs/constraints.md` on main
+**Skill followed:** `/home/node/.claude/skills/security-reviewer/SKILL.md` (installed)
 
-Commit: 325e6608
-
-## Trust Boundary Map
+### Trust Boundary Map
 
 ```
-B1 (moved): [skill file in the branch/checkout]        → [dispatch step names the installed path] → [reviewer agent's instructions]
-B2 (moved): [files a skill points to: links, bare paths] → [resolved against skill file or cwd]      → [reviewer agent's instructions]
-B3 (new):   [checkout's skills/<name>/SKILL.md]        → [no-installed-copy fallback + disclosure] → [reviewer agent's instructions]
-B4:         [skill text edited later]                  → [bats pins]                               → [rule still in force]
+B1 (moved): [branch's skills/*/SKILL.md]          → [rule: "installed, never the checkout"]       → [reviewer agent's instructions]
+B2 (moved): [branch's references/patterns/guides] → [linked-files sentence + dispatch clause]     → [reviewer's and orchestrator's instructions]
+B3 (new):   [any non-installed copy]              → [ordered fallback + `Skill file:` disclosure] → [reviewer agent's instructions]
 ```
 
 ```
-S1: branch/checkout skill files     — runtime-mutable — UNTRUSTED as agent instructions; trusted as review material
-S2: $HOME/.claude/skills            — deploy-time     — trusted as instructions (resolves to root-owned /opt/claude-workflows/skills; not writable by uid node, checked)
-S3: ~/.claude/skills symlink itself — runtime-mutable — node-owned, so repointable; trusted only under S1 (no hostile loop)
-S4: another repo's checkout         — request-time    — UNTRUSTED as agent instructions (outside party's text)
-S5: bare repo-relative paths inside skill text — resolved at the agent's cwd, usually the worktree — UNTRUSTED as instructions
+S1: installed payload (/opt/claude-workflows, root-owned) — deploy-time     — trusted as instructions
+S2: checkout under review                                 — runtime-mutable — UNTRUSTED as instructions; fine as review material
+S3: path "the user or this session gives"                 — request-time    — trusted from the user; only as good as S2 when a loop supplies it
+S4: file beside the copy this session loaded              — either          — S1 if loaded through the Skill tool, S2 if the loop read the checkout's file
+S5: project files a skill names (docs/reviews/…, docs/constraints.md) — runtime-mutable — data; the constraints doc is read from the target branch
 ```
 
-A sub-agent's instruction file works like an exec sink: whatever it contains steers a general-purpose agent with shell and write tools. The diff moves that load from "either copy" to the root-owned copy, as H1 asks. It also adds a disclosed fallback path. The remaining exposure is in the fallback's scope and in files a skill names without linking.
+The branch moves reviewer instructions from "S1 or S2" to S1, which is what H1 asks for. The remaining ways for S2 to become instructions are all in the fallback (B3) and in how linked files are described (B2).
 
-## Findings
+### Findings
 
-#### 1. The fallback now follows any repo's own `skills/<name>/SKILL.md`, where the old text skipped the critic
+#### 1. The fallback covers a skill's `SKILL.md` but not the files that skill links to
 
-**Severity:** Medium
-**Location:** `skills/code-review/SKILL.md:48-52`, `skills/code-review/SKILL.md:204`; same in `skills/draft-review/SKILL.md:40-44`, `:91`
-**Boundary:** B3
-**Move:** 5 (invert the access control model)
-**Evidence:**
-> **No installed copy** (skills not installed on this host, or a skill the branch adds): use the file
-> beside the copy of this skill that this session loaded, or else the checkout's, and never quietly.
-
-> (If a listed skill's `SKILL.md` exists in neither copy, skip it and note the gap in your plan summary.
-
-On main, line 189 reads "(If a listed skill's `SKILL.md` doesn't exist, skip it and note the gap in your plan summary." The old introducing line offered the repo's copy only "inside claude-workflows".
-**Confidence:** Medium. The text is unambiguous. Reaching it needs an installed set that lacks the named skill (a partial or older install, or a critic named with `--include`) and a reviewed repo with a file at that path.
+**Severity:** Medium (floor rule: a named mechanism reachable on a host without installed skills)
+**Location:** `skills/code-review/SKILL.md:45-55`, `:491`; `skills/draft-review/SKILL.md:38-48` and its two dispatch steps
+**Boundary:** B2, B3
+**Move:** 3 (error path), 5 (invert the access model)
+**Confidence:** Medium
 **Legibility-target:** for-author
-
-The new last resort is not limited to claude-workflows. When someone reviews an outside party's repo and the named skill is missing locally, the orchestrator is told to hand that repo's `skills/<name>/SKILL.md` to a tool-enabled agent as its instructions. Before this change it skipped the critic. S1 keeps outside parties' text in scope, and H2 says degradation "only ever narrows access"; this widens it. Naming the file in the plan summary does not stop the dispatch, and nobody may be reading in /away mode.
-
-**Recommendation:** Limit "or else the checkout's" to claude-workflows itself; in any other repo, skip the critic and name the gap. Criterion 3 still holds, because "beside the copy of this skill that this session loaded" already serves a host with no `~/.claude/skills`.
-
-#### 2. The linked-files rule misses files the skills name by bare path, and no dispatch step carries it
-
-**Severity:** Medium
-**Location:** `skills/code-review/SKILL.md:45-46`, `:54`, `:909-913`; `skills/draft-review/SKILL.md:37-38`, `:46`
-**Boundary:** B2
-**Move:** 2 (implicit sanitization assumption)
 **Evidence:**
-> follows. The files a skill links to (`references/`, `../../patterns/`) come from the installed copy too:
-> tell each agent to open them relative to its skill file, and open your own the same way.
+> The files a skill links to or names (`references/`, `personas.md`, `patterns/`, `guides/`) come
+> from the installed copy too, under `$HOME/.claude/`: tell each agent so in its prompt, and open
+> your own there.
 
-> \> On bad output, see guides/skill-recovery.md
+> **No installed copy** (skills not installed on this host, or a skill the branch adds): take the
+> first that exists of the path the user or this session gives for that skill, the file beside the
+> copy of this skill that this session loaded, […]
 
-**Confidence:** Low. The mechanism is concrete, but the guide is read only "on bad output", and I found no recorded case.
-**Legibility-target:** for-author
+> `Skill file: <name> from <path>, not installed`
 
-There are two gaps:
-- **Bare paths.** All 19 review-family skills I searched carry `guides/skill-recovery.md` as plain text, not a link. An agent whose commands start in the worktree resolves it to the branch's copy. Opened "relative to its skill file" it does not exist either (`skills/<name>/guides/…`). That guide tells the reader to narrow scope, strip fact-check input or substitute another critic, so it does shape a review.
-- **Dispatch steps.** The instruction to tell each agent about linked files sits only in the rule section. The numbered "you MUST" lists that orchestrators copy into briefs do not repeat it. The research doc records 11 of 1,565 agents opening the checkout's `patterns/orchestrated-review.md`.
+- **Gap:** the fallback order and the disclosure line apply to "that skill". On a host with no installed copy, or for a skill the branch adds, linked files still "come from the installed copy", which does not exist there.
+- **Honest slip:** the agent finds nothing at that path and opens the checkout's `personas.md`, `references/rubric.md` or `patterns/orchestrated-review.md`. No line reports it. The rubric reference defines severity and the words that close a row, so it is reviewer logic.
+- **Effect:** this is the quiet use that criterion 3 and H2 rule out. It is partly mitigated because the skill's own `Skill file:` line already warns the reader.
 
-An honest branch that edits a guide or pattern is enough to trigger this; it needs no hostile loop. Reading `floor()` and `truthrule()`, I saw no rule that names `guides/`, `patterns/` or `references/`, so the self-merge floor does not obviously cover them as it does `SKILL.md`.
+**Recommendation:** Add one sentence to the fallback paragraph in both skills, for example: "Its linked files then come from beside that same copy, and the line covers them; name separately any linked file taken from elsewhere." Make the dispatch clause say "from the same copy", or add "when installed". Pin it in the "no installed copy" bats case.
 
-**Recommendation:** Change "links to" to "links to or names (`guides/`, `patterns/`, `workflows/`, `references/`)" and say those resolve under `$HOME/.claude/`. Add a short clause to each path-giving dispatch step: "and to open the files it names from the installed copy".
-
-#### 3. The pins do not detect the rule being weakened
+#### 2. The dispatch clause drops the rule's list, so project files can be looked up in the installed payload
 
 **Severity:** Low
-**Location:** `test/skills/subagent-context-delivery.bats:80-122`
-**Boundary:** B4
-**Move:** 11 (enumerate bypasses)
-**Evidence:**
-> run grep -oE -i "the repo's .?skills/.? inside claude-workflows|skill file (as )?this session loaded" <<< "$flat"
-
-**Confidence:** High (executed in a scratch copy; the unmodified text passed first)
-**Legibility-target:** for-author
-
-Three separate edits each left all 8 cases green:
-- **A:** adding "When working inside claude-workflows, the checkout copy is fine too." to the code-review rule.
-- **B:** deleting "tell each agent to open them relative to its skill file, and open your own the same way." from both skills.
-- **C:** swapping the fallback order so the checkout comes first, in both skills.
-
-B and C confirm by execution two of the four parts in fact-check Claim 19. This is a regression risk, not a present hole, so it is rated Low. A cannot be fully closed by a phrase test.
-
-**Recommendation:** Pin B's sentence and the fallback order with two more `want` strings. Do not chase paraphrases.
-
-#### 4. H1 is missing from the constraints the fallback design was judged against
-
-**Severity:** Informational
-**Location:** `docs/working/research-2026-12-23-review-briefs-installed-skills.md:51-61`
-**Boundary:** B3
-**Move:** 5
-**Evidence:**
-> Hard constraints: H2 (a gap is named, never silent) and the brief's criterion 3 (a host without the installed skills still works).
-
-**Confidence:** High on the omission; Medium that it would change the choice
-**Legibility-target:** for-orchestrator-synthesis
-
-The options table has no H1 column. It rejects "copy the file from the target branch" partly on S3, a soft line, although that is the only non-refusing option that keeps the branch from supplying its reviewer's rules inside claude-workflows. The brief's criterion 3 accepts using the branch's file when that is disclosed, so this is a gap in the record and not a violation. The disclosure is also prose only: `references/rubric.md`, the template read when the rubric is written, has no slot for the fallback line, so it is easy to omit.
-
-**Recommendation:** Add H1 to that paragraph and say criterion 3 is why the residual is accepted. Optionally, inside claude-workflows, prefer `git show main:skills/<name>/SKILL.md` over the checkout; the security critic's dispatch step already reads `docs/constraints.md` that way.
-
-#### 5. The build loop's prompt still points at a rubric file in the reviewed worktree (existing, not in this diff)
-
-**Severity:** Informational for this diff
-**Location:** `scripts/build-loop.sh:2478` (line per fact-check Claim 7b; I read the enclosing `loop_prompt`)
+**Location:** `skills/code-review/SKILL.md:491-492` and Stage 2 step 2; `skills/draft-review/SKILL.md`, Stage 1 step 2 and Stage 2 step 2
 **Boundary:** B2
-**Move:** 1 (trace the trust boundaries)
+**Move:** 3 (error path)
+**Confidence:** Medium
+**Legibility-target:** for-author
 **Evidence:**
-> Each pass adds its count to your rubric's "Fact-check runs:" line (skills/code-review/references/rubric.md)
+> Tell it that files the
+> skill links to or names come from the installed copy too.
 
-**Confidence:** High that the text is there; Medium on its effect
+Installed `code-fact-check/SKILL.md:57`:
+> Before checking any claims, read `docs/reviews/hallucination-patterns.md` if it exists.
+
+- **Mechanism:** this builds on fact-check claim 18. The payload has no `docs/` directory (checked). An agent that takes the clause literally finds no hallucination-patterns file, and "if it exists" makes that check drop out silently.
+- **Why Low:** it loses a review aid and does not let the branch steer the reviewer. The other named project file, `docs/constraints.md`, fails strict: without it, the security skill puts every attacker in scope.
+
+**Recommendation:** Repeat the list in the clause ("its `references/`, `personas.md`, `patterns/` and `guides/` files") and add that project files under `docs/` are read from the repo. This also settles the fact-check's `:491` escalation.
+
+#### 3. In the last fallback step, H1 is met by disclosure only, although a target-branch copy is available
+
+**Severity:** Low
+**Location:** `skills/code-review/SKILL.md:49-55`; `skills/draft-review/SKILL.md:42-48`; research doc, "Design choice"
+**Boundary:** B3
+**Move:** 11 (bypass enumeration)
+**Confidence:** High on the mechanism, Medium on its weight
 **Legibility-target:** for-orchestrator-synthesis
+**Evidence:**
+> and, in claude-workflows only, the checkout's.
 
-The prompt also tells the loop to start every command in its worktree, so this path resolves to the branch's copy. That conflicts with the new "open your own the same way". That file also defines severity mapping and which status words close a row. The brief bars editing `build-loop.sh` here.
+Research doc, on the rejected alternative:
+> in this repo only, and not for a skill the branch adds; a second mechanism (S3)
 
-Relatedly, the new rule cannot reach a loop that reads the checkout's `code-review/SKILL.md` instead of loading the skill. The research doc already lists that.
+- **Why not Medium:** criterion 3 accepts a named fallback, and S1 calls "a relaxation that states its residual risk" a valid design. The property the brief promises (never quietly) holds for `SKILL.md` files.
+- **The rejection is weaker than it reads:** the chosen last step is also "in claude-workflows only". The same skill already reads reviewer input from the target branch (`git show main:docs/constraints.md`, Stage 2 step 4), so the mechanism is not new.
+- **The stated residual is too narrow** (fact-check claim 10): with no installed skills, every reviewer in this repo may follow the branch's file, not only a newly added critic.
+- **Nothing mechanical reads the line:** a search of `scripts/`, `skills/`, `workflows/`, `hooks/` and `test/` found `Skill file` only in the two skills, the rubric reference and the bats pins. `scripts/lib/rubric-check.sh` does not look for it, so on a self-merge the disclosure may have no reader.
 
-**Recommendation:** File a follow-up to name the installed path in the prompt. Add line 2478 to the research doc's search list, as Claim 7b asks.
+**Recommendation:** Correct the residual-risk sentence in the research doc. Optionally, put the target branch's copy ahead of the checkout's, leaving the checkout only for a skill the branch adds. A gate that reads the line would be separate work; do not add it here.
 
-#### 6. The `~/.claude/skills` link is writable by the session user
+#### 4. Mechanisms that need a hostile loop
 
 **Severity:** Informational — out of scope (constraints S1)
-**Location:** `skills/code-review/SKILL.md:41`
-**Boundary:** B1
-**Move:** 4 (time of check to time of use)
-**Evidence:**
-> Every agent follows the **installed** skill file, `$HOME/.claude/skills/<name>/SKILL.md` with
-
+**Location:** `skills/code-review/SKILL.md:41-55`
+**Boundary:** B1, B3
+**Move:** 11
 **Confidence:** High
 **Legibility-target:** for-orchestrator-synthesis
+**Evidence:**
+> the path the user or this session gives for that skill
 
-The link's target is root-owned, but the link sits in a directory that uid `node` can write. Repointing it takes a deliberately hostile loop. No action needed.
+A deliberately hostile loop could name its own worktree path here, or repoint the `~/.claude/skills` link, since `~/.claude` is writable by the session user. No action.
 
-## Untested bypass candidates
+### Endorsement Claims
 
-- **Paste path:** an orchestrator that pastes a skill because the agent "cannot reach the path" could paste the checkout's text. The rule covers it by implication ("Every agent follows the installed skill file"), but the paste steps do not say which copy. Not tested: it needs a live agent run.
-- **Project-scoped skill:** on a host with no `~/.claude/skills`, "the copy of this skill that this session loaded" could itself be the reviewed repo's `.claude/skills/code-review`. The disclosure clause covers it ("if it is in the repo under review"). Not tested: no such host here.
-- **Compliance:** whether orchestrators follow the new wording at all. The research doc's recount is the planned measure.
-
-## Endorsement Claims
-
-- **Claim:** In this container, `$HOME/.claude/skills`, and the linked `patterns/` file and `references/rubric.md` reached through it, resolve into `/opt/claude-workflows`, whose `skills/` directory uid `node` cannot write.
-  **Location:** `skills/code-review/SKILL.md:41-46`
+- **Claim:** In this container the installed skill files resolve to a root-owned tree that the session user has no write permission on.
+  **Location:** `/home/node/.claude/skills` → `/opt/claude-workflows/skills`
   **Evidence:** executed
-  **Verified:** `readlink -f` on the three paths; `test -w` on `/opt/claude-workflows/skills`; `ls -ld` shows root ownership, mode 0555.
-  **Not verified:** a bare-host install, where `install.sh` writes copies owned by the user.
+  **Verified:** link targets, `root root` ownership, read-only modes on the tree and on `code-review/SKILL.md`, and a failed write test on the `skills` directory.
+  **Not verified:** ownership on a host install outside the container.
   **route: code-fact-check**
-- **Claim:** The five places that hand over a skill file in `code-review` and `draft-review` (Stage 1 and Stage 2 in each, plus code-review's Stage 2.5) say "installed".
-  **Location:** `skills/code-review/SKILL.md:481`, `:909`, `:1066`; `skills/draft-review/SKILL.md:185`, `:250`
+- **Claim:** Every skill directory in this branch has an installed `SKILL.md`, so the fallback is not triggered here today.
+  **Location:** `skills/*/SKILL.md`
   **Evidence:** executed
-  **Verified:** the branch's bats file passes 8 of 8, and I read each step.
-  **Not verified:** whether a dispatched agent's brief carries the installed path.
+  **Verified:** a loop over `skills/` found none missing. The orchestration pattern, `skill-recovery.md`, `review-fix-loop.md`, `personas.md` and `rubric.md` are also readable in the installed copy.
+  **Not verified:** whether installed contents match main; the research doc notes they can lag.
+- **Claim:** The new wording is pinned, and the pins pass at this commit.
+  **Location:** `test/skills/subagent-context-delivery.bats`
+  **Evidence:** executed
+  **Verified:** all 9 cases pass, including the five new ones.
+  **Not verified:** that the five fail on the old text (the research doc's claim; I did not re-run it).
   **route: code-fact-check**
 
-The rule itself is not endorsed as a guardrail, because it has untested bypass candidates.
+The fallback rule is not endorsed, because it has untested bypass candidates.
 
-## Primitive sweep
+### Primitive sweep
 
-Primitive: loading a file as agent instructions
+Primitive: a file handed to an agent as instructions
 
 | Call site | Source | Guard | Disposition |
 |---|---|---|---|
-| `skills/code-review/SKILL.md:481` (fact-check) | S2 | installed path | cleared |
-| `skills/code-review/SKILL.md:909` (critics) | S2 | installed path | cleared |
-| `skills/code-review/SKILL.md:1066` (Stage 2.5) | S2 | "installed", no link to the rule | cleared; the test pins the wording |
-| `skills/draft-review/SKILL.md:185` (fact-check) | S2 | installed path | cleared |
-| `skills/draft-review/SKILL.md:250` (critics) | S2 | installed path | cleared |
-| `skills/code-review/SKILL.md:48`, `skills/draft-review/SKILL.md:40` (fallback) | S1, S4 | disclosure only | Findings 1 and 4 |
-| Linked files (`references/`, `../../patterns/`, `personas.md`) | S2 | rule section only | Finding 2 (missing from dispatch steps) |
-| Bare `guides/skill-recovery.md` | S5 | none | Finding 2 |
-| `scripts/build-loop.sh:2478` | S5 | none | Finding 5 (outside the diff) |
+| code-review Stage 1 steps 1-2 | S1 | says installed, links the rule | Findings 1, 2 (linked files) |
+| code-review Stage 2 steps 1-2 | S1 | says installed, links the rule | Findings 1, 2 |
+| code-review Stage 2.5 step 3 (`:1070`) | S1 | says installed; "same mechanics as a Stage-1 replicate" | cleared: inherits Stage 1's steps. A rule link is optional |
+| draft-review Stage 1 step 2 | S1 | says installed, links the rule | Findings 1, 2 |
+| draft-review Stage 2 step 2 | S1 | says installed, links the rule | Findings 1, 2 |
+| Orchestrator's own linked files (both skills) | S1 | "open your own there" | Finding 1 on a host with no install |
+| Fallback order (both skills) | S2, S3, S4 | disclosure line | Findings 1, 3 |
 
-## Summary Table
+## Untested bypass candidates
+
+All three depend on how a model reads the prose, and I may not start agents to try them.
+
+- A loop that reads the checkout's `skills/code-review/SKILL.md` as a file and so follows the branch's version of this rule (the research doc says no text here can reach it).
+- An agent that follows a linked file's own relative link (`../../workflows/…`). The rule's list omits `workflows/`, though the installed copy resolves it.
+- An orchestrator that pastes a skill's contents instead of giving its path. The paste exception does not say which copy to paste from.
+
+### Summary Table
 
 | # | Finding | Severity | Boundary | Location | Confidence |
 |---|---------|----------|----------|----------|------------|
-| 1 | Fallback follows any repo's skill file; used to skip | Medium | B3 | `skills/code-review/SKILL.md:48-52` | Medium |
-| 2 | Bare-path files not covered; rule not in dispatch steps | Medium | B2 | `skills/code-review/SKILL.md:45-46`, `:54` | Low |
-| 3 | Pins miss three weakenings | Low | B4 | `test/skills/subagent-context-delivery.bats:80-122` | High |
-| 4 | H1 absent from the fallback's constraints | Informational | B3 | research doc `:51-61` | High |
-| 5 | Loop prompt names a worktree rubric path (existing) | Informational | B2 | `scripts/build-loop.sh:2478` | High |
-| 6 | Skills link is session-writable (out of scope, S1) | Informational | B1 | `skills/code-review/SKILL.md:41` | High |
+| 1 | Fallback does not cover linked files | Medium | B2, B3 | `skills/code-review/SKILL.md:45-55` | Medium |
+| 2 | Dispatch clause drops the list | Low | B2 | `skills/code-review/SKILL.md:491` | Medium |
+| 3 | Last fallback step meets H1 by disclosure only | Low | B3 | `skills/code-review/SKILL.md:49-55` | High / Medium |
+| 4 | Hostile-loop mechanisms | Informational, out of scope (S1) | B1, B3 | `skills/code-review/SKILL.md:41-55` | High |
 
-## Overall Assessment
+### Overall Assessment
 
-The change improves the review's trust boundary: every dispatch step now names a root-owned copy, which is what H1 asks for. No escalation pattern matched, and nothing here needs a redesign. The most important fix is Finding 1, where the new last resort turns "skip a missing critic" into "follow the reviewed repo's file" in any repo. Findings 1 to 3 can be fixed with a few words in each skill and two test strings. I found no other issues within the code paths read; the endorsement claims are pending execution verification by the fact-check stage.
+The change improves the security posture. On a host with installed skills, both review skills now point every dispatch at a copy the branch cannot edit, and the old wording that offered the checkout is gone. The issues are wording gaps, fixable in place, with no architectural problem. The most important one is Finding 1: say where linked files come from when there is no installed copy, and have the disclosure line cover them. No High or Critical findings within the code paths read; endorsement claims marked for routing are pending execution verification.
 
 ## Goal-Alignment Note
-- Success criterion (restated verbatim): a markdown security review, structured per the security-reviewer skill, returned as your final message.
-- Answered: yes. The full branch diff was reviewed against H1, H2 and S1.
-- Out of scope: deliberately hostile loops (S1, noted once as Finding 6); wording accuracy already covered by the fact-check; whether live orchestrators obey the text.
-- Escalate: `scripts/build-loop.sh:2478` needs a follow-up brief, since this branch may not edit it. Whether self-merge should cover `guides/`, `patterns/` and skill `references/` is also worth a look; I read the floor code but did not run it.
+
+- **Success criterion:** "a markdown security review, structured per the security-reviewer skill, returned as your final message."
+- **Answered:** whether a branch can still supply its own reviewers' rules. On an installed host, no dispatch step in the two skills now points at the checkout. Without an install it can, with disclosure for `SKILL.md` files but not for their linked files. I also weighed the fact-check escalations: `:491` should be fixed (Finding 2), the `:1070` link is optional, and adding `workflows/` to the list is a cheap improvement but not a finding.
+- **Out of scope:** hostile-loop mechanisms (S1); `scripts/build-loop.sh`, `chat-synthesis.md` and the router skills, which the brief excludes or the research doc lists for later; whether models obey the wording.
+- **Escalate:** the build loop's prompt names `skills/code-review/references/rubric.md` by a relative path, which in a worktree is the branch's copy (the research doc's item 3, which I did not re-check). It is an H1 gap this branch may not fix, so it needs its own roadmap item.
