@@ -1,508 +1,431 @@
 # Code Fact-Check Report
 
-**Commit:** 64a7c304
+**Commit:** c8e396a6
 **Replication:** k=3
 **Repository:** claude-workflows, branch `fix/review-loop-exit-texts`
-**Scope:** `git diff main...HEAD` (full branch) and both commit messages
+**Scope:** `git diff main...HEAD` (full branch) and its commit messages
 **Checked:** 2026-12-23
-**Total claims checked:** 26
-**Summary:** 22 verified, 3 mostly accurate, 0 stale, 0 incorrect, 1 unverifiable
+**Total claims checked:** 21
+**Summary:** 17 verified, 4 mostly accurate, 0 stale, 0 incorrect, 0 unverifiable
 
-Merged from the three replicate reports beside this one, most severe verdict first. Claim numbers are replicate 1's; its `$D` and replicate 3's `SD` are scratch directories. Claims 10b and 17 carry replicate 3's text.
+Merged from the three replicate reports beside this one, most severe verdict first. Claim numbers are replicate 2's; its `$S` and replicate 3's `FC3` are scratch directories. Claims 13 and 17 carry replicate 3's text.
 
 ---
 
-## Claim 1: "The exit rule changed at cde93201 and texts that say "merge" or "clean" were left behind."
+## Claim 1: "What exists" table: what three places said, and what they say now
 
-**Location:** `docs/working/research-2026-12-23-review-loop-exit-texts.md:4`
-**Type:** Reference / Staleness
+**Location:** `docs/working/research-2026-12-23-review-loop-exit-texts.md:8-14`
+**Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
-**Replicate verdicts:** r1=Verified · r2=Verified (compound) · r3=Verified (compound)
-**Replicate annotations:** none
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r3: "does not establish that the new wording covers every way a loop ends"
 **Verification mode:** static
-**Scope:** Covers cde93201 changing the exit rule and the three texts still holding old wording on `main`; does not establish that no fourth text exists (claim 11).
+**Scope:** Covers the old quotes and new wording of all three rows; does not establish that no fourth place exists (Claim 4).
 **Legibility-target:** for-orchestrator-synthesis
 
-The merge's diff removes "No Must Fix items remain and every Must Address item is resolved or acknowledged…" from exit 1 and adds "The pass raised no new Must Fix or Must Address finding" (`workflows/review-fix-loop.md:67`). cde93201 is an ancestor of HEAD (paraphrased — no quote available because this is a `git merge-base --is-ancestor` result).
+The base commit has "once the review-fix loop is clean" (`scripts/build-loop.sh:2488` at 3af3f025). The diff removes "An item that converges merges" from `workflows/parallel-worktrees.md:59`. Rule 5 reads "**merge** — 0 🔴 items AND ≤2 🟡 items open" (`chat-synthesis.md:159`).
 
-**Evidence:** `workflows/review-fix-loop.md:61-73`, `git diff e90b8a29 c8d93765`
+**Evidence:** `scripts/build-loop.sh:2488`, `workflows/parallel-worktrees.md:59`, `skills/code-review/references/chat-synthesis.md:159-167`
 
 ---
 
-## Claim 2: "What exists" table, three rows (what each text said, and says now)
+## Claim 2: "Invariants": ladder values, rules and examples unchanged; tests hold only rules 4, 5 and 1's skip-note; no code path changes; conditions stated in one file
 
-**Location:** `docs/working/research-2026-12-23-review-loop-exit-texts.md:12-14`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified (compound)
-**Replicate annotations:** r2: "row 1 shorthand leaves out rule 5's 'without a qualifying author note'"
-**Verification mode:** static
-**Scope:** Covers the old and new wording of the three texts; does not establish the consequences of the new wording (claims 15, 16, 21).
-**Legibility-target:** for-orchestrator-synthesis
-
-The branch diff shows the old "once the review-fix loop is clean" and "An item that converges merges to the target". The new text is "once the review-fix loop has ended on one of the exit conditions in workflows/review-fix-loop.md" (`scripts/build-loop.sh:2488`) and "An item whose loop has ended ([exit conditions](…)) merges" (`workflows/parallel-worktrees.md:59`).
-
-**Evidence:** `scripts/build-loop.sh:2488`, `workflows/parallel-worktrees.md:59`, `skills/code-review/references/chat-synthesis.md:164-167`
-
----
-
-## Claim 3: "The five next-action values, the rules that pick them and the worked examples do not change… the tests in `test/skills/code-review-assurance-contract.bats` hold only rules 4 and 5 and rule 1's skip-note case."
-
-**Location:** `docs/working/research-2026-12-23-review-loop-exit-texts.md:18`
-**Type:** Invariant / Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Replicate verdicts:** r1=Verified · r2=Verified (compound) · r3=Verified (compound)
-**Replicate annotations:** none
-**Verification mode:** static
-**Scope:** Covers the diff of chat-synthesis.md and that test file's ladder tests; does not establish that anything pins rules 2 and 3 or the worked examples.
-**Legibility-target:** for-orchestrator-synthesis
-
-`diff` of the file against `main` shows only the added paragraph plus a blank line (paraphrased — no quote available because the claim is about absence of other changes). The two ladder tests are "rules 4 and 5 both count ambers open without a qualifying note" (`:203`) and "an architecture-review skip note satisfies rule 1(a)" (`:221`). A label test in the same file also greps for "merge" (`:142`), but it pins the single-sample label, not a rule.
-
-**Evidence:** `test/skills/code-review-assurance-contract.bats:138-146`, `:199-224`
-
----
-
-## Claim 4: "No code path in `scripts/build-loop.sh` changes: the diff is one line inside the prompt's heredoc."
-
-**Location:** `docs/working/research-2026-12-23-review-loop-exit-texts.md:19`
+**Location:** `docs/working/research-2026-12-23-review-loop-exit-texts.md:16-20`
 **Type:** Invariant
 **Verdict:** Verified
 **Confidence:** High
-**Replicate verdicts:** r1=Verified · r2=Verified (compound) · r3=Verified (compound)
-**Replicate annotations:** none
-**Verification mode:** executed
-**Scope:** Covers the script's diff against `main` and the prompt being printed by `--start` and `--prompt`; does not establish anything about the rest of the script.
-**Legibility-target:** for-orchestrator-synthesis
-
-The diffstat is "1 insertion(+), 1 deletion(-)". The line sits in the second `cat <<PROMPT` block of `loop_prompt`. The new line adds no `$`, backtick or backslash, so the unquoted heredoc prints it literally; E1 confirms this on both options.
-
-**Evidence:** `scripts/build-loop.sh:2470-2496`, `$D/new.log`
-
----
-
-## Claim 5: "The exit conditions are stated only in `workflows/review-fix-loop.md` (S3 in `docs/constraints.md`: one source of truth per rule)."
-
-**Location:** `docs/working/research-2026-12-23-review-loop-exit-texts.md:20`
-**Type:** Architectural / Reference
-**Verdict:** Verified
-**Confidence:** Medium
-**Replicate verdicts:** r1=Verified · r2=Verified (compound) · r3=Verified (compound)
-**Replicate annotations:** r2+r3: "does not clear global-instructions/CLAUDE.md, which still gives an older rule (claim 12)"
-**Verification mode:** static
-**Scope:** Covers `skills/`, `workflows/`, `guides/` and `scripts/`, where other files link or name an exit without stating the set; does not cover the superseded shorthand in `global-instructions/CLAUDE.md`, which the doc discloses at :58.
-**Legibility-target:** for-orchestrator-synthesis
-
-S3 reads "one source of truth per rule or grammar, never restated" (`docs/constraints.md:17`). Other files mention single facts about the rule, such as "provided more than one clean pass is required, which the exit rule does not" (`skills/code-review/SKILL.md:457`), but none gives the conditions.
-
-**Evidence:** `docs/constraints.md:17`, `workflows/review-fix-loop.md:61-73`, `skills/code-review/SKILL.md:457`
-
----
-
-## Claim 6: "Rule 2 of the same ladder already hands later loop passes to the loop's size re-check, by name. cde93201 replaced restated exits with links to the exit conditions."
-
-**Location:** `docs/working/research-2026-12-23-review-loop-exit-texts.md:24`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** r2: "the prompt's reference is a path in plain text, not a link"
-**Verification mode:** static
-**Scope:** Covers rule 2's text and cde93201's edits to pr-prep and three guides; does not establish that every text was converted then.
-**Legibility-target:** for-orchestrator-synthesis
-
-Rule 2 says "growth during review falls under the loop's size re-check (`workflows/review-fix-loop.md` § Size re-check)". pr-prep step 3e went from "Exit when no Must Fix items remain…" to "Exit when one of the [exit conditions](…) holds" (`workflows/pr-prep.md:255`).
-
-**Evidence:** `skills/code-review/references/chat-synthesis.md:142-152`, `workflows/pr-prep.md:255`
-
----
-
-## Claim 7: Failure-pattern lines (FP-085, FP-093, their glosses, and the skip reason)
-
-**Location:** `docs/working/research-2026-12-23-review-loop-exit-texts.md:28-31`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** none
-**Verification mode:** static
-**Scope:** Covers the grep returning both entries and the glosses matching them; does not judge whether the skip is the right call.
-**Legibility-target:** for-orchestrator-synthesis
-
-The quoted pattern returns both, among others. FP-093 is "three-instruction-surfaces-contradict-the-conditional-rule" and FP-085 is "k3-uniformity-clause-read-as-license-for-lean-briefs", both `cause:instruction-drift`.
-
-**Evidence:** `docs/failure-patterns.md:228`, `docs/failure-patterns.md:236`
-
----
-
-## Claim 8: "Pin each in the test file that covers its neighbours, and check that each pin fails on the old wording."
-
-**Location:** `docs/working/research-2026-12-23-review-loop-exit-texts.md:36`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Replicate verdicts:** r1=Verified · r2=Verified (compound) · r3=Verified (compound)
-**Replicate annotations:** none
-**Verification mode:** executed
-**Scope:** Covers all three pins failing on `main`'s wording; does not establish that the author's own check was run as described.
-**Legibility-target:** for-orchestrator-synthesis
-
-E2: restoring any one old file fails exactly the test that pins it, with the matching message.
-
-**Evidence:** `$D/old.log`, `test/skills/review-fix-discipline.bats:132-141`, `test/scripts/build-loop-dispatch.bats:104-113`
-
----
-
-## Claim 9: The two placement notes (the sentence's position and coverage of rule 4; the repo path in the prompt)
-
-**Location:** `docs/working/research-2026-12-23-review-loop-exit-texts.md:41-42`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
 **Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified (compound)
-**Replicate annotations:** none
+**Replicate annotations:** r1+r3: "no test in that file pins rules 2 and 3 or the worked examples" · r1: "the global instructions still state the old rule"
 **Verification mode:** static
-**Scope:** Covers the position and the "re-review is wrong on the last pass" reasoning; does not cover a last pass that leaves a finding open, where the cap gate applies.
+**Scope:** Covers the diff and the named bats file; does not establish what other suites pin about the ladder.
 **Legibility-target:** for-orchestrator-synthesis
 
-The next paragraph is "**Qualifying author note.** An amber counts as resolved for rules 4 and 5". Exit 3 supports the reasoning: "The loop ends without a further pass or a cap decision" (`workflows/review-fix-loop.md:69`). The prompt's review line names "skills/code-review/references/rubric.md" in the same style.
+- The chat-synthesis diff only adds 5 lines. The build-loop.sh diff is one line replaced inside the `cat <<PROMPT` heredoc (paraphrased — no quote available because the claim is about diff shape).
+- The ladder tests in the named file are "rules 4 and 5 both count ambers open without a qualifying note" (`test/skills/code-review-assurance-contract.bats:203`) and "an architecture-review skip note satisfies rule 1(a)" (`:221`).
+- S3 says "one source of truth per rule or grammar, never restated" (`docs/constraints.md:17`; excerpt ends inside the item, rest read).
 
-**Evidence:** `skills/code-review/references/chat-synthesis.md:158-177`, `workflows/review-fix-loop.md:69`, `scripts/build-loop.sh:2478`
+**Evidence:** `test/skills/code-review-assurance-contract.bats:203-227`, `docs/constraints.md:17`
 
 ---
 
-## Claim 10: "The search" — scope, patterns, and that nothing else needed a change
+## Claim 3: "Prior art", "Gotchas" and "Plan"
 
-**Location:** `docs/working/research-2026-12-23-review-loop-exit-texts.md:46-48`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** Medium
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** r2+r3: "two more harmless lines are not on the list: skills/code-review/SKILL.md:247 and :732"
-**Verification mode:** static
-**Scope:** Covers the outcome, by an independent search of the same four directories; does not establish that the author ran exactly the listed patterns.
-**Legibility-target:** for-orchestrator-synthesis
-
-My search collapsed line breaks and used ten pattern families (clean, green, converge, red/amber resolved, loop ends, and similar), plus line greps for review-fix, re-review and "until clean". It found no further text in the four directories telling a review-fix loop to stop on "clean", "merge" or "fixed" (paraphrased — no quote available because the claim covers absence of matches). The one item the list omits is related and appears at :59: `Loop closed at` being written "when it is clean" (`skills/code-review/SKILL.md:129`).
-
-**Evidence:** `$D/hits`, `$D/s.py`
-
----
-
-## Claim 10b: "Searched … once line by line and once with line breaks collapsed. The patterns were: …"
-
-**Location:** `docs/working/research-2026-12-23-review-loop-exit-texts.md:46`
-**Type:** Reference
-**Verdict:** Unverifiable
-**Confidence:** High
-**Replicate verdicts:** r1=Verified (compound) · r2=Verified (compound) · r3=Unverifiable
-**Replicate annotations:** r1: "does not establish that the author ran exactly the listed patterns"
-**Verification mode:** static
-**Scope:** Covers only whether the author's search ran as described; does not weaken Claim 3a, which rests on my own search.
-**Legibility-target:** for-orchestrator-synthesis
-
-The diff holds no command or log of the search (paraphrased — no quote available because the claim is about a past action that left no record). The author's search log would settle it.
-
-**Evidence:** `docs/working/research-2026-12-23-review-loop-exit-texts.md:46`
-
----
-
-## Claim 11: "Read and left as they are" — five entries
-
-**Location:** `docs/working/research-2026-12-23-review-loop-exit-texts.md:50-54`
+**Location:** `docs/working/research-2026-12-23-review-loop-exit-texts.md:22-42`
 **Type:** Reference / Behavioral
 **Verdict:** Verified
 **Confidence:** High
-**Replicate verdicts:** r1=Verified · r2=Verified (compound) · r3=Verified
-**Replicate annotations:** r2+r3: "pr-prep step 1a does not itself define 'green'; reading it as the test gate is an inference"
+**Replicate verdicts:** r1=Verified (compound) · r2=Verified · r3=Verified
+**Replicate annotations:** none
 **Verification mode:** static
-**Scope:** Covers the quotes, places and characterisations; does not establish that a reader could never take "merges once green" as a loop exit.
+**Scope:** Covers rule 2's hand-off, FP-085 and FP-093, and where the note sits; does not establish that no other failure-pattern entry is relevant.
 **Legibility-target:** for-orchestrator-synthesis
 
-All quotes are present:
-- "merges once green" (`workflows/pr-prep.md:96`)
-- "you run to *confirm* the branch is clean" (`:245`)
-- "as soon as it passes" (`workflows/parallel-worktrees.md:2`)
-- "declare the branch clean" (`skills/code-review/SKILL.md:128`)
-- the status line "shipping on it is review-fix-loop's exit 2" (`skills/code-review/references/rubric.md:646`)
+- Rule 2 "does not apply on later passes of the review-fix loop: growth during review falls under the loop's size re-check" (`chat-synthesis.md:144-146`).
+- FP-093 has "symptom:three-instruction-surfaces-contradict-the-conditional-rule" (`docs/failure-patterns.md:236`). FP-085 has "read-as-license-for-lean-briefs" (`:228`).
+- "On a loop's last pass 're-review' is as wrong" holds under exit 3: "The loop ends without a further pass or a cap decision" (`workflows/review-fix-loop.md:69`).
 
-The three guides that name the loop's end all link the exit conditions: `guides/pr-prep-quick-ref.md:51`, `guides/completion-signals.md:76`, `guides/pr-review-doc-inclusion.md:35`. `guides/README.md:15` lists "exit" only as a step.
-
-**Evidence:** the locations quoted above, `skills/code-review/references/rubric.md:194-196`
+**Evidence:** `skills/code-review/references/chat-synthesis.md:140-167`, `docs/failure-patterns.md:228,236`, `workflows/review-fix-loop.md:61-74`
 
 ---
 
-## Claim 12: "`global-instructions/CLAUDE.md` still gives the old rule in three places" (dev cycle item 1)
+## Claim 4: "The search": the texts read and left as they are
 
-**Location:** `docs/working/research-2026-12-23-review-loop-exit-texts.md:58`
+**Location:** `docs/working/research-2026-12-23-review-loop-exit-texts.md:44-54`
 **Type:** Reference / Staleness
 **Verdict:** Verified
-**Confidence:** High
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** r3: "a loop still reads the old rule there, so the doc's title is a goal, not yet a fact"
-**Verification mode:** static
-**Scope:** Covers the three quotes, their places and the count; does not evaluate the suggested wording.
-**Legibility-target:** for-orchestrator-synthesis
-
-Row 9 has "re-review until clean" (`:29`). Batch fan-out step 4 has "merges as soon as it is clean" (`:58`). The first bullet of "How workflows compose" has "merges when clean" (`:119`). A grep found no fourth place.
-
-**Evidence:** `global-instructions/CLAUDE.md:29`, `:58`, `:119`
-
----
-
-## Claim 13: "`Loop closed at` is tied to a clean confirming pass, and "clean" is not defined for exits 2 and 3… nothing tells it to write the line."
-
-**Location:** `docs/working/research-2026-12-23-review-loop-exit-texts.md:59`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Replicate verdicts:** r1=Verified · r2=Verified (compound) · r3=Verified (compound)
-**Replicate annotations:** r3: "chat-synthesis.md:113-114 ties 'the run is clean' to merge, but only for the single-sample label"
-**Verification mode:** static
-**Scope:** Covers the two owning texts and review-fix-loop.md; does not establish what loops do in practice (claim 14b).
-**Legibility-target:** for-orchestrator-synthesis
-
-SKILL.md step 1: "when it is clean, it adds `Loop closed at <reviewed HEAD sha>`" (`:129-130`). rubric.md: "When the final confirming pass is clean it adds `Loop closed at <sha>`" (`:26-27`). Neither defines "clean" or names an exit.
-
-**Evidence:** `skills/code-review/SKILL.md:112-135`, `skills/code-review/references/rubric.md:22-31`, `workflows/review-fix-loop.md:61-73`
-
----
-
-## Claim 14a: "Without the line, two things follow: a later loop pass reviews only what changed since the last stamp…; and the block… refuses, because it needs the line."
-
-**Location:** `docs/working/research-2026-12-23-review-loop-exit-texts.md:59`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Replicate verdicts:** r1=Verified · r2=Verified (compound) · r3=Verified (compound)
-**Replicate annotations:** r1: "a missing line also leaves a used short-circuit marker in force and continues the Fact-check runs line"
+**Confidence:** Medium
+**Replicate verdicts:** r1=Verified (compound) · r2=Verified · r3=Verified
+**Replicate annotations:** r1+r2+r3: "the author's own search commands are not established" · r1: "'green' as the test gate is a reading, not set by step 1a"
 **Verification mode:** executed
-**Scope:** Covers both named consequences; does not establish that they are the only ones (a missing line also leaves a used short-circuit marker in force and continues the `Fact-check runs:` line).
+**Scope:** Covers the quoted leftovers and an independent search that found no further text giving a loop the old stop rule; does not establish that the author ran the searches as described, and a pattern search cannot rule out unusual phrasings.
 **Legibility-target:** for-orchestrator-synthesis
 
-Step 1: "the scope is `<sha>..HEAD`", with full-branch scope only when the file carries a `Loop closed at` line or the stamp is unusable. The block has `case $REVIEWED in ''|*[!0-9a-f]*) exit 1 ;; esac` (`workflows/review-fix-loop.md:39`). E4: exit 1 without the line, exit 0 with it, on otherwise equal states.
+I ran two searches: `git grep` line by line, and `python3 -I $S/search.py` (cwd /workspace/.worktrees, 2026-12-24 about 06:13Z, finished normally) with line breaks collapsed over 127 tracked files. Everything loop-related that they returned is on the author's list, already links the exit conditions, or concerns rubric status or a run's label rather than a loop's end.
 
-**Evidence:** `$D/block.log`, `skills/code-review/SKILL.md:120-126`, `:752-762`, `workflows/review-fix-loop.md:34-47`
+- The listed quotes exist: "merges once green" (`workflows/pr-prep.md:96`), "*confirm* the branch is clean" (`:245`), "declare the branch clean" (`skills/code-review/SKILL.md:128`), "terminal clean check" (`:247`), "final, otherwise-clean pass" (`:732`).
+- The rubric's status lines name "review-fix-loop's exit 2" (`rubric.md:646`).
+- The guides that name a loop's end link the exit conditions: `guides/completion-signals.md:76`, `guides/pr-prep-quick-ref.md:51`, `guides/pr-review-doc-inclusion.md:35`.
+
+Residue: the search output was shown in the terminal and not saved to a file. The script is saved.
+
+**Evidence:** `$S/search.py`, `workflows/pr-prep.md:96,245`, `skills/code-review/SKILL.md:128,247,732`, `skills/code-review/references/rubric.md:646`
 
 ---
 
-## Claim 14b: "(One rubric from before the rule change has the line on a conditional pass: `docs/reviews/code-review-rubric-2026-12-22-fix-refused-range-line-conflict.md`.)"
+## Claim 5: "`scripts/confine-tests.sh --probe` exits 3; its first line is …"
+
+**Location:** `docs/working/research-2026-12-23-review-loop-exit-texts.md:58`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Replicate verdicts:** r1=Verified (compound) · r2=Verified · r3=Verified (compound)
+**Replicate annotations:** r1+r2+r3: "this sandbox only"
+**Verification mode:** executed
+**Scope:** Covers this sandbox's probe result; does not establish the result on a host or CI.
+**Legibility-target:** for-orchestrator-synthesis
+
+`timeout 60 scripts/confine-tests.sh --probe`, run in the worktree at about 2026-12-24T06:05Z, exited 3. Its first line was "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." The output was read directly and not saved to a file.
+
+**Evidence:** `scripts/confine-tests.sh`
+
+---
+
+## Claim 6: "`scripts/run-tests.sh` on `review-fix-discipline`, `build-loop-dispatch`, `code-review-assurance-contract`, `code-review-format` and `code-fact-check-format`: 73 ok, exit 0. `scripts/hermeticity-lint --root .`: exit 0."
 
 **Location:** `docs/working/research-2026-12-23-review-loop-exit-texts.md:59`
-**Type:** Reference
+**Type:** Behavioral
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Replicate verdicts:** r1=Mostly accurate · r2=Mostly accurate · r3=Mostly accurate
-**Replicate annotations:** r2+r3: "six conditional rubrics, the sixth being 2026-12-02-feat-reader-test-high-stakes-entries; two more read PASSES WITH CONCERNS"
-**Verification mode:** static
-**Scope:** Covers rubrics present at cde93201 whose status is literally `🟡 CONDITIONAL PASS`; does not count near-equivalents such as `🟡 PASSES WITH CONCERNS`.
+**Replicate annotations:** r1+r2+r3: "does not establish that code-review-format passes"
+**Verification mode:** executed
+**Scope:** Covers the five-file command's count and exit codes; does not establish anything about `code-review-format`, which did not run.
 **Legibility-target:** for-author
 
-The cited file is a true example: "Loop closed at 9e19b98e" (`:2`) and "Status: 🟡 CONDITIONAL PASS" (`:7`). It is not the only one. At least four more rubrics at cde93201 carry both:
-- `code-review-rubric-2026-12-02-live-verify-hook-wording-fixes.md`
-- `code-review-rubric-2026-12-06-chore-retire-self-improvement.md`
-- `code-review-rubric-2026-12-06-removal-stale-comments.md` ("A9-A14, fixed at 0e7ffd5c after the pass", the shape of today's exit 3)
-- `code-review-rubric-2026-12-15-critic-report-names.md` (also fixes after the last pass)
+The count and both exit codes reproduce, but only four of the five named suites ran. The runner skipped the fifth and still exited 0. The author's own log says the same:
 
-Two more have the line with `🟡 PASSES WITH CONCERNS`: 2026-12-08-feat-test-run-resume and 2026-12-09-review-post-hoc-test-run-resume.
+```
+=== NOT RUN: 1 report-dependent suite(s) — no generated reports for their skill ===
+  skills/code-review-format.bats [code-review]
+```
 
-Precise version: "Several rubrics from before the rule change have the line on a conditional pass, for example …". This matters for the follow-up brief, because loops have repeatedly read "clean" as including these endings.
+Its "Running all tests" list names the other four. A reader would take the sentence to mean that `code-review-format`, the format suite of the skill this branch edits, passed.
 
-**Evidence:** `docs/reviews/code-review-rubric-2026-12-22-fix-refused-range-line-conflict.md:1-7`, and the headers of the files listed, read with `git show cde93201:<file>`
+Precise version: "… on the first three and `code-fact-check-format`: 73 ok, exit 0; `code-review-format` was NOT RUN (no generated reports for its skill)."
+
+No report from passes 1 or 2 mentions this (a grep for "NOT RUN" and "code-review-format" over this branch's docs/reviews files returned nothing).
+
+Command: `timeout 580 scripts/run-tests.sh` with the five files, cwd `$S/c`, exit 0, 2026-12-24T06:10:24Z to 06:11:47Z; then the lint, exit 0.
+
+**Evidence:** `$S/suite.txt`, `$S/lint.txt`, /tmp/claude-1000/s/197459234517/scratchpad/2026-12-23-review-loop-exit-texts/p2/tests.txt
 
 ---
 
-## Claim 15: Dev cycle item 3 (the ready line omits the cap gate; `Split` and waived rows are closed; never the bare "cap gate's decision")
+## Claim 7: "Each new pin fails with its own old wording put back."
 
 **Location:** `docs/working/research-2026-12-23-review-loop-exit-texts.md:60`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** r1+r2+r3: "if every split row came from an earlier pass, exit 1 or 3 holds instead of exit 2"
-**Verification mode:** static
-**Scope:** Covers pr-prep's checklist, the status words and the exit text; does not establish how a loop will actually read the line. After a split, exit 1 or 3 can be the one that holds when the split row came from an earlier pass.
+**Replicate verdicts:** r1=Verified (compound) · r2=Verified · r3=Verified
+**Replicate annotations:** none
+**Verification mode:** executed
+**Scope:** Covers the three pins against the base wording, and the ladder pin against pass 1's wording; does not establish that they catch every weakening elsewhere in those files.
 **Legibility-target:** for-orchestrator-synthesis
 
-The checklist: "or on the cap gate's written decision (`escalate`: only once the owner has answered)" (`workflows/pr-prep.md:270`). Status words: `Split`, "moved to another unit"; `Waived`, "ships unfixed", with the owner's `Q-NNN`. Exit 2: "this pass raised it and its row was closed without a fix". `abandon` is "Revert or shelve the change", so ready would be wrong there. The brief's criterion 2 names only the exit conditions, as stated.
+I restored each file from 3af3f025 one at a time and ran both tests with `bats -f`. Each time only the matching test failed (exit 1), with its own message; with the new text both pass. Command form: `timeout 300 bats -f "<test name>" <file>`, cwd `$S/c`, 2026-12-24T06:07:44Z to 06:07:49Z.
 
-**Evidence:** `workflows/pr-prep.md:266-271`, `skills/code-review/references/rubric.md:226-240`, `workflows/review-fix-loop.md:67-69`, `:91-111`
+**Evidence:** `$S/pins.txt`
 
 ---
 
-## Claim 16: "`skills/dev-cycle/SKILL.md` needs no change for this rule. Its uses of "clean" are about worktrees and the rubric reader's `clean` line."
+## Claim 8: The fallback pre-mortem does not fire; `/self-eval` was not run
 
-**Location:** `docs/working/research-2026-12-23-review-loop-exit-texts.md:61`
+**Location:** `docs/working/research-2026-12-23-review-loop-exit-texts.md:61-62`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1+r3: "without the two files the size (2147 lines) would fire the check" · r1+r2+r3: "does not judge whether skipping self-eval is right"
+**Verification mode:** static
+**Scope:** Covers the check's condition and its inputs; does not establish that skipping `/self-eval` is acceptable, only that it is disclosed and that step 3a lists it.
+**Legibility-target:** for-orchestrator-synthesis
+
+- The trigger needs `[[ -z "$PREMORTEM_EXISTS" ]]` (`workflows/pr-prep.md`, step 1c), which comes from `find docs/working … -name 'pre-mortem-*.md'`. Two tracked files match, both from other work.
+- "Most of the diff is review records" holds: 2145 insertions in total, of which 31 changed lines are outside docs/.
+
+**Evidence:** `workflows/pr-prep.md:108-126`, `workflows/pr-prep.md:160`
+
+---
+
+## Claim 9: Dev cycle item 1: the global instructions give the old rule in three places
+
+**Location:** `docs/working/research-2026-12-23-review-loop-exit-texts.md:66`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r3: "does not cover AGENTS.md or GEMINI.md"
+**Verification mode:** static
+**Scope:** Covers the quotes, their places and the count of three; does not judge the suggested wording.
+**Legibility-target:** for-orchestrator-synthesis
+
+"re-review until clean" (`global-instructions/CLAUDE.md:29`), "merges as soon as it is clean" (`:58`) and "merges when clean" (`:119`). A search of that file for clean, green, converge, until, resolved and review-fix found no fourth.
+
+**Evidence:** `global-instructions/CLAUDE.md:29,58,119`
+
+---
+
+## Claim 10: Dev cycle item 2: `Loop closed at` is tied to a clean confirming pass, and what follows without it
+
+**Location:** `docs/working/research-2026-12-23-review-loop-exit-texts.md:67`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified (compound)
+**Replicate annotations:** r3: "a used short-circuit marker and the running fact-check count also carry over" · r3: "send-back block executed: exit 0 with the line, 1 without"
+**Verification mode:** static
+**Scope:** Covers the rule text, the three example rubrics and both consequences; the send-back block was read, not run.
+**Legibility-target:** for-orchestrator-synthesis
+
+- "when it is clean, it adds `Loop closed at <reviewed HEAD sha>`" (`skills/code-review/SKILL.md:129-130`). The same is in `rubric.md:26-27`. Neither defines "clean" for exits 2 and 3.
+- All three examples carry the line and a 🟡 CONDITIONAL PASS status, and predate cde93201. "Several" is right: a scan found six such rubrics.
+- Without the line, `REVIEWED` is empty and the block does `case $REVIEWED in ''|*[!0-9a-f]*) exit 1` (`workflows/review-fix-loop.md`, "Hard cap"). The loop-pass range is then `<sha>..HEAD` (`SKILL.md:121`).
+
+**Evidence:** `skills/code-review/SKILL.md:112-133`, `skills/code-review/references/rubric.md:22-30`, `workflows/review-fix-loop.md:33-51`
+
+---
+
+## Claim 11: Dev cycle item 3: the ready line and the parallel-worktrees merge line leave out the cap gate
+
+**Location:** `docs/working/research-2026-12-23-review-loop-exit-texts.md:68`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1+r3: "exit 2 does not literally cover a row an earlier pass raised; exit 1 or 3 can hold instead" · r2: "the suggestion covers split only, not an answered escalate"
+**Verification mode:** static
+**Scope:** Covers the checklist quote, when the gate fires and the status of `Split` rows; does not establish how a loop would actually read the line. The suggestion covers `split` only, while the checklist also accepts an `escalate` the owner has answered.
+**Legibility-target:** for-orchestrator-synthesis
+
+- The checklist reads "or on the cap gate's written decision (`escalate`: only once the owner has answered)" (`workflows/pr-prep.md:268`).
+- The gate fires "When iteration 3 ends without an exit condition met" (`workflows/review-fix-loop.md`, "Iteration 4").
+- `Split` and `Waived` are closing status words (`rubric.md:232-233`), so exit 2's "its row was closed without a fix" applies.
+
+**Evidence:** `workflows/pr-prep.md:268`, `workflows/review-fix-loop.md:65-74`, `skills/code-review/references/rubric.md:219-240`
+
+---
+
+## Claim 12: Dev cycle item 4: dev-cycle's SKILL.md needs no change
+
+**Location:** `docs/working/research-2026-12-23-review-loop-exit-texts.md:69`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
 **Replicate annotations:** none
 **Verification mode:** static
-**Scope:** Covers every "clean" in that file (leaving out "cleanup") and its one mention of the review-fix loop; does not cover the versions on the two branches waiting for the owner.
+**Scope:** Covers every use of "clean" and a search for converge, green, loop end and exit condition; does not cover the unmerged branches that edit the file.
 **Legibility-target:** for-orchestrator-synthesis
 
-Worktree or checkout state: `:428`, `:910`, `:1307-1308`, `:1421`. Rubric reader: `:687`, `:923`, `:963`. The only loop mention, "`pr-prep`, with its review-fix" (`:11`), gives no exit rule.
+The uses are worktree or checkout state (`skills/dev-cycle/SKILL.md:428,910,1307,1421`), the reader's `clean` line (`:687,923,963`), and the word "cleanup".
 
-**Evidence:** `skills/dev-cycle/SKILL.md:11`, `:428`, `:687`, `:910`, `:923`, `:963`, `:1307-1308`, `:1421`
+**Evidence:** `skills/dev-cycle/SKILL.md:428,687,910,923,963,1307,1421`
 
 ---
 
-## Claim 17: "\"handoff: ready\", once the review-fix loop has ended on one of the exit conditions in workflows/review-fix-loop.md and your final change sets your brief's Status line from open to done"
+## Claim 13: "'handoff: ready', once the review-fix loop has ended on one of the exit conditions in workflows/review-fix-loop.md …"
 
 **Location:** `scripts/build-loop.sh:2488`
 **Type:** Behavioral
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Replicate verdicts:** r1=Verified · r2=Verified · r3=Mostly accurate
-**Replicate annotations:** r2+r3: "the prompt names no marker for the gate's abandon, which predates this branch" · r1+r2: "a Cap-exempt send-back had already ended its loop, so ready stays allowed"
+**Replicate annotations:** r1+r2+r3: "does not name the cap gate's split: known, rubric A1"
 **Verification mode:** static
-**Scope:** Covers exits 1 to 3, the three cap-gate options, Cap-exempt send-backs and the rest of `loop_prompt`; does not establish how a dispatched loop acts on the wording.
+**Scope:** Covers exits 1-3, the three cap-gate options, Cap-exempt send-backs and the rest of `loop_prompt`; does not establish how a live loop reads the line after a cap split.
 **Legibility-target:** for-author
 
-True for exits 1 to 3, each of which says "proceed to Phase 2". It does not conflict with the rest of the prompt: the review line's "final confirming" pass, the blocked and stopped markers, and the merge-then-re-review rule all still fit.
+- **Exits 1-3:** correct. Each says to proceed to Phase 2.
+- **`abandon` and `escalate`:** correctly give no ready marker. The workflow has a build loop end an escalation with `handoff: blocked`, which the prompt's second marker fits.
+- **Cap-exempt send-back:** consistent. The block needs a `Loop closed at` line, so the loop had already ended.
+- **`split` at the cap (the imprecise part):** pr-prep also accepts the gate's written decision as an end, and `split` is the /away default for separable units. The line does not mention it. A strict reading ends in a blocked marker, never in an early ready one.
+- **Rest of the prompt:** no conflict found. The review, tentative-pick, Status and merge-default-branch lines all agree with it.
 
-It leaves out two legitimate ways to reach ready:
-- **Cap gate's `split`.** pr-prep's checklist accepts the gate's decision. An exit condition then normally holds as well (Claim 6). `escalate` maps to the blocked marker until the owner answers, and `abandon` correctly gives no ready.
-- **Cap-exempt send-back.** The loop "records `Cap-exempt: <REVIEWED sha>` … and proceeds to Phase 2 of pr-prep" with no new pass. The line holds only because the earlier pass had already ended the loop.
+Already recorded as rubric row A1 (Acknowledged) and dev-cycle item 3. The brief's criterion 2 asks for exit conditions only. Precise version: "… or on the cap gate's `split`".
 
-A stricter reading costs a needless blocked marker, not less review. The first gap is already recorded as A1, deferred with a revisit trigger. The second is in neither the A1 row nor the research doc. Precise version: "…or on the cap gate's `split`, or on a `Cap-exempt:` send-back".
-
-**Evidence:** `scripts/build-loop.sh:2470-2494`, `workflows/review-fix-loop.md:32-47`, `workflows/review-fix-loop.md:61-73`, `workflows/pr-prep.md:268`
+**Evidence:** `scripts/build-loop.sh:2470-2495`, `workflows/review-fix-loop.md:32-47`, `workflows/review-fix-loop.md:61-73`, `workflows/review-fix-loop.md:91-111`, `workflows/pr-prep.md` step 3 completion criteria
 
 ---
 
-## Claim 18a: "Inside a review-fix loop. The line is still printed as derived, but where rule 4 or 5 gives it, the loop's own exit conditions decide what comes next." — truth and agreement
+## Claim 14: "**Inside a review-fix loop.** The line is still printed as derived, but where rule 4 or 5 gives it, the loop's own [exit conditions] decide what comes next."
 
 **Location:** `skills/code-review/references/chat-synthesis.md:164-167`
-**Type:** Behavioral
+**Type:** Behavioral / Reference
 **Verdict:** Verified
 **Confidence:** High
 **Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** r2+r3: "the early split trigger and the size re-check can also decide the next step; the paragraph is silent on rules 1 to 3"
+**Replicate annotations:** r1+r2+r3: "the size re-check and early split trigger can also act after a pass" · r3: "silent on rules 1 and 3 on the last pass"
 **Verification mode:** static
-**Scope:** Covers agreement with review-fix-loop.md, pr-prep step 3, rules 1 to 5, the worked examples, the required final line and SKILL.md; does not establish what a loop does when rules 1 or 3 fire, which the paragraph leaves to those rules.
+**Scope:** Covers agreement with rules 1-5, rule 2's later-pass sentence, all twelve worked examples, the required final line, SKILL.md, the loop workflow and pr-prep step 3; the exit conditions are not the only control, since the size re-check and early split trigger can also act after a pass and the paragraph does not name them.
 **Legibility-target:** for-orchestrator-synthesis
 
-- **Loop rules:** pr-prep 3e says "Exit when one of the [exit conditions](…) holds. Otherwise repeat". The linked section also covers the other outcomes: "is followed by another pass, unless it was the last" (`:63`) and "proceed to the gate below" (`:73`). So "decide what comes next" holds when no exit is met.
-- **Rule 2:** no overlap. Its later-pass sentence hands size growth to the size re-check, and the new paragraph names only rules 4 and 5.
-- **Worked examples:** each still derives the same printed line, because the paragraph keeps "printed as derived".
-- **Required final line:** "The line is required even when the rubric is clean" (`:124`) and SKILL.md's "The chat synthesis must end with a `Recommended next action:` line" (`:1410`) both agree with "still printed".
+- pr-prep 3e: "Exit when one of the [exit conditions] holds. Otherwise repeat" (`workflows/pr-prep.md:255`). The conditions section also sends an iteration 3 with no exit to the cap gate.
+- "Still printed" agrees with "do not skip the line when the rubric is clean" (`skills/code-review/SKILL.md:1410-1413`) and with "required final line".
+- Rules 1 to 3 are untouched. Rule 2's own text keeps the size re-check in force "whatever next action this ladder derives". The worked examples state only the printed line.
+- The relative path reaches `workflows/review-fix-loop.md`. The heading "### Exit conditions (iterations 1–3)" gives the anchor `exit-conditions-iterations-13`, the form other files already use.
 
-**Evidence:** `skills/code-review/references/chat-synthesis.md:109-193`, `workflows/pr-prep.md:152-271`, `workflows/review-fix-loop.md:61-73`, `skills/code-review/SKILL.md:1406-1413`
+**Evidence:** `skills/code-review/references/chat-synthesis.md:105-192`, `workflows/review-fix-loop.md:61-74`, `workflows/pr-prep.md:255`, `skills/code-review/SKILL.md:1410-1413`
 
 ---
 
-## Claim 18b: the paragraph's link `../../../workflows/review-fix-loop.md#exit-conditions-iterations-13`
+## Claim 15: Test "the prompt allows the ready marker once the review-fix loop has ended on an exit condition, naming the workflow, on --start and on --prompt"
 
-**Location:** `skills/code-review/references/chat-synthesis.md:166`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Replicate verdicts:** r1=Verified · r2=Verified (compound) · r3=Verified (compound)
-**Replicate annotations:** none
-**Verification mode:** static
-**Scope:** Covers the repo-relative path and a GitHub-style slug; does not establish how other renderers slug the en dash.
-**Legibility-target:** for-orchestrator-synthesis
-
-The target heading is "### Exit conditions (iterations 1–3)" (`workflows/review-fix-loop.md:61`). Its computed slug is `exit-conditions-iterations-13`, the same anchor the repo's other links use.
-
-**Evidence:** `workflows/review-fix-loop.md:61`
-
----
-
-## Claim 19: New test, "the prompt allows the ready marker once the review-fix loop has ended on an exit condition, naming the workflow, on --start and on --prompt"
-
-**Location:** `test/scripts/build-loop-dispatch.bats:104`
+**Location:** `test/scripts/build-loop-dispatch.bats:146-155`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** none
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified (compound)
+**Replicate annotations:** r1+r2: "the --prompt arm was not seen failing on its own"
 **Verification mode:** executed
-**Scope:** Covers the ready line's opening through "your final change sets" on both options; does not pin the rest of the line.
+**Scope:** Covers the line's opening through "and your final change sets" on both commands; does not pin the rest of the line. In the old-wording run the `--start` arm fails first, so the `--prompt` arm was seen only passing.
 **Legibility-target:** for-orchestrator-synthesis
 
-It passes at HEAD. On the old script it fails with `got: - "handoff: ready", once the review-fix loop is clean…`. It also fails when only the workflow's name is dropped (E3).
+It passes on the new text. With the old script it fails with `got: - "handoff: ready", once the review-fix loop is clean and…`. Command: `timeout 300 bats -f "the prompt allows the ready marker once" test/scripts/build-loop-dispatch.bats`, cwd `$S/c`, exit 0 (new, 06:07:44Z) and 1 (old, 06:07:48Z).
 
-**Evidence:** `$D/new.log`, `$D/old.log`
+**Evidence:** `test/scripts/build-loop-dispatch.bats:146-155`, `$S/pins.txt`
 
 ---
 
-## Claim 20: New test, "the chat synthesis and the batch workflow leave a loop's end to its exit conditions", with its comment and two messages
+## Claim 16: Test "the chat synthesis and the batch workflow leave a loop's end to its exit conditions", with its comment and messages
 
 **Location:** `test/skills/review-fix-discipline.bats:132-141`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** r1+r2+r3: "the pin does not check that the links resolve"
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified (compound)
+**Replicate annotations:** r1+r2: "does not check that the links resolve"
 **Verification mode:** executed
-**Scope:** Covers the exact wording of both texts and the paragraph's place directly under rule 5; does not check that the links resolve.
+**Scope:** Covers both sentences and the ladder note's position directly under rule 5; does not check that the links resolve.
 **Legibility-target:** for-orchestrator-synthesis
 
-The comment "The paragraph directly under next-action rule 5, the rule that prints "merge"" is right: the awk keeps the text between the first and second blank line after `5. **merge**`. The test fails on each old text with that text's own message (E2). It also fails when "rule 4 or" is dropped, when "converges" is put back with the link kept, and when the paragraph is moved to the end of the file (E3).
+The comment "The paragraph directly under next-action rule 5" matches the awk, which starts at `/^5\. \*\*merge\*\*/` and exits at the second blank line. Each old text makes the matching `fail` message print. The pass 1 wording, inside rule 5, fails too. Command: `timeout 300 bats -f "the chat synthesis and the batch workflow leave" test/skills/review-fix-discipline.bats`, cwd `$S/c`, exit 0 (new, 06:07:44Z) and 1 (old, 06:07:45Z, 06:07:46Z, 06:07:49Z).
 
-**Evidence:** `$D/old.log`, `$D/suite.log`
+**Evidence:** `test/skills/review-fix-discipline.bats:132-141`, `$S/pins.txt`
 
 ---
 
-## Claim 21: "An item whose loop has ended (exit conditions) merges to the target without waiting for the others."
+## Claim 17: "An item whose loop has ended (exit conditions) merges to the target without waiting for the others."
 
 **Location:** `workflows/parallel-worktrees.md:59`
-**Type:** Behavioral / Reference
-**Verdict:** Verified
+**Type:** Behavioral
+**Verdict:** Mostly accurate
 **Confidence:** High
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** r2+r3: "does not say what an item does after the cap gate"
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Mostly accurate
+**Replicate annotations:** r1+r2+r3: "does not name the cap gate: known, rubric C7" · r1+r2+r3: "item 3's test gate still applies"
 **Verification mode:** static
-**Scope:** Covers agreement with step 4 and the link; does not establish that merge approval is granted, which other rules own.
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers agreement with step 4 and the link; does not establish that the merge skips the test gate, which the item's heading ("Merge when green") and item 3 still require.
+**Legibility-target:** for-author
 
-The section's lead already says "merges as soon as its loop has ended" (`:56`). Item 3 keeps the test gate ("Before an item's final test gate…"), consistent with the bold "Merge when green". The link is a same-directory path with the anchor checked in claim 18b.
+- It agrees with the section's lead-in, "merges as soon as its loop has ended" (`:56`), and with item 3's final gate. The link and anchor resolve.
+- The imprecision is the one in claim 13: the parenthetical names only the exit conditions, while pr-prep also lets a loop end on the cap gate's decision. A strict reading delays a merge and never permits an early one.
+- Already recorded as rubric row C7 (Deferred) and dev-cycle item 3.
 
-**Evidence:** `workflows/parallel-worktrees.md:50-64`, `workflows/review-fix-loop.md:61`
+**Evidence:** `workflows/parallel-worktrees.md:52-64`, `workflows/pr-prep.md` step 3 completion criteria
 
 ---
 
-## Claim 22: Commit bab4242c: "Each now points to the exit conditions."
+## Claim 18a: bab4242c: "Each now points to the exit conditions."
 
-**Location:** commit bab4242c, message body
+**Location:** commit bab4242c (message body)
 **Type:** Behavioral
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Replicate verdicts:** r1=Mostly accurate · r2=Mostly accurate · r3=Mostly accurate
-**Replicate annotations:** r1+r2+r3: "true at HEAD; the message cannot be edited; the rest of it is accurate"
+**Replicate annotations:** r1+r2+r3: "true at HEAD, recorded as C5, cannot be edited"
 **Verification mode:** static
-**Scope:** Covers that sentence at that commit; the message's other claims (the rule changed at cde93201, the three old words, the batch line found by the search, the global instructions listed, "under 400 code lines") all hold, with a measured size of 30.
+**Scope:** Covers the three texts at that commit; at HEAD the statement is true of all three.
 **Legibility-target:** for-author
 
-At bab4242c the batch workflow read "An item whose loop has ended merges to the target without waiting for the others", with no link or mention of the exit conditions. Two of the three texts pointed there. At HEAD all three do. The pass 1 rubric already records this as C5. The branch may only add commits, so the message cannot be edited and no action is left.
+At bab4242c the batch workflow read "An item whose loop has ended merges to the target", with no link and no mention of exit conditions (`workflows/parallel-worktrees.md:59` at bab4242c). Two of the three texts pointed there. Commit 64a7c304 added the link, and the rubric already records this as C5. No new commit can edit the message, so there is nothing to fix.
 
-**Evidence:** `git show bab4242c -- workflows/parallel-worktrees.md`, `docs/reviews/code-review-rubric-2026-12-23-review-loop-exit-texts.md` row C5
+**Evidence:** `workflows/parallel-worktrees.md:59` (at bab4242c)
 
 ---
 
-## Claim 23: Commit 64a7c304: "Fixes A2, A3, C1, C2, C3, C5 and C6… A1 and C4 are deferred to the dev cycle, with rows in the override log… Size: under 60 code lines"
+## Claim 18b: bab4242c, the rest: the three old wordings, the global-instructions note, "under 400 code lines"
 
-**Location:** commit 64a7c304, message body
+**Location:** commit bab4242c (message body)
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** r2+r3: "A3's replacement text is claim 14b"
+**Replicate verdicts:** r1=Verified (compound) · r2=Verified · r3=Verified (compound)
+**Replicate annotations:** none
 **Verification mode:** static
-**Scope:** Covers each listed row against HEAD, the two override rows and the size count; A3's fix is present, but its new sentence carries the imprecision in claim 14b, and C5's fix makes HEAD true rather than changing the old message.
+**Scope:** Covers the old wordings, the size and the pointer to the research doc; does not establish that the brief's search is what found the batch workflow's line.
 **Legibility-target:** for-orchestrator-synthesis
 
-- **Rows:** the own paragraph (C1), "still printed" (C2), the batch link (C3, C5), the test-coverage wording (A2) and "status-line rules already name exit 2" (C6) are all at HEAD.
-- **Override log:** two rows for `fix/review-loop-exit-texts` were added, citing rubric A1 and C4.
-- **Size:** step 1a's command prints 31.
+The words "merge", "clean" and "converges" match Claim 1. The count at that commit is 30 lines outside docs/ (paraphrased — no quote available because it is a computed diff count).
 
-**Evidence:** `git diff main...HEAD -- docs/reviews/override-log.md`, `docs/reviews/code-review-rubric-2026-12-23-review-loop-exit-texts.md`
+**Evidence:** `scripts/build-loop.sh:2488`, `workflows/parallel-worktrees.md:59`
+
+---
+
+## Claim 19: 64a7c304: fixes A2, A3, C1, C2, C3, C5, C6; A1 and C4 deferred with override-log rows; "under 60 code lines"
+
+**Location:** commit 64a7c304 (message)
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Replicate verdicts:** r1=Verified (compound) · r2=Verified · r3=Verified
+**Replicate annotations:** r2+r3: "A3's fix left a wrong count, corrected in c920ba33"
+**Verification mode:** static
+**Scope:** Covers the named edits, the two log rows and the size; A3's fix left a wrong count, which c920ba33 discloses and corrects.
+**Legibility-target:** for-orchestrator-synthesis
+
+The rubric marks those seven rows "Fixed in pass 1's fix commit". The two rows for this branch are in `docs/reviews/override-log.md`. The size is 31 lines. The brief's criterion 2 does ask only for "one of its exit conditions".
+
+**Evidence:** `docs/reviews/override-log.md`, `docs/working/briefs/2026-12-23-review-loop-exit-texts.md`
+
+---
+
+## Claim 20: c920ba33: pass 2 found no red and one new amber (A4); records C7 and C8; "31 code lines against main; this commit adds none"
+
+**Location:** commit c920ba33 (message)
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Replicate verdicts:** r1=Verified (compound) · r2=Verified · r3=Verified
+**Replicate annotations:** r2+r3: "the test record it added is claim 6"
+**Verification mode:** static
+**Scope:** Covers the rubric's rows, the corrected text and the size; "the tests run" it records carry Claim 6's omission.
+**Legibility-target:** for-orchestrator-synthesis
+
+The rubric header reads "Pass 2 (iteration 2 of 3, confirming, full branch at 64a7c304) … No red. New rows A4, C7 and C8" (excerpt ends inside its bullet, rest read). The research doc's "One rubric" became "Several rubrics". The commit touches only docs/.
+
+**Evidence:** `docs/reviews/code-review-rubric-2026-12-23-review-loop-exit-texts.md:1-10`
 
 ---
 
@@ -515,18 +438,18 @@ None.
 None.
 
 ### Mostly Accurate
-- **Claim 14b** (`docs/working/research-2026-12-23-review-loop-exit-texts.md`, "For the dev cycle" item 2): "One rubric" with `Loop closed at` on a conditional pass is at least six.
-- **Claim 17** (`scripts/build-loop.sh`, the ready line): leaves out the cap gate's `split` (rubric row A1) and a `Cap-exempt` send-back, for which the line still holds.
-- **Claim 22** (commit bab4242c): "Each now points to the exit conditions" was true of two of three texts then, and is true of all three at HEAD.
+- **Claim 6** (`docs/working/research-2026-12-23-review-loop-exit-texts.md`, "Tests and checks"): `code-review-format` is listed among the suites that passed, but the runner skipped it (NOT RUN, no generated reports). The 73 tests are the other four suites'.
+- **Claim 13** (`scripts/build-loop.sh`, the ready line): does not name the cap gate's `split`. Known: rubric A1.
+- **Claim 17** (`workflows/parallel-worktrees.md`, step 4 item 2): the same omission. Known: rubric C7.
+- **Claim 18a** (commit bab4242c): "Each now points to the exit conditions" was true of two of three texts then, and is true at HEAD. Known: rubric C5.
 
 ### Unverifiable
-- **Claim 10b**: the author's search left no log; all three replicates' own searches support its result.
+None.
 
 ## Escalations
 
-- `docs/working/research-2026-12-23-review-loop-exit-texts.md`, item 2 (r1+r2+r3, to the orchestrator): the brief for that item should start from the rubrics that already have `Loop closed at` on a conditional pass.
-- `scripts/build-loop.sh`, `loop_prompt` (r2, to the orchestrator): the prompt names no marker for the cap gate's `abandon`. This predates the branch.
+None: every replicate escalated nothing blocking.
 
 ## Verdict stability
 
-26 clusters. All reporting replicates agreed on 24. They disagreed on claim 17 (Verified, Verified, Mostly accurate) and claim 10b (Verified as part of a compound claim twice, Unverifiable). Agreement rate: 92.3%.
+21 clusters. All reporting replicates agreed on 19. They disagreed on claims 13 and 17 (each Verified, Verified, Mostly accurate). Agreement rate: 90.5%.

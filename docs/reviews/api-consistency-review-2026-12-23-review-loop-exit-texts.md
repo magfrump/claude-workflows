@@ -1,95 +1,70 @@
-Commit: 64a7c304
+Commit: c8e396a6
 
-# API Consistency Review: fix/review-loop-exit-texts (confirming pass)
+# API Consistency Review — fix/review-loop-exit-texts (confirming pass)
 
-**Scope:** `git diff main...HEAD` at 64a7c304, `docs/reviews/` left out except as evidence. The "public surface" is the instruction text that review loops and build loops follow.
+**Scope:** `git diff main...HEAD` at c8e396a6; the instruction texts that review loops and build loops follow. `docs/reviews/` was used as evidence only.
 **Date:** 2026-12-23
-**Based on:** the merged k=3 fact-check summary in the shared block, and pass 1's rubric and API-consistency report.
-
-**Result: nothing Breaking, Inconsistent or Minor. One Informational finding, which does not hold the branch.**
+**Based on:** the merged k=3 fact-check summary in the shared review block
 
 ### Baseline Conventions
 
-- **One owner per rule.** `workflows/review-fix-loop.md` says: "Each rule is stated in one place; the others link to it." Exits are stated only under "Exit conditions (iterations 1–3)".
-- **Link form.** Markdown texts use `[exit conditions](<relative path>review-fix-loop.md#exit-conditions-iterations-13)`. Examples are pr-prep step 3e and its checklist, `guides/pr-prep-quick-ref.md`, `guides/completion-signals.md`, `guides/pr-review-doc-inclusion.md` and `skills/code-review/SKILL.md`.
-- **Path form in the loop prompt.** The prompt is plain text and names files by bare repo path, such as `skills/code-review/references/rubric.md`.
-- **Cap gate.** pr-prep's checklist and two guides name it beside the exit conditions. The quick reference gives it its own line.
-- **Notes shared by ladder rules.** These sit after the ladder as bold-led paragraphs, such as `**Qualifying author note.**`.
-- **Tests.** Prose pins read the file with hard wraps collapsed. Prompt pins read the emitted prompt on `--start` and `--prompt`.
+- **One owner per rule.** `workflows/review-fix-loop.md` says "Each rule is stated in one place; the others link to it." It owns the exit conditions and the cap gate.
+- **Link form in Markdown.** `[exit conditions](<relative path>review-fix-loop.md#exit-conditions-iterations-13)`. Used in `workflows/pr-prep.md` (step 3e and checklist), `guides/pr-prep-quick-ref.md`, `guides/completion-signals.md`, `guides/pr-review-doc-inclusion.md` and `skills/code-review/SKILL.md`.
+- **Reference form in the loop prompt.** Plain text with bare repo paths and no Markdown links, e.g. `skills/code-review/references/rubric.md` on the review-pass line.
+- **Cap gate.** It is reached only when no exit condition holds after iteration 3. The exit-conditions section itself ends by sending the reader there: "If none of these conditions holds at the end of iteration 3, you have hit the cap."
+- **Test pins.** Whitespace-collapsed literal pins on Markdown texts go in `test/skills/review-fix-discipline.bats`. Pins on emitted prompt text go in `test/scripts/build-loop-dispatch.bats`, over both `--start` and `--prompt`.
 
 ### Name-Pattern Audit
 
-The diff adds no command, flag, marker, field or heading that others link to. It adds one paragraph label and settles one phrase.
+The diff adds no new command, flag, marker, status word or heading. Its one new label is a bold lead-in.
 
 | New name | Category | Closest existing | Precedent path | Verdict |
 |---|---|---|---|---|
-| `**Inside a review-fix loop.**` | paragraph label | `**Qualifying author note.**`, `**Worked examples:**` | `skills/code-review/references/chat-synthesis.md`, "Next-action derivation" | Consistent |
-| "loop has ended (on one of the exit conditions)" | phrase | "The loop ended on one of the [exit conditions]", "Did the loop end on one of its [exit conditions]", "as soon as its loop has ended" | `workflows/pr-prep.md`, `guides/completion-signals.md`, `workflows/parallel-worktrees.md` step 4 | Consistent |
+| `**Inside a review-fix loop.**` | bold paragraph lead-in | `**Qualifying author note.**`, `**Worked examples:**` | `skills/code-review/references/chat-synthesis.md`, Next-action derivation | Consistent |
+| "has ended" / "exit conditions" | term for a loop's end | "The loop ended on one of the [exit conditions]" | `workflows/pr-prep.md` checklist; `guides/completion-signals.md` | Consistent |
 
 ### Findings
 
-#### 1. The batch workflow's merge line names the exit conditions but not the cap gate
+No findings.
 
-**Severity:** Informational
-**Location:** `workflows/parallel-worktrees.md:59`
-**Move:** #3 consumer contract
-**Confidence:** Medium
-**Legibility-target:** for-orchestrator-synthesis
-
-**Evidence:**
-- Changed line: `An item whose loop has ended ([exit conditions](review-fix-loop.md#exit-conditions-iterations-13)) merges to the target without waiting for the others.`
-- pr-prep checklist: `The loop ended on one of the [exit conditions](review-fix-loop.md#exit-conditions-iterations-13), or on the cap gate's written decision (`escalate`: only once the owner has answered)`
-
-This is the same omission as rubric row A1, in a second file. The override-log row for A1 covers only `scripts/build-loop.sh`, so I report it once and do not re-argue A1. The practical risk is low for three reasons:
-- Step 4 opens by saying each item "runs its own `pr-prep` — review-fix loop, iteration cap and all", so pr-prep's fuller checklist governs.
-- The linked section itself sends a loop that meets no exit to the gate.
-- A strict reading delays a merge and never permits an early one. The link also rules out reading "ended" as `abandon`.
-
-**Recommendation:** No change on this branch. If the wording in the research doc's "For the dev cycle" item 3 is ever adopted, apply it to this line too.
-
-### Checked, with nothing to find
-
-- **Exit conditions against the ladder note.** The note keeps the required line ("The line is still printed as derived"), which matches SKILL.md's "do not skip the line". It hands only rules 4 and 5 to the loop.
-  - An early `--loop-pass` pass that derives "merge" now meets "Only a confirming pass … can end the loop".
-  - A last pass that derives "re-review" now meets exit 3 or the cap gate.
-- **Verdicts outside a loop.** Rule predicates, the five values and the worked examples are unchanged. The note is limited to loops by its label.
-- **pr-prep 3e and checklist, guides, code-review SKILL.md.** All agree with the new texts. The only cap-gate differences are A1 (settled) and finding 1.
-- **The rest of `loop_prompt` and the marker rules.** The ready line fits the review line above it (the final confirming pass runs without `--loop-pass`). The marker subject `handoff: ready` is unchanged and still matches the parser. Only heredoc text changed.
-- **Pass 1's findings from this critic.**
-  - Placement of the rule 4 caveat: fixed.
-  - Whether the line is still printed: fixed.
-  - Missing link in the batch workflow: fixed.
-  - Cap gate in the prompt, and the global instructions: settled in the override log, with no new evidence here.
-- **Link targets.** Both new links use the same anchor as the existing ones, and their relative depth is right for each file.
-
-### Test pins
-
-The pins are at the right level.
-- **Prompt pin:** it checks the emitted text on both commands and anchors the start of the marker line, so the old "is clean" wording cannot pass.
-- **Ladder pin:** it reads only the paragraph directly under rule 5, so it holds placement as well as wording.
-- **Batch pin:** it holds the sentence with its link.
-
-None of them copies an exit condition. I ran `review-fix-discipline.bats` and `code-review-assurance-contract.bats` (32 of 32 pass) and the new test in `build-loop-dispatch.bats` (passes). I did not put the old wording back to see them fail. Pass 1's rubric records that as executed for the wording of that time.
+Two omissions I looked at are already settled in the override log. I found no new evidence on either, so I do not re-raise them:
+- **Rubric A1:** the ready line in `loop_prompt` does not name the cap gate's written decision.
+- **Rubric C7:** `workflows/parallel-worktrees.md` step 4 item 2 leaves out the same thing.
 
 ### What Looks Good
 
-- All three texts point to the owner section and restate none of it.
-- Pass 1's fixes added no new disagreement.
-- The research doc lists the known gaps with suggested wording: the global instructions, `Loop closed at` for exits 2 and 3, and the cap gate.
+- **`skills/code-review/references/chat-synthesis.md`, the paragraph under rule 5.**
+  - It does not conflict with "The line is required even when the rubric is clean" or with the mechanical derivation, because it says "The line is still printed as derived".
+  - It hands over only rules 4 and 5. Rule 2 keeps its own statement about later loop passes, and rules 1 and 3 are unaffected.
+  - Verdicts outside a loop and the worked examples are unchanged.
+  - It needs no separate mention of the cap gate, since the linked section leads there.
+  - The `../../../workflows/` depth matches the existing link in `skills/code-review/references/rubric.md`.
+- **`scripts/build-loop.sh`, the ready line.**
+  - It names the workflow by bare repo path, as the prompt already does for the rubric file, and restates no condition.
+  - The marker subject `handoff: ready` and the other two marker forms are unchanged. The marker reader's exact-subject match (`"handoff: ready") echo ready`) is therefore unaffected.
+  - The only script change is this line of heredoc text.
+- **`workflows/parallel-worktrees.md`, step 4 item 2.** The new wording agrees with its own lead-in, "merges as soon as its loop has ended". The same-directory link has the form `pr-prep.md` uses.
+- **Tests are at the right level.**
+  - The prompt pin reads the emitted prompt on both entry points, not the script source.
+  - The ladder pin is tied to the paragraph directly under rule 5, so moving the note elsewhere fails it.
+  - I ran both suites at HEAD through `scripts/run-tests.sh`: 27 ok (11 + 16), 0 not ok, exit 0. I did not re-run the check that each pin fails on its old wording; the rubric records that as executed in pass 2.
 
 ### Summary Table
 
 | # | Finding | Severity | Location | Confidence |
-|---|---|---|---|---|
-| 1 | Batch merge line omits the cap gate, as A1 does | Informational | `workflows/parallel-worktrees.md:59` | Medium |
+|---|---------|----------|----------|------------|
+| — | None | — | — | — |
 
 ### Overall Assessment
 
-The branch is consistent with the repo's conventions for these texts. It removes three contradictions with the exit rule and adds none. The one finding is a second instance of a deferred item and needs no edit here. From this critic's side, the pass raises no new Must Fix or Must Address finding.
+The three changed texts agree with the exit conditions, the cap gate, pr-prep step 3e and its checklist, the guides, the code-review skill and the marker rules. They use the established term and link form, and they point to the rule without restating it. A build loop or orchestrator that followed the old text still emits and reads the same marker, so nothing breaks for consumers. Nothing on this surface holds the branch.
 
 ## Goal-Alignment Note
 
 - **Success criterion:** a critique structured per the api-consistency-reviewer skill, returned as the final message.
-- **Answered:** agreement with the exit conditions, cap gate, pr-prep 3e and checklist, guides, code-review skill and references, the rest of `loop_prompt` and the marker rules. Also naming, link form, placement and test level.
-- **Out of scope:** the merits of the exit conditions, the settled override-log rows, the full test gate, and re-running the pins against the old wording.
-- **Escalate:** nothing needs the owner. The orchestrator may add `workflows/parallel-worktrees.md` step 4 item 2 to the research doc's "For the dev cycle" item 3, so both lines are fixed together if that item is taken up.
+- **Answered:** yes. The changed texts were checked against every named contract text for naming, link form, placement and test level, with no findings.
+- **Out of scope:**
+  - The global instructions' three old-rule phrases (rubric C4, deferred).
+  - The `Loop closed at` line's meaning on exits 2 and 3 (research doc, "For the dev cycle" item 2).
+  - The accuracy of the research doc's prose, which the fact-check covers.
+- **Escalate:** nothing.

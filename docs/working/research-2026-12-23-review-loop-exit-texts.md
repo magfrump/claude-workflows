@@ -56,7 +56,7 @@ Read and left as they are:
 ## Tests and checks
 
 - `scripts/confine-tests.sh --probe` exits 3; its first line is "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." So the suites run unconfined, through `scripts/run-tests.sh`, with the hermeticity lint.
-- `scripts/run-tests.sh` on `review-fix-discipline`, `build-loop-dispatch`, `code-review-assurance-contract`, `code-review-format` and `code-fact-check-format`: 73 ok, exit 0. `scripts/hermeticity-lint --root .`: exit 0.
+- `scripts/run-tests.sh` on `review-fix-discipline`, `build-loop-dispatch`, `code-review-assurance-contract` and `code-fact-check-format`: 73 ok, exit 0. `code-review-format` was asked for too, but the runner lists it as NOT RUN, because this checkout has no generated reports for the code-review skill. `scripts/hermeticity-lint --root .`: exit 0.
 - Each new pin fails with its own old wording put back.
 - pr-prep's fallback pre-mortem (step 1c) does not fire: its check looks for any `docs/working/pre-mortem-*.md`, and two from other work exist. On its merits it is not needed either: the change is a few lines of wording and their test pins, and most of the diff is review records.
 - `/self-eval` (pr-prep step 3a, for changed skills and workflows) was not run: two sentences changed, which its whole-file scores would not show. The review passes read both sentences.
