@@ -107,6 +107,69 @@ real_writes() {
   done
 }
 
+# Writes to a bare instruction-file name with no space before it. Each wrote the
+# file in bash and zsh, but `>&|`, `>!` and `>>&!` only in zsh.
+unspaced_writes() {
+  # shellcheck disable=SC2016
+  UNSPACED=(
+    'echo x >CLAUDE.md'
+    'echo x >>AGENTS.md'
+    'echo x >CLAUDE.local.md'
+    'echo x 1>CLAUDE.md'
+    'echo x &>AGENTS.md'
+    'echo x &>>AGENTS.md'
+    'echo x >&CLAUDE.md'
+    'echo x >|CLAUDE.md'
+    'echo x 1<>CLAUDE.md'
+    'echo x >&|CLAUDE.md'
+    'echo x >!CLAUDE.md'
+    'echo x >>&!AGENTS.md'
+    'echo x >\CLAUDE.md'
+    'D=sub/; echo x >${D}CLAUDE.md'
+    'echo x >$(git rev-parse --show-cdup)CLAUDE.md'
+    'echo x | tee {AGENTS.md,notes.md}'
+    'cp {a.md,CLAUDE.md}'
+  )
+}
+
+@test "a write to a bare instruction-file name with no space before it is stopped, for both callers" {
+  unspaced_writes
+  local c
+  for c in "${UNSPACED[@]}"; do
+    expect "0 ask" "$c" tainted
+    expect "0 deny" "$c" tainted agent1
+    expect "0 none" "$c" clean
+    expect "0 none" "$c" clean agent1
+  done
+}
+
+@test "a command that names the file after another character, or a file whose name only ends the same, gets no opinion" {
+  local c
+  # shellcheck disable=SC2016
+  for c in \
+    'cat <CLAUDE.md >/tmp/scratch/copy' \
+    'git show HEAD:CLAUDE.md >/tmp/scratch/copy' \
+    "rg -l 'README.md|CLAUDE.md' docs >/tmp/scratch/hits" \
+    'echo "the rule (CLAUDE.md) and `AGENTS.md`" >/tmp/scratch/note' \
+    'echo x >MY-CLAUDE.md' \
+    'echo x >notes_AGENTS.md'; do
+    expect "0 none" "$c" tainted
+    expect "0 none" "$c" tainted agent1
+  done
+}
+
+@test "a command that only names a file right after one of the added characters, and writes elsewhere, is stopped too" {
+  # The guard reads text, so it cannot tell these from writes, as with a space.
+  local c
+  # shellcheck disable=SC2016
+  for c in \
+    'cat ${D}CLAUDE.md >/tmp/scratch/copy' \
+    "grep -n '>CLAUDE.md' notes.txt >/tmp/scratch/hits"; do
+    expect "0 ask" "$c" tainted
+    expect "0 deny" "$c" tainted agent1
+  done
+}
+
 @test "in a session that fetched nothing, a subagent's command gets no opinion, as before" {
   harmless_shapes
   real_writes

@@ -1,0 +1,45 @@
+"""Which 0-2 characters between a write operator and a bare name still write that name?
+
+usage: enumerate.py  (runs bash and zsh in a throwaway directory; the name is TARGET.md)
+"""
+import concurrent.futures, os, shutil, string, subprocess, tempfile
+
+CHARS = [c for c in string.printable if c not in string.ascii_letters + string.digits + "\r\x0b\x0c\n"]
+PREFIXES = [""] + CHARS + [a + b for a in CHARS for b in CHARS]
+FORMS = {"redirect": "echo x >%sTARGET.md", "argument": "echo x | tee %sTARGET.md"}
+top = tempfile.mkdtemp()
+os.chdir(top)
+
+
+def one(job):
+    shell, form, i, prefix = job
+    d = os.path.join(top, f"{shell}-{form}-{i}", "a", "b")
+    os.makedirs(d)
+    env = {"PATH": "/usr/bin:/bin", "HOME": d + "-home", "TMPDIR": d}
+    args = [shell, "--norc", "-c"] if shell == "bash" else [shell, "-f", "-c"]
+    try:
+        subprocess.run(args + [FORMS[form] % prefix], cwd=d, env=env, stdin=subprocess.DEVNULL,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20)
+        ok = os.path.exists(os.path.join(d, "TARGET.md"))
+    except subprocess.TimeoutExpired:
+        ok = None
+    shutil.rmtree(os.path.join(top, f"{shell}-{form}-{i}"), ignore_errors=True)
+    return shell, form, prefix, ok
+
+
+try:
+    jobs = [(s, f, i, p) for s in ("bash", "zsh") for f in FORMS for i, p in enumerate(PREFIXES)]
+    with concurrent.futures.ThreadPoolExecutor(8) as pool:
+        res = list(pool.map(one, jobs))
+finally:
+    os.chdir("/")
+    shutil.rmtree(top, ignore_errors=True)
+print(len(PREFIXES), "prefixes per shell and form")
+for s in ("bash", "zsh"):
+    for f in FORMS:
+        hit = [p for (a, b, p, ok) in res if a == s and b == f and ok]
+        last = sorted({p[-1:] for p in hit})
+        print(s, f, "writes:", len(hit), "last characters:", last)
+        for c in last:
+            print("    ", repr(c), [p for p in hit if p[-1:] == c][:14])
+print("timeouts:", [r[:3] for r in res if r[3] is None])
