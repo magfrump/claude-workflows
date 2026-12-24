@@ -114,10 +114,10 @@ It is June 2027 and the change failed. What happened?
 |---|---|
 | No space after a redirect: `>`, `>>`, `1>`, `&>`, `>&`, `>\|`, `<>`, and zsh's `>!`, `>&\|`, `>>&!` | Yes, new (pinned) |
 | The name after a backslash, `${...}`, `$(...)`, or in a brace list | Yes, new (pinned) |
-| An expansion ending in another character: `$1`, `$@`, `$*`, `$!`, a closing backtick | No, as before; named in the header |
+| An expansion ending in another character: `$1`, `$@`, `$*`, a closing backtick (and bash's `$!`, too rare for the header) | No, as before; named in the header |
 | The name as a default (`${F:-CLAUDE.md}`), in an array (`F=(CLAUDE.md)`), matched by a glob (`*CLAUDE.md`), or quoted by a backtick or `q(...)` in `node -e` or `perl -e` | No, as before; named in the header |
 | A name the text does not hold whole: `{CLAUDE,AGENTS}.md`, `*.md`, quoted inside, built from parts | No, as before; named in the header (`TODO(N2)`) |
-| A write the guard does not know as one: a Python heredoc, `perl -i -pe`, `sed --in-place`, `patch`, `ln -s`, `git checkout`, a script by path, `curl -o` | No, as before (`TODO(A8)`, which gained the first four); see "For the dev cycle" |
+| A write the guard does not know as one: a Python heredoc, `perl -i -pe`, `sed --in-place`, `patch`, `ln -s`, `git checkout`, a script by path, `curl -o` | No, as before (`TODO(A8)`, which gained the first four and `sed 's/a;/b/' -i`); see "For the dev cycle" |
 | `skills/x/SKILL.md` in a checkout, by a shell write | No, as before; its own unit (the brief) |
 | The marker removed by the agent | No, as before |
 | A hostile loop that sets out to get past the guard | Out of scope (repo S1: gates defend against honest slips) |
