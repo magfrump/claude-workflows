@@ -24,7 +24,7 @@ Threat model, from constraint S1 (`docs/constraints.md`): the guard defends agai
 | 14 | `CLAUDE_JOB_DIR` or `CLAUDE_CODE_TMPDIR` set by a project's settings file | Bounded: a job must be directly under the config dir's `jobs/`, and a scratchpad must still carry this session's number. Changing that settings file asks in a marked session, though in `bypassPermissions` mode that ask did not stop it (research, "For the dev cycle") |
 | 15 | A session that rewrites its own environment or folders on purpose | Out of scope (S1) |
 
-No family is uncovered beyond what the brief or the owner accepted (6, 10) what the guard never covered (12), or what git itself refuses (13).
+No family is uncovered beyond what the brief or the owner accepted (6, 10), what the guard never covered (12), or what git itself refuses (13).
 
 ## Failure stories
 
