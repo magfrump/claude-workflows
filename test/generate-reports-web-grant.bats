@@ -15,7 +15,7 @@ setup() {
   cp "$REPO_ROOT/test/skills/generate-reports.bash" "$REPO_ROOT/test/skills/runner-contract.bash" \
     "$REPO_ROOT/test/skills/transcript.jq" "$TEST_TMPDIR/test/skills/"
   GEN="$TEST_TMPDIR/test/skills/generate-reports.bash"
-  unset CLAUDE_MODEL CLAUDE_FLAGS
+  unset CLAUDE_MODEL CLAUDE_FLAGS REPORT_ARM
   cd "$TEST_TMPDIR" || return 1
   CALLS="$TEST_TMPDIR/calls"
   mkdir -p "$CALLS"

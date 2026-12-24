@@ -122,6 +122,7 @@ three different files.
 - `rebuild-fixture` — regenerate fixture to match current schema
 - `propagate-error` — stop swallowing the error; surface it to the caller
 - `align-config` — sync configuration across environments
+- `hold-a-reference` — keep a strong reference to an object that only weak or circular ones reach
 
 ## How to grep
 
@@ -356,3 +357,5 @@ When citing a matched pattern in a research doc, commit message, or hypothesis, 
 - **FP-214** 2026-12-15 symptom:guard-hook-stat-of-the-taint-marker-raised-permissionerror-before-any-tier-was-decided-so-it-exited-1-and-a-hard-tier-write-ran-under-bypasspermissions cause:fail-open fix:fail-closed ref:docs/working/research-2026-12-15-guard-taint-check-fail-closed.md
 - **FP-215** 2026-12-22 symptom:python-splitlines-cut-a-log-row-at-an-in-row-U+2028-form-feed-or-lone-carriage-return-and-a-skip-meant-for-the-table-separator-line-matched-anywhere-so-the-rest-went-unread-with-exit-0 cause:delimiter-handling fix:fail-closed ref:docs/working/research-2026-12-22-override-log-silent-skips.md
 - **FP-216** 2026-12-22 symptom:an-answers-file-range-line-with-another-option-and-text-under-or-after-it-left-the-recorded-answer-standing-so-an-approved-merge-could-land-after-the-owner-took-it-back cause:fail-open fix:make-it-loud ref:docs/working/research-2026-12-22-refused-range-line-conflict.md
+- **FP-217** 2026-12-23 symptom:asyncio-task-was-destroyed-but-it-is-pending-and-a-half-closed-client-got-end-of-file-instead-of-its-answer cause:artifact-lifecycle fix:hold-a-reference ref:415d50f6
+- **FP-218** 2026-12-23 symptom:proxy-client-left-waiting-in-silence-after-its-upstream-reset cause:lost-error fix:propagate-error ref:415d50f6

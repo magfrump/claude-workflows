@@ -1186,6 +1186,22 @@ usually means the name in the URL differs from the name in the profile (a CDN
 alias, an `--resolve` override, or an HTTP/2 connection being coalesced onto a
 different hostname). Add the exact name to the profile.
 
+**Held connections and `Too many open files`:** when a program ends its sending side
+but may still be waiting for the answer, the proxy holds the connection until the
+server finishes. If the program has in fact gone, the proxy notices within about
+two and a half minutes and lets the connection go, unless the server has stopped reading what was
+sent. Each held connection uses two of the proxy's 8,192 file descriptors (1,024 in
+older containers), so at about 4,000 connections of any kind it can accept no more,
+and *every* name fails, allowed or not. The log then shows `Too many open files`, in
+a Python traceback or in a `FAIL` line whose own text wrongly blames the name or the
+address. If it was a burst of programs that have gone, it clears by itself within a
+few minutes. If it does not clear, programs that are still running hold the
+connections, usually waiting on servers that never answer: end those programs. Do
+not leave it: a full proxy can write megabytes of log a second. Restarting the proxy
+(inside the container: `sudo /usr/local/bin/init-firewall.sh`) also clears it, but
+cuts every open HTTPS connection and empties the log, so copy
+`/run/cc-sni-proxy/proxy.log` first.
+
 ## Troubleshooting
 
 | Symptom | Cause / fix |
@@ -1204,7 +1220,8 @@ different hostname). Add the exact name to the profile.
 | `PROBE FAIL (mods)` | The Claude Code in the container loaded a planted mod (exit 3), the check could not tell (other exits), or the image lacks the check script or cannot run it (127 or 126: run `install.sh`). The message prints the script's own lines, the rebuild command, and the edit that stops Claude Code updating itself. See [When the mod check fails](devcontainer-setup.md#when-the-mod-check-fails). |
 | `OAuth error: getaddrinfo …` at `/login`, launch probe passed | Historically the steering-to-loopback bug (decision log #44); the firewall-complete check now catches that class at launch. If it recurs with the check passing, suspect a host missing from `egress/base.txt` — including a subdomain of a listed name. |
 | Artifact tool: `EAI_AGAIN … <uuid>.frame.claudeusercontent.com`, or an "update" publishes a second artifact | The container predates decision log #55 (the `.frame.claudeusercontent.com` zone in `base`). Re-install, re-bless, `--probe-only`. Resolver refusals are not logged, so this shows as a DNS error, not a proxy REJECT. |
-| `Network is unreachable` mid-session for a CDN host (e.g. openrouter.ai), or `FAIL sni=<name> … not admitted by the ipset` in `/run/cc-sni-proxy/proxy.log` | Exact names are pinned in the resolver to the addresses admitted at start (decision 039), so this means a pinned address went out of service, or the name is under a `.zone` entry, which cannot be pinned. Inside the container: `sudo /usr/local/bin/init-firewall.sh` re-resolves. If it recurs for an exact name within hours, record it against decision 039's revisit trigger. |
+| `Network is unreachable` mid-session for a CDN host (e.g. openrouter.ai), or `FAIL sni=<name> … not admitted by the ipset` in `/run/cc-sni-proxy/proxy.log` (if that line says `Too many open files`, see the next row) | Exact names are pinned in the resolver to the addresses admitted at start (decision 039), so this means a pinned address went out of service, or the name is under a `.zone` entry, which cannot be pinned. Inside the container: `sudo /usr/local/bin/init-firewall.sh` re-resolves. If it recurs for an exact name within hours, record it against decision 039's revisit trigger. |
+| Every outside host fails at once, and `/run/cc-sni-proxy/proxy.log` shows `Too many open files` | The proxy holds too many connections. Copy the log before any restart: see "Held connections" under "SNI filtering" above. |
 | `docker`/probe fails only inside a Claude Code session | Expected — CC blocks AF_UNIX sockets. Run `cc-isolated` from a normal host terminal. |
 | Claude Code auto-update fails every launch in ONE project (`.last-update-result.json` shows `install_failed`; npm log shows `ENOTEMPTY … rename … .claude-code-XXXXXXXX`) | An earlier update was interrupted (e.g. session exited mid-update), leaving npm's retire-staging dir behind in that project's container. The staging name is derived from the path, so every later update collides with the same leftover. Inside the container: `rm -rf /usr/local/share/npm-global/lib/node_modules/@anthropic-ai/.claude-code-*`, then `claude update`. |
 | A newly registered profile has no effect — the container's egress is still base-only (`/etc/cc-egress-profile` empty, `/etc/cc-config-hash` empty, proxy startup line reports too few names) | The container was rebuilt with a bare `devcontainer up --remove-existing-container …` from your own shell. `devcontainer.json` reads `CC_EGRESS_PROFILE` and `CC_CONFIG_HASH` via `${localEnv:…}`, and only `cc-isolated` exports them — run by hand they resolve to the empty string, so the image bakes base-only egress and rebuilds "successfully". Relaunch with `cc-isolated <repo>`, which recreates it with both set. The error messages now print the assignments inline for the by-hand form. |
