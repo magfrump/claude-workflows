@@ -44,6 +44,6 @@ Paths: docs/working/briefs/2026-12-22-dev-cycle-skill-split-design.md docs/worki
 - Two open branches that also edit the skill, `feat/merge-entry-open-points` and `fix/refused-range-line-conflict`: plan for them to land first.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`.
 
-Dispatched: 1
+Dispatched: 2
 Asked: Q-505@ad6e2348498ade468ffce3308e0cfd3a093c1f87
 Applied: Q-505=redispatch
