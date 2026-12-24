@@ -32,20 +32,26 @@ Look at the "Outcome" column for entries marked refuted. For each, identify whic
 
 **Judgment call:** A refuted hypothesis does not mean automatic removal. The feature may have value beyond its original justification. But it does mean the original rationale no longer holds, and the artifact needs a new justification or should be proposed for removal.
 
-### 2. Health-check complexity warnings (`scripts/health-check.sh`, check 7)
+### 2. Workflow size
 
-The repo health check flags workflows that exceed soft budgets:
+Two soft budgets for a workflow:
 
 - **>200 lines** — workflow is likely doing too much
 - **>15 sections** (### headers) — workflow may have accumulated scope creep
 
-**How to check:**
+**How to check** (from the repo root; prints only the workflows over a budget):
 
 ```bash
-bash scripts/health-check.sh 2>&1 | grep -A2 'Workflow complexity'
+for f in workflows/*.md; do
+  lines=$(wc -l < "$f")
+  sections=$(grep -c '^### ' "$f")
+  if [ "$lines" -gt 200 ] || [ "$sections" -gt 15 ]; then
+    echo "$f: $lines lines, $sections sections"
+  fi
+done
 ```
 
-Any workflow that triggers a WARN is a candidate for either:
+Any workflow it prints is a candidate for either:
 - **Section removal** — identify and propose specific sections that could be cut
 - **Split** — break the workflow into two focused workflows
 - **Full removal** — if the workflow duplicates another or is never used
@@ -143,7 +149,7 @@ Subtraction proposals require human approval before any file is deleted or modif
 ```
 After merge:
   1. grep hypothesis-log.md for refuted hypotheses
-  2. run scripts/health-check.sh, note complexity warnings
+  2. count each workflow's lines and ### headers, note those over budget
   3. run skill-usage-report.sh, note never-invoked items
   4. cross-reference: multiple signals = stronger candidate
   5. write proposals to docs/working/subtraction-proposals-round-N.md

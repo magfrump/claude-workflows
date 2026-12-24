@@ -1,0 +1,34 @@
+Q-475:
+The research doc covers the opposite goal of what I expected before opening it.
+The purpose of the auto-approve hooks is to *widen* what is automatically approved; please explain what you thought the purpose of this work was and investigate how the purpose drifted so dramatically.
+Please revisit this research from the perspective of:
+- remove hooks which are inert (e.g. already approved)
+- give pros and cons for adjusting which hooks are active
+
+Q-479:
+None of the above. Resolve any merge conflicts then do a review of just the changed lines.
+
+Q-510: [1]
+
+Q-507: [1]
+
+Q-506: [1]
+
+Q-505: [1]
+
+Q-504: [2]
+
+Q-502: [1]
+
+Q-472:
+```
+$ ( d="$(mktemp -d)" && cd "$d" || exit 1; for label in with without; do if [ "$label" = with ]; then set -- --strict-mcp-config; else set --; fi; printf '%s the flag: ' "$label"; printf '%s\n' 'Reply with the single word ok.' | claude -p --output-format stream-json --verbose --tools "" "$@" | grep -m1 -o '"mcp_servers":\[[^]]*\]'; echo; done; cd / && rmdir -- "$d" )
+( cd /home/magfrump/claude-workflows && python3 scripts/lite-review.py --repo . --range e48e454c^..e48e454c --mode fix-drift --model claude-sonnet-5-5; echo "exit=$?" )
+with the flag: "mcp_servers":[]
+
+without the flag: "mcp_servers":[]
+
+rmdir: failed to remove '/tmp/tmp.ptT4v4rHS3': Directory not empty
+lite-review: call failed: is_error=True subtype=success result=Failed to authenticate: this login reached its time limit and cannot be renewed. Run `claude auth login` to sign in again, or use `claude setup-token` and set CLAUDE_CODE_OAUTH_TOKEN for unattended jobs
+exit=1
+```

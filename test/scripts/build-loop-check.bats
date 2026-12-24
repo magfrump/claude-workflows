@@ -251,7 +251,7 @@ tree still failed" ] || { echo "$output $stderr"; return 1; }
     # A new main commit walks again without import_reset.
     run --separate-stderr env LC_ALL=C bash -c 'set -euo pipefail; source "$1"; resolve_main; ROOT_REAL="$(pwd -P)"
         isimported main docs/c.md || echo "c: -"
-        printf "@docs/c.md\n" > CLAUDE.md; git add CLAUDE.md; git commit -qm c; resolve_main
+        printf "See @docs/c.md\n" > CLAUDE.md; git add CLAUDE.md; git commit -qm c; resolve_main
         isimported main docs/c.md && echo "c: imported"' _ "$LIB"
     [ "$output" = $'c: -\nc: imported' ] || { echo "$output $stderr"; return 1; }
 }

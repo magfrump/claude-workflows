@@ -8,6 +8,13 @@
 #
 # No arguments or options. Exits 0 if all checks pass, non-zero otherwise.
 #
+# Missing tools: without bats (check 5) or shellcheck (check 6) the run fails
+# and says what went unchecked; so does a directory that check 1, 4, 6 or 11 (or
+# the test runner of check 5) cannot read. HEALTH_CHECK_SKIP_BATS=1 (below) only
+# warns, as does a missing jq (check 8's wiring half). A run that an unexpected
+# error or a signal ends partway exits non-zero and names the check it stopped
+# in. After a SIGKILL only the process that waits for it (take_lock) can say so.
+#
 # Environment:
 #   HEALTH_CHECK_SKILLS_DIR  Directory scanned for skill files (checks 1, 9, 12, 13).
 #                            Defaults to "$REPO_ROOT/skills". Test-only seam:
@@ -51,14 +58,18 @@
 #   3. CLAUDE.md/AGENTS.md/GEMINI.md reference the same workflows and skills
 #   4. All test fixtures have corresponding expected-verdicts entries
 #   5. BATS tests pass: run-tests.sh --fast, then --slow only if fast is green,
-#      both with --jobs $HEALTH_CHECK_JOBS (default 8, or nproc when lower)
-#   6. shellcheck passes on all .sh/.bash files
+#      both with --jobs $HEALTH_CHECK_JOBS (default 8, or nproc when lower).
+#      A red set also prints how loaded the machine was when its tests failed;
+#      that is for the reader's triage and changes no verdict
+#   6. shellcheck passes on all .sh/.bash/.bats files
 #   7. Workflow value-justification frontmatter is present
 #   8. Hook scripts in hooks/ are executable, and are wired into the live
 #      settings.json with their targets present (decision 023)
 #   9. Skill test-fixture coverage report (soft warning, not a gate)
 #  10. (Retired with the self-improvement loop; later checks keep their numbers.)
-#  11. Document freshness: flag stale spikes, onboarding and thoughts docs (soft warning)
+#  11. Document freshness: flag stale spikes, onboarding and thoughts docs, a listed
+#      path or glob found in neither git's index nor this branch's history, and a
+#      date that is no real day (soft warning; only a directory it cannot read fails)
 #  12. Persona freshness: flag persona critique skills last sampled >~6 months ago
 #  13. MD file semantic divergence: diff CLAUDE.md/AGENTS.md/GEMINI.md (soft warning)
 #  14. Running-questions doc: entry grammar, unique ids, index freshness (gate)
@@ -85,7 +96,19 @@ source "$REPO_ROOT/scripts/lib/skill-paths.sh"
 pass() { green "  ✓ $*"; }
 fail() { red   "  ✗ $*"; FAIL=1; }
 warn() { yellow "  ⚠ $*"; }
-section() { echo; bold "── $* ──"; }
+section() { SECTION="$*"; echo; bold "── $* ──"; }
+
+# _readable_dir <dir>: fails the running check, names the directory and returns 1
+# when it exists but cannot be listed or entered: a glob skips one without a
+# word, or finds only part of it. One that is not there (any more) is no error; nor is
+# one below a directory that cannot be entered, so check the parent too.
+_readable_dir() {
+    if [[ ( ! -r "$1" || ! -x "$1" ) && -d "$1" ]]; then
+        local d="${1%/}"
+        fail "cannot read the directory ${d#"$REPO_ROOT"/}, so what it holds may not have been checked"
+        return 1
+    fi
+}
 
 # Emit canonical skill markdown file paths, one per line, supporting both
 # layouts: flat (skills/<name>.md) and directory (skills/<name>/SKILL.md).
@@ -120,7 +143,11 @@ check_skill_frontmatter() {
     section "Skill YAML frontmatter"
     local count=0
     local drift_count=0
-    local skill
+    local skill dir
+    for dir in "$SKILLS_DIR" "$SKILLS_DIR"/*/; do
+        _readable_dir "$dir" || continue
+        [[ "$dir" == "$SKILLS_DIR" || ! -d "$dir" || -f "$dir/SKILL.md" ]] || warn "$(basename "$dir"): no SKILL.md in this directory, so no skill was checked there"
+    done
     while IFS= read -r skill; do
         count=$((count + 1))
         local basename
@@ -172,7 +199,8 @@ check_skill_frontmatter() {
         # metadata or dependency declarations.
         local allowed_keys="name description when requires persona-last-sampled lens non-goals adaptation-latitude"
         local unknown_keys
-        unknown_keys="$(echo "$yaml" | grep -oE '^[a-zA-Z_-]+:' | sed 's/://' | while read -r key; do
+        # Only status 1, no match, is let through, here and in the like below.
+        unknown_keys="$(echo "$yaml" | { grep -oE '^[a-zA-Z_-]+:' || [[ $? -eq 1 ]]; } | sed 's/://' | while read -r key; do
             local found=false
             for allowed in $allowed_keys; do
                 if [[ "$key" == "$allowed" ]]; then
@@ -249,7 +277,7 @@ check_workflow_crossrefs() {
         local workflows
         workflows="$(extract_workflows "$path")"
         if [[ -z "$workflows" ]]; then
-            warn "$mdfile: no workflow references found"
+            fail "$mdfile: no workflow references found, so none were checked"
             continue
         fi
 
@@ -297,8 +325,8 @@ check_md_consistency() {
             consistent=false
             # Show the diff
             local ref_list other_list
-            ref_list="$(echo "$reference" | tr '|' '\n' | grep -v '^$' | sort)"
-            other_list="$(echo "${workflow_sets[$mdfile]}" | tr '|' '\n' | grep -v '^$' | sort)"
+            ref_list="$(echo "$reference" | tr '|' '\n' | { grep -v '^$' || [[ $? -eq 1 ]]; } | sort)"
+            other_list="$(echo "${workflow_sets[$mdfile]}" | tr '|' '\n' | { grep -v '^$' || [[ $? -eq 1 ]]; } | sort)"
 
             local only_in_ref only_in_other
             only_in_ref="$(comm -23 <(echo "$ref_list") <(echo "$other_list"))"
@@ -322,8 +350,17 @@ check_md_consistency() {
 check_fixture_verdicts() {
     section "Fixture ↔ expected-verdicts coverage"
 
+    local count=0
+    _readable_dir "$REPO_ROOT/test/skills" || return 0
     for skill_dir in "$REPO_ROOT"/test/skills/*/; do
-        [[ -d "$skill_dir/fixtures" ]] || continue
+        skill_dir="${skill_dir%/}"
+        _readable_dir "$skill_dir" || continue
+        if [[ ! -d "$skill_dir/fixtures" ]]; then
+            [[ ! -f "$skill_dir/expected-verdicts.bash" ]] || fail "$(basename "$skill_dir"): has expected-verdicts.bash but no fixtures/"
+            continue
+        fi
+        count=$((count + 1))
+        _readable_dir "$skill_dir/fixtures" || continue
         local skill_name
         skill_name="$(basename "$skill_dir")"
         local verdicts_file="$skill_dir/expected-verdicts.bash"
@@ -350,7 +387,13 @@ check_fixture_verdicts() {
 
         # Reverse check: verdicts that reference non-existent fixtures
         local verdict_keys
-        verdict_keys="$(grep -oP 'EXPECTED_VERDICT\["\K[^"]+' "$verdicts_file" | sort -u)"
+        if ! verdict_keys="$({ grep -oP 'EXPECTED_VERDICT\["\K[^"]+' "$verdicts_file" || [[ $? -eq 1 ]]; } | sort -u)"; then
+            fail "$skill_name: could not read every entry in expected-verdicts.bash, so not all were compared"
+            all_ok=false
+        elif [[ -z "$verdict_keys" ]]; then
+            fail "$skill_name: no EXPECTED_VERDICT[\"<fixture>\"] entry found in expected-verdicts.bash"
+            all_ok=false
+        fi
         while IFS= read -r key; do
             [[ -z "$key" ]] && continue
             if [[ ! -e "$skill_dir/fixtures/$key" ]]; then
@@ -363,6 +406,7 @@ check_fixture_verdicts() {
             pass "$skill_name: all fixtures have verdicts and vice versa"
         fi
     done
+    [[ $count -gt 0 ]] || fail "No fixtures found under test/skills/, so none were checked"
 }
 
 # ── 5. BATS tests ──────────────────────────────────────────────────────────
@@ -393,12 +437,88 @@ check_fixture_verdicts() {
 # 8 or nproc when lower. One full-suite run at --jobs 8 took 140 s against
 # 451 s serial on 16 cores (Q-090, docs/working/questions-archive.md); each
 # of the gate's two runs is bounded by its slowest file, so the gate gains
-# less than that (first gate at --jobs 8: 171 s fast + 154 s slow, on a
-# loaded host). HEALTH_CHECK_JOBS=1 runs serially, for a suspected timing
+# less than that. HEALTH_CHECK_JOBS=1 runs serially, for a suspected timing
 # flake. The value is checked here with run-tests.sh's --jobs grammar (keep
 # the two regexes equal), so a bad one fails the gate by name rather than as
 # the runner's usage error mid-gate. Falling back to serial without GNU
 # parallel is the runner's job.
+
+# Where the load is read, and the seconds between two looks at the run log.
+# Plain variables, so a test can point them at stub files after sourcing this.
+LOAD_PROC=/proc LOAD_CGROUP=/sys/fs/cgroup LOAD_POLL=2
+
+# _cpu_pressure <file>: the share of time in which some thread waited for a CPU.
+_cpu_pressure() {
+    local text
+    text="$(cat "$1" 2>/dev/null)" || text=""
+    if [[ "$text" =~ some\ avg10=([0-9.]+)\ avg60=([0-9.]+) ]]; then
+        printf 'CPU pressure %s%% over 10 s and %s%% over 60 s' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"
+    else
+        printf 'CPU pressure not read (%s)' "$1"
+    fi
+}
+
+# _load_reading: the load now, in two lines. Outside a container both describe
+# the machine. The count can include the thread that takes it.
+_load_reading() {
+    local n text
+    # A thread can end between the glob and the read, so cat's status says nothing.
+    # The state follows the last ")": a thread's name can hold blanks and ")".
+    n="$({ cat "$LOAD_PROC"/[0-9]*/task/[0-9]*/stat 2>/dev/null || true; } \
+        | awk '{ sub(/^.*\) /, "") } $1 == "R" { n++ } END { if (NR) print n + 0 }')" || n=""
+    printf '      this container: %s; %s\n' "$(_cpu_pressure "$LOAD_CGROUP/cpu.pressure")" \
+        "${n:-running threads not read ($LOAD_PROC/<pid>/task)}${n:+ running thread(s)}"
+    text="$(cat "$LOAD_PROC/loadavg" 2>/dev/null)" || text=""
+    n=""
+    [[ ! "$text" =~ ^([0-9.]+\ ){3}([0-9]+)/ ]] || n="${BASH_REMATCH[2]}"
+    printf '      system-wide: %s; %s\n' "$(_cpu_pressure "$LOAD_PROC/pressure/cpu")" \
+        "${n:-running threads not read ($LOAD_PROC/loadavg)}${n:+ running thread(s)}"
+}
+
+# _note_load <dir>: adds a reading to <dir>/load when the newest run log holds
+# more failed tests than at the last call, or is a new one that holds any, up to
+# three readings. The first call only notes what is there. bats writes a test's line as the test ends, also
+# under --jobs, where its output comes much later.
+_note_load() {
+    local logs="$REPO_ROOT/.bats/.bats/run-logs" log n seen="" seen_log=""
+    log="$(ls -1r "$logs" 2>/dev/null | sed -n 1p)" || log=""   # as bats picks it
+    n="$(grep -c '^failed ' "$logs/$log" 2>/dev/null)" || n="${n:-0}"
+    [[ ! -f "$1/seen" ]] || read -r seen seen_log <"$1/seen" || true
+    [[ "$log" == "$seen_log" || -z "$seen" ]] || seen=0
+    if (( n > ${seen:-$n} )) && [[ "$(grep -c 'system-wide' "$1/load" 2>/dev/null)" != 3 ]]; then
+        printf '    %(%H:%M:%S)T, %s failed so far:\n%s\n' -1 "$n" "$(_load_reading)" >>"$1/load"
+    fi
+    echo "$n $log" >"$1/seen.$BASHPID" && mv "$1/seen.$BASHPID" "$1/seen"   # whole, or not at all
+}
+
+# _run_suites <dir> <runner and its arguments...>: runs them with _note_load
+# looking on, and returns the runner's status.
+_run_suites() {
+    local dir="$1" rc=0 watcher
+    shift
+    rm -f "$dir/seen" "$dir/load"
+    _note_load "$dir"
+    # Ends by itself if this script is killed. Its output, and bats' own fd 3, are
+    # closed, so a reader of either does not wait for the last sleep.
+    while sleep "$LOAD_POLL" && kill -0 "$$"; do _note_load "$dir"; done >/dev/null 2>&1 3>&- &
+    watcher=$!
+    HEALTH_CHECK_SKIP_BATS=1 "$@" || rc=$?
+    kill -KILL "$watcher" 2>/dev/null || true   # TERM may be ignored, by inheritance
+    wait "$watcher" 2>/dev/null || true
+    (( rc == 0 )) || _note_load "$dir"   # a failure since the last look
+    return "$rc"
+}
+
+# _say_load <dir>: what _run_suites noted, for the person who triages the failure.
+_say_load() {
+    if [[ -s "$1/load" ]]; then
+        echo "    How loaded the machine was as tests failed (for triage only; at most the first three readings):"
+        cat "$1/load"
+    else
+        echo "    No failed test was seen in a run log. How loaded the machine was after the run (for triage only):"
+        _load_reading
+    fi
+}
 
 check_bats() {
     section "BATS tests"
@@ -409,7 +529,7 @@ check_bats() {
     fi
 
     if ! command -v bats &>/dev/null; then
-        warn "bats not installed, skipping"
+        fail "bats is not installed, so no BATS suite was run — install it (Debian: apt-get install bats; the devcontainer image has it), then rerun"
         return
     fi
 
@@ -431,22 +551,24 @@ check_bats() {
     local nr_dir fast_nr slow_nr
     nr_dir="$(mktemp -d)"
 
-    if ! HEALTH_CHECK_SKIP_BATS=1 RUN_TESTS_NOT_RUN_FILE="$nr_dir/fast" "$runner" --fast --jobs "$jobs"; then
+    if ! RUN_TESTS_NOT_RUN_FILE="$nr_dir/fast" _run_suites "$nr_dir" "$runner" --fast --jobs "$jobs"; then
         fail "Fast BATS suites failed — slow suites not run (fix fast first)"
-        rm -rf "$nr_dir"
+        _say_load "$nr_dir"
+        rm -rf "$nr_dir" || warn "could not remove $nr_dir"
         return
     fi
     fast_nr="$(_not_run_count "$nr_dir/fast")"
     pass "Fast BATS suites passed$(_not_run_note "$fast_nr")"
 
-    if HEALTH_CHECK_SKIP_BATS=1 RUN_TESTS_NOT_RUN_FILE="$nr_dir/slow" "$runner" --slow --jobs "$jobs"; then
+    if RUN_TESTS_NOT_RUN_FILE="$nr_dir/slow" _run_suites "$nr_dir" "$runner" --slow --jobs "$jobs"; then
         slow_nr="$(_not_run_count "$nr_dir/slow")"
         pass "Slow BATS suites passed$(_not_run_note "$slow_nr")"
     else
         slow_nr="$(_not_run_count "$nr_dir/slow")"
         fail "Slow BATS suites failed"
+        _say_load "$nr_dir"
     fi
-    rm -rf "$nr_dir"
+    rm -rf "$nr_dir" || warn "could not remove $nr_dir"
 
     if (( fast_nr + slow_nr > 0 )); then
         warn "$((fast_nr + slow_nr)) report-dependent BATS suite(s) NOT RUN — no generated reports for their skill (listed in the runner output above; generate with bash test/skills/generate-reports.bash <skill>, then commit test/skills/<skill>/output/)"
@@ -471,11 +593,20 @@ _not_run_note() {
 
 # ── 6. shellcheck ───────────────────────────────────────────────────────────
 
+# _list_shell_files <find prune arguments...>: the files to lint, NUL-separated,
+# .bats last (they're bash too). Non-zero when either find reported an error.
+_list_shell_files() {
+    local rc=0
+    find "$REPO_ROOT" "$@" -type f \( -name '*.sh' -o -name '*.bash' \) -print0 || rc=1
+    find "$REPO_ROOT" "$@" -type f -name '*.bats' -print0 || rc=1
+    return "$rc"
+}
+
 check_shellcheck() {
     section "shellcheck"
 
     if ! command -v shellcheck &>/dev/null; then
-        warn "shellcheck not installed, skipping"
+        fail "shellcheck is not installed, so no shell file was linted — install it (Debian: apt-get install shellcheck; the devcontainer image has it), then rerun"
         return
     fi
 
@@ -489,7 +620,7 @@ check_shellcheck() {
     # cycle's worktrees go there (build-loop.sh --worktree-base), and find does
     # not read the .gitignore that hides them from git.
     #
-    # Both prunes are ANCHORED at $REPO_ROOT. An unanchored '*/.claude/*' is
+    # The prunes are ANCHORED at $REPO_ROOT. An unanchored '*/.claude/*' is
     # matched against the absolute path, so when the checkout ITSELF sits under a
     # .claude/ dir — which is exactly where the worktrees above live — it excludes
     # every file in the repo, and the gate reports green having linted nothing.
@@ -497,42 +628,82 @@ check_shellcheck() {
     # ours to fix) and archive/ holds retired code kept for the record (the
     # 2026-08-20 benchmark archival moved scripts there precisely to take them
     # out of the live gates — run-tests.sh stopped collecting them; this gate
-    # must too).
-    local shell_files=()
-    while IFS= read -r -d '' f; do
-        shell_files+=("$f")
-    done < <(find "$REPO_ROOT" -type f \( -name '*.sh' -o -name '*.bash' \) \
-        -not -path "$REPO_ROOT/.git/*" -not -path "$REPO_ROOT/.claude/*" -not -path "$REPO_ROOT/.worktrees/*" \
-        -not -path "$REPO_ROOT/external/*" -not -path "$REPO_ROOT/archive/*" -print0)
+    # must too). find never enters a pruned directory, so nothing unreadable or
+    # short-lived in one can fail the listing.
+    local d prune=()
+    for d in .git .claude .worktrees external archive; do
+        prune+=(-path "$REPO_ROOT/$d" -prune -o)
+    done
 
-    # Also include .bats files — they're bash
-    while IFS= read -r -d '' f; do
-        shell_files+=("$f")
-    done < <(find "$REPO_ROOT" -type f -name '*.bats' \
-        -not -path "$REPO_ROOT/.git/*" -not -path "$REPO_ROOT/.claude/*" -not -path "$REPO_ROOT/.worktrees/*" \
-        -not -path "$REPO_ROOT/external/*" -not -path "$REPO_ROOT/archive/*" -print0)
+    local out try f listed shell_files=()
+    if ! out="$(mktemp -d)"; then
+        fail "no temporary directory for shellcheck's output, so nothing was linted"
+        return
+    fi
+
+    # Another session can delete or rename things while find walks the tree. find
+    # then fails, as it does for a directory it cannot read, or lists a path that
+    # is gone. So a listing counts only when find reported no error and every
+    # listed file is still there; otherwise wait a moment and list again. A file
+    # moved during the walk to where find has already looked is missed unnoticed.
+    for try in 1 2 3; do
+        (( try == 1 )) || sleep 1
+        listed=1
+        _list_shell_files "${prune[@]}" >"$out/files" 2>"$out/errors" || listed=""
+        mapfile -d '' -t shell_files <"$out/files"
+        for f in "${shell_files[@]}"; do
+            [[ -e "$f" ]] || { echo "listed, but gone or out of reach: $f" >>"$out/errors"; listed=""; }
+        done
+        [[ -z "$listed" ]] || break
+    done
+    if [[ -z "$listed" ]]; then
+        fail "could not list every shell file in three tries, so some may not have been linted — make each path below, and the directory it is in, readable, or remove it (if it is gone by now, just rerun):"
+        sort -u "$out/errors"
+    fi
 
     # A zero-file scan is a broken discovery, not a clean repo: this gate exists
     # in a repo that is mostly shell. Fail rather than pass vacuously.
     if [[ ${#shell_files[@]} -eq 0 ]]; then
         fail "No shell files found — the discovery glob is broken, not the repo clean"
+        rm -rf "$out"
         return
     fi
 
-    local all_ok=true
-    for f in "${shell_files[@]}"; do
-        local relpath="${f#"$REPO_ROOT"/}"
-        # -x follows sourced files; -e SC1091 skips missing sourced files;
-        # -s bash sets the shell for .bats files lacking a shebang;
-        # -S warning ignores info-level findings (SC2016 et al) so the
-        # gate trips only on genuine warnings or errors.
-        if shellcheck -x -e SC1091 -s bash -S warning "$f" 2>/dev/null; then
-            pass "$relpath"
-        else
-            fail "$relpath"
-            all_ok=false
-        fi
+    # Lint 8 files at a time. Each lint leaves its exit status in a file of its
+    # own, and the verdicts below read those files, in list order. `wait -n` only
+    # paces the starts, so a status it reports or misses decides nothing. It can
+    # miss a job that has already ended (seen under `bash -c`, as the tests run
+    # this, and when the job itself is killed), so the running ones are counted
+    # before each start; one start per `wait -n` would lose a slot at each miss.
+    local workers=8 i rc relpath
+    for i in "${!shell_files[@]}"; do
+        while (( $(jobs -rp | wc -l) >= workers )); do wait -n || true; done
+        {
+            rc=0
+            # -x follows sourced files; -e SC1091 skips missing sourced files;
+            # -s bash sets the shell for .bats files lacking a shebang;
+            # -S warning ignores info-level findings (SC2016 et al) so the
+            # gate trips only on genuine warnings or errors.
+            # Run from the repo root, because -x looks for sourced files in the
+            # directory shellcheck starts in.
+            (cd "$REPO_ROOT" || exit 125
+             exec shellcheck -x -e SC1091 -s bash -S warning "${shell_files[i]}") >"$out/$i" 2>/dev/null || rc=$?
+            echo "$rc" >"$out/$i.status"
+        } &
     done
+    wait
+
+    for i in "${!shell_files[@]}"; do
+        relpath="${shell_files[i]#"$REPO_ROOT"/}"
+        rc="$(cat "$out/$i.status" 2>/dev/null)" || rc=""
+        [[ ! -s "$out/$i" ]] || cat "$out/$i"
+        case "$rc" in
+            0) pass "$relpath" ;;
+            [1-4]) fail "$relpath" ;;  # the codes shellcheck itself exits with
+            *) fail "$relpath: shellcheck could not start or did not finish (exit status: ${rc:-none})" ;;
+        esac
+    done
+    rm -rf "$out" || warn "could not remove $out"  # cleanup decides nothing
 }
 
 # ── 7. Workflow value-justification frontmatter ───────────────────────────
@@ -596,7 +767,7 @@ check_hook_permissions() {
     done
 
     if [[ $count -eq 0 ]]; then
-        warn "No hook scripts found in hooks/"
+        fail "No hook scripts found in hooks/, so none were checked"
     else
         pass "$count hook(s) checked"
     fi
@@ -637,7 +808,13 @@ check_hook_wiring() {
         return
     fi
 
-    local missing=0 inert=0 total=0 cmd resolved
+    local missing=0 inert=0 total=0 unread="" commands cmd resolved
+    commands="$(jq -r '.hooks[][].hooks[].command' "$wiring" \
+                | sed "s#{{CLAUDE_DIR}}#${CLAUDE_CONFIG_DIR:-$HOME/.claude}#g")" || unread=1
+    if [[ -n "$unread" || -z "$commands" ]]; then
+        unread=1
+        warn "found no hook command in hooks/wiring.json, or could not read them all, so not all were compared"
+    fi
     while IFS= read -r cmd; do
         [[ -n "$cmd" ]] || continue
         total=$((total + 1))
@@ -654,10 +831,9 @@ check_hook_wiring() {
             warn "wired but target missing: $resolved"
             inert=$((inert + 1))
         fi
-    done < <(jq -r '.hooks[][].hooks[].command' "$wiring" \
-             | sed "s#{{CLAUDE_DIR}}#${CLAUDE_CONFIG_DIR:-$HOME/.claude}#g")
+    done <<< "$commands"
 
-    if [[ $missing -eq 0 && $inert -eq 0 ]]; then
+    if [[ -z "$unread" && $missing -eq 0 && $inert -eq 0 ]]; then
         pass "$total wired hook command(s), all targets present"
     fi
 
@@ -723,7 +899,7 @@ check_skill_fixture_coverage() {
 
 # _freshness_field <name> <file>: the value of a "Last verified" / "Relevant
 # paths" field outside code fences. Accepts the three spellings the docs use:
-# **Name:** value · Name: value · `Name`: value.
+# **Name:** value · Name: value · `Name`: value. Keeps a "*" in the value: a glob.
 _freshness_field() {
     awk -v name="$1" '
         /^```/ { in_code = !in_code; next }
@@ -732,12 +908,23 @@ _freshness_field() {
             line = $0
             gsub(/[*`]/, "", line)
             if (index(line, name ":") == 1) {
-                sub("^" name ":[[:space:]]*", "", line)
+                line = $0
+                sub(/^[^:]*:[*]*[[:space:]]*/, "", line)
+                gsub(/`/, "", line)
                 print line
                 exit
             }
         }
     ' "$2"
+}
+
+# _listed_paths: the path-like words of the field on stdin, one per line: those
+# with a "/", a "." or a "*" ("dir/" and globs too) and a letter, digit or "_",
+# less a closing "." or "-".
+# Separators and commentary vary between docs.
+_listed_paths() {
+    { grep -oE '[A-Za-z0-9_./*?-]+' || [[ $? -eq 1 ]]; } \
+        | sed -E 's/[.-]+$//; /[A-Za-z0-9_]/!d; \,[/.*],!d'
 }
 
 check_doc_freshness() {
@@ -749,7 +936,10 @@ check_doc_freshness() {
     local missing_fields=0
 
     # Collect candidate docs: docs/spikes/*.md and docs/working/onboarding-*.md
-    local docs=()
+    local docs=() dir unread=""
+    for dir in docs docs/spikes docs/working docs/thoughts; do
+        _readable_dir "$REPO_ROOT/$dir" || unread=1
+    done
     for f in "$REPO_ROOT"/docs/spikes/*.md; do
         [[ -f "$f" ]] && docs+=("$f")
     done
@@ -758,31 +948,33 @@ check_doc_freshness() {
     done
     # docs/thoughts/ opts in: the global instructions list shared thoughts as
     # freshness-tracked, but only the ones that carry the fields are checked,
-    # so a note without them is not a warning.
+    # so a note without them is not a warning. One that cannot be read is, below.
     for f in "$REPO_ROOT"/docs/thoughts/*.md; do
         [[ -f "$f" ]] || continue
-        [[ -n "$(_freshness_field "Last verified" "$f")" ]] && docs+=("$f")
+        [[ ! -r "$f" || -n "$(_freshness_field "Last verified" "$f")" ]] && docs+=("$f")
     done
 
     if [[ ${#docs[@]} -eq 0 ]]; then
-        pass "No spike or onboarding docs found — nothing to check"
+        [[ -n "$unread" ]] || pass "No spike or onboarding docs found — nothing to check"
         return
     fi
 
     for doc in "${docs[@]}"; do
         local relpath="${doc#"$REPO_ROOT"/}"
+        if [[ ! -r "$doc" ]]; then
+            warn "$relpath: cannot be read, so its freshness was not checked"
+            continue
+        fi
 
         # First YYYY-MM-DD in the field; anything after it is commentary.
         local last_verified raw_verified
         raw_verified="$(_freshness_field "Last verified" "$doc")"
-        last_verified="$(grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}' <<< "$raw_verified" | head -1)"
+        last_verified="$({ grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}' <<< "$raw_verified" || [[ $? -eq 1 ]]; } | head -1)"
         [[ -n "$raw_verified" && -z "$last_verified" ]] && last_verified="$raw_verified"
 
-        # Path-like tokens only (contain / or a file extension); separators and
-        # parenthetical commentary vary between docs.
-        local relevant_paths
-        relevant_paths="$(_freshness_field "Relevant paths" "$doc" \
-            | grep -oE '[A-Za-z0-9_.-]*[/.][A-Za-z0-9_./-]*[A-Za-z0-9_/]' | tr '\n' ' ')"
+        local raw_paths relevant_paths
+        raw_paths="$(_freshness_field "Relevant paths" "$doc")"
+        relevant_paths="$(_listed_paths <<< "$raw_paths")"
 
         if [[ -z "$last_verified" || -z "$relevant_paths" ]]; then
             missing_fields=$((missing_fields + 1))
@@ -790,23 +982,44 @@ check_doc_freshness() {
             continue
         fi
 
-        # Validate date format (YYYY-MM-DD)
-        if ! [[ "$last_verified" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+        # A real day, written YYYY-MM-DD
+        if [[ "$(date -u -d "$last_verified" +%F 2>/dev/null)" != "$last_verified" ]]; then
             warn "$relpath: 'Last verified' is not a valid date: $last_verified"
             missing_fields=$((missing_fields + 1))
             continue
         fi
 
-        checked=$((checked + 1))
-
-        # Split relevant_paths on commas and/or spaces into an array
         local -a paths=()
-        IFS=', ' read -ra paths <<< "$relevant_paths"
+        mapfile -t paths <<< "$relevant_paths"
 
         # Run git log --since against tracked paths
         local git_output
-        git_output="$(git -C "$REPO_ROOT" log --oneline --since="$last_verified" -- "${paths[@]}" 2>/dev/null || true)"
+        if ! git_output="$(git -C "$REPO_ROOT" log --oneline --since="$last_verified" -- "${paths[@]}" 2>/dev/null)"; then
+            warn "$relpath: git log failed for its tracked paths, so its freshness was not checked"
+            continue
+        fi
 
+        # A path in neither the index nor this branch's history cannot make the
+        # doc stale, so it is named, and the doc is not called fresh. A word in
+        # (plain) parentheses is likely commentary ("e.g."), so it is not named.
+        local path found unknown=""
+        while IFS= read -r path; do
+            [[ -n "$path" ]] || continue
+            if ! found="$(git -C "$REPO_ROOT" ls-files -- "$path" 2>/dev/null)" || { [[ -z "$found" ]] \
+                    && ! found="$(git -C "$REPO_ROOT" log -1 --full-history --format=%h -- "$path" 2>/dev/null)"; }; then
+                warn "$relpath: git could not look up the listed path $path"
+                unknown=1
+            elif [[ -z "$found" ]]; then
+                warn "$relpath: lists $path, which matches nothing in git's index or this branch's history"
+                unknown=1
+            fi
+        done <<< "$(sed 's/([^)]*)//g' <<< "$raw_paths" | _listed_paths)"
+        if [[ -n "$unknown" && -z "$git_output" ]]; then
+            missing_fields=$((missing_fields + 1))
+            continue
+        fi
+
+        checked=$((checked + 1))
         if [[ -n "$git_output" ]]; then
             stale=$((stale + 1))
             local commit_count
@@ -1065,10 +1278,10 @@ check_questions_doc() {
 # and each build loop's gates share the machine): flock on health-check.lock in
 # the common git dir, waiting for a holder. flock(1) holds it and re-runs this
 # script as its child with the descriptor closed (-o), so nothing a suite leaves
-# running keeps it; -E 75 marks "held elsewhere" (its own exits are 0 or 1). The
-# child, and a run inside it (check 5 runs health-check.bats), get
-# HEALTH_CHECK_LOCK_HELD=1 and take no lock. Only a plain file is locked (a FIFO
-# would block); outside a git repository there is nothing to share.
+# running keeps it; -E 75 marks "held elsewhere" (a finished run exits 0 or 1,
+# one that stops early with the failing command's status). The child, and a run inside
+# it (check 5 runs health-check.bats), get HEALTH_CHECK_LOCK_HELD=1 and take no
+# lock. Only a plain file is locked (a FIFO would block); outside a git repository there is nothing to share.
 take_lock() {
     local d lk rc=0
     [[ "${HEALTH_CHECK_LOCK_HELD:-}" != 1 ]] || return 0
@@ -1090,11 +1303,20 @@ take_lock() {
         rc=0; flock "${w[@]}" -E 75 -o "$lk" bash "$REPO_ROOT/scripts/health-check.sh" "$@" || rc=$?
         [[ "$rc" -ne 75 ]] || red "gave up waiting for health-check.lock after ${HEALTH_CHECK_LOCK_WAIT}s: nothing was checked"
     fi
+    # A status above 128 means a signal; after a SIGKILL nothing else says so.
+    [[ "$rc" -le 128 ]] || red "The health check, or a command in it, was killed (exit status $rc): some checks may not have run"
     exit "$rc"
+}
+
+# The EXIT trap of a run: names the check in which an error or a signal ended it.
+_stopped_early() {
+    [[ -n "$FINISHED" ]] || red "  ✗ The run stopped early, in \"$SECTION\": the rest of that check and every later one did not run"
 }
 
 main() {
     take_lock "$@"
+    FINISHED="" SECTION="the start"
+    trap _stopped_early EXIT
     bold "Repo Health Check"
     bold "================="
 
@@ -1113,6 +1335,7 @@ main() {
     check_md_semantic_divergence
     check_questions_doc
 
+    FINISHED=1
     echo
     if [[ $FAIL -eq 0 ]]; then
         green "All checks passed."

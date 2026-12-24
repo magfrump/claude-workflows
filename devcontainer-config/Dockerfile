@@ -408,7 +408,15 @@ RUN sed -i "s/^export LANG='en_US.UTF-8'\$/export LANG='C.UTF-8'/; s/^export LC_
   && grep -qx "export LC_ALL='C.UTF-8'" ~/.zshrc && ! grep -Eq "^export (LANG|LC_ALL)='en_US" ~/.zshrc
 
 # Install Claude
-RUN npm install -g @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}
+#
+# Docker reuses this layer until something above it changes, so `latest` means the
+# latest on the day it was built. To fetch the current one, change the date in
+# CLAUDE_CODE_REFRESH: the command below uses it, so a new value re-runs the install
+# and the elan layer below (small while LEAN_TOOLCHAINS is empty). It sits here and not
+# at the top of the file, where a new value would also rebuild the Android, Rust and .NET
+# layers. Set it only here: a value in devcontainer.json would override this one.
+ARG CLAUDE_CODE_REFRESH=2026-12-22
+RUN : "$CLAUDE_CODE_REFRESH" && npm install -g @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}
 
 # Lean 4 toolchain — elan, with a node-writable toolchain store (decision log #51;
 # fifth instance of the uv / Android / rust / .NET pattern: #18, #19, #21, #26).
@@ -537,3 +545,26 @@ RUN chown root:root /usr/local/bin/init-firewall.sh /usr/local/bin/link-claude-h
   chmod 0440 /etc/sudoers.d/node-firewall
 
 USER node
+
+# Keep mods out (docs/working/research-2026-12-22-mod-gap-design.md). A mod is a plugin
+# or skill hooks module that Claude Code loads at session start. A loaded one answers
+# tool calls before the deny rules and the hooks see them, and a session can write one.
+# The root-owned file below makes Claude Code refuse every mod except managed and built-in ones.
+#
+# The option belongs to a built-in plugin and works in this file only under the long id.
+# The short id (sec-default@builtin) and a top-level allowManagedModsOnly do nothing
+# here. So the build tests what Claude Code does, not what the file says:
+#   1. with no file, four planted mods must load (else step 3 would prove nothing);
+#   2. the file is written;
+#   3. the same four must be refused.
+# Either check exiting non-zero stops the build. Both run as `node`, as sessions do: a
+# file that `node` cannot read is ignored with only a warning. If a build stops here, see
+# "When the mod check fails" in guides/devcontainer-setup.md.
+RUN /opt/claude-workflows/scripts/cc-mod-check.sh --control
+USER root
+RUN mkdir -p /etc/claude-code && \
+  printf '%s\n' '{"pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}}' > /etc/claude-code/managed-settings.json && \
+  chmod 0755 /etc/claude-code && \
+  chmod 0444 /etc/claude-code/managed-settings.json
+USER node
+RUN /opt/claude-workflows/scripts/cc-mod-check.sh

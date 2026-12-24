@@ -20,7 +20,7 @@ When you add or edit a fenced block in a guide, tag it (`sh` or `bash` for comma
 
 - **[skill-recovery.md](skill-recovery.md)** — Three-tier escalation for recovering from skill failures: retry with narrower scope, substitute an alternative skill, or skip and document. Use when a skill produces poor, empty, or off-target output.
 
-- **[subtraction-checklist.md](subtraction-checklist.md)** — Manual review process for identifying removal candidates using hypothesis logs, complexity warnings, and usage reports. It was written for the self-improvement loop, now retired; the dev cycle's deep audit will run a rewritten version.
+- **[subtraction-checklist.md](subtraction-checklist.md)** — Manual review process for identifying removal candidates using hypothesis logs, a count of workflow size, and usage reports. It was written for the self-improvement loop, now retired; the dev cycle's deep audit will run a rewritten version.
 
 - **[skill-trigger-guide.md](skill-trigger-guide.md)** — Maps common task types (code review, security audit, writing review, tech debt assessment, etc.) to the appropriate skill(s). Use when unsure which skill to invoke, or to understand how skills overlap and differ from workflows.
 
