@@ -494,8 +494,8 @@ RUN case "$(dpkg --print-architecture)" in \
 ARG CC_EGRESS_PROFILE=""
 # Identity of the blessed config this image was built from (sha256 prefix of the
 # trust manifest, exported by cc-isolated.sh). Read back by the launcher's self-probe:
-# a container whose hash is not the currently blessed one is rebuilt, and a passing
-# probe records this hash as "verified live". Varies with every bless, so it must
+# a container whose hash is not the currently blessed one is rebuilt. When the self-probe
+# and then the mod check pass, this hash is recorded as "verified live". Varies with every bless, so it must
 # stay in this per-project tail with the profile.
 ARG CC_CONFIG_HASH=""
 

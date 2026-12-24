@@ -572,7 +572,7 @@
 #                 "### Q-NNN · merge-STEM-SHA12" (SHA12: TIP's first 12 hex
 #                 digits), or "merge-gate-STEM-SHA12" when a changed path,
 #                 lower-cased, is the gate's own code (the lib's GATE_CODE:
-#                 scripts/build-loop.sh, d6.sh, dev-cycle.sh, questions.sh, anything
+#                 scripts/build-loop.sh, cc-mod-check.sh, d6.sh, dev-cycle.sh, questions.sh, anything
 #                 under scripts/lib/ or skills/dev-cycle/, and
 #                 devcontainer-config/cc-exit-scan.sh and cc-gitdir.sh); then the message
 #                 reads "(build-loop approved merge)" with a second trailer
