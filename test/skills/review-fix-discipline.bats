@@ -130,13 +130,13 @@ exits() {
 }
 
 @test "the chat synthesis and the batch workflow leave a loop's end to its exit conditions" {
-  local s r5
-  s="$REPO_ROOT/skills/code-review/references/chat-synthesis.md"
-  r5=$(awk '/^5\. \*\*merge\*\*/ { on = 1 } on && /^$/ { exit } on' "$s" | tr '\n' ' ' | tr -s ' ')
-  [ -n "$r5" ] || fail "chat-synthesis.md has no next-action rule 5"
-  echo "$r5" | grep -qF "Inside a review-fix loop, neither this rule nor rule 4 decides what comes next: the loop's own [exit conditions](../../../workflows/review-fix-loop.md#exit-conditions-iterations-13) do." \
-    || fail "next-action rule 5 does not leave a loop's next step to its exit conditions"
-  flat "$REPO_ROOT/workflows/parallel-worktrees.md" | grep -qF 'An item whose loop has ended merges to the target without waiting for the others.' \
+  local n
+  # The paragraph directly under next-action rule 5, the rule that prints "merge".
+  n=$(awk '/^5\. \*\*merge\*\*/ { on = 1 } on && /^$/ && ++b == 2 { exit } on && b' \
+    "$REPO_ROOT/skills/code-review/references/chat-synthesis.md" | tr '\n' ' ' | tr -s ' ')
+  echo "$n" | grep -qF "**Inside a review-fix loop.** The line is still printed as derived, but where rule 4 or 5 gives it, the loop's own [exit conditions](../../../workflows/review-fix-loop.md#exit-conditions-iterations-13) decide what comes next." \
+    || fail "the next-action ladder does not leave a loop's next step to its exit conditions"
+  flat "$REPO_ROOT/workflows/parallel-worktrees.md" | grep -qF 'An item whose loop has ended ([exit conditions](review-fix-loop.md#exit-conditions-iterations-13)) merges to the target without waiting for the others.' \
     || fail "parallel-worktrees.md step 4.2 does not merge an item once its loop has ended"
 }
 

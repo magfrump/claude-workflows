@@ -9,19 +9,19 @@
 
 | Place | What it said | Now |
 |---|---|---|
-| `skills/code-review/references/chat-synthesis.md`, next-action rule 5 | "merge" with no red and at most two open ambers [observed] | adds that inside a review-fix loop neither it nor rule 4 decides what comes next; the loop's exit conditions do |
+| `skills/code-review/references/chat-synthesis.md`, next-action rule 5 | "merge" with no red and at most two open ambers [observed] | a paragraph under it: inside a review-fix loop the line is still printed, but the loop's exit conditions decide what follows rule 4 or 5 |
 | `scripts/build-loop.sh`, `loop_prompt` | ready "once the review-fix loop is clean" [observed] | ready once the loop has ended on one of the exit conditions in `workflows/review-fix-loop.md` |
-| `workflows/parallel-worktrees.md`, step 4, item 2 | "An item that converges merges" [observed] | "An item whose loop has ended merges" |
+| `workflows/parallel-worktrees.md`, step 4, item 2 | "An item that converges merges" [observed] | "An item whose loop has ended merges", with a link to the exit conditions |
 
 ## Invariants
 
-- The five next-action values, the rules that pick them and the worked examples do not change. The "Next-action derivation" tests in `test/skills/code-review-assurance-contract.bats` cover the rules [observed].
+- The five next-action values, the rules that pick them and the worked examples do not change. The diff shows it [observed]; the tests in `test/skills/code-review-assurance-contract.bats` hold only rules 4 and 5 and rule 1's skip-note case.
 - No code path in `scripts/build-loop.sh` changes: the diff is one line inside the prompt's heredoc [observed].
 - The exit conditions are stated only in `workflows/review-fix-loop.md` (S3 in `docs/constraints.md`: one source of truth per rule).
 
 ## Prior art
 
-Rule 2 of the same ladder already hands later loop passes to the loop's size re-check, by name. cde93201 replaced restated exits with links to the exit conditions. Both edits here do the same.
+Rule 2 of the same ladder already hands later loop passes to the loop's size re-check, by name. cde93201 replaced restated exits with links to the exit conditions. The three edits here do the same.
 
 ## Gotchas
 
@@ -32,13 +32,13 @@ Rule 2 of the same ladder already hands later loop passes to the loop's size re-
 
 ## Plan
 
-1. Add one sentence to rule 5, reword the prompt line, and reword the batch workflow's line.
+1. Add one sentence under rule 5, reword the prompt line, and reword the batch workflow's line.
 2. Pin each in the test file that covers its neighbours, and check that each pin fails on the old wording.
 3. Rollback: revert the merge commit.
 
 Choices with fewer than three viable options:
 
-- The sentence sits in rule 5, the rule that says "merge", and names rule 4 too: on a loop's last pass "re-review" is as wrong as "merge" is earlier.
+- The sentence sits directly under rule 5, the rule that says "merge", where the note both rules share already is. It covers rule 4 too: on a loop's last pass "re-review" is as wrong as "merge" is earlier.
 - The prompt names the workflow file by its repo path, as its review line names the rubric file.
 
 ## The search
@@ -49,14 +49,16 @@ Read and left as they are:
 
 - `workflows/pr-prep.md` step 1a, "merges once green", and the heading "Merge when green" in `workflows/parallel-worktrees.md`: green names the test gate, which still applies after the loop.
 - `workflows/pr-prep.md` step 3d, "the one you run to *confirm* the branch is clean": what the pass is for, not when the loop ends.
-- `skills/code-review/references/rubric.md`, "To pass review": the rubric's status, not a loop's end. It already names exit 2.
+- `skills/code-review/references/rubric.md`, "To pass review": the rubric's status, not a loop's end. The file's status-line rules already name exit 2.
+- `workflows/parallel-worktrees.md`, front matter, "as soon as it passes", and `skills/code-review/SKILL.md`, "declare the branch clean": summaries, not exit rules.
 - `guides/`: the texts that name a loop's end link to the exit conditions.
 
 ## For the dev cycle
 
 1. **`global-instructions/CLAUDE.md` still gives the old rule in three places.** Row 9 of the workflow table: "re-review until clean". "Batch fan-out", step 4: "merges as soon as it is clean". "How workflows compose", first bullet: "merges when clean". It is outside the four directories the brief names, and it is the owner's always-loaded file, so it was not edited. Suggested: "re-review until the loop ends" and "merges as soon as its loop has ended". This is a wording change.
-2. **`Loop closed at` is written only by a clean confirming pass** (`skills/code-review/SKILL.md` step 1 and `skills/code-review/references/rubric.md`). A loop that ends on exit 2 (ships with known issues) or exit 3 (last pass's findings fixed) is over too, but its rubric gets no such line. Two things follow: a later loop pass reviews only what changed since the last stamp, which after exit 3 usefully covers the fixes no pass read; and the block in `workflows/review-fix-loop.md` that lets a sent-back branch skip the cap decision refuses, because it needs the line. This changes what a pass reviews, so it needs its own brief.
-3. **`skills/dev-cycle/SKILL.md` needs no change for this rule.** Its uses of "clean" are about worktrees and the rubric reader's `clean` line.
+2. **`Loop closed at` is tied to a clean confirming pass, and "clean" is not defined for exits 2 and 3** (`skills/code-review/SKILL.md` step 1 and `skills/code-review/references/rubric.md`). A loop that ends on exit 2 (ships with known issues) or exit 3 (last pass's findings fixed) is over too, but nothing tells it to write the line. (One rubric from before the rule change has the line on a conditional pass: `docs/reviews/code-review-rubric-2026-12-22-fix-refused-range-line-conflict.md`.) Without the line, two things follow: a later loop pass reviews only what changed since the last stamp, which after exit 3 usefully covers the fixes no pass read; and the block in `workflows/review-fix-loop.md` that lets a sent-back branch skip the cap decision refuses, because it needs the line. This changes what a pass reviews, so it needs its own brief.
+3. **The ready marker's line names the exit conditions, not the cap gate.** `workflows/pr-prep.md`'s checklist also lets a loop end on the cap gate's written decision (the gate is what a loop meets when its third pass satisfies no exit). The brief asked for the exit conditions only. A `Split` or owner-waived row is closed, so exit 2 then normally holds, but a loop could read the line more strictly and stop with a blocked marker. Suggested, if that is ever seen: "or on the cap gate's `split`". Never the bare "cap gate's decision": `abandon` must not give ready.
+4. **`skills/dev-cycle/SKILL.md` needs no change for this rule.** Its uses of "clean" are about worktrees and the rubric reader's `clean` line.
 
 ## Files read
 

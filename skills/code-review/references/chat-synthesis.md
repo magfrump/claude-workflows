@@ -159,9 +159,12 @@ Evaluate the rules top-to-bottom; the first matching rule wins. Inputs are the r
 5. **merge** — 0 🔴 items AND ≤2 🟡 items open without a qualifying author note.
    Rubric status is either ✅ PASSES REVIEW or a low-friction 🟡 CONDITIONAL PASS
    where the remaining amber items can be resolved with qualifying author notes
-   during merge prep. Inside a review-fix loop, neither this rule nor rule 4 decides
-   what comes next: the loop's own
-   [exit conditions](../../../workflows/review-fix-loop.md#exit-conditions-iterations-13) do.
+   during merge prep.
+
+**Inside a review-fix loop.** The line is still printed as derived, but where rule 4 or 5
+gives it, the loop's own
+[exit conditions](../../../workflows/review-fix-loop.md#exit-conditions-iterations-13)
+decide what comes next.
 
 **Qualifying author note.** An amber counts as resolved for rules 4 and 5 only when
 it is fixed or its author note records either a **discoverable TODO** (a `TODO`
