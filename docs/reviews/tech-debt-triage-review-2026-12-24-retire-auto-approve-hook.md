@@ -1,145 +1,91 @@
-Commit: 5e026a41
+Commit: 5e089c4a
 
 # Tech Debt Triage: what removing the auto-approve hook leaves behind
 
-Scope: `git diff main...HEAD` on `chore/retire-auto-approve-hook`, final confirming pass. The removal is a net reduction in debt: 1,073 lines of hook, 759 of tests and one image layer go. No orphaned code, helper, fixture or package was found. Nothing here blocks the merge. Four small items are new in this pass (T1 to T4); T1 and T2 are worth a minute each if the branch is touched again.
+Scope: `git diff main...HEAD` on `chore/retire-auto-approve-hook`, full branch, third and last pass. The removal is a net reduction in debt: 1,073 lines of hook, 759 of tests and one image layer go, and no code, helper or package is orphaned. Nothing here blocks the merge. Two low-cost items are new (V1, V2); neither needs another commit on this branch.
 
-## Pass 1's items at this commit
+## Earlier passes' items at this commit
 
-| Pass 1 item | State |
+| Item | State |
 |---|---|
-| D1, decision 023 amendment C vouched for false text | Fixed. The amendment now names "deep equality" and "strands the old entry" as history |
-| D2 to D5, text outside the unit that still rests on the hook | Deferred (rubric C9, override-log row). All are now listed under "For the dev cycle". Not raised again, except T1, which has new evidence about who does D5 |
-| D6, D7, the way-back condition and the branch `feat/wiring-allowlist-b` | Won't-Fix (rubric C10). Not raised again |
+| Pass 2 T1, the #39344 clean-up was assigned to a build that does not plan it | Fixed: the research doc (`:118`) now calls for an item of its own after the guard branch merges |
+| Pass 2 T2, the after-release check failed on a hook with no `command` | Fixed: run on settings holding a `prompt` hook, it prints a count and no error |
+| Pass 1 D1 | Fixed in pass 1 |
+| Pass 1 D2 to D7, pass 2 T3 and T4 | Deferred or Won't-Fix in the override log. Not raised again |
 
 ## Checked and clean
 
-- **Dead references in live code.** Outside records, `auto-approve` is left in three places: the generic comment at `hooks/guard-trusted-writes.py:719`, still true; the guide's removal notice; and the wiring test that needs the name. `shfmt` is left in records only.
-- **Merge with the guard branch.** A trial `git merge-tree` of this HEAD with `feat/guard-pass-scratch-files` has no conflict, and the merged tree brings back no reference to the hook or `shfmt` in the hooks, guides, tests, README or Dockerfile. The same trial with `main` is clean.
-- **Digest triggers.** Of the decision-log rows that mention the hook, only row 53 mentions revisiting. New row 97 adds no trigger.
-- **Tests.** `test/link-claude-home-wiring.bats`: 18 of 18 pass.
+- **Dead references.** In hooks, guides, scripts, skills, workflows, tests, README and `devcontainer-config/`, the hook is named only in the guide's removal notice and the wiring test that needs the name. The generic comment at `hooks/guard-trusted-writes.py:719` is still true. `shfmt` is named nowhere in them.
+- **Merging with other work.** Trial merges (`git merge-tree`) with `main` and with `feat/guard-pass-scratch-files` have no conflict, and neither brings a reference to the hook or `shfmt` back.
+- **Tests.** `test/link-claude-home-wiring.bats`: 18 of 18 pass on an exported copy.
 
 ---
 
-## T1. Tech Debt Triage: the #39344 clean-up is handed to a build that is not doing it
+## V1. Tech Debt Triage: no test covers a hook group that mixes our hook with a user's
 
-**Location:** `docs/working/research-2026-12-24-retire-auto-approve-hook.md:118`
-**Nature:** process; a hand-off with no owner
+**Location:** `hooks/lib/wiring-merge.jq:41-45`; the missing case belongs in `test/link-claude-home-wiring.bats`
+**Nature:** testing; the code predates this branch, but the branch is the first to document and rely on this behaviour
 **Cost of Deferral:** `+0 — inert`
+**Failure Cost:** `Low × Med — a slip in one word of the merge program would silently remove a user's own hook from their settings`
 **Legibility-target:** for-orchestrator-synthesis
 
-**Evidence:** research doc `:118`, end of the bullet:
+**Evidence:** the rule, `hooks/lib/wiring-merge.jq:41-45`:
 
-> `hooks/wiring.json` is corrected here; the rest waits for the build that is changing the guard.
+```
+                    | map(select(((.hooks // []) | length) > 0
+                                 and ((.hooks // [])
+                                      | all((.command // "")
+                                            | contains($dir + "/hooks/")))
+                                 | not)))
+```
 
-On `feat/guard-pass-scratch-files`, `hooks/guard-trusted-writes.py:17`, `:576` and `:841` still carry the old wording, and that branch's plan, research and pre-mortem never mention #39344. For example, `:841`:
+This branch's guide now tells readers of it (`guides/bare-host-hook-wiring.md`, last bullet):
 
-> # DO NOT "ask": that would override your permissions.deny (#39344).
+> stay if the merge did not run, if it shares a group with a hook of your own, or if it
+
+On a copy, changing `all` to `any` leaves all 18 cases in `test/link-claude-home-wiring.bats` passing, and all 13 `Q-106` (settings merge) cases in `test/install-host.bats`. With one group holding both our old hook and `/user/own.sh`, the real program keeps the user's hook; the changed one drops it.
 
 ### Carrying Cost: Low
-The comments give an out-of-date reason for a design that is still safe. The risk is only that the cycle reads the bullet as "already assigned" and drops it when the guard branch merges.
+The behaviour is right today, and the merge program last changed on 2026-10-30. The cost is that the "a user's hook survives" promise is only half guarded: the existing cases put the user's hook in a group of its own.
 
 ### Fix Cost
-- **Scope:** localized, one sentence here; the comments themselves are in three files
+- **Scope:** localized, one bats case
 - **Effort:** minutes
-- **Risk:** low — prose; the guard is an enforcement file, so its comments are best changed with other work on it
+- **Risk:** low — test only
 - **Incremental?** yes
 
 ### Urgency Triggers
-- The guard branch merging without the change.
+- Any change to `hooks/lib/wiring-merge.jq`, including the one the deferred "last hook of an event" limit would need.
 
 ### Recommendation
 
 **Recommendation:** Fix opportunistically
 
-When the cycle files the "For the dev cycle" list, file this as its own small item to do after the guard branch merges. If the branch is edited again, say "after the guard branch merges" instead of "waits for the build".
+Add the case with the next change to the merge program: a group holding one of our hooks and `/user/own.sh` keeps both. It is not worth another review pass here, because this branch does not change the program.
 
 ---
 
-## T2. Tech Debt Triage: the after-release check fails on a hook that has no command
+## V2. Tech Debt Triage: a fourth roadmap idea speaks of the hook as present
 
-**Location:** `docs/working/research-2026-12-24-retire-auto-approve-hook.md:105`
-**Nature:** a one-use check command with an unhandled input
+**Location:** `docs/roadmap.md:345-351`
+**Nature:** documentation; an idea whose question is already answered
 **Cost of Deferral:** `+0 — inert`
-**Legibility-target:** for-author
-
-**Evidence:**
-
-> jq '[.hooks[][]?.hooks[]?.command | select(contains("auto-approve"))] | length' ~/.claude/settings.json
-
-Run on settings holding one hook of type `prompt`, it exits 5: "null (null) and string ("auto-approve") cannot have their containment checked". This confirms the fact-check's escalation.
-
-### Carrying Cost: Low
-It matters once, and only where a user's own hook has no `command`. It fails loudly, so it cannot report a false "gone".
-
-### Fix Cost
-- **Scope:** localized, one line
-- **Effort:** minutes
-- **Risk:** low
-- **Incremental?** yes
-
-### Urgency Triggers
-- The release that carries this change, when the check is run.
-
-### Recommendation
-
-**Recommendation:** Fix opportunistically
-
-Write `.command // ""` in place of `.command`. If the branch is not edited again, the cycle can make the change when it runs the check.
-
----
-
-## T3. Tech Debt Triage: the merge cannot retire the last hook of an event
-
-**Location:** `hooks/lib/wiring-merge.jq:38`
-**Nature:** structural limit; it predates this branch, which is the first removal to rely on the merge
-**Cost of Deferral:** `+0 — inert` until an event loses its last hook
 **Legibility-target:** for-orchestrator-synthesis
 
-**Evidence:**
+**Evidence:** `docs/roadmap.md:348-349`:
 
-> | reduce (($wiring.hooks // {}) | keys_unsorted[]) as $ev (
+> target, and per #39344 an `ask` overrides a matching deny. "Never asks" holds for the
+> auto-approve hook only.
 
-The loop visits only events the wiring still carries. Tested on a copy: settings merged from today's wiring, then merged again with the `UserPromptSubmit` key removed, kept both old `UserPromptSubmit` hooks.
-
-### Carrying Cost: Low
-This removal is not affected, because `PreToolUse` keeps other hooks. The wiring comment is exact ("for each event below"), but a reader could take "a removed hook leaves at the next run" as true of every removal. Today `UserPromptSubmit` has two hooks, and `PreToolUse` and `PostToolUse` have three each, so no single removal reaches the limit.
-
-### Fix Cost
-- **Scope:** localized: the merge program and one bats case
-- **Effort:** hours, with review
-- **Risk:** medium — the program rewrites every user's settings, in the container and on a bare host
-- **Incremental?** yes
-
-### Urgency Triggers
-- A change that empties an event in `hooks/wiring.json`, such as retiring both routing reminders.
-
-### Recommendation
-
-**Recommendation:** Carry intentionally
-
-There is a workaround that needs no code: leave the event in `hooks/wiring.json` with an empty list, and the merge clears our old groups under it. Revisit when a change would empty an event.
-
----
-
-## T4. Tech Debt Triage: a retirement test that stays after its migration is over
-
-**Location:** `test/link-claude-home-wiring.bats:213-243`
-**Nature:** testing; names a file that no longer exists
-**Cost of Deferral:** `+0 — inert`
-**Legibility-target:** for-author
-
-**Evidence:**
-
-> [ ! -e "$REPO_ROOT/hooks/auto-approve-allowed-commands.sh" ]
+The research doc's "For the dev cycle" list (`:116`) names three roadmap ideas and not this one. The idea, "`guard-trusted-writes.py`'s `ask` can turn a Bash deny into a prompt", carries a 2026-12-14 note saying that on 2.1.347, headless, an `ask` does not override a Bash deny rule.
 
 ### Carrying Cost: Low
-Once every settings file has been merged again, the hook's name in this test has only historical meaning. The case still earns its place: it is the one that shows a hook dropped from a shared group leaves old settings while the user's own hook stays. A `git revert` of the removal, the way back row 97 names, also takes the test out, so it does not stand in the way.
+Someone who picks the idea up reads a premise the re-tests did not find, and a contrast with a hook that is gone. The dated note below it limits the harm.
 
 ### Fix Cost
-- **Scope:** localized, one test
+- **Scope:** localized, one roadmap entry
 - **Effort:** minutes
-- **Risk:** low — deleting it would lose the removed-hook coverage
+- **Risk:** low — prose
 - **Incremental?** yes
 
 ### Urgency Triggers
@@ -147,9 +93,9 @@ Once every settings file has been merged again, the hook's name in this test has
 
 ### Recommendation
 
-**Recommendation:** Carry intentionally
+**Recommendation:** Fix opportunistically
 
-Keep it as it is. If the name ever confuses someone, use an invented hook name and drop the "file is gone" line.
+When the dev cycle closes the two ideas the research doc names, it should read this one too, and either close it or fold it into the #39344 clean-up. The roadmap is outside this branch's scope.
 
 ---
 
@@ -157,20 +103,17 @@ Keep it as it is. If the name ever confuses someone, use an invented hook name a
 
 | # | Debt Item | Carrying Cost | Cost of Deferral | Failure Cost | Fix Cost | Urgency | Recommendation |
 |---|-----------|:---:|:---:|:---:|:---:|:---:|---|
-| T1 | #39344 clean-up handed to a build that is not doing it | Low | +0 (inert) |  | Minutes | Guard branch merging | Fix opportunistically |
-| T2 | After-release check fails on a hook with no command | Low | +0 (inert) |  | Minutes | The release | Fix opportunistically |
-| T3 | Merge cannot retire the last hook of an event | Low | +0 (inert) |  | Hours | None | Carry intentionally |
-| T4 | Retirement test outlives its migration | Low | +0 (inert) |  | Minutes | None | Carry intentionally |
+| V1 | No test for a group mixing our hook with a user's | Low | +0 (inert) | Low × Med — a user's hook silently unwired | Minutes | Next change to the merge program | Fix opportunistically |
+| V2 | A fourth roadmap idea speaks of the hook as present | Low | +0 (inert) |  | Minutes | None | Fix opportunistically |
 
 ### Recommended Order
 
-1. If the branch gets another commit for the fact-check's wording corrections: T1's sentence and T2's one-line fix go with it.
-2. Otherwise the dev cycle handles both: T2 when it runs the check after the release, T1 when it files the deferred list.
-3. T3 and T4: nothing to do now.
+1. V2 goes with the dev cycle's other roadmap clean-up after this merge.
+2. V1 goes with the next change to `hooks/lib/wiring-merge.jq`.
 
 ## Goal-Alignment Note
 
 - **Success criterion:** A markdown report saved to docs/reviews/tech-debt-triage-review-2026-12-24-retire-auto-approve-hook.md, structured per the tech-debt-triage skill.
-- **Answered:** pass 1's seven items accounted for; no dead code, orphaned package or leftover live reference; four new low-cost items triaged, none blocking.
-- **Out of scope:** security, performance and API consistency; the fact-check's own wording corrections; the image was not built and no live Claude Code run was made.
-- **Escalate:** T1, because the research doc assigns the #39344 clean-up to a build whose plan does not include it.
+- **Answered:** earlier items accounted for; no dead code, orphaned package or leftover live reference; two new low-cost items, neither blocking.
+- **Out of scope:** security, performance and API consistency; the image was not built and no live Claude Code run was made; `test/install-host.bats` was run only for its 13 `Q-106` cases.
+- **Escalate:** V1 and V2 to the dev cycle; neither is in the research doc's "For the dev cycle" list.

@@ -1,8 +1,8 @@
-Commit: 5e026a41
+Commit: 5e089c4a
 
 # Performance Review — chore/retire-auto-approve-hook
 
-**Scope:** `git diff main...HEAD` (full branch, 5e026a41), final confirming pass
+**Scope:** `git diff main...HEAD` (full branch, 5e089c4a), third and last pass
 **Date:** 2026-12-24
 **Based on:** `docs/reviews/code-fact-check-report-2026-12-24-retire-auto-approve-hook.md` (merged, k=3)
 
@@ -10,17 +10,15 @@ Commit: 5e026a41
 
 ## Data Flow and Hot Paths
 
-- **Hot: the `PreToolUse` hooks on Bash.** They run before each shell command (65,154 in 30 days here, by the project's own count). The branch takes one of three away and leaves the write guard and the commit gate, both unchanged.
+- **Hot: the `PreToolUse` hooks on Bash.** They run before each shell command (65,154 in 30 days here, by the project's own count). The branch takes one of three away. The write guard and the commit gate stay, and neither file is changed.
 - **Cold: the settings merge.** `link-claude-home.sh` runs it at each container start, over a handful of hook groups. The merge program is unchanged, and its input has one entry fewer.
-- **Cold, but large: the image build.** The removed layer sits above the Android, Rust, .NET, Claude Code and elan layers, so the next build redoes them.
+- **Cold, but large: the image build.** The removed layer sits above the Android, Rust, .NET, Claude Code and elan layers, so the next build redoes them once.
 
-### Pass 1's findings at this commit
+### What changed since pass 2
 
-| Pass 1 finding | State at 5e026a41 |
-|---|---|
-| 1. The next build also installs that day's Claude Code; the notes said only "slower" | Fixed: `docs/working/research-2026-12-24-retire-auto-approve-hook.md:115` now says so, and says a mod-check failure there need not come from this change. The fact-check could not run a build (claim 17, Unverifiable); the layer order supports it. |
-| 2. Row 97 gave the hook's run time as if it were added wait | Fixed: `docs/decisions/log.md:120` now reads "0.1 to 0.2 s of run time on each shell command" (claim 5, Verified). |
-| 3. A leftover entry costs one failed `bash` start per command | No change was needed. The guide's last bullet now lists more ways an entry can stay, and says to delete it by hand (claim 24, Verified). |
+Outside `docs/`, one line differs from 5e026a41: a longer `grep` pattern in `test/link-claude-home-wiring.bats:233`. It has no runtime cost worth stating.
+
+Pass 1's findings stay closed. The build's side effect is described at `docs/working/research-2026-12-24-retire-auto-approve-hook.md:115` (claim 11b, Verified). Row 97 gives the hook's cost as run time, not as added wait (`docs/decisions/log.md:120`; claim 3, Verified). The guide says to delete a leftover entry by hand (claims 12 and 13, Verified).
 
 ## Findings
 
@@ -28,9 +26,9 @@ No findings.
 
 ## Endorsements
 
-- The merge takes the old entry out of settings that were already merged, so its process per shell command goes at the next container start. The exceptions are the ones the guide lists. `[fact-check: claim 3 — Verified]`
-- Nothing else in the repository used the removed `shfmt` layer, so no later build step has to download it again. `[fact-check: claim 4 — Verified]`
-- The commit gate reads its input with one `jq` and leaves at the `git commit` pattern test for other commands, before its first `git` call. `[read: hooks/live-verify-gate.sh:86-98]`
+- The merge takes the old entry out of settings that were already merged, except in the cases the guide lists, so the hook's process per shell command goes with it. **Legibility-target:** for-orchestrator-synthesis `[fact-check: claim 12 — Verified]`
+- Nothing else in this repository used the removed `shfmt` layer, so its download is not needed elsewhere in the build. **Legibility-target:** for-orchestrator-synthesis `[fact-check: claim 4 — Verified]`
+- For a command that is not a `git commit`, the commit gate reads its input with one `jq`, tests the text with one `grep`, and exits before the lines that inspect the commit. **Legibility-target:** for-orchestrator-synthesis `[read: hooks/live-verify-gate.sh:86-98]`
 
 ## Summary Table
 
@@ -40,7 +38,7 @@ No findings.
 
 ## Overall Assessment
 
-The branch removes a process from the hottest path in this repository and adds no work there. Its one cost is a single rebuild of the image's large layers, which the notes for the dev cycle now state together with the Claude Code version change that comes with it. The changes since pass 1 are prose, comments and test comments, and add no runtime work. Nothing here needs profiling before the merge.
+The branch removes a process from the hottest path in this repository and adds no work there. Its one cost is a single rebuild of the image's large layers. The notes for the dev cycle state that cost, and the Claude Code version change that comes with it. Nothing here needs profiling before the merge.
 
 ## Goal-Alignment Note
 
