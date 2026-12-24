@@ -26,24 +26,25 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
-| [Q-475](#q-475--auto-approve-hook-keep-retire-or-narrow) | you: judgment | Remove the auto-approve hook, now that everything it approved here in 30 days runs without it? | 2026-12-14 |
-| [Q-479](#q-479--blocked-2026-12-15-no-workflow-baseline-arm-1) | you: judgment | Brief 2026-12-15-no-workflow-baseline-arm's build loop asks: should the no-workflow baseline arm go ahead a... | 2026-12-15 |
-| [Q-515](#q-515--write-guard-ask-on-scratch-files) | you: judgment | Let the write guard pass scratch files without asking you? | 2026-12-23 |
-| [Q-521](#q-521--git-exec-state-c51499c51ba08f0e) | you: judgment | Accept today's git hooks and program-running git settings, in this checkout and the repositories inside it,... | 2026-12-23 |
-| [Q-522](#q-522--merge-gate-2026-12-23-dev-cycle-skill-read-back-af58aa1d7379) | you: judgment | Merge the rule that makes a dev cycle notice when its own instructions were cut short, and read the rest back? | 2026-12-23 |
-| [Q-523](#q-523--merge-gate-2026-12-23-mod-check-gate-code-98e25b295a82) | you: judgment | Merge the change that sends every future edit of the planted-plugin check to you for review? | 2026-12-23 |
-| [Q-524](#q-524--merge-2026-12-23-guard-redirect-no-space-add1b4ac6f4b) | you: judgment | Merge the fix that makes the write guard notice `echo x >CLAUDE.md`, with no space after the `>`? | 2026-12-23 |
-| [Q-525](#q-525--blocked-2026-12-23-dd-trim-display-template-1) | you: judgment | Brief 2026-12-23-dd-trim-display-template's build loop asks: one of five test prompts came out worse on the... | 2026-12-23 |
-| [Q-526](#q-526--merge-gate-2026-12-23-review-loop-exit-texts-6065a5369de4) | you: judgment | Merge three small wording fixes, so that every text a review loop reads about when to stop gives the same r... | 2026-12-23 |
-| [Q-527](#q-527--merge-2026-12-23-review-briefs-installed-skills-94e21ad152d2) | you: judgment | Merge the rule that review agents follow the installed skill files, never the copy in the branch they review? | 2026-12-24 |
-| [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
+| [Q-475](#q-475--auto-approve-hook-keep-retire-or-narrow) | you: judgment | Q-475: [1] | 2026-12-14 |
+| [Q-479](#q-479--blocked-2026-12-15-no-workflow-baseline-arm-1) | you: judgment | Q-479: [2] | 2026-12-15 |
+| [Q-515](#q-515--write-guard-ask-on-scratch-files) | you: judgment | Q-515: [1] | 2026-12-23 |
+| [Q-521](#q-521--git-exec-state-c51499c51ba08f0e) | you: judgment | Q-521: [1] | 2026-12-23 |
+| [Q-522](#q-522--merge-gate-2026-12-23-dev-cycle-skill-read-back-af58aa1d7379) | you: judgment | Q-522: [1] | 2026-12-23 |
+| [Q-523](#q-523--merge-gate-2026-12-23-mod-check-gate-code-98e25b295a82) | you: judgment | Q-523: [1] | 2026-12-23 |
+| [Q-524](#q-524--merge-2026-12-23-guard-redirect-no-space-add1b4ac6f4b) | you: judgment | Q-524: [1] | 2026-12-23 |
+| [Q-525](#q-525--blocked-2026-12-23-dd-trim-display-template-1) | you: judgment | Q-525: [1] | 2026-12-23 |
+| [Q-526](#q-526--merge-gate-2026-12-23-review-loop-exit-texts-6065a5369de4) | you: judgment | Q-526: [1] | 2026-12-23 |
+| [Q-527](#q-527--merge-2026-12-23-review-briefs-installed-skills-94e21ad152d2) | you: judgment | Q-527: [1] | 2026-12-24 |
+| [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Q-458: passed (sent in session, 2026-12-24, as "pass") | 2026-12-14 |
 | [Q-517](#q-517--sni-proxy-host-check) | you: terminal | Run one check of the new network proxy through the real firewall, after the next release (Q-495, the releas... | 2026-12-23 |
 <!-- index:end -->
 
 ## Open
 
 ### Q-527 · merge-2026-12-23-review-briefs-installed-skills-94e21ad152d2
-**Needs:** you: judgment · **Opened:** 2026-12-24 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-24 · **Status:** ANSWERED
+Q-527: [1]
 
 Merge the rule that review agents follow the installed skill files, never the copy in the branch they review?
 
@@ -116,7 +117,8 @@ TIP: 94e21ad152d2bb64b2b154a238b8479e6fab95bb
 > Claude-Session: https://claude.ai/code/session_01LnnDaG5LZp9sj1dg7jwjKA
 
 ### Q-526 · merge-gate-2026-12-23-review-loop-exit-texts-6065a5369de4
-**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** ANSWERED
+Q-526: [1]
 
 Merge three small wording fixes, so that every text a review loop reads about when to stop gives the same rule?
 
@@ -201,7 +203,8 @@ TIP: 6065a5369de47f809f4836ffa2cc8e3684735ac0
 > Claude-Session: https://claude.ai/code/session_01LnnDaG5LZp9sj1dg7jwjKA
 
 ### Q-525 · blocked-2026-12-23-dd-trim-display-template-1
-**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** ANSWERED
+Q-525: [1]
 
 Brief 2026-12-23-dd-trim-display-template's build loop asks: one of five test prompts came out worse on the shortened decision format; measure why, reword at once, or drop the change?
 
@@ -265,7 +268,8 @@ In the loop's text below, tc-dd1 is the job-queue prompt, "step 4" is the workfl
 > Claude-Session: https://claude.ai/code/session_01LnnDaG5LZp9sj1dg7jwjKA
 
 ### Q-524 · merge-2026-12-23-guard-redirect-no-space-add1b4ac6f4b
-**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** ANSWERED
+Q-524: [1]
 
 Merge the fix that makes the write guard notice `echo x >CLAUDE.md`, with no space after the `>`?
 
@@ -366,7 +370,8 @@ TIP: add1b4ac6f4b44aa934303b4a040930840b2575b
 > Claude-Session: https://claude.ai/code/session_01LnnDaG5LZp9sj1dg7jwjKA
 
 ### Q-523 · merge-gate-2026-12-23-mod-check-gate-code-98e25b295a82
-**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** ANSWERED
+Q-523: [1]
 
 Merge the change that sends every future edit of the planted-plugin check to you for review?
 
@@ -471,7 +476,8 @@ TIP: 98e25b295a8223e280939ded58ba04da2929db2b
 > Claude-Session: https://claude.ai/code/session_01LnnDaG5LZp9sj1dg7jwjKA
 
 ### Q-522 · merge-gate-2026-12-23-dev-cycle-skill-read-back-af58aa1d7379
-**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** ANSWERED
+Q-522: [1]
 
 Merge the rule that makes a dev cycle notice when its own instructions were cut short, and read the rest back?
 
@@ -546,7 +552,8 @@ TIP: af58aa1d73797f3c6f67c3743ab4bae6fef32e6b
 > (build-loop.sh --marker cut this body: 21 of 21 lines shown, 2 cut at 300 bytes)
 
 ### Q-521 · git-exec-state-c51499c51ba08f0e
-**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** ANSWERED
+Q-521: [1]
 
 Accept today's git hooks and program-running git settings, in this checkout and the repositories inside it, as the normal state?
 
@@ -628,7 +635,8 @@ The check's list, as printed. It shows the first records and counts the rest:
 Git exec state hash: c51499c51ba08f0e67eda980ef576b7b42c30c7be56016628d3d9eb5a9c3c0b6
 
 ### Q-515 · write-guard-ask-on-scratch-files
-**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** ANSWERED
+Q-515: [1]
 
 Let the write guard pass scratch files without asking you?
 
@@ -667,7 +675,8 @@ Run one check of the new network proxy through the real firewall, after the next
 - **Where:** a normal terminal on the host, in the folder of a repository whose sandbox is running on the new image. On an older image it should print `FAIL`.
 
 ```bash
-docker exec -i -u root "$(docker ps -q --filter "label=devcontainer.local_folder=$PWD" | head -1)" /usr/bin/python3 -I - <<'PY'
+c="$(docker ps -q --filter "label=cc-project=$(printf '%s' "$(git rev-parse --show-toplevel)" | sha256sum | cut -c1-12)" | head -1)"
+if [ -z "$c" ]; then echo "no running sandbox belongs to this folder"; else docker exec -i -u root "$c" /usr/bin/python3 -I - <<'PY'
 import os, pwd, socket, struct, sys, time
 NAME, QUIET = b"console.anthropic.com", 90
 LINE = "127.0.0.1 console.anthropic.com # cc-half-close-check\n"
@@ -711,14 +720,17 @@ finally:
         f.write(before)
     os.waitpid(pid, 0)
 PY
+fi
 ```
 
 - **Read:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md`, "For the dev cycle" item 1.
 - **Interim:** nothing waits on it.
+- **Corrected 2026-12-24 (iteration 2026-12-24-2103 UTC):** you ran the first version and got "invalid container name or ID: value is empty". That was a mistake in the paste, not in the proxy: it looked for a label that `cc-isolated` does not put on its containers. The check itself never ran, and nothing was changed. The block above now finds the container by the label `cc-isolated` does set, `cc-project`, and says so in words when no sandbox is running for the folder.
 - **Ready now, 2026-12-23 (iteration 2026-12-24-0344 UTC):** the release is installed (the image is `09bb6e06`), so this can run once a sandbox is up.
 
 ### Q-458 · first-open-wiring-host-check
-**Needs:** you: terminal · **Opened:** 2026-12-14 · **Status:** OPEN
+**Needs:** you: terminal · **Opened:** 2026-12-14 · **Status:** ANSWERED
+Q-458: passed (sent in session, 2026-12-24, as "pass")
 
 Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)?
 
@@ -765,7 +777,8 @@ cc-isolated "$T"
 **The release is installed (2026-12-23 (iteration 2026-12-24-0344 UTC)).** The image is `09bb6e06`, so skip the paste's first line (`install.sh`) and run the rest. The ask above about catching what a fresh bless prints counts only if you kept that install's output.
 
 ### Q-475 · auto-approve-hook-keep-retire-or-narrow
-**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** ANSWERED
+Q-475: [1]
 
 Remove the auto-approve hook, now that everything it approved here in 30 days runs without it?
 
@@ -796,7 +809,8 @@ In the table, "the three leaks" come in with the `cd` and git rules, and there i
 - **If the answer differs:** nothing to undo.
 
 ### Q-479 · blocked-2026-12-15-no-workflow-baseline-arm-1
-**Needs:** you: judgment · **Opened:** 2026-12-15 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-15 · **Status:** ANSWERED
+Q-479: [2]
 
 Brief 2026-12-15-no-workflow-baseline-arm's build loop asks: should the no-workflow baseline arm go ahead as it stands now that main is merged in, or get one more review pass first?
 
