@@ -1827,3 +1827,32 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
     bash -c "$g" _ "$R" "$S" three > "$BATS_TEST_TMPDIR/log" || return 1
     run bash -c "${f/ FILE/ \"\$1\"}" _ "$BATS_TEST_TMPDIR/log"; [[ "$output" == *"diff: warning"* ]] || { echo "the octopus warning was dropped"; show; return 1; }
 }
+
+@test "SKILL.md says how to notice that a summary cut it, where a cut copy still holds the rule, and what to read back (brief 2026-12-23-dev-cycle-skill-read-back)" {
+    K="$REPO_ROOT/skills/dev-cycle/SKILL.md"; q=$'\x60'; last="Never poll for an answer."
+    want() { [[ "$1" == *"$2"* ]] || { echo "missing: $2"; return 1; }; }
+    # r: the rule's paragraph, read from the first 20,000 bytes alone (never more than 20,000 characters), the
+    # smallest copy a summary has left. The blank line after it must be there too, so the rule is not cut itself.
+    r="$(head -c 20000 "$K" | awk '/^\*\*Is this text whole\?\*\*/ { on = 1 } on && /^$/ { print "END"; exit } on' | tr '\n' ' ' | tr -s ' ')"
+    [[ "$r" == *" END " ]] || { echo "the rule is not whole in the first 20,000 bytes: $r"; return 1; }
+    # What whole means (a tail with a hole before it is not), when to check, what to read, and a stop when that fails (H2).
+    for f in "whole only when the newest copy in the conversation, with what you have Read of the file since the last summary and can still see, runs without a gap to this skill's last sentence, the end of its Wait paragraph; a summary's own mention of that sentence does not count" \
+        "before your first action after any summary, and also at the start of every iteration, before step 7, before step 9's land, before step 10 and after step 10's wait for the health check" \
+        "Read ${q}/opt/claude-workflows/skills/dev-cycle/SKILL.md${q} now, from the last heading you can see in the copy to the end of the file, as line ranges with no gap between them" \
+        "A range that failed or came back short is a gap: Read it again." \
+        "Only that file counts: never a worktree's copy, a diff or ${q}git show${q}." \
+        "If the file cannot be read, or a gap stays, that is a stop (the Rules), and the final message says that the skill's text was cut."; do want "$r" "$f" || return 1; done
+    # What the rule names is where it says: the steps, step 9's land, step 10's wait, and the last sentence at the end of the Wait
+    # paragraph and nowhere else, so neither the rule nor any other text in a cut copy can pass for it.
+    for h in '### 7. Collect' '### 9. Record and land' '### 10. Dispatch'; do grep -qxF "$h" "$K" || { echo "no heading: $h"; return 1; }; done
+    want "$(awk '/^### 9\. / { on = 1 } /^### 10\. / { exit } on' "$K")" "Then land WT's branch" || return 1  # sect stops before it
+    want "$(sect '### 10. Dispatch')" "now wait for the check inside this iteration" || return 1
+    w="$(awk '/^Wait \(/ { on = 1 } on' "$K")"
+    [[ "$w" == *"$last" && "$w" != *$'\n\n'* ]] || { echo "the file does not end with the Wait paragraph and its last sentence: $w"; return 1; }
+    n="$(tr '\n' ' ' < "$K" | tr -s ' ' | grep -oF "$last" | wc -l)"; [ "$n" -eq 1 ] || { echo "the last sentence is in the skill $n times"; return 1; }
+}
+
+@test "SKILL.md's Wait paragraph gives every wakeup the prompt /loop /dev-cycle, never bare /dev-cycle (brief 2026-12-23-dev-cycle-skill-read-back)" {
+    w="$(awk '/^Wait \(/ { on = 1 } on' "$REPO_ROOT/skills/dev-cycle/SKILL.md" | tr '\n' ' ' | tr -s ' ')"; q=$'\x60'
+    [[ "$w" == *"Every wakeup's prompt is ${q}/loop /dev-cycle${q}, never bare ${q}/dev-cycle${q}"* ]] || { echo "missing in: $w"; return 1; }
+}
