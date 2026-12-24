@@ -622,3 +622,11 @@ Trigger: Now holds one item ready for a brief and has changed since the seventh,
 - Have the merge gate print the commits made after a rubric's stamp (signal: the seed above, and two iterations that typed the command by hand)
 - Do nothing about the unprotected lines that call the mod check: the tests already fail when either call goes missing (signal: the mod-check build's "Still open" note)
 - Do nothing more to fill slots: once the two merge questions are answered, the merges and the release bring the next work (signal: this digest's section 5)
+
+## Brainstorm 2026-12-23, ninth (iteration 2026-12-24-0547 UTC)
+
+Trigger: Now holds no item ready for a brief and has changed since the eighth, and one of three build slots is free. Read: this digest, the Ideas, the blocked template-trim build's marker and research doc; the idea source in `docs/dev-cycle.md` was read for the earlier ones today. Three ideas.
+
+- Give a brief that asks for model runs a small budget for repeats on both texts (signal: Q-525, which one unexplained failed prompt caused)
+- Do nothing to fill the free slot: three finished builds and a blocked one already wait for the owner, and the machine is busy (signal: a load average of 84 on 16 cores, and a build that gave up its full test run after 372 of 3,022 tests)
+- Do nothing about that load here: no process in this sandbox was behind it when the cycle looked, so it came from elsewhere on the machine (signal: the process list at 2026-12-24T05:48Z)
