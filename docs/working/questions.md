@@ -32,7 +32,8 @@ The index below is generated — edit entries, not the table.
 | [Q-516](#q-516--merge-gate-2026-12-22-merge-entry-open-points-eb43ae3b7e3c) | you: judgment | Merge the line that tells you, near the top of every merge question, what is still open and which option ac... | 2026-12-23 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 | [Q-472](#q-472--lite-review-strict-mcp-host-check) | you: terminal | Run one command to confirm that `--strict-mcp-config` keeps your account's MCP connectors out of a headless... | 2026-12-14 |
-| [Q-495](#q-495--image-lag) | you: terminal | Install the release that carries the nine merges you approved on 2026-12-21 (Q-486, Q-487, Q-488, Q-490, Q-... | 2026-12-22 |
+| [Q-495](#q-495--image-lag) | you: terminal | Install the release that carries the twelve merges you approved on 2026-12-21 (Q-486, Q-487, Q-488, Q-490, ... | 2026-12-22 |
+| [Q-517](#q-517--sni-proxy-host-check) | you: terminal | Run one check of the new network proxy through the real firewall, after the next release (Q-495, the releas... | 2026-12-23 |
 <!-- index:end -->
 
 ## Open
@@ -126,12 +127,12 @@ The write guard (`hooks/guard-trusted-writes.py`) asks before a write to a skill
 ### Q-495 · image-lag
 **Needs:** you: terminal · **Opened:** 2026-12-22 · **Status:** OPEN
 
-Install the release that carries the nine merges you approved on 2026-12-21 (Q-486, Q-487, Q-488, Q-490, Q-491) and 2026-12-23 (Q-500, Q-501, Q-508, Q-510), and the narrower auto-approve hook?
+Install the release that carries the twelve merges you approved on 2026-12-21 (Q-486, Q-487, Q-488, Q-490, Q-491) and 2026-12-23 (Q-500, Q-501, Q-508, Q-510, Q-512, Q-513, Q-514), and the narrower auto-approve hook?
 
 **If you say no:** sessions and the cycle keep running the image built on 2026-12-15. The write guard in it still lets a protected write through when its web-taint check fails, each code review still reads the whole override log (the 469 KB record of past review rulings), and the cycle still does not notice a new git hook or code-running git setting in a checkout. Mods (plugin or skill modules that Claude Code loads at session start) still load, ahead of your deny rules, and builds still wait for the whole health check.
 
-- C (the image): `554c19a732bc1df40ca39f3ce338fd16f35bccb3`; M (main): `f5271ff81b75fdfcc6bb6ec719e1cb70b0cb4518`
-- **Health-checked:** the full health check (every test and lint in the repo) passed at d3a04bd7: 3,002 tests, no failure. Main has gained only documents since. No check here can build the image, so the mod check in `f54d2405` first runs on your machine.
+- C (the image): `554c19a732bc1df40ca39f3ce338fd16f35bccb3`; M (main): `cde93201b41eacbdf102076fae28cb7cd05c0edd`
+- **Health-checked:** the full health check (every test and lint in the repo) passed at d3a04bd7: 3,002 tests, no failure. It is running now on `cde93201`, which adds your three approvals of 2026-12-23 evening; the next iteration writes the result here, so wait for that before you install. No check here can build the image, so the mod check in `f54d2405` first runs on your machine.
 - **Merged without your review:**
   - `f5271ff8 Merge branch 'research/dev-cycle-skill-split' (build-loop self-merge)`: a design document only. It found that after a long conversation is summarized the cycle can run on the first half of its instructions, and it plans a fix, which would come to you as its own question.
   - `7f5cd16d Merge branch 'fix/health-check-load-and-skips' (build-loop self-merge)`: when a test fails in the health check, it now also prints how busy the machine was, and it warns about more kinds of out-of-date document. It passes and fails as before, except that a test file with a mistyped speed label (fast or slow) now stops the run. Two guides changed to match. Nothing on your machine runs it by itself.
@@ -151,6 +152,9 @@ Install the release that carries the nine merges you approved on 2026-12-21 (Q-4
   - `74c84b75 Merge branch 'fix/scrub-test-load-flake' (build-loop self-merge)`: one test that failed on a busy machine now limits CPU time instead of elapsed time. Nothing runs from it.
   - `46f97a8b Merge branch 'research/mod-gap-design' (build-loop self-merge)`, `0298a02f Merge branch 'research/probe-rerun-2-1-354' (build-loop self-merge)`, `ed166cb5 Merge branch 'research/probe-rerun-2-1-348' (build-loop self-merge)`, `bddeda88 Merge branch 'research/threat-model-checks-refresh' (build-loop self-merge)`, `ab6ef295 Merge branch 'research/single-live-option-entries' (build-loop self-merge)`, `11e5293f Merge branch 'research/asks-rerun-2026-12' (build-loop self-merge)`, `10a6c616 Merge branch 'research/decision-036-matrix-rerun' (build-loop self-merge)`, `543c06c2 Merge branch 'research/fix-discipline-passes' (build-loop self-merge)` `f4b7168d Merge branch 'research/health-run-cost' (build-loop self-merge)` and `920f8ecb Merge branch 'research/sni-proxy-destroyed-task' (build-loop self-merge)`: research docs, their reviews and probe output. Nothing runs from them.
 - **What changes for you:**
+  - `e90b8a29` (Q-513 [1]): **the sandbox's network proxy.** A program that has finished sending keeps its connection until the answer comes, and one whose server resets is told at once. When a server hangs up early on a program still sending, a cut-off answer can lose several hundred KB more than today. Q-517 is the host check for it.
+  - `cde93201` (Q-514 [1]): a build's review ends after one pass that finds nothing serious, or at three passes. Expect more third passes.
+  - `d579db1d` (Q-512 [1]): the no-workflow baseline: tests and results only. Nothing on your machine runs it.
   - `519daa01` (Q-510 [1]): when a range line in an answers file, such as `Q-1..2: [2]`, cannot be read whole and differs from your earlier answer, the merge gate stops and names it instead of going by the old answer.
   - `f54d2405` (Q-501 [1]): **this one can stop the install.** The image gets a root-owned settings file that makes Claude Code refuse mods, and the image build plants four harmless mods and stops if any gets in. No image has been built with it yet. Claude Code is also installed fresh, so its version may move. If the build stops there, the way past it is in `guides/devcontainer-setup.md`, "When the mod check fails".
   - `dba29313` (Q-508 [1]): the dev cycle starts builds while the health check still runs, instead of after it.
@@ -160,10 +164,10 @@ Install the release that carries the nine merges you approved on 2026-12-21 (Q-4
   - `20ad388c` (Q-486 [1]): code reviews read only the override-log rows that bear on the change. Its known gap (a log line starting `|---` was skipped without a word) is fixed by `2105ca8b`, above.
   - `411fa72c` (Q-488 [1]): each review names its critic reports for itself, so two reviews on one day no longer overwrite each other's files.
   - `d565e86d` (Q-491 [1]): comments only, in the firewall script.
-- Routine: 90 cycle lands (records, roadmap, questions) and two commits of yours, 9354af78 and ca7e8e0d, which add to your answers files. No other hand commits.
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 554c19a732bc..f5271ff81b75fdfcc6bb6ec719e1cb70b0cb4518`
-- Paths changed outside `docs/`: `README.md`, `devcontainer-config/Dockerfile`, `devcontainer-config/cc-exit-scan.sh`, `devcontainer-config/cc-isolated.sh`, `devcontainer-config/egress/android.txt`, `devcontainer-config/init-firewall.sh`, `devcontainer-config/install.sh`, `guides/README.md`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `guides/cross-project-board.md`, `guides/devcontainer-setup.md`, `guides/doc-freshness.md`, `guides/subtraction-checklist.md`, `hooks/auto-approve-allowed-commands.sh`, `hooks/guard-trusted-writes.py`, `hooks/wiring.json`, `scripts/build-loop.sh`, `scripts/cc-mod-check.sh`, `scripts/d6.sh`, `scripts/dev-cycle.sh`, `scripts/health-check.sh`, `scripts/lib/dev-cycle-read.sh`, `scripts/lib/git-exec-state.sh`, `scripts/lib/migrations.sh`, `scripts/lite-review.py`, `scripts/override-log-prefilter.py`, `scripts/run-tests.sh`, `scripts/test-run-report.sh`, `skills/code-review/SKILL.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `workflows/review-fix-loop.md`; under `runs/`: 165 paths; under `test/`: 23 paths; under `docs/`: 495 paths.
-- **Another paste fits this sitting:** Q-458 (the first-open check) starts with a bare `install.sh` line: run the paste below in its place, then the rest of Q-458's.
+- Routine: 91 cycle lands (records, roadmap, questions) and two commits of yours, 9354af78 and ca7e8e0d, which add to your answers files. No other hand commits.
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 554c19a732bc..cde93201b41eacbdf102076fae28cb7cd05c0edd`
+- Paths changed outside `docs/`: `.apir5-probe.sh`, `.apir5-probe2.sh`, `README.md`, `devcontainer-config/Dockerfile`, `devcontainer-config/cc-exit-scan.sh`, `devcontainer-config/cc-isolated.sh`, `devcontainer-config/cc-sni-proxy.py`, `devcontainer-config/egress/android.txt`, `devcontainer-config/init-firewall.sh`, `devcontainer-config/install.sh`, `guides/README.md`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `guides/completion-signals.md`, `guides/cross-project-board.md`, `guides/devcontainer-setup.md`, `guides/doc-freshness.md`, `guides/pr-prep-quick-ref.md`, `guides/pr-review-doc-inclusion.md`, `guides/subtraction-checklist.md`, `hooks/auto-approve-allowed-commands.sh`, `hooks/guard-trusted-writes.py`, `hooks/wiring.json`, `scripts/build-loop.sh`, `scripts/cc-mod-check.sh`, `scripts/d6.sh`, `scripts/dev-cycle.sh`, `scripts/health-check.sh`, `scripts/lib/dev-cycle-read.sh`, `scripts/lib/git-exec-state.sh`, `scripts/lib/migrations.sh`, `scripts/lite-review.py`, `scripts/override-log-prefilter.py`, `scripts/run-tests.sh`, `scripts/test-run-report.sh`, `skills/code-review/SKILL.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `workflows/parallel-worktrees.md`, `workflows/pr-prep.md`, `workflows/review-fix-loop.md`; under `runs/`: 165 paths; under `test/`: 60 paths; under `docs/`: 526 paths.
+- **Two more pastes fit this sitting:** Q-517 (the proxy check, about 100 seconds, once the new sandbox runs), and Q-458 (the first-open check) starts with a bare `install.sh` line: run the paste below in its place, then the rest of Q-458's.
 
 **Also at this release:** these are the watches' own asks, not checked as the paste is.
 - Ask: this release changes `devcontainer-config/` and `hooks/`, so the install re-blesses: right after the install and before any probe or launch, send back three lines, the bless output's `Verified live:` and `Next:` lines and the `Blessed config` line of `cc-isolated --list`. To catch the first two, add ` 2>&1 | tee "$TMPDIR/install.log"` after the paste's closing quote, then run `grep -E 'Verified live:|^Next:' "$TMPDIR/install.log"` and `cc-isolated --list 2>&1 | grep -i 'blessed config'` (for watch Q-167, which waits to read the hints a fresh bless prints)
@@ -171,10 +175,73 @@ Install the release that carries the nine merges you approved on 2026-12-21 (Q-4
 - Ask: after the three lines above, and before the launch asked for above, run `cc-isolated --probe-only ~/claude-workflows; echo "exit $?"` and send back its last five lines. Expected: a line ending `refused all four planted mods (N s)`, then `Boundary self-probe and mod check passed`, `Recorded config`, and `exit 0`. It recreates this repository's container, which ends any session running in it (for watch Q-511, the first real run of the mod check at launch)
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "f5271ff81b75fdfcc6bb6ec719e1cb70b0cb4518:$p")"; then n=$((n+1)); else echo "release refused: $p changed after f5271ff81b75fdfcc6bb6ec719e1cb70b0cb4518: run the dev cycle for a new paste"; fi; done; case "$n" in 11) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 11 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "cde93201b41eacbdf102076fae28cb7cd05c0edd:$p")"; then n=$((n+1)); else echo "release refused: $p changed after cde93201b41eacbdf102076fae28cb7cd05c0edd: run the dev cycle for a new paste"; fi; done; case "$n" in 11) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 11 checks passed"; false;; esac'
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
+
+### Q-517 · sni-proxy-host-check
+**Needs:** you: terminal · **Opened:** 2026-12-23 · **Status:** OPEN
+
+Run one check of the new network proxy through the real firewall, after the next release (Q-495, the release entry) is installed and a new sandbox is running?
+
+**If you say no:** the proxy fix you approved in Q-513 stays checked only by tests inside the sandbox, never through the real firewall.
+
+- **What it does:** for about 100 seconds it points one spare name, `console.anthropic.com`, at a small test server inside the container, and checks that an answer sent after 90 quiet seconds still arrives. Then it puts `/etc/hosts` back.
+- **While it runs:** a login that needs that name fails. Let it finish. If it is killed, delete the line marked `# cc-half-close-check` from `/etc/hosts` inside the container.
+- **What to send back:** the `PASS` line, or the `FAIL` lines. If it fails while another session was logging in, run it once more.
+- **What it does not show:** the leg from the proxy to a real outside server, which is assumed to behave alike.
+- **Where:** a normal terminal on the host, in the folder of a repository whose sandbox is running on the new image. On an older image it should print `FAIL`.
+
+```bash
+docker exec -i -u root "$(docker ps -q --filter "label=devcontainer.local_folder=$PWD" | head -1)" /usr/bin/python3 -I - <<'PY'
+import os, pwd, socket, struct, sys, time
+NAME, QUIET = b"console.anthropic.com", 90
+LINE = "127.0.0.1 console.anthropic.com # cc-half-close-check\n"
+def hello(name):
+    sni = struct.pack("!BH", 0, len(name)) + name
+    sni = struct.pack("!H", len(sni)) + sni
+    ext = struct.pack("!HH", 0, len(sni)) + sni
+    body = b"\x03\x03" + bytes(32) + b"\0\0\2\x13\x01\1\0" + struct.pack("!H", len(ext)) + ext
+    hs = b"\1" + len(body).to_bytes(3, "big") + body
+    return b"\x16\x03\x01" + struct.pack("!H", len(hs)) + hs
+up = socket.create_server(("127.0.0.1", 443))
+up.settimeout(15)
+before = open("/etc/hosts").read()
+pid = os.fork()
+if pid == 0:                                  # the client: uid node, so the firewall steers it
+    try:
+        time.sleep(1)
+        os.setgroups([]); pw = pwd.getpwnam("node"); os.setgid(pw.pw_gid); os.setuid(pw.pw_uid)
+        c = socket.create_connection(("192.0.2.1", 443), 10)
+        c.sendall(hello(NAME)); c.shutdown(socket.SHUT_WR); c.settimeout(QUIET + 30)
+        got = c.recv(64)
+        print("PASS: the late answer arrived" if got == b"late answer" else f"FAIL: the client got {got!r}", flush=True)
+    except OSError as e:
+        print(f"FAIL: the client got {e!r}", flush=True)
+    finally:
+        os._exit(0)
+try:
+    with open("/etc/hosts", "a") as f:        # the real proxy now finds NAME at the server above
+        f.write(LINE)
+    u, _ = up.accept()
+    u.settimeout(15)
+    while u.recv(65536):                      # until the client's end of file comes through
+        pass
+    print(f"half-closed; the server stays quiet for {QUIET} s", flush=True)
+    time.sleep(QUIET)
+    u.sendall(b"late answer"); u.close()
+except OSError as e:
+    print(f"FAIL: the server side got {e!r}", flush=True)
+finally:
+    with open("/etc/hosts", "w") as f:
+        f.write(before)
+    os.waitpid(pid, 0)
+PY
+```
+
+- **Read:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md`, "For the dev cycle" item 1.
+- **Interim:** nothing waits on it.
 
 ### Q-458 · first-open-wiring-host-check
 **Needs:** you: terminal · **Opened:** 2026-12-14 · **Status:** OPEN
