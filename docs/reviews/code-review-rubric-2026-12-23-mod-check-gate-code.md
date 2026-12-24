@@ -1,9 +1,10 @@
-Commit: f351b14c
-Fact-check runs: 1, 3
+Commit: 68b55621
+Loop closed at 68b55621
+Fact-check runs: 1, 3, 3
 
 # Code Review Rubric
 
-**Scope:** feat/mod-check-gate-code, `main...HEAD` | **Reviewed:** 2026-12-23 | **Status: 🟡 CONDITIONAL PASS** — 0 red; pass 2's two ambers (A7, A8) are fixed and await the last pass
+**Scope:** feat/mod-check-gate-code, `main...HEAD` | **Reviewed:** 2026-12-23 | **Status: ✅ PASSES REVIEW** — pass 3 found no red and no amber; every earlier amber is fixed
 
 ---
 
@@ -45,6 +46,10 @@ No red items.
 | C11 | Loop's own records: plan status, three pre-mortem sentences, one research sentence | Pass 2 fact-check 9, 14, 15, 17, 25 | Stale / Mostly accurate | for-author | — | ✅ Fixed |
 | C12 | `hooks/wiring.json:32` uses the bare term "cc-isolated enforcement file" | Pass 2 api-consistency 4 | Informational | for-author | — | No change: it is true, and the critic recommends none |
 | C13 | The list of what the hook gates is restated in four documents | Pass 2 tech-debt 1 | Medium carrying cost (advisory) | for-author | — | Deferred (override log) |
+| C14 | Loop's own records: what `--control` catches, "names the probe", "no trailer" | Pass 3 fact-check 8, 11, 14 | Mostly accurate | for-author | — | ✅ Fixed after the last pass, unread by it |
+| C15 | The hook's refusal text gives a kernel reason, which does not fit the mod check (`hooks/live-verify-gate.sh:232`) | Pass 3 api-consistency 1 | Informational | for-author | — | Deferred (override log) |
+| C16 | The mod check's working directory holds a planted project, not an empty one (root `CLAUDE.md:10` lists it as a live caller) | Pass 3 api-consistency 2 | Informational | for-author | — | No change: planting is what it tests, and the critic recommends none |
+| C17 | The enforcement set has a second hand-kept exception; a dated note in the setup guide; long comment lines | Pass 3 tech-debt 1-3 | Low (advisory) | for-author | — | Carried (override log) |
 
 ---
 
@@ -96,4 +101,4 @@ To pass review: all 🔴 items must be resolved. All 🟡 items must be either f
 carry a qualifying author note (a discoverable TODO or a concrete revisit trigger; see
 "Qualifying author note" in `skills/code-review/references/rubric.md`). 🟢 items are optional.
 
-Iteration scope: pass 1 full branch, one fact-check run; pass 2 full branch, three fact-check runs. Row IDs C1-C9 and A1-A6 cite pass 1's fact-check numbers (its report is in git at 61321382). The fix-drift check on pass 1's fixes found one unclear sentence in the setup guide, fixed in f351b14c.
+Iteration scope: pass 1 full branch, one fact-check run; pass 2 full branch, three fact-check runs; pass 3, the last, full branch, three fact-check runs, clean. Row IDs C1-C9 and A1-A6 cite pass 1's fact-check numbers (its report is in git at 61321382). The fix-drift check on pass 1's fixes found one unclear sentence in the setup guide, fixed in f351b14c; the one on pass 2's fixes found one in the pre-mortem, fixed in 68b55621. Only C14's wording in the loop's working docs changed after pass 3.

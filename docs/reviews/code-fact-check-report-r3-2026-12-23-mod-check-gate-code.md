@@ -1,92 +1,79 @@
-Commit: f351b14c
+Commit: 68b55621
 
 # Code Fact-Check Report
 
-**Repository:** /workspace/.worktrees/wt-2026-12-23-mod-check-gate-code (branch feat/mod-check-gate-code)
-**Scope:** `git diff main...HEAD` (merge base ab8dabce), without this loop's own records under `docs/reviews/`, plus the four commit messages in `main..HEAD`
-**Checked:** 2026-12-23
-**Total claims checked:** 40 (38 numbers; 2 and 23 are split)
-**Summary:** 36 verified, 3 mostly accurate, 0 stale, 0 incorrect, 1 unverifiable
+**Repository:** /workspace/.worktrees/wt-2026-12-23-mod-check-gate-code (claude-workflows, branch feat/mod-check-gate-code)
+**Scope:** `git diff main...HEAD` (merge base ab8dabce) without `docs/reviews/`, plus the messages of `git log main..HEAD`
+**Checked:** 2026-12-23 (runs 2026-12-24 04:47Z to 04:52Z)
+**Total claims checked:** 26 sections (25 claims, one split in two); related claims with the same evidence and verdict share a section
+**Summary:** 23 verified, 2 mostly accurate, 0 stale, 0 incorrect, 1 unverifiable
 
-No blocking mismatch. Every gate-code copy and every count agrees. The three "Mostly accurate" items are doc precision only. No claim matches an entry in `docs/reviews/hallucination-patterns.md`, and there is nothing to add to it.
+No claim matches an entry in `docs/reviews/hallucination-patterns.md`. No fabrications were found, so nothing needs adding to that log.
 
-**Execution provenance.** The cwd is the worktree unless stated. Logs are under P2 = `/tmp/claude-1000/s/197459234517/scratchpad/2026-12-23-mod-check-gate-code/p2/`. Times are 2026-12-23, -08:00.
+**Provenance for every `executed` claim.** `D` = `/tmp/claude-1000/s/197459234517/scratchpad/2026-12-23-mod-check-gate-code/p3/MxoWz4`. The runs used a clone of HEAD at `D/repo` (cwd for the bats runs). Logs are in `D/log/`.
 
-| ID | Command | Exit | Time | Log |
+| ID | Command | Time (UTC) | Exit | Log |
 |---|---|---|---|---|
-| E1 | `timeout 580 bats test/hooks/live-verify-gate.bats test/scripts/live-verify-trailer-scan.bats` (69 tests, none failed) | 0 | 20:23:40 | P2/tmp.T3dNqVzKtO/hooks.txt |
-| E2 | `timeout 580 bats -f "step 0.1\|release paste\|GATE_CODE\|merge-gate-STEM\|floor" test/scripts/build-loop-orchestrator.bats test/scripts/build-loop-merge.bats test/scripts/build-loop-check.bats` (16 tests, none failed) | 0 | 20:24:17 | P2/tmp.O9axvZB5LM/gate.txt |
-| E3a | The real hook, fed `git commit -m x`, in a scratch repo (cwd P2/tmp.HPbVMiR4rm/r), one staged change at a time | per case, in the log | 20:25:50 | P2/tmp.HPbVMiR4rm/hook-probes.txt |
-| E3b | `bash scripts/live-verify-trailer-scan.sh 09bb6e06` in a clone whose `main` is HEAD (cwd P2/tmp.HPbVMiR4rm/scan) | 0 | 20:25:50 | P2/tmp.HPbVMiR4rm/scan.txt |
-| E4a | `timeout 500 bats -f "mod check:\|leaves the receipt to finish_probe\|PAYLOAD is hashed" test/cc-isolated-functions.bats` (13 tests, stubbed devcontainer CLI, none failed) | 0 | 20:26:25 | P2/tmp.7eZBsADHPb/launch.txt |
-| E4b | `bash scripts/cc-mod-check.sh --help` | 0 | 20:26:25 | P2/tmp.7eZBsADHPb/help.txt |
-| E5a | `bash gate.sh`: GATE_CODE of 025837a9 and of HEAD against four paths | 0 | 20:27:40 | P2/tmp.iSfaCoDoIw/gate.txt |
-| E5b | `timeout 90 /opt/claude-workflows/scripts/cc-mod-check.sh` in this container (manifest `commit=09bb6e06…`; the script is byte-identical to 09bb6e06's) | 0 | 20:27:40 | P2/tmp.iSfaCoDoIw/modcheck.txt |
-| E5c | `timeout 300 bats test/scripts/git-exec-state.bats` (13 tests, none failed) | 0 | 20:27:40 | P2/tmp.iSfaCoDoIw/ges.txt |
+| E1 | `bats test/hooks/live-verify-gate.bats` | from 04:47:34 | 0 (47 ok) | `live-verify-gate.bats.txt` |
+| E2 | `bats test/scripts/live-verify-trailer-scan.bats` | after E1 | 0 (22 ok) | `live-verify-trailer-scan.bats.txt` |
+| E3 | `bats test/scripts/cc-mod-check.bats` | after E2 | 0 (21 ok) | `cc-mod-check.bats.txt` |
+| E4 | `bats -f "step 0.1's (image-lag paths\|release paste)\|where the release paste runs\|merge-entry slug rule" test/scripts/build-loop-orchestrator.bats` | 04:50:00 to 04:51:26 (E4-E7) | 0 (4 ok) | `orch.txt` |
+| E5 | `bats -f '^floor: instruction' test/scripts/build-loop-check.bats` | same | 0 (1 ok) | `check.txt` |
+| E6 | `bats -f 'merge-gate-STEM-SHA12 when a changed path' test/scripts/build-loop-merge.bats` | same | 0 (1 ok) | `merge.txt` |
+| E7 | `bats -f 'mod check:\|probe-only always' test/cc-isolated-functions.bats` | same | 0 (12 ok) | `iso.txt` |
+| E8 | `bash D/probe.sh` (hook and scan probes; exit codes per probe in the log) | 04:49:49 | 0 | `probes.txt` |
+| E9 | `bats test/scripts/mut.bats` (two mutants of the mod check against the suite's own stub) | 04:51:45 | 0 | `mut.txt` |
+| E10 | `/opt/claude-workflows/scripts/cc-mod-check.sh` in this session's image (cwd `D`) | 04:52:12 | 0 | `image.txt` |
+
+E10 depends on the installed Claude Code, 2.1.358 at that time.
 
 ---
 
-## Claim 1: "live ones: `scripts/lite-review.py`, `scripts/cc-mod-check.sh`, `test/skills/generate-reports.bash`"
+## Claim 1: "(live ones: `scripts/lite-review.py`, `scripts/cc-mod-check.sh`, `test/skills/generate-reports.bash`)"
 
 **Location:** `CLAUDE.md:10`
 **Type:** Architectural
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers that these three make live `claude -p` calls and that a repo search (without `docs/`, `archive/`, `runs/` and `*.md`) finds no fourth; does not establish that the new entry meets the rule's "empty cwd" word for word. It runs in a throwaway `$T/proj` that holds a planted probe skill, on purpose.
+**Scope:** Covers that all three call headless claude and that a search outside docs/, archive/ and runs/ finds no fourth live caller; does not establish that each call meets every flag rule in the bullet (the mod check's cwd holds its planted probes, so it is not an "empty cwd").
 **Legibility-target:** for-orchestrator-synthesis
 
-`scripts/cc-mod-check.sh:110`: `run -p hi --tools "" --strict-mcp-config --plugin-dir "$T/flag" …`, with no `--bare`. The others are `scripts/lite-review.py:247` (`"claude", "-p",`) and `test/skills/generate-reports.bash:333` (`| claude "${claude_args[@]}" \`).
+`scripts/cc-mod-check.sh:110` runs `run -p hi --tools "" --strict-mcp-config …`, and `run` executes `claude "$@"`. `test/skills/generate-reports.bash:333` has `| claude "${claude_args[@]}"`. `scripts/lite-review.py:247` has `"claude", "-p",`. The other hits are stubs, fixtures, lint data and prose (paraphrased — no quote available because the claim covers absence of further callers).
 
-**Evidence:** `scripts/cc-mod-check.sh:90-110`, `scripts/lite-review.py:241-262`, `test/skills/generate-reports.bash:329-337`
+**Evidence:** `scripts/cc-mod-check.sh:110`, `scripts/lite-review.py:247`, `test/skills/generate-reports.bash:333`
 
 ---
 
-## Claim 2a: the enforcement set includes `scripts/cc-mod-check.sh`; the host-only tools are "`cc-push.sh`, `cc-exit-scan.sh`, `cc-gitdir.sh`, `cc-verify.sh`, `cc-first-open.sh`"
+## Claim 2: "blocks a `git commit` touching a cc-isolated enforcement file (`scripts/cc-mod-check.sh` included) … or a host-only tool (five names) … a change to comments or blank lines only passes without one"
 
 **Location:** `README.md:162`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers membership of both sets; does not establish which commits the hook sees.
-**Legibility-target:** for-orchestrator-synthesis
-
-`hooks/live-verify-gate.sh`: `host_tools='^devcontainer-config/(cc-exit-scan\.sh|cc-gitdir\.sh|cc-push\.sh|cc-verify\.sh|cc-first-open\.sh)'`. The same five are echoed by `host_tool_files()`, and `enforcement` ends `|^scripts/cc-mod-check\.sh$`.
-
-**Evidence:** `hooks/live-verify-gate.sh:119-128`, `devcontainer-config/cc-isolated.sh:216-222`, E1 log
-
----
-
-## Claim 2b: "blocks a `git commit` touching a cc-isolated enforcement file (`scripts/cc-mod-check.sh` included) unless the message carries a `Live-verified:` trailer"
-
-**Location:** `README.md:162`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the README's unqualified "unless"; does not cover the hook's known gaps for other checkouts, which its header lists.
-**Legibility-target:** for-author
-
-The hook lets a change of comments or blank lines through with no trailer. A comment-plus-blank edit to the script gave `comment+blank: exit 0` (E3a). The code: `if [ -n "$boundary_touched" ] && ! comment_only_diff "$boundary_touched"; then need+=("Live-verified"); fi`. Pass 1's A5 added this exemption to both guides, and A4 added it to log row 96. This edited README line still lacks it. Precise version: append "(a change to comments or blank lines only passes without one)".
-
-**Evidence:** `hooks/live-verify-gate.sh:135-204`, E3a log
-
----
-
-## Claim 3: "When the self-probe and then the mod check pass, this hash is recorded as "verified live""
-
-**Location:** `devcontainer-config/Dockerfile:496-500`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the launcher's order and the rebuild of a container with another hash, with a stubbed devcontainer CLI; does not establish behaviour under real Docker.
+**Scope:** Covers the gated set, the five host tools, both trailers and the comment-only clause for commits the hook sees; does not establish coverage of commits from another checkout (a documented gap) or of the disable variable.
 **Legibility-target:** for-orchestrator-synthesis
 
-`finish_probe` runs after `probe_boundary` and opens `probe_mods "$@" || return 1`, then `if ! record_verified_live; then`. A stale hash leads to `devcontainer up --remove-existing-container`.
+The five names match `hooks/live-verify-gate.sh:127`: `(cc-exit-scan\.sh|cc-gitdir\.sh|cc-push\.sh|cc-verify\.sh|cc-first-open\.sh)`. E8: a comment plus blank-line edit gives `rc=0`. E1's new case blocks a changed exit status and rejects `Host-tool-tested:` alone.
 
-**Evidence:** `devcontainer-config/cc-isolated.sh:767-776`, `devcontainer-config/cc-isolated.sh:1009-1050`, E4a log
+**Evidence:** `hooks/live-verify-gate.sh:119-127`, `test/hooks/live-verify-gate.bats:195-222`, `D/log/live-verify-gate.bats.txt`, `D/log/probes.txt`
+
+---
+
+## Claim 3: "a container whose hash is not the currently blessed one is rebuilt. When the self-probe and then the mod check pass, this hash is recorded as 'verified live'."
+
+**Location:** `devcontainer-config/Dockerfile:496-499`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the order (probe_boundary, probe_mods, record) and the rebuild on a hash mismatch, run with a stubbed devcontainer CLI; does not establish behaviour with real Docker.
+**Legibility-target:** for-orchestrator-synthesis
+
+`finish_probe` starts `probe_mods "$@" || return 1`, then `if ! record_verified_live` (`devcontainer-config/cc-isolated.sh:768-769`). It is called only after `probe_boundary` (`:1013-1014`, `:1031-1050`). The rebuild is `if ! container_config_matches …; then … devcontainer up --remove-existing-container`.
+
+**Evidence:** `devcontainer-config/cc-isolated.sh:767-776`, `devcontainer-config/cc-isolated.sh:1009-1050`, `D/log/iso.txt`
 
 ---
 
@@ -97,583 +84,389 @@ The hook lets a change of comments or blank lines through with no trailer. A com
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers what `--probe-only` does in the launcher and that the stage holds the merge tree's `scripts/`; does not establish a real build (no Docker here), or that an installed launcher older than df82044d would do the launch check.
+**Scope:** Covers what `--probe-only` does in the launcher that step 6 calls; does not establish a real cc-verify run, which needs a host with Docker.
 **Legibility-target:** for-orchestrator-synthesis
 
-The next line runs `"$LAUNCHER" --probe-only "$WS"`. That action runs `devcontainer up --remove-existing-container`, `probe_boundary "$ws"`, `finish_probe "$ws" "${dc[@]}"`, `exit 0`.
+Step 6 runs `"$LAUNCHER" --probe-only "$WS"`. That path is `devcontainer up --remove-existing-container`, `probe_boundary "$ws"`, `finish_probe "$ws"` (`devcontainer-config/cc-isolated.sh:1012-1014`). E7's `--probe-only` cases pass.
 
-**Evidence:** `devcontainer-config/cc-verify.sh:274-282`, `devcontainer-config/cc-verify.sh:322-323`, `devcontainer-config/cc-isolated.sh:1009-1016`, E4a log
+**Evidence:** `devcontainer-config/cc-verify.sh:322-323`, `devcontainer-config/cc-isolated.sh:1009-1016`, `D/log/iso.txt`
 
 ---
 
-## Claim 5: decision-log row 96 (gate code and enforcement file; needs a merge-gate entry, a release and, for more than comments, `Live-verified:`; "Its exit status decides whether the image build and every `cc-isolated` launch go on, yet a self-merge could change it")
+## Claim 5: Decision log row 96 (gate code and enforcement file; needs a merge-gate entry, a release and, beyond comments, a `Live-verified:` trailer; "Its exit status decides whether the image build and every `cc-isolated` launch go on")
 
 **Location:** `docs/decisions/log.md:119`
-**Type:** Behavioral / Configuration
+**Type:** Architectural / Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers both list memberships, the comment-only exemption, both callers, and that the old GATE_CODE did not match; does not establish that the owner's step happens in practice.
+**Scope:** Covers the two patterns, the required heading, the trailer rule and the launch path; does not establish the image-build half by execution (Claim 20b), nor that the currently installed gate enforces it.
 **Legibility-target:** for-orchestrator-synthesis
 
-E5a: `025837a9 not-gate scripts/cc-mod-check.sh`, `HEAD gate scripts/cc-mod-check.sh`. The number is free: main has no row 96.
+E6 shows a merge that touches the script refused unless the heading is `merge-gate-…`. E5 shows the floor reporting it as gate code. The cited rows 45, 71 and 95 exist and concern the trailer gate, the host tools and the two scan files.
 
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1065`, `hooks/live-verify-gate.sh:119`, `devcontainer-config/Dockerfile:563`, `devcontainer-config/Dockerfile:570`, `devcontainer-config/cc-isolated.sh:745-764`, E5a log, E3a log
+**Evidence:** `scripts/lib/dev-cycle-read.sh:1065`, `hooks/live-verify-gate.sh:119`, `D/log/merge.txt`, `D/log/check.txt`
 
 ---
 
-## Claim 6: the plan ("The skill's "PATHS' nine" gains a pin; the `build-loop.sh` header and the comment above `GATE_CODE` stay kept by hand"; "the paste's count is PATHS + 3"; the test specification)
+## Claim 6: The plan (one alternative joins each pattern; "PATHS' nine" gains a pin; two comments stay kept by hand; the count is PATHS + 3; the test table)
 
-**Location:** `docs/working/plan-2026-12-23-mod-check-gate-code.md:9-27`
-**Type:** Configuration / Architectural
+**Location:** `docs/working/plan-2026-12-23-mod-check-gate-code.md:9-29`
+**Type:** Architectural / Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the pins, the arithmetic (9 + 3 = 12) and that every specified case exists and passes; does not establish the line or context-cost estimates.
+**Scope:** Covers the approach, the pins and each row of the test table; does not establish the line and token estimates.
 **Legibility-target:** for-orchestrator-synthesis
 
-The test computes `L="$P devcontainer-config/install.sh"; n=$(( $(wc -w <<<"$L") + 2 ))`. The new pin reads "all twelve checks counted (the `cd`, the tip, PATHS' nine and the installer)".
+The test computes `L="$P devcontainer-config/install.sh"; n=$(( $(wc -w <<<"$L") + 2 ))`, which is PATHS + 3. The nine is pinned by "PATHS' nine and the installer" at `test/scripts/build-loop-orchestrator.bats:786`; main's copy of that line stopped at "all eleven checks counted". The scan row's "no trailer" case is tested with a commit that carries only the other kind's trailer. Merges f54d2405 and df82044d exist and are the mod-check units.
 
-**Evidence:** `test/scripts/build-loop-orchestrator.bats:637-644`, `test/scripts/build-loop-orchestrator.bats:691-692`, `test/scripts/build-loop-orchestrator.bats:786`, E1 log, E2 log
+**Evidence:** `test/scripts/build-loop-orchestrator.bats:637-644`, `test/scripts/build-loop-orchestrator.bats:786`, `D/log/orch.txt`
 
 ---
 
-## Claim 7: the pre-mortem's bypass-family table (nine rows)
+## Claim 7: The pre-mortem's bypass-family table, nine rows
 
 **Location:** `docs/working/pre-mortem-2026-12-23-mod-check-gate-code.md:13-25`
-**Type:** Behavioral
+**Type:** Behavioral / Architectural
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers each row's statement about today's hook, gate and scan; does not establish that the list of families is complete.
+**Scope:** Covers each row's stated coverage; does not establish that the list of families is complete.
 **Legibility-target:** for-orchestrator-synthesis
 
-- E3a exits: rename 2, deletion 2, mode change 2, symlink 2, shebang-only 0, `Scripts/CC-Mod-Check.sh` 0. All as the table says.
-- The merge gate lists both sides of a rename (`diff-tree -r --no-renames --raw -z`) and tests lower-cased paths (`"${lps[$i]}" =~ $GATE_CODE`).
-- The Dockerfile and launcher are in `enforcement` and not in GATE_CODE (E5a).
-- The script has no `source` line (paraphrased — no quote available because the claim is about absence).
-- Q-379 is answered [1], leave the hook as it is.
+- **Case:** the gate tests the lower-cased path, `[[ ! "${lps[$i]}" =~ $GATE_CODE ]] || gc=1` (`scripts/build-loop.sh:1955`). E8: the hook lets `Scripts/CC-Mod-Check.sh` through (`rc=0`).
+- **Rename, delete, symlink, mode change:** E8 gives `rc=2` for all four. The gate lists paths with `diff-tree -r --no-renames` (`scripts/build-loop.sh:1916`).
+- **Dockerfile and launcher:** both are in `enforcement`, neither is in `GATE_CODE`.
+- **Helper file:** the script has no `source` or `.` line (paraphrased — no quote available because the claim covers absence of code).
+- **Test file:** neither list matches a path under `test/`.
+- **`git -C DIR`:** documented in the hook's header; Q-379 is answered `[1]`.
+- **Shebang:** E8 gives `rc=0` for a shebang-only change.
+- **Copies:** the PATHS line, paste count and heading rule are pinned; the two comments are not.
+- **Old image:** `/opt/claude-workflows/scripts/lib/dev-cycle-read.sh:1064` lacks `cc-mod-check`.
 
-**Evidence:** `hooks/live-verify-gate.sh:135-196`, `scripts/build-loop.sh:1915-1916`, `scripts/build-loop.sh:1955`, `docs/working/questions-archive.md:10961-10987`, E3a log, E5a log
+**Evidence:** `scripts/build-loop.sh:1916`, `scripts/build-loop.sh:1955`, `hooks/live-verify-gate.sh:119`, `D/log/probes.txt`
 
 ---
 
-## Claim 8: failure narratives 1 to 3 (count left at 11 refuses every release, or installs after eleven of twelve; a new alternative on its own line stops the scan) and their guards
+## Claim 8: Failure narratives 1 to 3 (count left at 11 refuses every release; or installs with one check failing; a pattern added on its own line stops the scan) and their guards
 
 **Location:** `docs/working/pre-mortem-2026-12-23-mod-check-gate-code.md:29-31`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the mechanism of each narrative and that each guard exists and passes; does not establish the severity or plausibility ratings.
+**Scope:** Covers the mechanisms and the named guards; narratives 1 and 2 were checked by reading the `case` arms plus the passing guard test, not by running a paste whose count was left at 11.
 **Legibility-target:** for-orchestrator-synthesis
 
-The paste installs on one exact count (`case "$n" in 12)`), so 11 would miss at twelve passes and match at one failure. The scan dies on a line that names a pattern "in a way the scan does not model". Its suite copies the real hook: `cp "$REPO_ROOT/hooks/live-verify-gate.sh" hooks/`.
+The paste ends `case "$n" in 12) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 12 checks passed"; false;; esac`. With 11 there, twelve passes fall to `*)` and eleven would install. The guard changes `for p in $L` in turn and expects no install. E8: an added `enforcement="$enforcement|…"` line gives "names enforcement in a way the scan does not model", exit 2. The scan's suite copies the real hook (`test/scripts/live-verify-trailer-scan.bats`, `setup`).
 
-**Evidence:** `skills/dev-cycle/SKILL.md:326`, `scripts/live-verify-trailer-scan.sh` (`patterns()`, read whole), `test/scripts/live-verify-trailer-scan.bats:20-29`, E1 log, E2 log
+**Evidence:** `skills/dev-cycle/SKILL.md:326`, `D/log/orch.txt`, `D/log/probes.txt`
 
 ---
 
-## Claim 9: "a script that wrongly fails stops the next one. One that wrongly passes does not show, and there the owner's merge entry is the guard."
+## Claim 9: "One that wrongly passes may not show (the build's `--control` run catches one that calls a mod refused when it loaded)"
 
 **Location:** `docs/working/pre-mortem-2026-12-23-mod-check-gate-code.md:32`
 **Type:** Behavioral
 **Verdict:** Mostly accurate
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** Covers which wrongly passing scripts the image build can notice; does not establish how likely such a change is. I did not mutate the script.
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers which wrongly passing scripts the control run exposes; does not dispute the main point, that some do not show and the owner's merge entry is the guard.
 **Legibility-target:** for-author
 
-This holds for a script that always exits 0, but one class does show. If `judge()` always says "left out", the build's `--control` run stops: `if [ -n "$out" ]; then say "control: claude $v refused planted mods:$out. …`, then `exit 3`. The Dockerfile states that purpose: "with no file, four planted mods must load (else step 3 would prove nothing)". Precise version: "One that wrongly passes may not show (the build's `--control` run catches one that calls every mod refused)". The conclusion about the owner's entry stands.
+The parenthesis holds only when the fault is in the detection that both runs share. The verdict arms are separate: `if [ $want = refused ]; then … else … fi`. E9, with the stub loading all four mods:
 
-**Evidence:** `scripts/cc-mod-check.sh:113-155`, `devcontainer-config/Dockerfile:553-570`
+- **Mutant A, shared detection broken:** the plain run says "refused all four planted mods" (exit 0) and `--control` exits 3. Caught.
+- **Mutant B, only the plain arm's `if [ -n "$ran" ]` test disabled:** the plain run says "refused all four planted mods" (exit 0) and `--control` says "loaded all four planted mods" (exit 0). Not caught, although the script called loaded mods refused.
+
+Precise version: "the build's `--control` run catches one whose detection, shared by both runs, reads a loaded mod as refused; a fault in the plain run's own verdict does not show there".
+
+**Evidence:** `scripts/cc-mod-check.sh:145-163`, `D/log/mut.txt`
 
 ---
 
-## Claim 10: "`scripts/build-loop.sh` reads it for the self-merge floor (`floor`), for the heading an approved merge needs, for in-cycle fixes, and to check a closing line that says the image holds main's gate code"
+## Claim 10: Research, "What exists": what reads `GATE_CODE`, the search, the copies table and which copies were pinned before
 
-**Location:** `docs/working/research-2026-12-23-mod-check-gate-code.md:10`
+**Location:** `docs/working/research-2026-12-23-mod-check-gate-code.md:12-23`
 **Type:** Architectural
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers all four uses; does not establish that other scripts never read it (`git-exec-state.bats` does, as the doc says).
+**Scope:** Covers the four uses of `GATE_CODE`, the six copies and their earlier pins, by re-running the search on main and a wider one on HEAD; does not count prose that names only the two scan files (log row 95, the guides), which is not a copy of the pattern.
 **Legibility-target:** for-orchestrator-synthesis
 
-- Floor: `elif [[ "$lp" =~ $GATE_CODE ]]; then FLOOR_WHY=gate`
-- Heading: `[[ ! "${lps[$i]}" =~ $GATE_CODE ]] || gc=1`
-- In-cycle fix: "the gate's own code; an in-cycle fix never edits it"
-- Closing line: `image_cleared`, "holds the gate code of $4, but $p differs"
+The uses are the floor (`scripts/lib/dev-cycle-read.sh:1097`), the approved heading (`scripts/build-loop.sh:1955`), in-cycle fixes (`:2945`) and the image closing line (`:3045`). A search for the script names and for "eleven"/"eight"/"nine" found no seventh copy. `test/scripts/git-exec-state.bats:280` extracts the lib's pattern with `sed`. `docs/constraints.md:4` names only the variable.
 
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1097`, `scripts/build-loop.sh:1955`, `scripts/build-loop.sh:2945`, `scripts/build-loop.sh:3036-3047`
+**Evidence:** `scripts/build-loop.sh:1955`, `scripts/build-loop.sh:2945`, `scripts/build-loop.sh:3045`, `test/scripts/git-exec-state.bats:280`
 
 ---
 
-## Claim 11: the search named, and the table of copies with which were pinned before this work
+## Claim 11: Research, where the script runs, how it is hashed, the trailer candidates A to E, the anchored pattern
 
-**Location:** `docs/working/research-2026-12-23-mod-check-gate-code.md:11-22`
-**Type:** Architectural
+**Location:** `docs/working/research-2026-12-23-mod-check-gate-code.md:23-44`
+**Type:** Architectural / Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the hits of the named search at base 025837a9 and at HEAD, and the pins in the base tests; does not cover excluded folders, or fixture lists the search terms do not reach (`build-loop-check.bats:274` lists the scripts as test input, and this branch updated it).
+**Scope:** Covers the facts the candidates rest on; does not judge the choice.
 **Legibility-target:** for-orchestrator-synthesis
 
-Re-running the search found no copy of the pattern outside the table. At HEAD no "eleven", "11 checks" or "eight" is left in `skills/dev-cycle/SKILL.md` or `scripts/build-loop.sh` (paraphrased — no quote available because the claim covers absence).
+- `devcontainer-config/Dockerfile:563` and `:570` are the two runs. `CLAUDE_HOME_SRC=(… hooks scripts)` in `install.sh` stages the script. `enforcement_files()` walks `find claude-home`.
+- For B, "the hook's host_tools regex names exactly host_tool_files, no more" is a test (`test/hooks/live-verify-gate.bats:433`). The hook's text says "No live probe can exercise them".
+- The scan reads both ends: `patterns "$TIP" …` and `patterns "$CUR" …`.
 
-**Evidence:** `skills/dev-cycle/SKILL.md:306`, `skills/dev-cycle/SKILL.md:326-332`, `skills/dev-cycle/SKILL.md:932`, `scripts/build-loop.sh:574-577`, `scripts/lib/dev-cycle-read.sh:1053-1065`, `test/scripts/git-exec-state.bats:280`
+**Evidence:** `devcontainer-config/Dockerfile:563-570`, `devcontainer-config/cc-isolated.sh:146-172`, `test/hooks/live-verify-gate.bats:433-441`
 
 ---
 
-## Claim 12: the hook's two pattern lines, where the script runs, and how it is hashed
+## Claim 12: "It is the heading the tool prints for step 6, the only text in that step that names the probe"
 
-**Location:** `docs/working/research-2026-12-23-mod-check-gate-code.md:23-25`
+**Location:** `docs/working/research-2026-12-23-mod-check-gate-code.md:45`
 **Type:** Architectural
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the scan reading tip and cursor, two Dockerfile runs, one launcher call and the `claude-home/` walk; does not establish real-Docker behaviour.
-**Legibility-target:** for-orchestrator-synthesis
-
-- Scan: `patterns "$TIP" …` and `patterns "$CUR" …`
-- Dockerfile: `RUN …/cc-mod-check.sh --control` and `RUN …/cc-mod-check.sh`
-- Install: `CLAUDE_HOME_SRC=(… hooks scripts)`
-- Hash walk: `find claude-home \( -type f -o -type l \)`
-- The base hook's patterns did not name the path.
-
-**Evidence:** `scripts/live-verify-trailer-scan.sh` (read whole), `devcontainer-config/Dockerfile:563-570`, `devcontainer-config/install.sh:146`, `devcontainer-config/cc-isolated.sh:149-175`, E4a log
-
----
-
-## Claim 13: the candidate table A to E, and "A is the only survivor"
-
-**Location:** `docs/working/research-2026-12-23-mod-check-gate-code.md:31-39`
-**Type:** Architectural
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the factual premises of each row; does not judge the choice.
-**Legibility-target:** for-orchestrator-synthesis
-
-A test holds the host pattern to its function: "the hook's host_tools regex names exactly host_tool_files, no more". `enforcement_files()` lists paths relative to `config_dir`, where the script appears only under `claude-home/`. H2, H3, S1, S3 and S8 exist in `docs/constraints.md` with the meanings used.
-
-**Evidence:** `test/hooks/live-verify-gate.bats:433-441`, `devcontainer-config/cc-isolated.sh:149-175`, `docs/constraints.md:6-22`, `docs/decisions/log.md:94`
-
----
-
-## Claim 14: the smaller choices (anchored pattern, no gate's test in the lists, step 6's heading is "the only text in that step that names the probe", log row)
-
-**Location:** `docs/working/research-2026-12-23-mod-check-gate-code.md:43-46`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers that `.orig` and the bats file are ungated by both lists, and that only step 6's heading says "self-probe"; the same step's error text does name the flag ("--probe-only failed (above)").
-**Legibility-target:** for-orchestrator-synthesis
-
-E1 test 11 passes, "neighbours of scripts/cc-mod-check.sh are not gated". E5a: `HEAD not-gate scripts/cc-mod-check.sh.orig`.
-
-**Evidence:** `test/hooks/live-verify-gate.bats:224-230`, `devcontainer-config/cc-verify.sh:322-336`, E1 log, E5a log
-
----
-
-## Claim 15: the invariants (PATHS, GATE_CODE and count agree; the scan models one set line and one applying line per pattern; the digest blanks both values, so it stays)
-
-**Location:** `docs/working/research-2026-12-23-mod-check-gate-code.md:50-53`
-**Type:** Invariant
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers HEAD; does not establish that a future edit keeps the two unpinned comments in step.
-**Legibility-target:** for-orchestrator-synthesis
-
-The digest test uses `sed -E "s/^(enforcement|host_tools)='[^']*'\$/\\1=''/"`. Its expected value is not in the diff, and the test passes at HEAD.
-
-**Evidence:** `test/scripts/live-verify-trailer-scan.bats:294-303`, E1 log, E2 log
-
----
-
-## Claim 16: "`cc-exit-scan.sh` and `cc-gitdir.sh` joined `GATE_CODE` and its copies in merge 6977b1a4 (decision log row 95); the hook already listed them as host tools"
-
-**Location:** `docs/working/research-2026-12-23-mod-check-gate-code.md:57`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the pattern before and after that merge and the hook at its first parent; does not cover earlier history of the hook list.
-**Legibility-target:** for-orchestrator-synthesis
-
-At `6977b1a4^1` GATE_CODE ends `|^skills/dev-cycle/'`. At 6977b1a4 it gains `|^devcontainer-config/cc-(exit-scan|gitdir)\.sh$`. The hook at `6977b1a4^1` already has both in `host_tools`.
-
-**Evidence:** `git show 6977b1a4^1:scripts/lib/dev-cycle-read.sh`, `git show 6977b1a4^1:hooks/live-verify-gate.sh`, `docs/decisions/log.md:118`
-
----
-
-## Claim 17: "FP-153, FP-192 … the other hits concern evals and other counts"
-
-**Location:** `docs/working/research-2026-12-23-mod-check-gate-code.md:61-64`
-**Type:** Reference
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the hits of the quoted grep and the glosses of FP-153 and FP-192 (both right); does not establish that no other pattern is relevant.
+**Scope:** Covers the "only text" clause; that it is a printed heading and not a comment is right, and so is the edit.
 **Legibility-target:** for-author
 
-Two of the other hits are neither: FP-157 (`pinned-value-bypasses-the-fail-closed-cost-guard`) and FP-201 (a status 3 "under-errexit … taken-for-it", which matches only on "counted"). Neither bears on this change, so the conclusion holds. Precise version: "the other hits concern evals, other counts, a cost guard and an exit status". Very low consequence.
+The next line's error text also names it: `|| die "--probe-only failed (above)."` (`devcontainer-config/cc-verify.sh:323`). Precise version: "the only text in that step that says what the probe does".
 
-**Evidence:** `docs/failure-patterns.md:296`, `docs/failure-patterns.md:300`, `docs/failure-patterns.md:335`, `docs/failure-patterns.md:344`
+**Evidence:** `devcontainer-config/cc-verify.sh:322-323`
 
 ---
 
-## Claim 18: "`scripts/cc-mod-check.sh --help` prints its header"; "The hook lets a comment-only change through without a trailer, and the scan lists it. The commits here carry their trailers anyway"
+## Claim 13: Research, invariants, prior art and gotchas
 
-**Location:** `docs/working/research-2026-12-23-mod-check-gate-code.md:65-66`
-**Type:** Behavioral
+**Location:** `docs/working/research-2026-12-23-mod-check-gate-code.md:48-66`
+**Type:** Invariant / Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the help output, the exemption, the scan's stated behaviour and this branch's commits; only a3f42d18 changes gated files, and it carries both trailers.
+**Scope:** Covers the digest staying put, the scan's line model, merge 6977b1a4, FP-153, FP-192, the grep command and `--help`; does not judge "no other hit bears on this change".
 **Legibility-target:** for-orchestrator-synthesis
 
-E4b prints the header, the new launcher sentence included. E3a: `comment+blank: exit 0`. The scan's own note: "a commit that changes only comments or blank lines in a gated file is listed too".
+- **Digest:** `77c07e9e…` is identical on main and HEAD, and E2 passes.
+- **Prior art:** `GATE_CODE` before 6977b1a4 lacks `^devcontainer-config/cc-(exit-scan|gitdir)\.sh$` and has it after. The hook's `host_tools` already listed both files.
+- **`--help`:** E8 shows it printing the new header text.
+- **Trailers:** only a3f42d18 touches gated files, and it carries both trailers.
+- **FP-153 and FP-192:** both exist with the described symptoms. The paste test breaks the line before each word.
 
-**Evidence:** `scripts/cc-mod-check.sh:41`, E3a log, E3b log, E4b log
+**Evidence:** `test/scripts/live-verify-trailer-scan.bats:293-303`, `docs/failure-patterns.md:296`, `docs/failure-patterns.md:335`, `D/log/live-verify-trailer-scan.bats.txt`, `D/log/probes.txt`
 
 ---
 
-## Claim 19: "Release" and "Live check owed" (gate code changed, needs a `merge-gate-` entry; the old gate would still self-merge the script; Q-511 already asks for the probe run)
+## Claim 14: Research, "For the dev cycle" (release, live check owed, watch Q-387, still open)
 
-**Location:** `docs/working/research-2026-12-23-mod-check-gate-code.md:102-103`
+**Location:** `docs/working/research-2026-12-23-mod-check-gate-code.md:102-105`
 **Type:** Behavioral / Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the three named gate paths, the old pattern not matching the script, and Q-511's text; does not establish the live result, which is still owed.
+**Scope:** Covers the gate paths touched, the fourth note, the cursor and the statements of what stays open; does not establish what a later release or host run will show.
 **Legibility-target:** for-orchestrator-synthesis
 
-The installed image is 09bb6e06, whose gate predates this branch. Q-511: "run `cc-isolated --probe-only ~/claude-workflows; echo "exit $?"` and send back its last five lines".
+E8 ran the scan with main set to HEAD, from 09bb6e06. It printed "note: the hook's patterns differ between the cursor and the tip" and `commits=14 missing=0`. The three older commits to the script (c819b753, a297e7fe, 4365118b) are ancestors of 09bb6e06, which is the latest `next-cursor` (`docs/working/watching.md:250`). Q-511 asks for `cc-isolated --probe-only` (`docs/working/watching.md:366-376`). The calling lines are `devcontainer-config/Dockerfile:563`, `:570` and `devcontainer-config/cc-isolated.sh:749`. Neither file matches `GATE_CODE`; both match `enforcement`.
 
-**Evidence:** `docs/working/watching.md:366-376`, `scripts/lib/dev-cycle-read.sh:1065`, E5a log
+**Evidence:** `docs/working/watching.md:250`, `docs/working/watching.md:366-376`, `D/log/probes.txt`
 
 ---
 
-## Claim 20: "its next reading after this merge prints a fourth note … expected once. The older commits to the script all lie before the current cursor, 09bb6e06"
+## Claim 15: Both guides on the trailer: "any manifest-hashed file under `devcontainer-config/`, `install.sh` there, or `scripts/cc-mod-check.sh` … (a change to comments or blank lines only passes without one)"
 
-**Location:** `docs/working/research-2026-12-23-mod-check-gate-code.md:104`
+**Location:** `guides/cc-isolated-usage.md:1075-1081`, `guides/devcontainer-setup.md:287-294`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers a scan from 09bb6e06 with HEAD as main's tip; does not cover commits other branches land first.
+**Scope:** Covers files this repo can commit; the installed `claude-home/` payload and `projects/*.profile` are hashed but are never committed here, so the hook does not match them.
 **Legibility-target:** for-orchestrator-synthesis
 
-E3b printed "note: the hook's patterns differ between the cursor and the tip; a file gated at either end is judged", then `commits=12 missing=0`. The latest `next-cursor` under Q-387 is 09bb6e06. The script's three older commits (c819b753, a297e7fe, 4365118b) are its ancestors.
+Same evidence as Claim 2. In addition, "every manifest-hashed file is in the enforcement set" and "install.sh is gated although it is not manifest-hashed" pass in E1.
 
-**Evidence:** `docs/working/watching.md:177`, `scripts/live-verify-trailer-scan.sh` (last lines), E3b log
+**Evidence:** `test/hooks/live-verify-gate.bats:141-192`, `D/log/live-verify-gate.bats.txt`
 
 ---
 
-## Claim 21: "the lines that call the check (two in `devcontainer-config/Dockerfile`, one in `devcontainer-config/cc-isolated.sh`) are not gate code, so a self-merge could drop them with only a trailer"
+## Claim 16: "Seen to pass: on 2026-12-23, in the image built from 09bb6e06 with Claude Code 2.1.357 … A logged-in session there logged a planted mod as left out and did not run it (watch Q-494)"
 
-**Location:** `docs/working/research-2026-12-23-mod-check-gate-code.md:105`
-**Type:** Architectural
+**Location:** `guides/devcontainer-setup.md:212-215`
+**Type:** Reference
 **Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the three call sites and that GATE_CODE matches neither file; I did not run a full self-merge of such a change.
-**Legibility-target:** for-orchestrator-synthesis
-
-E5a: `HEAD not-gate devcontainer-config/Dockerfile`, `HEAD not-gate devcontainer-config/cc-isolated.sh`.
-
-**Evidence:** `devcontainer-config/Dockerfile:563`, `devcontainer-config/Dockerfile:570`, `devcontainer-config/cc-isolated.sh:749`, E5a log
-
----
-
-## Claim 22: the hook "blocks … any manifest-hashed file under `devcontainer-config/`, `install.sh` there, or `scripts/cc-mod-check.sh` … (a change to comments or blank lines only passes without one)"
-
-**Location:** `guides/cc-isolated-usage.md:1075-1080`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the repo files the pattern names, the exemption and the five host tools; does not cover hashed paths with no committed repo counterpart (`projects/*.profile`, the git-ignored `claude-home/` mirror).
-**Legibility-target:** for-orchestrator-synthesis
-
-E1 test 10 passes: blocked with no trailer, blocked with only `Host-tool-tested:`, passed with `Live-verified:`.
-
-**Evidence:** `hooks/live-verify-gate.sh:119`, `test/hooks/live-verify-gate.bats:195-222`, `.gitignore:52`, E1 log, E3a log
-
----
-
-## Claim 23a: "on 2026-12-23, in the image built from 09bb6e06 with Claude Code 2.1.357, the script printed "refused all four planted mods""
-
-**Location:** `guides/devcontainer-setup.md:212-213`
-**Type:** Reference / Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the match with the watch's record and a fresh pass in an image built from the same commit; my run was on Claude Code 2.1.358, so the 2.1.357 detail rests on the record.
-**Legibility-target:** for-orchestrator-synthesis
-
-Q-494 records "Claude Code 2.1.357 … printed "refused all four planted mods (3 s)" with exit 0". My run (true as of 20:27): `cc-mod-check: claude 2.1.358 refused all four planted mods (1 s)`, exit 0.
-
-**Evidence:** `docs/working/watching.md:464`, E5b log
-
----
-
-## Claim 23b: "A logged-in session there logged a planted mod as left out and did not run it (watch Q-494 …)"
-
-**Location:** `guides/devcontainer-setup.md:213-215`
-**Type:** Behavioral
-**Verdict:** Unverifiable
 **Confidence:** Medium
-**Verification mode:** static
-**Scope:** Covers only that the guide agrees with the cited record; does not establish the event.
+**Verification mode:** executed
+**Scope:** Covers agreement with the committed watch record and a repeat of the script's pass in the same image; does not independently establish the 2.1.357 run or the logged-in session, which are past observations known only from that record.
 **Legibility-target:** for-orchestrator-synthesis
 
-The record agrees: "a logged-in session started with a planted mod logged "hooks module left out by cc-plugin-sec-default" for it, and the mod left no marker file". Execution required: re-observing it means planting a mod for a logged-in session, which the script does not do and which I did not attempt. No action needed, since the sentence cites its source correctly.
+`docs/working/watching.md:464` records both: "printed "refused all four planted mods (3 s)" with exit 0; a logged-in session … logged "hooks module left out by cc-plugin-sec-default" for it, and the mod left no marker file". E10: this image's manifest reads `commit=09bb6e06…`, and the script printed "claude 2.1.358 refused all four planted mods (2 s)", exit 0. Claude Code has since updated itself, so 2.1.357 could not be re-run.
 
-**Evidence:** `docs/working/watching.md:462-464`
+**Evidence:** `docs/working/watching.md:462-464`, `D/log/image.txt`
 
 ---
 
-## Claim 24: the "Repo half — the trailer" bullet
+## Claim 17: "The install stages `scripts/cc-mod-check.sh` under `claude-home/`"; the unit step names `test/scripts/cc-mod-check.bats`; "That commit needs a `Live-verified:` trailer too"
 
-**Location:** `guides/devcontainer-setup.md:287-292`
-**Type:** Behavioral
+**Location:** `guides/devcontainer-setup.md:327-328`, `guides/devcontainer-setup.md:353`, `guides/devcontainer-setup.md:452-454`
+**Type:** Architectural / Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** As claim 22; does not cover the commits the hook misses, which the guide names in the next paragraph.
+**Scope:** Covers the staging source list, the named suite (it exists and passes) and the trailer for a `judge()` fix; the trailer is owed for the script's change, not for the stub's.
 **Legibility-target:** for-orchestrator-synthesis
 
-It has the same wording and evidence as claim 22, the comment-only exemption included.
+`CLAUDE_HOME_SRC` includes `scripts`, and `assemble "$stage/claude-home"` stages it. E3 passes. A `judge()` fix changes code lines, and E1's case shows a non-comment edit blocked with exit 2.
 
-**Evidence:** `hooks/live-verify-gate.sh:119`, `hooks/live-verify-gate.sh:135-204`, E1 log, E3a log
+**Evidence:** `devcontainer-config/install.sh:125-150`, `devcontainer-config/install.sh:509`, `D/log/cc-mod-check.bats.txt`, `D/log/live-verify-gate.bats.txt`
 
 ---
 
-## Claim 25: "The install stages `scripts/cc-mod-check.sh` under `claude-home/`, so a change to that script follows this sequence too"
+## Claim 18: The hook's header and pattern comments, including "Not end-anchored, like most of `enforcement`"
 
-**Location:** `guides/devcontainer-setup.md:327-328`
-**Type:** Architectural
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers staging and hashing, so a change alters the blessed hash; I did not run an install.
-**Legibility-target:** for-orchestrator-synthesis
-
-`CLAUDE_HOME_SRC=(global-instructions/CLAUDE.md skills workflows guides patterns hooks scripts)`, and `enforcement_files()` walks `claude-home`.
-
-**Evidence:** `devcontainer-config/install.sh:146`, `devcontainer-config/install.sh:509`, `devcontainer-config/cc-isolated.sh:173`, E4a log (test 1)
-
----
-
-## Claim 26: "the fix is in `judge()` in the script, and in the stub in `test/scripts/cc-mod-check.bats`. That commit needs a `Live-verified:` trailer too."
-
-**Location:** `guides/devcontainer-setup.md:451-453`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers that a code change to the script is gated; the test file alone is not.
-**Legibility-target:** for-orchestrator-synthesis
-
-`judge()` holds the log wording (`*": hooks module left out by "*`). The hook test's changed `exit` line is blocked with status 2.
-
-**Evidence:** `scripts/cc-mod-check.sh:112-124`, `test/hooks/live-verify-gate.bats:213-216`, E1 log
-
----
-
-## Claim 27: the hook's header and the comment above `enforcement`
-
-**Location:** `hooks/live-verify-gate.sh:13-17`, `hooks/live-verify-gate.sh:111-118`
+**Location:** `hooks/live-verify-gate.sh:13-22`, `hooks/live-verify-gate.sh:112-127`
 **Type:** Behavioral / Architectural
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the set, the reason for `Live-verified:`, and the header's NARROWING rules for comments, renames, mode changes, deletions and symlinks; the header's gaps for other checkouts were read, not probed.
+**Scope:** Covers the set, the reason for the trailer, the anchoring, and comment-only, rename, delete, symlink and mode-change handling, plus the scan's reading of the changed pattern; does not re-check the header's list of commit spellings it misses.
 **Legibility-target:** for-orchestrator-synthesis
 
-The header says a rename, a mode change or a deleted file "falls through to the gate", and E3a gave exit 2 for each. "which that function lists only as an installed copy under claude-home/" matches `enforcement_files()`. "`cc-isolated --probe-only` runs it in the container" matches `devcontainer exec "$@" /opt/claude-workflows/scripts/cc-mod-check.sh`.
+- **Anchoring:** `install\.sh$` and `^scripts/cc-mod-check\.sh$` are anchored, the rest are not. E8: `Dockerfile.orig` and `cc-isolated.sh.orig` give `rc=2`; `install.sh.orig` and `cc-mod-check.sh.orig` give `rc=0`.
+- **"lists only as an installed copy":** `enforcement_files()` prints six fixed names, the egress and profile globs, and the `claude-home` walk.
+- **Handling:** comment and blank lines `rc=0`; delete, rename, symlink and mode change `rc=2`.
+- **Scan:** it reads the new pattern and lists the script as an enforcement file (E2, E8).
 
-**Evidence:** `hooks/live-verify-gate.sh:28-39`, `hooks/live-verify-gate.sh:99-204`, `devcontainer-config/cc-isolated.sh:745-764`, E1 log, E3a log
+**Evidence:** `hooks/live-verify-gate.sh:119-127`, `hooks/live-verify-gate.sh:140-200`, `devcontainer-config/cc-isolated.sh:146-172`, `D/log/probes.txt`
 
 ---
 
-## Claim 28: the unchanged scan reads the changed pattern correctly ("What it reads", header)
+## Claim 19: All copies of the gate-code list agree with `GATE_CODE`, and the counts agree
 
-**Location:** `scripts/live-verify-trailer-scan.sh:31-37`
+**Location:** `scripts/build-loop.sh:574-577`, `scripts/lib/dev-cycle-read.sh:1053-1065`, `skills/dev-cycle/SKILL.md:306`, `skills/dev-cycle/SKILL.md:932`, `test/scripts/build-loop-orchestrator.bats:639-640`
+**Type:** Configuration / Invariant
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers list equality and the counts 12, twelve and nine; the `build-loop.sh` header and the lib comment were compared by reading, since no test holds them.
+**Legibility-target:** for-orchestrator-synthesis
+
+Every copy names five `scripts/*.sh` files, `scripts/lib/`, `skills/dev-cycle/` and the two `devcontainer-config` files, which is nine PATHS entries. The `cd`, the tip, those nine and the installer make twelve. The paste says `12)` and "of 12 checks"; the prose says "all twelve checks" and "PATHS' nine". No "eleven" or "eight" is left in the skill.
+
+**Evidence:** `scripts/lib/dev-cycle-read.sh:1065`, `skills/dev-cycle/SKILL.md:326-332`, `D/log/orch.txt`
+
+---
+
+## Claim 20a: "The launcher … runs it plain before each session and on --probe-only, and a non-zero exit stops the launch"; the lib comment's "every launch go[es] on only when it passes"
+
+**Location:** `scripts/cc-mod-check.sh:12-14`, `scripts/lib/dev-cycle-read.sh:1061`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers parsing the widened `enforcement` line at the tip and the old one at the cursor; does not cover what its header lists as unseen.
+**Scope:** Covers both launcher paths with a stubbed devcontainer CLI and exits 1, 3, 4, 126 and 127; does not establish how the real `devcontainer exec` returns a failing status (Q-511 says so too) or a claude started by hand in the container.
 **Legibility-target:** for-orchestrator-synthesis
 
-The set line still fits `^$name=\'([^\']+)\'$`. A scan across the change exits 0 (E3b), and the new case reports `missing $SHA Live-verified scripts/cc-mod-check.sh`.
+The call has no argument: `devcontainer exec "$@" /opt/claude-workflows/scripts/cc-mod-check.sh`. Any non-zero status reaches `return 1`. `finish_probe "$ws" "${dc[@]}"` (`devcontainer-config/cc-isolated.sh:1050`) comes before the only `devcontainer exec … claude`, under `set -euo pipefail`.
 
-**Evidence:** `test/scripts/live-verify-trailer-scan.bats:75-79`, E1 log, E3b log
+**Evidence:** `devcontainer-config/cc-isolated.sh:745-776`, `devcontainer-config/cc-isolated.sh:1050-1058`, `D/log/iso.txt`
 
 ---
 
-## Claim 29: "the lib's GATE_CODE: scripts/build-loop.sh, cc-mod-check.sh, d6.sh, dev-cycle.sh, questions.sh, anything under scripts/lib/ or skills/dev-cycle/, and devcontainer-config/cc-exit-scan.sh and cc-gitdir.sh"
+## Claim 20b: "a non-zero exit stops the build" (and the lib comment's "the image build … go[es] on only when it passes")
 
-**Location:** `scripts/build-loop.sh:573-577`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers equality with the variable at HEAD; no test holds this copy.
-**Legibility-target:** for-orchestrator-synthesis
-
-All nine entries match `'^scripts/(build-loop|cc-mod-check|d6|dev-cycle|questions)\.sh$|^scripts/lib/|^skills/dev-cycle/|^devcontainer-config/cc-(exit-scan|gitdir)\.sh$'`.
-
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1065`
-
----
-
-## Claim 30: "The launcher … runs it plain before each session and on --probe-only, and a non-zero exit stops the launch"
-
-**Location:** `scripts/cc-mod-check.sh:11-15`
+**Location:** `scripts/cc-mod-check.sh:10`, `scripts/lib/dev-cycle-read.sh:1061`
 **Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers both launcher paths with a stubbed CLI, for exits 0, 1, 3 and 4 and a missing or unrunnable script; does not establish how the real `devcontainer exec` passes a status back.
-**Legibility-target:** for-orchestrator-synthesis
-
-The call has no argument. On any non-zero status `probe_mods` prints "Mod check FAILED — not starting Claude Code." and returns 1. `finish_probe` precedes the only line that starts `claude`. The two Dockerfile runs are `--control`, then plain.
-
-**Evidence:** `devcontainer-config/cc-isolated.sh:745-776`, `devcontainer-config/cc-isolated.sh:1009-1058`, `devcontainer-config/Dockerfile:563-570`, E4a log
-
----
-
-## Claim 31: "scripts/cc-mod-check.sh because the image build and every launch go on only when it passes. All reach a session only from a release"
-
-**Location:** `scripts/lib/dev-cycle-read.sh:1053-1064`
-**Type:** Architectural
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers builds and `cc-isolated` launches, and that the launcher runs the image's copy; does not cover sessions started without `cc-isolated`.
-**Legibility-target:** for-orchestrator-synthesis
-
-The launcher runs `/opt/claude-workflows/scripts/cc-mod-check.sh`, the copy baked by `COPY claude-home/ /opt/claude-workflows/`. The rest is as claim 30.
-
-**Evidence:** `devcontainer-config/cc-isolated.sh:749`, `devcontainer-config/Dockerfile` (`COPY claude-home/`), E4a log
-
----
-
-## Claim 32: mechanic 7: the two regexes "mirror … `enforcement_files()` and `host_tool_files()`, the owners of the lists, plus `install.sh` and `scripts/cc-mod-check.sh`"
-
-**Location:** `skills/code-review/SKILL.md:763-768`
-**Type:** Architectural
-**Verdict:** Verified
+**Verdict:** Unverifiable
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the two additions beyond the owner functions; the hook does not mirror `projects/*.profile` or the installed `claude-home/`, which are not repo paths.
+**Scope:** Covers only that both steps are bare `RUN` lines, which Docker is expected to stop on; does not establish an observed stopped build.
 **Legibility-target:** for-orchestrator-synthesis
 
-`enforcement` contains `install\.sh$` and `^scripts/cc-mod-check\.sh$`, and neither is a line of `enforcement_files()`.
+Execution is required and blocked: there is no Docker in this sandbox. Nothing contradicts the claim. The steps are `RUN …/cc-mod-check.sh --control` and `RUN …/cc-mod-check.sh`, with no `|| true` or pipe, and E3's Dockerfile case pins their form and order. This is a tooling limit, not a defect; the wording about the build is older than the branch in the script's header.
 
-**Evidence:** `hooks/live-verify-gate.sh:111-119`, `devcontainer-config/cc-isolated.sh:149-175`
+**Evidence:** `devcontainer-config/Dockerfile:563-570`, `test/scripts/cc-mod-check.bats:404-428`, `D/log/image.txt`
 
 ---
 
-## Claim 33: the PATHS line, step 7's pattern, and "all twelve checks counted (the `cd`, the tip, PATHS' nine and the installer)"
+## Claim 21: "which mirror … `enforcement_files()` and `host_tool_files()`, the owners of the lists, plus `install.sh` and `scripts/cc-mod-check.sh`"
 
-**Location:** `skills/dev-cycle/SKILL.md:305-306`, `skills/dev-cycle/SKILL.md:326-332`, `skills/dev-cycle/SKILL.md:928-932`
-**Type:** Configuration
+**Location:** `skills/code-review/SKILL.md:763-767`
+**Type:** Architectural
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers every number and copy in the skill; the wording "the gate that runs differs" at `:307` is out of the brief's scope and already deferred (C6).
+**Scope:** Covers the description of the two regexes; does not establish that a review run obeys mechanic 7.
 **Legibility-target:** for-orchestrator-synthesis
 
-PATHS has 9 words, and 1 + 1 + 9 + 1 = 12. The paste says `12)` and `$n of 12 checks passed`. Step 7's line equals GATE_CODE exactly. Both parentheticals ("a test pins the line", "a test holds this copy to it") are true.
+The two additions are the hook's only entries outside the two functions' lists. E1 pins both mirrors.
 
-**Evidence:** `test/scripts/build-loop-orchestrator.bats:637-644`, `test/scripts/build-loop-orchestrator.bats:931-933`, E2 log (tests 1, 3, 4)
+**Evidence:** `hooks/live-verify-gate.sh:119-127`, `D/log/live-verify-gate.bats.txt`
 
 ---
 
-## Claim 34: the paste installs only when all twelve checks pass, and refuses when only `scripts/cc-mod-check.sh` differs
+## Claim 22: "the installer runs only after all twelve checks counted (the `cd`, the tip, PATHS' nine and the installer)"; the paste refuses when only `scripts/cc-mod-check.sh` differs
 
 **Location:** `skills/dev-cycle/SKILL.md:326-335`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the paste with a stub installer under bash, sh and (where present) zsh, whole and broken into lines; does not cover the real `install.sh`.
+**Scope:** Covers the skill's own paste run with a stub installer under bash, sh and (where present) zsh; does not establish the real installer's behaviour.
 **Legibility-target:** for-orchestrator-synthesis
 
-Shown by the orchestrator suite's test "SKILL.md step 0.1's release paste installs from a checkout at main's tip and refuses…" (E2 test 2). Its loop `for p in $L; do … commit_all "after M"; both "$R" "$M" nope "$(stale "$p" "$M")"` changes each path alone. It expects exit 1, exactly that path's refusal line, then `11 of 12 checks passed`, and no install. `$L` includes the script.
+The test is "SKILL.md step 0.1's release paste installs from a checkout at main's tip and refuses…" (`test/scripts/build-loop-orchestrator.bats:678`). It reads PATHS from the skill, passes at main's tip, then runs `for p in $L; do … commit_all "after M"; both "$R" "$M" nope "$(stale "$p" "$M")"`. `scripts/cc-mod-check.sh` is one of those `$p`. `nope` requires exit 1, exactly that refusal, "11 of 12 checks passed" and no install.
 
-**Evidence:** `test/scripts/build-loop-orchestrator.bats:671-740`, E2 log
+**Evidence:** `test/scripts/build-loop-orchestrator.bats:678-733`, `D/log/orch.txt`
 
 ---
 
-## Claim 35: names and comments of the new and changed tests
+## Claim 23: Titles and comments of the new and changed tests
 
-**Location:** `test/hooks/live-verify-gate.bats:195-230`, `test/scripts/live-verify-trailer-scan.bats:75-79`, `test/scripts/build-loop-check.bats:274`, `test/scripts/build-loop-check.bats:284`, `test/scripts/build-loop-merge.bats:371`
+**Location:** `test/hooks/live-verify-gate.bats:195-230`, `test/scripts/live-verify-trailer-scan.bats:75-79`, `test/scripts/build-loop-check.bats:271-284`, `test/scripts/build-loop-merge.bats:371`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers that each asserts what its name or comment says and passes; I did not repeat pass 1's mutation run.
+**Scope:** Covers that the bodies test what the titles and comments say, and that they pass; mutation of the branch's patterns was not repeated here.
 **Legibility-target:** for-orchestrator-synthesis
 
-"A comment-only edit needs no trailer; a changed exit status does" and "Moved to an ungated name, it is still gated" match the asserted statuses (0, 2, 2) and my separate probes (E3a).
+Examples: "A comment-only edit needs no trailer; a changed exit status does" asserts status 0 and then 2. "Moved to an ungated name, it is still gated" uses `git mv` and asserts 2. E1, E2, E5 and E6 pass.
 
-**Evidence:** E1 log, E2 log, E3a log
+**Evidence:** `test/hooks/live-verify-gate.bats:195-230`, `D/log/live-verify-gate.bats.txt`, `D/log/live-verify-trailer-scan.bats.txt`, `D/log/check.txt`, `D/log/merge.txt`
 
 ---
 
-## Claim 36: commit a3f42d18 (what GATE_CODE, the paste, the hook and the digest do; both `no` trailers; "one survivor")
+## Claim 24: Commit a3f42d18 (gate code, twelve checks, trailer reason, digest does not move, scan needs no change; its two trailers)
 
-**Location:** commit a3f42d18
+**Location:** commit `a3f42d18`
 **Type:** Behavioral / Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers every statement about the code and that both trailers are present in a form the scan accepts; the promised live runs are still owed.
+**Scope:** Covers the message against its diff; the future runs the trailers name have not happened.
 **Legibility-target:** for-orchestrator-synthesis
 
-E3b lists no missing commit, so both trailers count. In `cc-verify.sh` only the `say "6. …"` line changed, as the `Host-tool-tested: no` reason says. The scan script is not in the diff.
+`scripts/live-verify-trailer-scan.sh` is not in the branch diff, and the digest is unchanged. The commit's `cc-verify.sh` change is the one `say "6. …"` line. E10 found no Docker. E8's scan reports `missing=0`, so both trailers are read as such.
 
-**Evidence:** `git show a3f42d18`, E1 log, E2 log, E3b log
+**Evidence:** `devcontainer-config/cc-verify.sh:322`, `D/log/probes.txt`, `D/log/image.txt`
 
 ---
 
-## Claim 37: commit 61321382 ("rubric A1-A6, C1-C5"; "Four Consider findings are declined in the override log"; "no red"; "Size: 119 code lines against main")
+## Claim 25: Commits 61321382, f351b14c, 60b48d72 and 68b55621 (counts, rubric rows, "Wording only", review and fix-drift results)
 
-**Location:** commit 61321382
-**Type:** Reference / Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the counts, the rubric references and "the two skill files change only a path, counts and one name"; it does not claim, and I did not find, that A5's exemption also reached the README (claim 2b).
-**Legibility-target:** for-orchestrator-synthesis
-
-`git diff --numstat 025837a9 61321382` outside `docs/` sums to 89 added + 30 removed = 119. The override log gains four rows (C6 to C9), and the rubric reads "0 red".
-
-**Evidence:** `docs/reviews/code-review-rubric-2026-12-23-mod-check-gate-code.md`, `docs/reviews/override-log.md` (last four rows), `git show --stat 61321382`
-
----
-
-## Claim 38: commits d3ab770b (merge of main) and f351b14c ("say where the mod check is staged"; "one finding from the fix-drift check on 61321382")
-
-**Location:** commits d3ab770b, f351b14c
+**Location:** commits `61321382`, `f351b14c`, `60b48d72`, `68b55621`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the content of both commits; the fix-drift run itself left no record I found, so its "one finding" rests on the message.
+**Scope:** Covers the messages against their diffs, the rubric, the override log and the loop's saved fix-drift output; does not re-judge the reviews.
 **Legibility-target:** for-orchestrator-synthesis
 
-d3ab770b's second parent is ab8dabce, which is main, and it brings in only briefs and a cycle record. f351b14c changes two lines of `guides/devcontainer-setup.md`, the staging sentence. Neither touches a gated file, so neither needs a trailer.
+- **61321382:** "119 code lines" equals 89 added + 30 removed against main, leaving out `docs/`. The override log held four rows for this branch at that commit. The two skill edits are a path, counts and one name.
+- **60b48d72:** the rubric header records run counts "1, 3", and four critic reports are committed. It shows no red.
+- **f351b14c and 68b55621:** the saved output shows one finding on 61321382. On 60b48d72 it shows one finding about the pre-mortem plus two rows about saved critic reports.
+- None of the four touches a file the hook gates, so no trailer is owed.
 
-**Evidence:** `git show --stat d3ab770b`, `git show --stat f351b14c`, E3b log
+**Evidence:** `docs/reviews/code-review-rubric-2026-12-23-mod-check-gate-code.md:1-2`, `/tmp/claude-1000/s/197459234517/scratchpad/2026-12-23-mod-check-gate-code/drift.log`, `/tmp/claude-1000/s/197459234517/scratchpad/2026-12-23-mod-check-gate-code/drift2.log`
 
 ---
 
@@ -686,16 +479,15 @@ d3ab770b's second parent is ab8dabce, which is main, and it brings in only brief
 - None.
 
 ### Mostly Accurate
-- **Claim 2b** (`README.md:162`): add the comment-or-blank-lines exemption that pass 1's A4 and A5 added to log row 96 and both guides.
-- **Claim 9** (`docs/working/pre-mortem-2026-12-23-mod-check-gate-code.md:32`): "One that wrongly passes does not show" is too wide; the build's `--control` run catches a script that calls every mod refused.
-- **Claim 17** (`docs/working/research-2026-12-23-mod-check-gate-code.md:62`): two of the "other hits" (FP-157, FP-201) are neither evals nor counts; the conclusion is unaffected.
+- **Claim 9** (`docs/working/pre-mortem-2026-12-23-mod-check-gate-code.md:32`): `--control` catches a loaded mod read as refused only when the fault is in the shared detection; a fault in the plain run's own arm passes both runs (shown by mutant B).
+- **Claim 12** (`docs/working/research-2026-12-23-mod-check-gate-code.md:45`): "the only text in that step that names the probe" overlooks the printed error `--probe-only failed (above).` on the next line.
 
 ### Unverifiable
-- **Claim 23b** (`guides/devcontainer-setup.md:213-215`): needs a logged-in session with a planted mod; the text matches its cited record, Q-494.
+- **Claim 20b** (`scripts/cc-mod-check.sh:10`): seeing a non-zero exit stop the image build needs Docker. Nothing found contradicts it.
 
 ## Goal-Alignment Note
 
-- **Success criterion restated:** a complete report in the code-fact-check schema, with every checkable claim in the diff verdicted, returned as the final message.
-- **Answered:** all seven listed areas. (1) copies and counts: 6, 11, 29, 33. (2) paste: 34. (3) hook and scan: 27, 28. (4) launcher, Dockerfile and `cc-verify.sh`: 3, 4, 30, 31. (5) docs: 1, 2, 5, 22 to 26, 32. (6) plan, pre-mortem and research: 6 to 21. (7) commits: 36 to 38. Claims that share one verdict are grouped, as the skill asks.
-- **Out of scope:** what the mod check does, other GATE_CODE paths, other wording in `skills/dev-cycle/SKILL.md`, and pass 1's review records except where a commit message cites them. Nothing ran under real Docker, so the two `no` trailers stay owed.
-- **Escalate:** nothing blocks the landing on accuracy grounds. Claim 2b is the one fix worth making, because it is the same defect pass 1 treated as amber elsewhere. I wrote nothing to the worktree, `git status` was clean at the end, and my probes have ended.
+- **Success criterion:** a complete report in the code-fact-check schema, with every checkable claim in the diff verdicted, returned as the final message.
+- **Answered:** all seven listed areas. Every copy and count agrees, the paste behaves as stated, and the hook, launcher, guide, decision-log and commit claims hold. The two imprecise sentences are both in this loop's own working docs; neither affects code, a guide or a gate.
+- **Out of scope:** the review records under `docs/reviews/`, the design choices themselves, real Docker or host runs, and the full test suite (only the affected suites and cases ran).
+- **Escalate:** nothing blocks landing on fact-check grounds. The shared probe directory `p3/` was also in use by another reviewer, whose pointer file replaced mine. Two of my clones (`extra`, `merged`) briefly landed in their `p3/UXhQt4/`; I removed only those two, and my runs were repeated in my own directory. The worktree is unchanged.

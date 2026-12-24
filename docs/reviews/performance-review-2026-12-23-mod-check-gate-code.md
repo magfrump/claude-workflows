@@ -1,58 +1,45 @@
-Commit: f351b14c
+Commit: 68b55621
 
-# Performance Review — feat/mod-check-gate-code (final confirming pass)
+# Performance Review — feat/mod-check-gate-code (confirming pass 3 of 3)
 
-**Scope:** `git diff main...HEAD` at f351b14c, worktree `/workspace/.worktrees/wt-2026-12-23-mod-check-gate-code`
+**Scope:** `git diff main...HEAD` at 68b55621, in /workspace/.worktrees/wt-2026-12-23-mod-check-gate-code
 **Date:** 2026-12-23
-**Based on:** the merged fact-check summary in `shared2/block-2.md` (three replicates, no Incorrect)
+**Based on:** shared3/block-2.md (merged fact-check summary, settled items)
+
+By reading only: I ran no probes and took no timings. I did not re-check the earlier passes' measurements.
 
 ### Data Flow and Hot Paths
 
-Outside tests, comments and docs, the diff changes three executable lines:
+The executable change is one regex alternative in each of two patterns, plus one more path in the release paste. The rest is comments, one printed heading, docs and tests.
 
-- **`GATE_CODE`** (`scripts/lib/dev-cycle-read.sh:1065`) gains one alternative. It is matched with bash `=~`, once per changed path, in `floor()` and in the `build-loop.sh` checks at lines 1955, 2945 and 3045. N is the number of files in a branch (this one has 28). The path is cold: a merge or check decision.
-- **`enforcement`** (`hooks/live-verify-gate.sh`) gains one alternative. One `grep -E` runs per `git commit` the hook matches, and no process is added to that step. `scripts/live-verify-trailer-scan.sh` also matches it once per path listed in its commit range (cold, an occasional watch).
-- **A heading string** in `devcontainer-config/cc-verify.sh`. It has no cost.
-
-Two secondary effects:
-
-- A commit touching `scripts/cc-mod-check.sh` now also runs `comment_only_diff`, which is one or two `git diff` calls plus a line loop over that file's diff.
-- The release paste loops over ten paths instead of nine, adding two or three `git rev-parse` calls per release.
-
-The diff does not change how often the mod check itself runs. The Dockerfile and `cc-mod-check.sh` edits are comments only.
-
-**Probe** (mine, on a loaded machine, so noisy): I matched the old and new `GATE_CODE` against all 6,893 tracked paths, three alternating rounds.
-
-| Pattern | Range over three rounds | Mean per path |
-|---|---|---|
-| old | 0.59–1.05 s | about 119 µs |
-| new | 0.88–1.23 s | about 155 µs |
-
-The new pattern was slower in every round, by roughly 36 µs per path on average. For a 28-file branch that is about 1 ms per matching pass, which is not worth a finding. The new pattern matched one more path than the old one (23 against 22).
+- **`GATE_CODE`** (`scripts/lib/dev-cycle-read.sh:1065`): matched in-process with bash `=~`. In the merge check that is once per changed path at `scripts/build-loop.sh:1955`, and again inside `floor` when a self-merge reaches it. The in-cycle fix rules (`:2945`) and the image-lag close (`:3045`) also match it once per path. N is the number of files a merge changes, 31 for this branch. Cold: it runs per merge decision.
+- **`enforcement`** (`hooks/live-verify-gate.sh:377`): one `grep -E` over the commit's file list. The hook runs on every Bash call, but calls that are not `git commit` exit before this line. Warm at most.
+- **The same pattern in `scripts/live-verify-trailer-scan.sh`**: matched once per changed path per commit after the cursor. Cold: it runs as a dev-cycle watch.
+- **Release paste** (`skills/dev-cycle/SKILL.md`, step 0.1): PATHS goes from 8 to 9, so two more `git rev-parse` calls per release. Cold, run by hand.
 
 ### Findings
 
 No findings.
 
-### Endorsements
+### Endorsements (evidence-gated)
 
-- The new hook path sits inside the existing `enforcement` pattern, so it reuses the existing `grep -E "$enforcement"` pipeline and adds no second one. `[read: hooks/live-verify-gate.sh, the enforcement= and boundary_touched= lines]`
+- The new alternatives are literal text in anchored branches, with no added quantifier or loop. The per-path cost keeps its shape. `[read: scripts/lib/dev-cycle-read.sh:1065; hooks/live-verify-gate.sh:377]`
+- The hook tests for `git commit` before it builds the file list and applies `enforcement`, so the longer pattern is not evaluated on other Bash calls. `[read: hooks/live-verify-gate.sh, the early-exit grep through :377]`
+- A commit that changes `scripts/cc-mod-check.sh` now also reaches `comment_only_diff`, which runs one `git diff` limited to the touched gated files, or two with `-a`. `[read: hooks/live-verify-gate.sh, comment_only_diff, whole function]`
 
 ### Summary Table
 
 | # | Finding | Severity | Location | Confidence |
 |---|---------|----------|----------|------------|
-| – | none | – | – | – |
+| — | None | — | — | — |
 
 ### Overall Assessment
 
-The change has no material performance effect. It adds one regex alternative to each of two patterns, both evaluated per changed path on cold paths. I saw no new loop, cache, lock or unbounded collection in the changed lines. No further profiling is needed. The larger cost is the owner's time: a merge entry for each change to the script. That is the PR's stated intent, not a performance defect.
+The change has no performance cost that matters at the sizes these paths see. It adds no loop, cache, held resource or per-item process start on a gate path. The only added work is constant: two `git rev-parse` calls per release, and one or two scoped `git diff` calls when a commit touches the mod check. No benchmarking is needed before landing, and nothing here blocks the merge on performance grounds.
 
 ### Goal-Alignment Note
 
-- **Success criterion restated:** a complete critique of `main...HEAD` in the performance-reviewer structure, returned as the final message.
-- **Answered:** yes. There are no findings, so nothing from the performance side blocks landing.
-- **Out of scope:** what the mod check does and how long it takes at build or launch, the other `GATE_CODE` paths, and the items settled in pass 1. I did not run the test suites or time the hook end to end.
+- **Success criterion restated:** a complete critique of `main...HEAD` in the performance-reviewer skill's structure, returned as the final message.
+- **Answered:** yes. Zero findings at any severity, so there are no Severity, Evidence or Legibility-target entries to fill.
+- **Out of scope:** what the mod check does and its exit codes, and the items settled in earlier passes. I saw no new performance evidence on any of them.
 - **Escalate:** nothing.
-
-The probe has exited. Its scratch directory is under `/tmp/claude-1000/s/197459234517/scratchpad/2026-12-23-mod-check-gate-code/p2/`, and I wrote nothing to the worktree.

@@ -3,7 +3,7 @@
 - **Goal**: Treat `scripts/cc-mod-check.sh`, the check that refuses planted mods, as gate code everywhere the repo lists gate code.
 - **Problem framing**: A script whose exit status decides whether an image builds and a session starts can be changed by a self-merge and does not show as gate drift at a release. Considered and discarded: "the check is too weak" (what it does and its exit codes are out of scope).
 - **Project state**: This branch adds one path to the gate-code and enforcement lists · follow-up to the two units that built the check (merges f54d2405 and df82044d) · not blocked (cite: docs/working/briefs/2026-12-23-mod-check-gate-code.md)
-- **Task status**: in-progress (implementation and review)
+- **Task status**: complete
 
 ## What exists
 
@@ -42,7 +42,7 @@ One-line notes on the smaller choices:
 
 - **Anchored pattern.** `^scripts/cc-mod-check\.sh$`, as `install.sh$` is: a stray sibling such as `cc-mod-check.sh.orig` runs nowhere.
 - **The test file stays out.** `test/scripts/cc-mod-check.bats` decides no build and no launch, and no other gate's test is in the lists.
-- **The `cc-verify.sh` text.** The brief calls it a comment. It is the heading the tool prints for step 6, the only text in that step that names the probe, so that heading is what changes.
+- **The `cc-verify.sh` text.** The brief calls it a comment. It is the heading the tool prints for step 6, the only text in that step that says what the probe does, so that heading is what changes.
 - **A decision-log row** records that the script is in both lists, as row 95 does for the two scan files.
 
 ## Invariants

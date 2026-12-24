@@ -2,7 +2,7 @@
 
 - **Goal**: Treat `scripts/cc-mod-check.sh` as gate code everywhere the repo lists gate code.
 - **Project state**: This branch adds one path to the gate-code and enforcement lists · follow-up to merges f54d2405 and df82044d · not blocked (cite: docs/working/briefs/2026-12-23-mod-check-gate-code.md)
-- **Task status**: in-progress (implementation and review)
+- **Task status**: complete
 
 Research: [research-2026-12-23-mod-check-gate-code.md](research-2026-12-23-mod-check-gate-code.md)
 
@@ -24,7 +24,7 @@ Research: [research-2026-12-23-mod-check-gate-code.md](research-2026-12-23-mod-c
 | The paste, stub installer | installs when all agree; refuses and names `scripts/cc-mod-check.sh` when only it changed | integration (existing case, one more path) | the refusal text |
 | Floor, approved-merge heading | `scripts/cc-mod-check.sh` is gate code; `scripts/cc-mod-check.sh.orig` is not | unit | the floor's word |
 | Hook | blocks without `Live-verified:`; `Host-tool-tested:` alone does not pass; comment-only passes; a rename blocks | unit | exit status and the listed path |
-| Scan | lists a commit to the script with no trailer | unit | the `missing` line |
+| Scan | lists a commit to the script with no `Live-verified:` trailer | unit | the `missing` line |
 
 **Failure modes considered**: in the pre-mortem, `docs/working/pre-mortem-2026-12-23-mod-check-gate-code.md` (required: the plan changes enforcement files). `/architecture-review`: not triggered as a separate run, since no module boundary moves.
 
