@@ -146,9 +146,11 @@ exits() {
   for p in \
     '**Which copy runs.** The installed script, in claude-workflows too: a branch must not change the check that reads its own fixes.' \
     "To test a change to the script on purpose, also run the checkout's \`scripts/lite-review.py\` with the same arguments and record that run as a test of the script; it never replaces the installed run." \
-    'With no installed script, skip the check, say so in the rubric under its `**Scope:**` line (`Drift check: not run, no installed lite-review.py`), and go on to the full pass.'; do
+    'When there is no installed script, or it exits non-zero, say so in the rubric under its `**Scope:**` line (`Fix-commit drift check: not done, <reason>`) and go on to the full pass.'; do
     echo "$s" | grep -qF -- "$p" || fail "review-fix-loop.md's drift check lacks: $p"
   done
+  flat "$RUBRIC" | grep -qF 'A `Fix-commit drift check: ...` line goes after it, when [review-fix-loop.md](../../../workflows/review-fix-loop.md#fix-commit-drift-check-lite) calls for one.' \
+    || fail "rubric.md does not place the drift-check line"
   flat "$PRPREP" | grep -qF "In claude-workflows too, run this installed script, not the checkout's; testing a change to it, and a host without it, are covered in the section linked below." \
     || fail "pr-prep's drift check does not say to run the installed script"
   for f in "$PRPREP" "$LOOP"; do

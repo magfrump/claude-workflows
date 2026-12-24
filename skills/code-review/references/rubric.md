@@ -62,6 +62,8 @@ When an agent followed a skill file that is not the installed one, the line
 [SKILL.md's rule](../SKILL.md#which-copy-an-agent-follows) gives (`Skill file: ...`) goes directly
 under the template's `**Scope:**` line, above any Carried forward table.
 A review whose agents all followed installed files needs no line.
+A `Fix-commit drift check: ...` line goes after it, when
+[review-fix-loop.md](../../../workflows/review-fix-loop.md#fix-commit-drift-check-lite) calls for one.
 
 **Use this exact format.** A worked example of the format below, kept in sync with it, is
 `test/skills/code-review/rubric-current-format.md`; it is what

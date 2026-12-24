@@ -177,9 +177,9 @@ at `~/.claude/scripts/` by both install routes (README and the devcontainer link
 **Which copy runs.** The installed script, in claude-workflows too: a branch must not change
 the check that reads its own fixes. To test a change to the script on purpose, also run the
 checkout's `scripts/lite-review.py` with the same arguments and record that run as a test of
-the script; it never replaces the installed run. With no installed script, skip the check, say
-so in the rubric under its `**Scope:**` line (`Drift check: not run, no installed lite-review.py`),
-and go on to the full pass.
+the script; it never replaces the installed run. When there is no installed script, or it
+exits non-zero, say so in the rubric under its `**Scope:**` line
+(`Fix-commit drift check: not done, <reason>`) and go on to the full pass.
 
 ## Divergence detection (stuck-loop signal)
 

@@ -14,12 +14,12 @@
 
 ## How often it happened
 
-Counted with the script under "For the dev cycle", over 30 days of transcripts in this container that hold a loop prompt (some are a cycle's own session, not a loop):
+Counted with the script under "For the dev cycle", over 30 days of build-loop transcripts in this container (a transcript counts when its first message starts a loop):
 
 | What | Transcripts that used a checkout's copy | Transcripts that used the installed copy |
 |---|---|---|
-| Read `rubric.md` | 83 | 66 |
-| Ran the drift check | 61 | 11 |
+| Read `rubric.md` | 76 | 65 |
+| Ran the drift check | 60 | 11 |
 
 One transcript can be in both columns. A read is not proof that the loop followed that copy: a loop that changes `rubric.md` reads it as its own work. [observed, with that limit]
 
@@ -29,7 +29,7 @@ In the same 30 days, 6 of the 125 build-loop merges changed `rubric.md` and 5 ch
 
 - The prompt's review line stays one line, directly under the line that names the review-fix loop (`test/scripts/build-loop-dispatch.bats`). [observed]
 - Every one-line `lite-review.py --…` call names `--mode fix-drift` (`test/lite-review-fix-drift-prompt.bats`). [observed]
-- The new `Drift check:` line goes under the rubric's Scope line, where the `Skill file:` line goes, not among the first lines that `scripts/lib/rubric-check.sh` reads. [observed]
+- The new `Fix-commit drift check:` line goes under the rubric's Scope line, where the `Skill file:` line goes, not among the first lines that `scripts/lib/rubric-check.sh` reads. [observed]
 
 ## Prior art
 
@@ -47,7 +47,7 @@ The merge at 20fe7a97: agents follow the installed skill file, and a run with no
 
 - **Which path the prompt names:** `~/.claude/skills/…`, as the skills and workflows do. `/opt/claude-workflows/…` exists only in the container. A `git show` of main's copy works only in this repo. One viable option.
 - **No installed rubric reference:** the prompt points to the skill's "No installed copy" rule and asks for its line. It does not repeat the order of fallbacks.
-- **No installed `lite-review.py`:** skip the check, write that in the rubric, and go on to the full pass. Constraint H2 (gates fail closed and say what was not enforced) says a cost-saving pre-step falls through to the full step. Running the checkout's script instead would bring back the fault.
+- **No installed `lite-review.py`:** go on to the full pass and write that in the rubric. The same holds when the script fails. Constraint H2 (gates fail closed and say what was not enforced) says a cost-saving pre-step falls through to the full step. Running the checkout's script instead would bring back the fault.
 - **Testing a change to the script:** also run the checkout's script and record that run as a test. The installed run stays the check.
 
 ## The router skills (not changed)
@@ -65,12 +65,12 @@ Nine router skills, `pr-prep` among them, say to read the installed workflow "or
 
 1. Name the installed file in the prompt, with the rule and the no-copy case. Pin it on `--start` and `--prompt`.
 2. Point both workflows at the installed script; put the test route and the missing-script case in `review-fix-loop.md` only.
-3. Add the line's place to `chat-synthesis.md`.
+3. Add the `Skill file:` line's place to `chat-synthesis.md`, and the drift-check line's place to `rubric.md`.
 4. Review, then close the brief.
 
-Failure modes considered: the relative path comes back (the prompt test refuses any relative `skills/` path); a workflow offers the checkout's script again (the drift-check test); the missing-copy case goes quiet (all three tests). **Rollback:** `git revert` of the merge, then a release.
+Failure modes considered: the relative path comes back (the prompt test refuses any `skills/` path not under `~/.claude/`); a workflow offers the checkout's script again (the drift-check test); the missing-copy case goes quiet (all three tests). **Rollback:** `git revert` of the merge, then a release.
 
-**Checked:** with each of the four files put back to its old text, a test fails. Eight single changes to the new wording were also tried (three in the prompt, three in `review-fix-loop.md`, one each in the other two), and each fails at least one test. [observed]
+**Checked:** with the prompt, either workflow or the chat format put back to its old text, a test fails. Single changes that each fail at least one test: in the prompt, the relative path, no "never from a copy in your worktree", no "never use another copy without that line", an added `./skills/…` path and an added worktree path; in `review-fix-loop.md`, no "in claude-workflows too", "can replace the installed run", and a missing or failed script only noted; one weaker wording each in `pr-prep.md`, `chat-synthesis.md` and `rubric.md`. [observed]
 
 No guide needs a matching line: none names the drift check's script as a step. `guides/cc-isolated-usage.md` mentions `scripts/lite-review.py` only for how it calls `claude`.
 
@@ -96,7 +96,7 @@ Last verified: 2026-12-24
 
 ## For the dev cycle
 
-**Check a month after the release that carries this change**, in the container. The script prints the counts, then one line for each transcript that used a checkout's copy: when it started, what it used, and its path. Before the change: rubric 83 checkout and 66 installed, drift check 61 checkout and 11 installed.
+**Check a month after the release that carries this change**, in the container. The script prints the counts, then one line for each transcript that used a checkout's copy: when it started, what it used, and its path. Before the change: rubric 76 checkout and 65 installed, drift check 60 checkout and 11 installed.
 
 ```bash
 python3 - <<'PY'
@@ -112,8 +112,9 @@ for f in glob.glob(os.path.expanduser("~/.claude/projects/**/*.jsonl"), recursiv
     if os.path.getmtime(f) < time.time() - DAYS * 86400:
         continue
     text = open(f, errors="replace").read()
-    if "You are the build loop for docs/working/briefs/" not in text:
-        continue
+    first = next((l for l in text.splitlines() if '"type":"user"' in l), "")
+    if not re.search(r"You are (?:the build loop for docs/working/briefs/|a build loop\b)", first):
+        continue  # only a loop's own transcript, not a cycle's or a reviewer's
     did = set()
     for line in text.splitlines():
         if '"tool_use"' not in line:
@@ -142,5 +143,7 @@ PY
 
 - **Read it so:** look only at transcripts that started after the release. A loop whose brief changes `rubric.md` or `lite-review.py` reads or tests the checkout's copy as its own work, and a `Skill file:` line in its rubric explains a fallback.
 - **It worked** if every other loop used the installed copy, and any loop that ran the checkout's drift script also ran the installed one.
-- **It was a mistake** if loops apply an old rule that main had already changed and a review pass or the owner has to send the work back for it, or if rubrics start to carry `Drift check: not run` in the container, where the script is installed.
-- **To file, if wanted:** the router choice above, for build loops only.
+- **It was a mistake** if loops apply an old rule that main had already changed and a review pass or the owner has to send the work back for it, or if rubrics start to carry `Fix-commit drift check: not done` in the container for a missing script, where the script is installed.
+- **To file, if wanted:**
+  - the router choice above, for build loops only, together with the prompt's ready line;
+  - `scripts/lite-review.py` runs `git diff` without `--text --no-ext-diff --no-textconv`, so a branch's `.gitattributes` could hide a file from the check. Today's attributes hide nothing. Worth adding when that script is next opened.

@@ -109,12 +109,13 @@ lock() { git worktree unlock "$1" 2>/dev/null; git worktree lock --reason "$2" "
     [ "$status" -eq 0 ] || { show; return 1; }
     p="$(printf '%s\n' "${lines[@]:3}")"
     for w in "Take the rules that judge your work (severity, the words that close a row) from that installed file, never from a copy in your worktree, which your branch can change." \
-        "If it does not exist, follow the code-review skill's \"No installed copy\" rule and put the \"Skill file: ...\" line it gives in your rubric; never use another copy without that line."; do
+        "If the code-review skill is not installed, follow its \"No installed copy\" rule and put the \"Skill file: ...\" line it gives in your rubric; never use another copy without that line."; do
         [[ "$p" == *"$w"* ]] || { echo "missing: $w"; show; return 1; }
     done
-    # Every path to a skill's file in the prompt is the installed one, none relative to the worktree.
-    run grep -oE '(^|[^/])skills/[a-z-]+/[A-Za-z/.-]+' <<<"$p"
-    [ "$status" -eq 1 ] || { echo "relative skill path: $output"; return 1; }
+    # Every skills/NAME/ path in the prompt is under ~/.claude/, so none is the worktree's, however it is spelled.
+    run grep -oE '[^ ("]*skills/[a-z0-9-]+/[^ )"]*' <<<"$p"
+    [ "$status" -eq 0 ] || { echo "no skill path found"; show; return 1; }
+    ! grep -vE '^~/\.claude/skills/' <<<"$output" || { echo "not the installed path"; return 1; }
     done
 }
 
