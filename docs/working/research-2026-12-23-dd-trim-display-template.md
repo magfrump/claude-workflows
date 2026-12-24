@@ -150,6 +150,15 @@ One run per fixture on 2026-12-23, workflow text of commit 7f94ffec, model claud
 
 What is left whichever way: the confirming `/code-review` pass (three fact-check runs), the full tests, and the brief's status line.
 
+## The measurement the owner chose (Q-525 [1], measure first)
+
+Written and committed before any of these runs, so the rule cannot follow the result.
+
+- **Runs.** dd1 (the job-queue prompt) three times on the old workflow text (716971cc) and three times on this branch's text, same day, same CLI, model claude-opus-5-5, made with `generate-reports.bash` from two scratch copies that differ only in `workflows/divergent-design.md`. An errored or voided run is replaced and named here; a run that merely fails its check is not.
+- **Main outcome.** Does the final message hold the decision block: the survivors compared on effort, risk and coverage, and the `recommend [ID]` line? Also recorded: the step trail, a hypothesis for every survivor, and the fixture's own check.
+- **Rule.** "Worse" means fewer of the three new-text runs show the block than of the three old-text runs. If worse, reword step 4 and run the new text three more times. If not, the wording stays. The single run of dispatch 1 is reported beside these and not counted, since it is what raised the question.
+- **Which report is committed.** The first new-text run on the final wording. If that one fails its check, the first that passes, and the doc says so with the pass rate.
+
 ## For the dev cycle
 
 What would show the trim was a mistake:
