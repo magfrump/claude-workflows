@@ -184,6 +184,20 @@ age_logs() {
   [[ "$output" == *'no "# @category fast|slow" tag in'*untagged.bats* ]]
 }
 
+@test "a category that is neither fast nor slow fails the run and names the file and the tag" {
+  fixture typo.bats fsat '@test "t" { true; }'
+  fixture blank.bats 'fast ' '@test "b" { true; }'
+  local flag
+  for flag in --fast --slow --all; do
+    runner "$flag"
+    echo "$output"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"category fsat is neither fast nor slow"*"in $T/test/typo.bats"* ]]
+    [[ "$output" == *'category fast\  is neither fast nor slow'*"in $T/test/blank.bats"* ]]
+    [[ "$output" != *"alpha.bats"* && "$output" != *"1.."* ]]
+  done
+}
+
 @test "category + FILE: the category flag filters the named files" {
   runner --slow test/alpha.bats test/sub/beta.bats
   [ "$status" -eq 0 ]

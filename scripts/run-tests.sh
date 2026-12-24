@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Test runner that selectively executes BATS tests by category.
-# Each .bats file must contain a "# @category fast|slow" tag comment.
+# Each .bats file must contain a "# @category fast|slow" tag comment; one with no
+# tag, or with any other category, fails the run before a test starts.
 #
 # Hermeticity convention (enforced by test/fixture-hermeticity.bats):
 # a suite whose code — including sourced/executed repo scripts — can invoke
@@ -381,7 +382,7 @@ fi
 # Keep the candidates matching the requested category.
 collect_tests() {
   local wanted="$1"
-  local files=() untagged=() file
+  local files=() untagged=() mistagged=() file
 
   for file in "${candidates[@]}"; do
     # Extract the @category tag from the file (first match only)
@@ -394,6 +395,11 @@ collect_tests() {
       untagged+=("$file")
       continue
     fi
+    # Any other category would run under neither --fast nor --slow.
+    if [[ "$tag" != fast && "$tag" != slow ]]; then
+      mistagged+=("$tag" "$file")
+      continue
+    fi
 
     if [[ "$wanted" == "all" || "$tag" == "$wanted" ]]; then
       files+=("$file")
@@ -402,8 +408,11 @@ collect_tests() {
 
   if [[ ${#untagged[@]} -gt 0 ]]; then
     printf 'ERROR: no "# @category fast|slow" tag in %s\n' "${untagged[@]}" >&2
-    return 1
   fi
+  if [[ ${#mistagged[@]} -gt 0 ]]; then
+    printf 'ERROR: category %q is neither fast nor slow ("# @category" tag) in %s\n' "${mistagged[@]}" >&2
+  fi
+  [[ $(( ${#untagged[@]} + ${#mistagged[@]} )) -eq 0 ]] || return 1
 
   [[ ${#files[@]} -eq 0 ]] || printf '%s\n' "${files[@]}"
 }
