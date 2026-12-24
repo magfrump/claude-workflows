@@ -613,3 +613,12 @@ Trigger: Now holds no item ready for a brief and has changed since the sixth, an
 - The write guard reads a path ending in `node/... -c` as the command `node -c`, so an ordinary `head -c` counts as a write; tighten that pattern and bound its scan, as its own unit, since the hard rules share it (signal: 4 of the 23 prompts counted in docs/working/research-2026-12-23-loops-stuck-on-approval.md came from it)
 - A shell write to `skills/x/SKILL.md` in a checkout gets no opinion from the write guard while an Edit of the same file asks; make the two agree (signal: the same research doc, "For the dev cycle")
 - Have the merge gate print the commits made after a rubric's `Commit:` line, as one more advisory line, so the long git command can leave the dev-cycle skill (signal: the tech-debt review of the open-points line, docs/working/research-2026-12-22-merge-entry-open-points.md)
+
+## Brainstorm 2026-12-23, eighth (iteration 2026-12-24-0536 UTC)
+
+Trigger: Now holds one item ready for a brief and has changed since the seventh, and one of three build slots is free. Read: this digest, the Ideas, the three seeds since the seventh, the two newest builds' "For the dev cycle" sections; the idea source in `docs/dev-cycle.md` was read for the earlier ones today. Four ideas.
+
+- Fix two write-guard misreadings in one build, after the build that edits that file has merged (signal: the two write-guard seeds above)
+- Have the merge gate print the commits made after a rubric's stamp (signal: the seed above, and two iterations that typed the command by hand)
+- Do nothing about the unprotected lines that call the mod check: the tests already fail when either call goes missing (signal: the mod-check build's "Still open" note)
+- Do nothing more to fill slots: once the two merge questions are answered, the merges and the release bring the next work (signal: this digest's section 5)
