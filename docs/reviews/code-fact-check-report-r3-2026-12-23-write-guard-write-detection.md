@@ -1,476 +1,446 @@
 # Code Fact-Check Report
 
-**Commit:** aee9f856
-**Repository:** claude-workflows, worktree `wt-2026-12-23-write-guard-write-detection`
-**Scope:** `docs/working/research-2026-12-23-write-guard-write-detection.md` at HEAD, full document (`git diff main...HEAD`)
-**Checked:** 2026-12-23
-**Total claims checked:** 21
-**Summary:** 17 verified, 3 mostly accurate, 0 stale, 0 incorrect, 1 unverifiable
+**Commit:** 39a3d46a
+**Repository:** claude-workflows, worktree wt-2026-12-23-write-guard-write-detection
+**Scope:** `docs/working/research-2026-12-23-write-guard-write-detection.md` ("the document") as it stands at HEAD, full branch (`git diff main...HEAD`), confirming pass, replicate r3
+**Checked:** 2026-12-23 (runs 2026-12-24 06:55 to 07:09 UTC)
+**Total claims checked:** 27
+**Summary:** 24 verified, 2 mostly accurate, 0 stale, 0 incorrect, 1 unverifiable
 
-"The document" is `docs/working/research-2026-12-23-write-guard-write-detection.md`. "Old guard" is `hooks/guard-trusted-writes.py` on `fix/guard-redirect-no-space`; its line numbers are that branch's. "Patched copy" is that file with `patch_copy2.py` applied.
+**How the runs were made.** "Today's guard" is `git show fix/guard-redirect-no-space:hooks/guard-trusted-writes.py`; it is identical to the study's `v2tree.4UWGlq/old.py`. "The narrowed guard" is `v2tree.4UWGlq/hooks/guard-trusted-writes.py`. S is `/tmp/claude-1000/s/197459234517/scratchpad/2026-12-23-write-guard-write-detection`; RUN is `S/code-fact-check-p3-r3`, which holds my scripts and logs. The logs stay in scratch because some of the study's own scripts print recorded text. This report holds counts, methods and invented commands only. The load average was about 20 to 26, so timings show size only. No claim matches a pattern in `docs/reviews/hallucination-patterns.md`.
 
-**Execution provenance.** Every `executed` verdict rests on runs made between 2026-12-24T06:28:56Z and 06:45Z in `/tmp/claude-1000/s/197459234517/scratchpad/2026-12-23-write-guard-write-detection` (called S), each with exit code 0. The output is in `S/code-fact-checker/logs/` (called LOGS). It stays in scratch, not in the repo, because some of it holds text from private transcripts. This report holds counts and invented commands only.
-
-| Log | Command (cwd S) | Made by |
-|---|---|---|
-| try2.txt, v2.txt, crit.txt, rules.txt | `python3 try2.py . <old> <patched>`, `python3 v2.py`, `python3 crit.py`, `python3 rules.py` | the study's scripts, re-run |
-| cross.txt, ft.txt, narrow.txt | `python3 cross.py`, `python3 ft.py`, `python3 narrow.py` | the study's scripts, re-run |
-| p1.txt, p2.txt | `python3 code-fact-checker/p1.py`, `p2.py` | this check: own fuzz, growth, probes and recounts |
-| bats.txt | `bats test/hooks/guard-trusted-writes.bats test/hooks/guard-subagent-deny.bats` (cwd the patched tree) | this check |
-| floor.txt | `bash code-fact-checker/floor.sh` | this check |
-
-The old guard's file, `../guard_branch.py` and `git show` of the branch are byte-identical, and so are `guard_main.py` and main's copy. No claim matches an entry of `docs/reviews/hallucination-patterns.md`.
+| Log (in RUN) | Command | Working directory | Exit | Ended (UTC, 2026-12-24) |
+|---|---|---|---|---|
+| q1.txt | `python3 q1.py` (own recount of the tables) | RUN | 0 | 06:55:16 |
+| misc.txt | `bash misc.sh` (repo lookups) | RUN | 0 | 06:55:16 |
+| q2.txt | `python3 RUN/q2.py` (skill rows, block equality, mutants, timing) | S | 0 | 06:58:10 |
+| briefs.txt | `python3 RUN/briefs.py` (recorded briefs) | S | 0 | 06:58:19 |
+| rules.txt, narrow.txt, narrow2.txt | `python3 rules.py`, `narrow.py`, `narrow2.py` (the study's) | S | 0 | 06:58:48 to 06:59:47 |
+| block.txt, crit.txt, crit2.txt | `python3 block.py`, `crit.py`, `crit2.py` (the study's) | S | 0 | 07:00:03 to 07:00:28 |
+| e2e.txt | `bash e2e.sh`: `new.bats` (17 own cases) on both guards, the two suites, the self-merge floor | RUN | 0 on the narrowed guard; 1 on today's, as intended | 07:02:48 to 07:06:29 |
+| q3.txt, q4.txt, q5.txt | `python3 q3.py`, `q4.py`, `q5.py` (mutants' answers, bypass rows, candidates B and C) | RUN | 0 | 07:06:57 to 07:08:54 |
 
 ---
 
-## Claim 1: "55 more commands match a rule in 30 days, and stopped 32 of them (31 by the hard rules, 1 in a marked session). Three of the 55 wrote a file the guard protects ... None of the 31 wrote a file the hard rules are for."
+## Claim 1: "Counting a Python script on standard input as a write would have made 55 more commands match a rule in 30 days, and stopped 32 of them (31 by the hard rules, 1 in a marked session)."
 
 **Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:10-11`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the replay of recorded commands and the study's target reader; does not establish what a script run by path, or the 2 unresolved ones of the 55, wrote.
+**Scope:** Covers the 55, 32, 31 and 1, the three real writes, and "None of the 31 wrote a file the hard rules are for"; does not establish what the commands whose targets could not be resolved wrote.
 
-The replay gives 55 new matches: hard 31 (main 4, subagent 27), soft 24 (3 and 21), of which 1 soft is marked. Three have a protected target, all in unmarked sessions: two instruction files and one skill file. The one hard match among them is a file the soft rules cover (paraphrased — no quote available because the evidence is counts over private records).
+My recount: `newly 55 ... hard sub 27, soft sub 21, hard main 4, soft main 3 ... soft marked 1` (`RUN/q1.txt`). Three write a protected file, all in unmarked sessions. The one hard among them edits `global-instructions/CLAUDE.md`, and the guard's `classify_path` answers `soft` for that path (`RUN/q3.txt`).
 
-**Evidence:** LOGS/rules.txt, LOGS/p2.txt
+**Evidence:** `RUN/q1.txt`, `RUN/q3.txt`
 
 ---
 
 ## Claim 2: "Together they alone cause 98 of the 678 matches, 53 of which really fire. None of the 98 wrote a protected file, as far as the measurement can see"
 
-**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:12`, `docs/working/research-2026-12-23-write-guard-write-detection.md:61-68`
+**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:12`, `:16`, `:61-68`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers every count changed since the first pass, recomputed by a one-regex version of the narrowing written for this check; does not establish the effect of scripts run by path beyond the five read below.
+**Scope:** Covers every number in the misreadings table and the Summary's sentence on odd cases; does not establish what a script run by path inside a freed command wrote.
 
-| Narrowing | Stops removed | Fire |
-|---|---|---|
-| `node/` | 35 | 13 |
-| `install.sh` | 44 | 30 |
-| `>=` and a space or digit | 18 | 9 |
-| All three | 98 (51 hard, 47 soft) | 53 (2 main and 49 subagent hard, 2 soft) |
+A regex with only the three lookaheads added gives A 35 (13 fire), N 44 (30), G 18 (9), and all three `lost 98 hard 51 fire 53 fire main 2 soft marked 2 prot 0 ... denied 50 unres 0` (`RUN/q1.txt`). The odd cases are real: `echo x >=2/CLAUDE.md` and `./install-sh -m 644 a ~/.claude/settings.json` go from stopped to no opinion (`RUN/crit2.txt`).
 
-50 of the 53 are refusals on record. All 98 have the target class "none", with 0 protected and 0 unresolved. Five of the 98 also run a script or test tool by path, which the measurement cannot follow. I read those five: a syntax check, two version or count calls, a sandbox probe and a replay script, none a write to a protected file. So "No recorded command was such a case" (`:16`) holds too.
-
-**Evidence:** LOGS/try2.txt, LOGS/v2.txt, LOGS/p1.txt, LOGS/p2.txt
+**Evidence:** `RUN/q1.txt`, `RUN/narrow2.txt`, `RUN/crit2.txt`
 
 ---
 
-## Claim 3: "the misread words can never be the command, or a redirect to a protected name"
+## Claim 3: "Making the shell rule catch `skills/x/SKILL.md` by name would match 1,094 more commands (194 in marked sessions, where it would stop them). 73 of the 1,094 are real edits of such a file."
 
-**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:12`, `docs/working/research-2026-12-23-write-guard-write-detection.md:125`, `docs/working/research-2026-12-23-write-guard-write-detection.md:171`
-**Type:** Invariant
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the redirect half, which has a counterexample, and the command half read as "the word is not the command `cp`, `mv`, `install`, `rsync` or the interpreter", which holds; programs whose own name starts with such a word are Claim 12.
-**Legibility-target:** for-author
-**Severity:** Low
-
-The pick frees `>` before `=` and a digit:
-
-```python
-# the document, :179
-r">>?(?!=[\s\d]|&\s*(?:\d|-)|\s*/dev/null\b)"      # not `>= 2`
-```
-
-`:171` says such a redirect "would name a file `=` or `=2`". It can also name a path that starts there. With a folder named `=2` present, `echo hi >=2/../out.md` in bash wrote `out.md` in the current folder (run on a dummy file). In zsh, the shell used here, it fails with "not found". The same text ending in `CLAUDE.md` goes from soft to no opinion. An honest slip will not produce this, so the pick stands; only "never" is too strong.
-
-Correction: "or, unless a folder named `=` or `=2` exists, a redirect to a protected name".
-
-**Evidence:** LOGS/p1.txt (probe `echo x >=2/../CLAUDE.md`), `docs/working/research-2026-12-23-write-guard-write-detection.md:179`
-
----
-
-## Claim 4: "would match 1,094 more commands (194 in marked sessions, where it would stop them). 73 of the 1,094 are real edits"
-
-**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:13`, `docs/working/research-2026-12-23-write-guard-write-detection.md:72-77`, `docs/working/research-2026-12-23-write-guard-write-detection.md:193-200`
+**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:13`, `:202-210`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the counts in the Summary, the checkout table and decision 3's rows 1 to 3; does not establish the split of the 7 marked writes into 3 real and 4 copies, which rests on reading paths.
+**Scope:** Covers the counts of decision 3's candidates 1, 2 and 3 as the study's rules define them; does not establish counts for another spelling of the path rule.
 
-- Rows: 1,094 new, 73 real, 194 marked. 1,226 new, 147 real. 180 new, 136 real, 15 scratch copies, 9 marked.
-- Table: 156 shell writes to skill-type files in a checkout, 7 marked, 6 of those with no opinion. 88 Edit or Write calls, 0 marked.
-- "Most of the marked sessions are older than that": 4 of the 6 are before 2026-12-23. By calls it is the other way round, since 5,977 of the 7,669 marked calls fall on 2026-12-23 or later. The sentence speaks of sessions, so it holds.
+The study's `rules.py`, re-run after reading its patterns: `new 1094 ... marked 194; real 73`, `new 1226 ... real 147`, `new 180 ... marked 9; real 136, scratch copy 15` (`RUN/rules.txt`). 73 of 1,094 is 6.7% and 147 of 1,226 is 12.0%.
 
-(paraphrased — no quote available because the evidence is counts over private records)
-
-**Evidence:** LOGS/rules.txt, LOGS/ft.txt, LOGS/p2.txt
+**Evidence:** `RUN/rules.txt`
 
 ---
 
-## Claim 5: How `bash_targets` decides, and "Main and the branch ... have the same `WRITE_PRIMITIVE`"; 232 against 226 soft, 446 hard on both
+## Claim 4: "128 KiB of repeated `sed` on one line takes about 40 seconds. The slowest recorded command took 21 milliseconds. Looking once per line ... takes about 10 milliseconds on the same text"
+
+**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:14`, `:81-93`
+**Type:** Performance
+**Verdict:** Verified
+**Confidence:** Medium
+**Verification mode:** executed
+**Scope:** Covers the sizes, the quadratic growth and the two longest recorded texts; does not establish the digits, which the document itself calls single runs on a loaded machine, and I did not repeat the 128 KiB runs of today's pattern.
+
+At 32 KiB today's pattern took 2.75 s (`sed`), 1.14 s (`python`) and 2.50 s (`dd`). Sixteen times that is 44, 18 and 40 s at 128 KiB. The `node/` fix alone saves nothing (3.30, 1.26 and 3.21 s). The document's block took 0.012 to 0.018 s at 128 KiB. The slowest recorded command took 14 ms in one run and 4 ms as the best of several, so 21 ms is an upper size. `SETTINGS_OR_HOOKS` took 0.10 s at 16 KiB and 0.43 s at 32 KiB, which gives about 7 s at 128 KiB. The longest line is 3,381 characters and the longest `settings` run 61.
+
+**Evidence:** `RUN/q2.txt`, `RUN/q3.txt`, `RUN/q1.txt`
+
+---
+
+## Claim 5: "Main and the branch ... have the same `WRITE_PRIMITIVE`; the branch adds only comments beside it. ... it gives 232 soft matches against main's 226; the hard count is 446 on both."
 
 **Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:20-24`
 **Type:** Behavioral / Architectural
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers `bash_targets` in full and both guards on all recorded calls; "only in a session marked" leaves out that the soft rule also stops a call when the mark cannot be read.
+**Scope:** Covers the order of the rules, the two pattern objects and all recorded commands on both guards; does not establish anything about the file tools' rules on main.
+
+`hooks/guard-trusted-writes.py:671-674` on the branch:
 
 ```python
-# hooks/guard-trusted-writes.py, bash_targets (branch)
-has_write = bool(WRITE_PRIMITIVE.search(cmd))
-if not has_write:
-    return None
-if HARD_FRAG.search(cmd):
-    return "hard"
+def bash_targets(cmd: str):
+    has_write = bool(WRITE_PRIMITIVE.search(cmd))
+    if not has_write:
+        return None
 ```
 
-(excerpt; the function continues to `return None` — read)
+(excerpt ends :674; enclosing bash_targets() continues to :687 — read). The hard rules come next, then `SOFT_FRAG`. The two patterns compare equal. The replay gives 446 and 226 on main, 446 and 232 on the branch, and 31 hard and 24 soft for unseen scripts on standard input on both.
 
-The compiled pattern strings are equal. The replay gives hard 446 and soft 232 on the branch, 446 and 226 on main, and 31 hard and 24 soft on main for unseen scripts on standard input.
-
-**Evidence:** LOGS/p1.txt, `hooks/guard-trusted-writes.py` (branch, `bash_targets` and `soft_gate`)
+**Evidence:** `RUN/q1.txt`; `hooks/guard-trusted-writes.py:632-687` on `fix/guard-redirect-no-space`
 
 ---
 
-## Claim 6: Records and method: 64 sessions, 68,255 calls, 57,467 distinct, 62,442 from subagents, 7,669 marked in 6 sessions, 442 of 446 on record, 98% and 86%
+## Claim 6: "2,225 files, 64 sessions with shell commands ... 68,255 shell calls (57,467 distinct), 62,442 of them from subagents. 7,669 were made after their session's first successful web fetch, in 6 sessions"
 
 **Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:28-33`
-**Type:** Configuration
+**Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the counts held in the scratch records; the figure of 2,225 transcript files was not recounted, since the folder has grown since.
+**Scope:** Covers the record counts, the dates, the reader's 98% and 86%, the 186 of 3,687, the 4 of 446 and the 442 refusals on record; does not establish that the shell reader is right on commands both methods miss.
 
-All match. The reader finds 3,684 distinct commands against 3,739 by text search for heredocs (98.5%), and 866 against 1,001 for inline scripts (86.5%). The 186 unresolved heredoc calls and 4 unresolved hard stops match (paraphrased — no quote available because the evidence is counts over private records).
+All match (`RUN/q1.txt`). 2,225 transcripts on this machine start at or before the cutoff (`RUN/briefs.txt`). The study's cross-check gives 3,676 of 3,739 heredocs (98.3%) and 860 of 1,001 inline calls (85.9%).
 
-**Evidence:** LOGS/p1.txt, LOGS/p2.txt, LOGS/cross.txt
+**Evidence:** `RUN/q1.txt`, `RUN/briefs.txt`, `RUN/cross.txt`
 
 ---
 
-## Claim 7: "I went through the listing of all 55 ..., a listing for the commands freed by the narrowing, and a random 60 of the stopped commands ... The 60 held no counter-example."
+## Claim 7: "I went through the listing of all 55 newly stopped heredocs ..., a listing for the commands freed by the narrowing, and a random 60 of the stopped commands ... The 60 held no counter-example."
 
 **Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:32`
 **Type:** Reference
 **Verdict:** Unverifiable
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers whether the hand reading can be confirmed; does not doubt it, and the counts it backs are verified elsewhere.
-**Legibility-target:** for-orchestrator-synthesis
-**Severity:** Informational
+**Scope:** Covers only whether the reading by hand can be confirmed; does not cast doubt on the counts, which are checked in claims 1 and 2.
 
-No record of the reading is kept (paraphrased — no quote available because the claim covers the absence of a record). The rubric already settles this as C6, Won't-Fix, because a record would hold private text. No action needed.
+A record of the reading would have to hold private text, and none was kept (paraphrased — no quote available because the claim covers the absence of a record). The rubric already lists this as C6, not to be fixed.
 
-**Evidence:** `docs/reviews/code-review-rubric-2026-12-23-write-guard-write-detection.md` (row C6)
+**Evidence:** `docs/reviews/code-review-rubric-2026-12-23-write-guard-write-detection.md`
 
 ---
 
-## Claim 8: The table of forms the guard misses, and what is stopped today (483 fire, 454 and 29; nine below `jobs/`)
+## Claim 8: "3,690 (662 / 3,028) | 1,559 | 146, 77 of them not seen | 31 (4 / 27) | 24 (3 / 21), 1 in a marked session"
 
-**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:40-57`
+**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:40-51`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers all counts in the two sections; does not establish targets of the 14 unread `patch` calls.
+**Scope:** Covers all five rows, "144 are skill files in a checkout and 2 are instruction files", and the earlier 28 of 40; does not count 21 further scripts that wrote below `~/.claude/jobs/`, which the method keeps apart and today's pattern sees.
 
-Standard input: 3,690 calls (662 main), 1,559 unseen, 146 writing a protected file in a checkout (144 skill-type, 2 instruction files), 77 of them unseen. `perl -i -pe` 5, 1 unseen. Long and late `sed` forms 0. `patch` 19, all from subagents, 0 unseen, 14 with no readable target. Firing: 483, of them 454 from subagents. The 9 hard stops with a live target are all below `~/.claude/jobs/` (paraphrased — no quote available because the evidence is counts over private records).
+`stdin 3690 main 662 unseen 1559`, `stdin checkout 146 unseen 77` (`RUN/q1.txt`, `RUN/q2.txt`). The `perl` row counts the form with no separate `-e`: 5 of the 45 in-place `perl` calls, 1 of them unseen. `patch` has 19 calls, 14 with no readable target. The two `sed` forms have none.
 
-**Evidence:** LOGS/p1.txt, LOGS/p2.txt
+**Evidence:** `RUN/q1.txt`, `RUN/q2.txt`; `docs/working/research-2026-12-23-guard-redirect-no-space.md:169` on `fix/guard-redirect-no-space`
 
 ---
 
-## Claim 9: "One look per line" and the code block: today's answer apart from the three misreadings, and linear, on any text
+## Claim 9: "678 calls match a rule: 446 hard, 232 soft. 483 of them really fire ... (454 from subagents, 29 from the main thread)." and "No hard stop wrote a live global policy file."
 
-**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:14`, `docs/working/research-2026-12-23-write-guard-write-detection.md:89-93`, `docs/working/research-2026-12-23-write-guard-write-detection.md:176-189`
-**Type:** Behavioral / Performance
+**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:55-57`
+**Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the shape as the comments describe it and as `patch_copy2.py` builds it, for recorded and generated text; does not establish the "Only the `node/` fix" column or the old pattern at 128 KiB, which were not re-run.
+**Scope:** Covers the split and the nine writes below `~/.claude/jobs/`; does not establish the targets of the 4 hard stops that could not be resolved, which the document states.
 
-The comments match the code that was tested: find the word, match its flag from the word's end, then go on after the next line break, or for `sed` also after `|`, `;` or `&`.
+`fires 483 sub 454`, `hard live 9 all under jobs 9`, and 4 hard stops unresolved.
 
-```python
-# S/patch_copy2.py, _WritePrimitive.search
-m = word.search(cmd)
-while m:
-    if flag.match(cmd, m.end()):
-        return True
-    m = word.search(cmd, end.search(cmd, m.end()).end())
-```
-
-(excerpt; the method starts with the `_WRITE_WORD` test and ends with `return False` — read)
-
-- **Same answer, un-narrowed:** 0 differences from today's pattern on 57,467 commands and 300,000 random strings (the study's own test, re-run).
-- **Same answer, narrowed:** 0 differences between the patched search and today's pattern with only the three lookaheads added, on 57,467 commands and on 1.5 million random strings of my own. Those included line breaks, backslash continuations, tabs, non-ASCII spaces and digits with dots.
-- **Why it is the same:** nothing between the word and the flag may be a line break (or, for `sed`, a separator), except the one `\s` before the flag. So a later word on the line cannot succeed where the first failed.
-- **Linear:** 25 repeated shapes with three prefixes, up to 128 KiB, each took under 0.1 s. The old pattern takes 2.3, 1.0 and 2.3 s at 32 KiB.
-- **The lookahead's place:** after the digits, `python3.3...` takes 0.08, 0.33 and 1.35 s at 8, 16 and 32 KiB. Before them it takes under 1 ms.
-- **`SETTINGS_OR_HOOKS`:** 5.1 s at 128 KiB here; the longest run on record is 61 characters. The slowest recorded command took 6 ms in this run against the document's 21, which fits its note on loaded single runs. The longest line is 3,381 characters.
-
-**Evidence:** LOGS/v2.txt, LOGS/p1.txt, LOGS/p2.txt, `docs/working/research-2026-12-23-write-guard-write-detection.md:179-186`
+**Evidence:** `RUN/q1.txt`
 
 ---
 
-## Claim 10: C1, C2 and the invariant: "A write the pattern recognises today stays recognised, apart from the three misreadings. The guard's two suites (138 tests) pass on a patched scratch copy"
+## Claim 10: "156, all subagents | 7, of which 3 edit a real skill and 4 a fixture or copy" and "Edit or Write call on such a file | 88 | 0"
 
-**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:97-99`, `docs/working/research-2026-12-23-write-guard-write-detection.md:124-126`
+**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:72-77`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers both rows, "Six of the 7 marked shell writes got no opinion" and the age of the marked sessions; does not establish that the dev cycle's hold is written into its skill, only that the roadmap and Q-515 record it.
+
+`skillish 156 main 0 marked 7 marked no opinion 6`; Edit and Write give 88 and 0. Four of the six marked sessions began before 2026-12-23. `docs/roadmap.md:514` records the hold from iteration 2026-12-23-0920.
+
+**Evidence:** `RUN/q2.txt`; `docs/roadmap.md:514`
+
+---
+
+## Claim 11: "no command passes whose write the pattern recognises today as a write. A write stopped only because a misread word stands beside it may pass" (C1), with C2 and the invariants
+
+**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:99`, `:124-125`
 **Type:** Invariant
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers writes by the commands the pattern names, including after a path, a wrapper or a continued line; the `=2/` path is Claim 3, and programs whose own name begins with `install-` or `rsync-` are Claim 12.
+**Scope:** Covers the block against today's pattern and C2's named exceptions (a folder named `=2`, a program such as `install-sh`); does not prove the invariant for every possible text.
 
-138 passed, 0 failed, exit 0. Claim 9's reference comparison shows that the patched copy differs from today only by the three lookaheads, so no other kind of recognised write is lost. The continued-line cases that the first version lost are kept: `python3 \` and `sed \` with the flag first on the next line are hard on both guards. On record, 0 commands are newly stopped and 0 freed ones have a protected target (paraphrased — no quote available because the evidence is test output and counts).
+The block differs from today's pattern only by the three lookaheads (claim 15), so every freed text lost its only match to one of them. In bash, `echo x >=2/NAME` wrote into a folder named `=2`; zsh answered `2/NAME not found`. The narrowed guard passes 138 of 138 suite cases.
 
-**Evidence:** LOGS/bats.txt, LOGS/try2.txt, LOGS/crit.txt, LOGS/p1.txt
+**Evidence:** `RUN/q2.txt`, `RUN/e2e.txt`
 
 ---
 
-## Claim 11: Decision 1's and decision 2's tables
+## Claim 12: Decision 1's table: "Any script on standard input, both rules | 55 | 3 | 5", "49 | 3 | 4", "6 | 2 | 1", "180 | 136, and 15 scratch copies | 9", "1,297 | 3 | 143"
 
-**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:135-174`
+**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:135-155`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers every count in both tables and the text below them; the rows that hold judgments (decision 1, rows 7, 8, 10 and 11) were not measured by the study either.
+**Scope:** Covers the counted rows (1 to 6 and 9) and "a wider one refuses 30 or 31 more commands"; does not establish rows the document marks as not counted.
 
-- Decision 1: 55, 3 and 5 marked. 49, 3 and 4 with 30 hard. 49, 3 and 4 as ask only. 6, 2 and 1. 180, 136 and 9. 1,297, 3 and 143 with the write test dropped. 3 of 49 is 1 in 16.
-- Decision 2: A 35 and 13, B, C and D 40 stops, with 3, 3 and 0 inline scripts lost. E 60 and 445. G2 removes 22 and 12 here, which agrees with "19 or more" and "10 or more".
-- "N and G ... free 40 more": 53 less 13 is 40.
+All rows reproduce. The candidate 3 row splits into 30 hard and 19 soft, and candidate 5 fires once in a marked session, not on a protected file.
 
-(paraphrased — no quote available because the evidence is counts over private records)
-
-**Evidence:** LOGS/rules.txt, LOGS/narrow.txt, LOGS/bcd.txt, LOGS/p1.txt
+**Evidence:** `RUN/rules.txt`, `RUN/q1.txt`
 
 ---
 
-## Claim 12: The bypass table: what the change opens is "a write the guard cannot see, stopped today only because of a misread word: ... a script run by path beside `install.sh`"
+## Claim 13: Decision 2's counts: A 35/13/0, B 40/17/3, C 40/17/3, D 40/17/0, E 60/445, N 44/30/0, G 18/9/0, G2 "19 or more"/"10 or more"
 
-**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:237`
+**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:159-174`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the counts; does not cover the reasons given for B and C (claim 14).
+
+All reproduce. G2 measures 22 removed and 12 firing, which fits "or more". "N and G ... free 40 more" is 53 less 13.
+
+**Evidence:** `RUN/narrow.txt`, `RUN/narrow2.txt`, `RUN/q1.txt`
+
+---
+
+## Claim 14: "out: `;` and `|` are ordinary inside a quoted script" (B) and "out: loses `perl -0777 -ne`" (C)
+
+**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:163-164`
 **Type:** Behavioral
 **Verdict:** Mostly accurate
-**Confidence:** Medium
+**Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers all rows, which were run or counted and hold, and one member the first row leaves out; that `install-sh` and `rsync-ssl` copy files is general knowledge, as neither is installed here.
-**Legibility-target:** for-author
-**Severity:** Low
+**Scope:** Covers why the 3 recorded inline scripts stop being seen under B and C; does not question the choice of A, since C2's objection to a list of options still stands against C and D.
 
-The row speaks of a write that stands beside a misread word. The change also frees programs whose own name is the "misread" word and which write to their arguments:
+The three do stop matching, but not because today's pattern knows the form. `perl -0777 -ne 'print' CLAUDE.md` alone gets no opinion today. B and C lose the same three commands. In each, today's match starts at `perl` and ends at a ` -c` that belongs to a later `grep` or `od`, past a `;`, `|` or `&`. So these are accidental matches, of the kind C1 calls a stated loss, and the document's own bypass table says bundled flags are "Open, as today". Precise version: "loses 3 `perl -ne` / `-pe` calls that today's pattern sees only because a later program's `-c` is on the same line".
 
-| Command, on `~/.claude/settings.json` | Old | Patched |
-|---|---|---|
-| `./install-sh -m 644 a ...` (the copy script shipped with autoconf projects) | hard | none |
-| `rsync-ssl a ...` (the wrapper shipped with rsync) | hard | none |
-| `./install.sh ...` | hard | none |
+- **Legibility-target:** for-author
+- **Severity:** Low (no decision changes)
+- **Evidence in the document:** "| C | A, and only options between the name and `-c` | 40 | 17 | 3 | out: loses `perl -0777 -ne` |"
 
-Here the word is the writing program itself, not a bystander. The cause is the `-` and `.` in the pick's lookahead, `(?![.\-/]\w)` (`:181`). No freed recorded command runs a program of this kind, so the counts and the decision do not change.
-
-The other rows hold: bundled flags with no other write are 5 calls, none with a protected target, and every "stopped, as today" row was run.
-
-Correction: add to the first row "or a program whose own name starts with one of the four words, such as `install-sh` or `rsync-ssl`".
-
-**Evidence:** LOGS/p1.txt (probes, and "freed commands that run an install.* or the like": none), LOGS/crit.txt
+**Evidence:** `RUN/q3.txt`, `RUN/q4.txt`, `RUN/q5.txt`
 
 ---
 
-## Claim 13: "in this repo no interactive session loads a checkout's `skills/x/SKILL.md` before it is merged and released. One reader does", and candidate 4's exception covers the links the README describes ("hence its 'unless'")
+## Claim 15: the code block, "The shape tried on the scratch copy", and "It gives today's answer on all 57,467 distinct commands and on 300,000 random strings."
 
-**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:199`, `docs/working/research-2026-12-23-write-guard-write-detection.md:204-205`, `docs/working/research-2026-12-23-write-guard-write-detection.md:282`
-**Type:** Architectural
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers Claude Code sessions, for which the first sentence holds, and the README's links; does not establish that anyone here uses another tool or such a link.
-**Legibility-target:** for-author
-**Severity:** Medium
-
-The text rightly says that an edit is live at once where "another tool" is linked to a checkout and that the README describes such links. But the exception that is meant to cover this names only `.claude/` folders:
-
-> unless it is under `.claude/`, or any `.claude/` folder (the config folder, or a project's own) links to it (`:199`)
-
-The links the README describes are not in a `.claude/` folder:
-
-```bash
-# README.md:84
-ln -s ~/claude-workflows/skills    /path/to/project/skills
-```
-
-So candidate 4, and the condition item 3 of "For the dev cycle" asks to show the owner, would let an Edit through on exactly the linked checkout the sentence warns about. For the same reason "no interactive session" holds for Claude Code only. `AGENTS.md:24` tells other tools to "read the skill file" from `skills/`, and a tool started in this repo reads the checkout's copy.
-
-Correction: say "no Claude Code session" at `:204`. At `:199`, `:205` and `:282`, either widen the condition to "or any project links to it", or state that links for other tools (`README.md:84`) stay uncovered.
-
-**Evidence:** `README.md:77-101`, `AGENTS.md:24`, `docs/working/research-2026-12-23-write-guard-write-detection.md:199`, `docs/working/research-2026-12-23-write-guard-write-detection.md:282`
-
----
-
-## Claim 14: The installed skills are a root-owned copy, and `test/skills/generate-reports.bash` "runs the checkout's file as a system prompt, with restricted tools"
-
-**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:204`
-**Type:** Architectural
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers this container's install and the script's default arm; the script was read, not run, since it calls a live model.
-
-```bash
-# test/skills/generate-reports.bash:146, and the claude_args lines of its generate function
-SKILL_FILE="$SCRIPT_DIR/../../skills/${SKILL}/SKILL.md"
-claude_args+=(--system-prompt-file "$SKILL_FILE")
-claude_args+=(--strict-mcp-config --restricted --safe-mode)
-```
-
-(excerpts; the enclosing function continues to the run and its checks — read up to the call)
-
-It is the only script under `scripts/`, `test/` and `devcontainer-config/` found to pass a checkout's `SKILL.md` to `claude -p`. `~/.claude/skills` links to `/opt/claude-workflows/skills`, owned by root and mode 0555. `README.md:21` says the bare-host entries are "copies, not symlinks".
-
-**Evidence:** `test/skills/generate-reports.bash:146`, `README.md:17-23`, `devcontainer-config/link-claude-home.sh:50`
-
----
-
-## Claim 15: "A self-merged build cannot change a `SKILL.md`, which needs the owner's merge; a skill's reference files it can."
-
-**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:204`
+**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:90`, `:176-196`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the self-merge floor's answer for four paths; does not cover the brief's `Paths:` line, and files below `skills/dev-cycle/` are an exception (that folder holds only its `SKILL.md` today).
+**Scope:** Covers the block executed as it stands in the document, on recorded commands and random strings that include tabs, carriage returns and continued lines; does not prove equality for every text.
 
-| Path | Floor |
-|---|---|
-| `skills/code-review/SKILL.md` | refused, instruction file |
-| `skills/code-review/references/rubric.md` | passes |
-| `skills/ai-personas-critique/personas.md` | passes |
-| a file below `skills/dev-cycle/` | refused, gate code |
+Three comparisons, each on all 57,467 commands and 400,000 random strings of my own, each with 0 differences: the block with the three lookaheads removed against today's pattern; the block against one regex that has only the three narrowings; and the block against the tested copy. The block never matched where today's pattern does not.
 
-```bash
-# scripts/lib/dev-cycle-read.sh:681
-INSTRUCTION_FILE='^(claude|agents?|gemini)(\.[abcdefghijklmnopqrstuvwxyz0123456789_-]+)?\.md$|^skill\.md$'
-```
-
-**Evidence:** LOGS/floor.txt, `scripts/lib/dev-cycle-read.sh:681`, `scripts/lib/dev-cycle-read.sh:1064`, `scripts/lib/dev-cycle-read.sh:1091-1108`
+**Evidence:** `RUN/q2.txt`, `RUN/block.txt`
 
 ---
 
-## Claim 16: Q-515's options, and the table of how each choice fares
+## Claim 16: "One combined pass, or skipping a whole line after a failed `sed`, loses writes that are stopped today. Stopping at `;` for all three words is slow again on repeated `python;`. The lookahead stands before the version digits because after them it is slow on `python3.3.3.../`."
 
-**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:129`, `docs/working/research-2026-12-23-write-guard-write-detection.md:210-219`
-**Type:** Reference / Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the match with the open question and the counts; "contradicts the direction" and "natural extra line" are judgments.
-
-The question reads: [1] "The guard no longer asks about files the Write and Edit tools put in those two folders", [2] "The guard keeps its outright refusals and drops every ask", [3] "No change" (`docs/working/questions.md:421-423`). Under [2] only hard stops count, and 51 of the 53 are hard. Under [1] and [3] the shell rules stay as they are, so 53 holds. The ranges 6 to 180 and 30 or 31 match decision 1's rows.
-
-**Evidence:** `docs/working/questions.md:406-430`, LOGS/try2.txt, LOGS/rules.txt
-
----
-
-## Claim 17: Acceptance criteria 1 and 3: what no longer matches, and the example commands on both guards
-
-**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:223`, `docs/working/research-2026-12-23-write-guard-write-detection.md:225-226`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers each example through `bash_targets` on both guards; the soft examples stop only in a marked session, and Python's `>>=` before a digit still counts as a write, since the first `>` is followed by another `>`.
-
-| Examples | Old | Patched |
-|---|---|---|
-| `cat .../SKILL.md \| head -c 100`; a search naming `install.sh` and `CLAUDE.md`; `awk 'NR>=2' CLAUDE.md` | soft | none |
-| `awk 'NR>=2'` on `~/.claude/settings.json` | hard | none |
-| `/usr/bin/python3 -c`, both `install` forms, `awk` with a real redirect, `echo x >=CLAUDE.md` | soft | soft |
-| The hard cases of `:226`, both continued-line forms included | hard | hard |
-
-The "no opinion" cases fail on the old guard, so they pin the change (paraphrased — no quote available because the evidence is run output).
-
-**Evidence:** LOGS/crit.txt, LOGS/p1.txt
-
----
-
-## Claim 18: Acceptance criterion 2: the four timed cases, and what is said of `bash_payload`
-
-**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:224`
+**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:91`, `:110`, `:198`
 **Type:** Behavioral / Performance
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the four cases sent to both guards as whole hook calls; does not establish the times under a parallel suite run.
+**Scope:** Covers each stated reason, tested by changing the block that way; does not cover other ways of misreading it.
 
-All four are denied in 0.1 s on the patched copy and run past 5 s on the old guard. The helper does pass the command as one argument:
+One combined pass misses `python3 a.py && sed -i x f`. Skipping the line after `sed` misses `sed -n p a; sed -i x f` and the `|` form. Stopping at `;` for all words takes 1.1 s at 32 KiB and 3.8 s at 64 KiB, against 0.003 s for the block. The lookahead after the digits takes 1.1 and 5.4 s, against 0.004 s. Cutting the text into lines first loses no recorded command. An options pattern that takes values grows from 0.05 s at 25 repeats to 0.6 s at 30.
 
-```bash
-# test/hooks/guard-trusted-writes.bats:58-61
-bash_payload() {  # $1 = command, $2 = session id (default: clean)
-  jq -n -c --arg c "$1" --arg s "${2:-clean}" \
-    '{"session_id":$s,"tool_name":"Bash","tool_input":{"command":$c}}'
-}
-```
-
-With an argument of 131,072 bytes, `jq` fails with "Argument list too long". With 120 KiB and a second line it works. An empty payload is a JSON error, on which `main()` defers, so the guard would give a fast "no opinion" as the document says.
-
-**Evidence:** LOGS/crit.txt, `test/hooks/guard-trusted-writes.bats:58-61`
+**Evidence:** `RUN/q2.txt`
 
 ---
 
-## Claim 19: "refusals per 1,000 shell commands have not fallen from about 6.5 (446 in 68,255) to near 5.8"
+## Claim 17: "a checkout's skill file has other readers before a release: review agents that a brief tells to follow a worktree's own skill file (126 recorded briefs in 30 days ...)"
 
-**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:251`
-**Type:** Configuration
+**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:214-217`, `:298`
+**Type:** Architectural
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the arithmetic for hard matches; does not establish that a later month's work is comparable.
+**Scope:** Covers the 126, the eval runner, the linked projects and "Claude Code itself loads only the installed copy" in this container; does not establish that the list of readers is complete or how often a worktree's file differed.
 
-446 / 68,255 is 6.53 per 1,000. With 51 hard stops fewer, 395 / 68,255 is 5.79 (paraphrased — no quote available because this is arithmetic on counts).
+My count to the study's cutoff is 126 briefs that name a worktree's `SKILL.md`, and all 126 tell the agent to read and follow it. `test/skills/generate-reports.bash:272`: `claude_args+=(--system-prompt-file "$SKILL_FILE")`, with a `--tools` list. `~/.claude/skills` links to the root-owned `/opt/claude-workflows/skills`.
 
-**Evidence:** LOGS/p1.txt
+**Evidence:** `RUN/briefs.txt`, `RUN/misc.txt`; `test/skills/generate-reports.bash:146`, `:272`, `:282`
 
 ---
 
-## Claim 20: Statements about the earlier documents, the override log and the open questions
+## Claim 18: "A `SKILL.md` needs the owner's merge. A skill's reference files, such as the code-review rubric, can be self-merged"
 
-**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:51`, `docs/working/research-2026-12-23-write-guard-write-detection.md:103-104`, `docs/working/research-2026-12-23-write-guard-write-detection.md:280-284`
+**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:218`, `:299`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers `floor` for these two paths; does not extend to `skills/dev-cycle/`, whose reference files the floor also refuses, or to the gate's rules outside `floor`.
+
+Running `floor`: `skills/code-review/SKILL.md refused instr`, `skills/code-review/references/rubric.md may self-merge`, `skills/dev-cycle/references/x.md refused gate`.
+
+**Evidence:** `RUN/e2e.txt`; `scripts/lib/dev-cycle-read.sh:679`, `:1064`, `:1091-1108`
+
+---
+
+## Claim 19: "Its condition is a place the guard can check; the README's links point at a main clone, where the ask stays." (candidate 4), candidate 4b's reason, and "(repo H1)"
+
+**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:208-209`, `:219`
+**Type:** Architectural
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers whether the guard has the means to check a linked worktree, where the README's links point and what H1 says; does not establish that candidate 4 is built (the guard finds worktree roots only below `.claude/` today) or that no link anywhere points into a worktree.
+
+The guard already has `_verified_worktree` (`hooks/guard-trusted-writes.py:465` on the branch). Called on this worktree under `.worktrees/` it verifies it, and on `/workspace` it answers None. `README.md:84` links `~/claude-workflows/skills`, the clone made just above it. H1 in `docs/constraints.md` says "Code that gates, reviews or bounds a change runs from a copy that change cannot edit"; reading a review skill as such code is the document's fair reading. A path does not hold the links that lead to it, so 4b's reason stands.
+
+**Evidence:** `RUN/q3.txt`, `RUN/misc.txt`; `README.md:78-88`; `docs/constraints.md` (H1)
+
+---
+
+## Claim 20: the table "How each option fares under each answer to Q-515" and "Q-515's options, in short"
+
+**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:129`, `:222-233`
+**Type:** Reference / Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the three options as `docs/working/questions.md` words them and the numbers 53, 51, 30 or 31, and 6 to 180; does not cover the owner's possible wish under [2] to keep the ask for a project's settings and hooks.
+
+`docs/working/questions.md`, Q-515: [1] "The guard no longer asks about files the Write and Edit tools put in those two folders", [2] "The guard keeps its outright refusals and drops every ask", [3] "No change". 51 is the hard part of the 53. The entry reads the same on main and at HEAD.
+
+**Evidence:** `docs/working/questions.md:406`; `RUN/q1.txt`
+
+---
+
+## Claim 21: Acceptance criteria 1 and 3: every named example
+
+**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:237`, `:239-240`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers every example, through the hook itself, for the main thread and a subagent in a marked session, on both guards; does not cover the sentence that ends line 240 (claim 23).
+
+My 17 cases all pass on the narrowed guard. On today's guard the three "no opinion" cases fail, so they pin the change, and the cases that must stay stopped pass. `x >>= 2 CLAUDE.md` is still stopped.
+
+**Evidence:** `RUN/e2e.txt`, `RUN/new.bats`, `RUN/crit.txt`, `RUN/crit2.txt`
+
+---
+
+## Claim 22: "must be stopped within 5 seconds under `timeout`; all five must fail on the old guard. Not 128 KiB: the suite's `bash_payload` passes the command as one argument, Linux refuses one that long, and the empty input then looks like a fast "no opinion"."
+
+**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:238`
+**Type:** Performance / Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the five lines at 120 KiB on both guards and the 128 KiB trap; does not establish the margin on a much faster machine.
+
+All five are refused in about 0.1 s on the narrowed guard and time out at 5 s on today's. With 128 KiB the payload helper fails with "too long" and the hook then gives no opinion. The suite's helper is `jq -n -c --arg c "$1"` (`test/hooks/guard-trusted-writes.bats:59`).
+
+**Evidence:** `RUN/e2e.txt`, `RUN/crit.txt`, `RUN/crit2.txt`; `test/hooks/guard-trusted-writes.bats:58-61`
+
+---
+
+## Claim 23: "a search that skips too far loses these, and no existing test or recorded command shows it"
+
+**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:240`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the two misreadings the document names, on the recorded commands and the suites; does not weaken the criterion, whose three cases catch both.
+
+The tests half holds: the suites pass 138 of 138 when `sed` skips the whole line, and the study's own run (`S/performance-reviewer-2/suite.out`) shows the same for the combined pass. The records half holds only for the `sed` misreading, which changes no recorded answer. One combined pass changes one: a soft match, from a subagent in an unmarked session, with no protected target. A replay would show 99 freed instead of 98. The performance review of pass 2 says so too: "the second frees one more call, with no protected target". Precise version: "no existing test shows it, and a replay shows at most one more freed command".
+
+- **Legibility-target:** for-author
+- **Severity:** Low
+- **Evidence in the document:** "a search that skips too far loses these, and no existing test or recorded command shows it."
+
+**Evidence:** `RUN/q3.txt`, `RUN/q4.txt`, `RUN/e2e.txt`; `docs/reviews/performance-review-2026-12-23-write-guard-write-detection.md:33`
+
+---
+
+## Claim 24: Criteria 4 and 5: "The existing suites pass unchanged. A replay of recorded commands shows no command newly stopped ... read the freed commands by hand (about 98)"
+
+**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:241-242`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers that both can be met with the block and that `TODO(A8)` exists to take the new line; does not establish the count on a later month's records.
+
+Suites: 138 ok, 0 not ok, 0 skipped on a fresh patched tree. The replay frees 98 and stops nothing new.
+
+**Evidence:** `RUN/e2e.txt`, `RUN/q2.txt`; `hooks/guard-trusted-writes.py:624` on `fix/guard-redirect-no-space`
+
+---
+
+## Claim 25: the bypass table, and "No family is closed and three are opened, none seen in 30 days"
+
+**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:249-263`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers each row's before and after on both guards, hard or soft as stated; does not cover the row on deliberate attackers, which is a scope statement.
+
+Opened, from stopped to no opinion: `curl .../install.sh -o ~/.claude/hooks/x.sh`, `ln -sf install.sh ~/.claude/hooks/x.sh`, `/home/node/bin/bun -e`, `/opt/ruby/bin/ruby3.2 -e`, `install-sh`, `rsync-ssl`, `>=2/CLAUDE.md`. `curl .../a.sh` with the same target passes on both. Still stopped: the four interpreters by path, `install` and `cp` by path and after `sudo`, continued lines. Open on both: `perl -i -pe`, `sed --in-place`, a late `-i`, `patch`, `ln -s`, `git checkout`, a script by path, `python3 -Ic`, a checkout's skill file. The three rows marked "Opened" match the three lookaheads. 6 of the 98 are scripts on standard input; 5 bundled calls are unseen, none naming a protected file.
+
+**Evidence:** `RUN/crit2.txt`, `RUN/q3.txt`, `RUN/q1.txt`
+
+---
+
+## Claim 26: "For the dev cycle" items 1 to 6 and the cross-references between sections
+
+**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:104`, `:152`, `:252`, `:267`, `:294-301`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the no-space research's figures, the A8 deferral, Q-524, Q-515 and the listed files; the failure-pattern entries were checked in the first pass and their text has not changed.
+**Scope:** Covers that each pointer lands on what it names, Q-524's meaning, the override-log row and the refusal rate; does not establish that the dev cycle will file the items.
 
-- The no-space research says "about 28 of the 40 would be stopped, 18 of them by the hard rules" for programs that hold a name and a write (its line 169, on the branch).
-- The override log's A8 row, dated 2026-09-21, gives as its trigger "the next change to WRITE_PRIMITIVE" (`docs/reviews/override-log.md:121`).
-- Q-524 is the open merge of the no-space fix (`docs/working/questions.md:43-46`).
-- The files under "Files read" that were tested for existence are all present (paraphrased — no quote available because the claim is about file structure).
+Each pointer resolves: the Summary's items 3 and 5, decision 1's "item 5", "criteria 2 and 3", "first row", items 3 and 4 with candidate 4, and item 6 with item 2 (paraphrased — no quote available because the claim spans many short pointers). `docs/reviews/override-log.md:121` reads "Revisit trigger: the next change to WRITE_PRIMITIVE, or any live bypass". Q-524 is the merge question for the no-space fix. 446 in 68,255 is 6.53 per 1,000, and 395 is 5.79. All paths under "Files read" exist.
 
-**Evidence:** `docs/reviews/override-log.md:121`, `docs/working/questions.md:43-55`, `docs/working/questions.md:406-430`
+**Evidence:** `docs/reviews/override-log.md:121`; `docs/working/questions.md` (Q-524); `RUN/misc.txt`; `RUN/q1.txt`
 
 ---
 
-## Claim 21: The document answers each acceptance criterion of the brief
+## Claim 27: the document answers each acceptance criterion of its brief
 
-**Location:** `docs/working/briefs/2026-12-23-write-guard-write-detection.md` (Acceptance criteria), `docs/working/research-2026-12-23-write-guard-write-detection.md:1-284`
+**Location:** `docs/working/research-2026-12-23-write-guard-write-detection.md:3-6`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers criteria 1 to 7 and 9 against the document; criterion 8 (this review) is in progress, and criterion 10 (the brief's status line) is due in the merging change and not yet done.
+**Scope:** Covers criteria 1 to 7 and 9 of the brief; does not cover 8 (this review, in progress) or 10 (the status line, due in the merging change).
 
-| Criterion | Answered at |
-|---|---|
-| 1 counts per form, split by rule and caller | `:40-51` |
-| 2 the branch's guard, and what differs on main | `:24` |
-| 3 divergent design with the two required candidates | `:120-189` |
-| 4 skill files in a checkout | `:70-77`, `:191-206` |
-| 5 time on one long line, and the bound | `:79-93` |
-| 6 each option under each answer to Q-515 | `:208-219` |
-| 7 criteria, bypass families, what would show failure | `:221-252` |
-| 9 ends with "For the dev cycle" | `:278-284` |
+1: lines 38 to 51, split by rule and caller. 2: line 24. 3: decisions 1 and 2, with "Change nothing" and "Only stop the misreadings" as candidates. 4: lines 70 to 77 and decision 3. 5: lines 79 to 93. 6: lines 222 to 233. 7: lines 235 to 268, and line 16 says which change is worth building. 9: the closing section is there, and `git diff --stat main...HEAD` shows files under `docs/` only (paraphrased — no quote available because the claim is about document structure).
 
-(paraphrased — no quote available because the claim is about the document's structure)
-
-**Evidence:** `docs/working/briefs/2026-12-23-write-guard-write-detection.md`, `docs/working/research-2026-12-23-write-guard-write-detection.md:278`
+**Evidence:** `docs/working/briefs/2026-12-23-write-guard-write-detection.md:21-30`
 
 ---
 
@@ -485,16 +455,17 @@ None.
 None.
 
 ### Mostly Accurate
-- **Claim 3** (`docs/working/research-2026-12-23-write-guard-write-detection.md:12`): "never ... a redirect to a protected name" fails if a folder named `=2` exists. Add that qualifier here and at `:171`. Severity Low.
-- **Claim 12** (`docs/working/research-2026-12-23-write-guard-write-detection.md:237`): the opened family also holds programs whose own name starts with one of the four words, such as `install-sh` and `rsync-ssl`. Add them to the row. Severity Low.
-- **Claim 13** (`docs/working/research-2026-12-23-write-guard-write-detection.md:199`): candidate 4's exception covers only `.claude/` links, not the `project/skills` links the README describes. Widen it or state the gap, here and at `:205` and `:282`; say "no Claude Code session" at `:204`. Severity Medium.
+
+- **Claim 14** (`docs/working/research-2026-12-23-write-guard-write-detection.md:163-164`): today's pattern does not see `perl -0777 -ne` either. B and C lose 3 calls that match today only because a later program's `-c` is on the same line.
+- **Claim 23** (`docs/working/research-2026-12-23-write-guard-write-detection.md:240`): no existing test shows a search that skips too far, but one recorded command does show the combined pass (99 freed, not 98).
 
 ### Unverifiable
-- **Claim 7** (`docs/working/research-2026-12-23-write-guard-write-detection.md:32`): the hand reading left no record; already settled as Won't-Fix (rubric C6).
+
+- **Claim 7** (`docs/working/research-2026-12-23-write-guard-write-detection.md:32`): the reading by hand left no record, by design; a second reader would have to repeat it.
 
 ## Goal-Alignment Note
 
-- **Success criterion:** A report in the skill's format, with `**Commit:** aee9f856` in its header, saved to the path given last in this prompt.
-- **Answered:** yes. The changed counts, the search shape, C1, C2, the bypass table, the acceptance criteria, decision 3's statements, the Q-515 table and the brief's criteria were each checked, by running them where they can run.
-- **Out of scope:** the old pattern's 128 KiB times and the "Only the `node/` fix" column were not re-run; the count of transcript files was not repeated.
-- **Escalate:** nothing. Claim 13 matters before the owner is offered candidate 4, since the condition to be shown leaves out the links the README describes.
+- **Success criterion:** "A report in the skill's format, with `**Commit:** 39a3d46a` in its header, saved to the path given last in this prompt."
+- **Answered:** every weighted claim was run or queried again: the code block and its reasons, C1 and C2, the bypass table, criteria 1 to 5 on both guards, decision 3, the dev-cycle items, the Summary against the tables, Q-515, main against the branch, and the brief's criteria. Neither correction changes a decision or a criterion.
+- **Out of scope:** whether the picks are the right ones; building the narrowing; the earlier passes' reports.
+- **Escalate:** nothing.
