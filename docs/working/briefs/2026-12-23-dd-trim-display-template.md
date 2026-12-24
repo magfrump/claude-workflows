@@ -38,6 +38,6 @@ Policy: review
 - Fetching or searching the web, by you or any agent you start: one fetch marks the whole session, and edits to instruction files then wait on a prompt.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`.
 
-Dispatched: 1
+Dispatched: 2
 Asked: Q-525@89259c63c07482e0dc9e4ece03f7f6a7fcce315c
 Applied: Q-525=redispatch
