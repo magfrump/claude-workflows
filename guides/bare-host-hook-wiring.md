@@ -210,14 +210,20 @@ The hook test suites cover the same ground offline: `bats test/hooks/`.
   `Co-Authored-By: ... <noreply@anthropic.com>` trailer's closing `>` matches the
   redirect regex. Write the message to a file and use `git commit -F <file>`.
 - Where no sandbox runs (cc-isolated has none), the shell backstop for the credentials
-  file is the `Bash(*.credentials.json*)` deny rule alone. Claude Code applies it even
-  after a hook `allow` (host test Q-082). It is a string match, so a spelling without
-  the literal name (a glob such as `~/.claude/.c*`) gets past it.
+  file is the `Bash(*.credentials.json*)` deny rule. The `Read(...)` rule stops only some
+  shell reads (`cat`, not `curl -d @FILE`). Claude Code applies the deny even after a hook
+  `allow` (host test Q-082). It is a string match, so a spelling without the literal name
+  (a glob such as `~/.claude/.c*`) gets past it.
+- An `Edit(...)` deny does not stop every shell write: where an allow rule covers `ln`,
+  `ln -sf` onto a denied path runs (Claude Code 2.1.354), and the guard does not catch it.
 - **No hook here approves a command.** `auto-approve-allowed-commands.sh` did, and was
   removed on 2026-12-24 (decision log row 97): Claude Code now matches piped and compound
-  commands against your allow rules itself. In `auto` mode nothing changes that anyone has
-  seen. In other modes a few one-liners the hook approved ask again, such as
-  `cd DIR && git log` or `cd /tmp; ls` where the project allows `cd`, `git` and `ls`.
-  `install.sh` unwires it (its review shows an `UNWIRE hook:` line). It stays wired only if
-  you put a hook of your own inside the same group, or merge by hand: then each shell
-  command shows a non-blocking error for the missing file until you delete the entry.
+  commands against your allow rules itself. In `auto` mode, all 8 commands it approved in
+  30 days run without it. In other modes some commands it approved ask again although
+  your rules allow every part, such as `cd DIR && git log`, or `ls /tmp` and
+  `cd /tmp; ls` (a path outside the project).
+  `install.sh` unwires it (its review shows an `UNWIRE hook:` line). An old entry can
+  stay if the merge did not run, if it shares a group with a hook of your own, or if it
+  names another config dir or spells the path differently. Delete it by hand: with the
+  file gone it shows a non-blocking error on each shell command, and with an old copy of
+  the file still there it goes on approving.

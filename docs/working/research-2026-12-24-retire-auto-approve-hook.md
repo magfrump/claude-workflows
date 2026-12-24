@@ -11,8 +11,8 @@ Evidence for the decision itself is in `docs/working/research-2026-12-23-auto-ap
 
 - `hooks/auto-approve-allowed-commands.sh` (1,073 lines) and `test/auto-approve-allowed-commands.bats` (759). The hook answers `allow` or nothing, never `ask` or `deny`, and never exits 2 on input Claude Code sends (its header, ROLE). [observed]
 - `hooks/wiring.json` wires it in the `PreToolUse` group for `Bash`, beside `live-verify-gate.sh`. [observed]
-- `devcontainer-config/link-claude-home.sh` merges that file into the settings at every container start, through `hooks/lib/wiring-merge.jq`. The merge drops every hook group whose commands all sit under the config dir's `hooks/`, then adds the current ones. So the old entry leaves with no hand edit. [observed: bats case]
-- `shfmt` had one user, this hook. A search of the whole tree for the name finds only the hook, its tests, the Dockerfile, and old records and run data. So its layer goes. [observed: `rg -l --hidden -i shfmt`]
+- `devcontainer-config/link-claude-home.sh` merges that file into the settings at every container start, through `hooks/lib/wiring-merge.jq`. For each event the wiring carries, the merge drops every hook group whose commands all sit under the config dir's `hooks/`, then adds the current ones. So the old entry leaves with no hand edit. [observed: bats case]
+- `shfmt` had one user, this hook. A search of the whole tree for the name found only the hook, its README entry, the Dockerfile, decision records, and old records and run data. So its layer goes. [observed: `rg -l --hidden -i shfmt`]
 
 ## Invariants
 
@@ -35,7 +35,7 @@ By design it cannot: the hook could only turn a prompt into a run. Checked two w
 | Asks or denied | **Runs** | **0** |
 | Not issued | Not issued | 2 (their rule set removes the Bash tool) |
 
-The 16 are: a folder change before another command (`cd /tmp; ls`), two commands on two lines, a variable Claude Code cannot check (`cat $HOME/x`), `$'…'` quoting, a closed descriptor (`ls 1>&-`), a heredoc holding a variable.
+The 16 are: a path outside the project, alone or after `cd` (`ls /tmp`, `cd /tmp; ls`), a folder change before a command that writes (`cd sub && mv a b`; before `git` too, by the fact-check's probe), a variable Claude Code cannot check (`cat $HOME/x`), `$'…'` quoting, a closed descriptor (`ls 1>&-`), a heredoc holding a variable.
 
 **The stored verdicts of the 2.1.354 re-run** (`runs/probe-rerun-2-1-354-2026-12-22/expected/retest-verdicts.tsv`): each probe with the real hook against its twin with none, 129 pairs over seven probes. 53 go from running to asking, 0 the other way. That run used the hook from before its narrowing. [observed]
 
@@ -49,7 +49,7 @@ Where a project's rules allow the parts, the shapes above ask again, `cd DIR && 
 - The wiring test that used the hook as its example now uses the `UserPromptSubmit` group, the one group left with two hooks, because the check needs a group that gained a hook.
 - `hooks/wiring.json`'s comment also said that an edited hook entry is stranded in merged settings. That has been false since FP-161's fix (the merge matches our hook groups by where they live), and this removal depends on it being false, so it is corrected here.
 - That comment and one test comment said `Read()` rules do not cover Bash. They cover some shell reads (the re-test's P5), so both now say "not every shell read".
-- The merge program is not changed to pull one hook out of a group the user has added to. That group is theirs by its own rule; the result is an error line, not a loosened check (pre-mortem, row 3).
+- The merge program is not changed to pull one hook out of a group the user has added to. That group is theirs by its own rule; the result is an error line, or today's behaviour going on, not a loosened check (pre-mortem, rows 3 and 8).
 
 ## Pre-mortem: how the removal could have loosened something
 
@@ -59,11 +59,13 @@ It shipped, and something was less protected than before. How:
 |---|---|---|
 | 1. A deny lived in the hook | A command the hook refused now runs | It never refused; it only stayed silent. Corpus: 0 calls |
 | 2. The commit gate shared its group | Removing the entry unwires `live-verify-gate.sh` too | A bats case asserts that the gate and the guard are each wired exactly once after the merge |
-| 3. The entry stays behind, pointing at a missing file | `bash MISSING` exits 127. Claude Code treats that as a non-blocking error: an error line on each shell command, no approval, no block | Happens only where the user put their own hook into our group, or with `CC_SKIP_HOOK_WIRING=1`, or after a hand merge. The guide says so |
+| 3. The entry stays behind, pointing at a missing file | `bash MISSING` exits 127. Claude Code treats that as a non-blocking error: an error line on each shell command, no approval, no block | Happens where the user put their own hook into our group, or the merge did not run (`CC_SKIP_HOOK_WIRING=1`, no `jq`, unparseable settings, a hand merge). The guide says so |
 | 4. The credentials rule went with it | The login file becomes readable by a shell command that names it | The rule stays in `hooks/wiring.json`; its bats case stays |
 | 5. More prompts push someone to a wider mode or broader rules | A person tired of prompts allows more than the hook did | Real, and outside this change. The decision-log row names the sign that would bring the hook back |
 | 6. The Dockerfile edit breaks the build or drops a check | The image does not build, or another download loses its hash check | The cut is one whole layer; nothing below uses its variables; elan's hash check is untouched. The image was not built here |
 | 7. A later plugin or hook that says `allow` goes unnoticed | An approval nobody reviewed | Not new: this hook never prevented it |
+| 8. The entry and the old file both stay | The hook goes on approving, with nobody maintaining it | Only for an entry under a former config dir or spelled another way (`$HOME/...`), which the merge takes for the user's own; or a bare host where `install.sh` was not rerun. Today's behaviour, not a new permission. In the new image a leftover copy finds no `shfmt` and says nothing. The guide says to delete the entry |
+| 9. The way back | A revert months from now restores a copy of an old Claude Code's rule matching, and it approves what the new one would ask about | Decision-log row 97 asks for its tests and trust probes first |
 
 ## Prior art
 
@@ -105,13 +107,15 @@ jq '[.hooks[][]?.hooks[]?.command | select(contains("auto-approve"))] | length' 
 
 - `0` means the entry is gone. Before the release the same command prints `1`.
 - `command -v shfmt` should then find nothing.
-- Anything but `0` means that a group in that settings file mixes the old entry with a hook of the user's own, or that the container was started with `CC_SKIP_HOOK_WIRING=1`: delete the entry by hand.
+- Anything but `0`: the guide's last bullet lists why an entry can stay. Delete it by hand.
 - On a bare host, `install.sh`'s review shows an `UNWIRE hook:` line.
 
 Also:
 - Watch Q-098 (whether to ship a global allow list) can close, as the roadmap item says.
-- The next image build redoes every layer below the removed one, so it is slower once.
-- `hooks/guard-trusted-writes.py` and `hooks/wiring.json` still explain the guard's silence by issue #39344 ("a hook ask overrides a deny"), which the re-tests found no longer true. Not touched here: another build is changing the guard.
+- The next image build redoes every layer below the removed one. It is slower once, and it installs that day's Claude Code even though `CLAUDE_CODE_REFRESH` did not move, so a failure of the mod check there need not come from this change.
+- Watch Q-492 (re-run the permission probes when Claude Code moves on) also asks for the hook's two trust probes, and three roadmap ideas build on the hook: the version re-probe script (its corpus is the deleted test file, so it must take that from 105c7dc8), "Claude Code can drop a whole settings file the hook accepts", and "The hook reads project settings from its working directory's git root". The last two can close.
+- Decision-log row 53 (the hook's accepted gaps, retired by row 97) still says "Revisit if", so the digest prints it each cycle. Earlier rows are out of this unit's scope; the cycle can close that trigger.
+- `hooks/guard-trusted-writes.py`, `test/hooks/guard-trusted-writes.bats` and one comment in `test/link-claude-home-wiring.bats` still state issue #39344 ("a hook ask overrides a deny") as fact, which the re-tests did not find. `hooks/wiring.json` is corrected here; the rest waits for the build that is changing the guard.
 
 ## Files read
 

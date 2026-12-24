@@ -211,8 +211,8 @@ EOF
 }
 
 @test "the retired auto-approve hook leaves already-merged settings; the user's own Bash hook stays (Q-475)" {
-  # The PreToolUse groups as the last wiring that carried the hook merged them,
-  # with a Bash hook of the user's own beside them. The hook's file is gone.
+  # The Bash group as the last wiring that carried the hook merged it, the
+  # guard's group, and a Bash hook of the user's own. The hook's file is gone.
   [ ! -e "$REPO_ROOT/hooks/auto-approve-allowed-commands.sh" ]
   cat > "$DEST/settings.json" <<EOF
 {

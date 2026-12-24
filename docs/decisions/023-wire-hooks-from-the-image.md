@@ -177,4 +177,6 @@ Notable consequences:
 
 `auto-approve-allowed-commands.sh` and the image's `shfmt` layer are removed (Q-475 [1]; log
 row 97 has the evidence and what would bring them back). What this record says about either
-is history; the rest stands.
+is history. So is "deep equality" in the merge's description and the consequence "Editing
+`wiring.json` strands the old entry": since FP-161's fix (2026-09-12) the merge matches our
+hook groups by where they live, which is why this removal reaches old settings by itself.
