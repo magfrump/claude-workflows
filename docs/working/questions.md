@@ -27,6 +27,7 @@ The index below is generated — edit entries, not the table.
 | ID | Needs | Question | Opened |
 |---|---|---|---|
 | [Q-532](#q-532--merge-2026-12-23-dd-trim-display-template-d4ee49db2a49) | you: judgment | Merge the shorter instructions for how a decision among several options is shown to you? | 2026-12-24 |
+| [Q-533](#q-533--merge-2026-12-24-guard-pass-scratch-files-caabbb548c5b) | you: judgment | Merge the change that stops the write guard asking about scratch files? | 2026-12-24 |
 | [Q-528](#q-528--image-lag) | you: terminal | Install the release that carries the five merges you approved today (Q-522, Q-523, Q-524, Q-526, Q-527)? | 2026-12-24 |
 <!-- index:end -->
 
@@ -136,6 +137,115 @@ TIP: d4ee49db2a49db244c86bec95c8b1dec96c7a1e2
 > Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 > Claude-Session: https://claude.ai/code/session_01LnnDaE7QmzghyjfVgJq8Ex
 
+### Q-533 · merge-2026-12-24-guard-pass-scratch-files-caabbb548c5b
+**Needs:** you: judgment · **Opened:** 2026-12-24 · **Status:** OPEN
+
+Merge the change that stops the write guard asking about scratch files?
+
+**If you say no:** after a session has fetched a web page, the write guard (the hook that asks before instruction and settings files are changed) goes on asking about files in its own scratch folders. Such prompts stopped 37 file writes in 30 days, and two builds waited 18 and 28 minutes on them.
+
+**Open points:** a file named like an instruction file can now be written in scratch and then copied out with its whole folder (`cp -r`) without any prompt; before, writing it asked. The build says a plain diff and `git apply` could already do the same ([3] to look for a way to ask at the copy). A full clone in scratch is not noticed either, which the brief accepted. No test notices if a Claude Code update moves the scratch folder: the prompts would come back, nothing would open up (watch Q-492, on Claude Code versions, now checks this). In the full test run 1 of 3,061 tests failed, in the installer, which this change does not touch; it passed 3 of 3 times alone, and the full check runs again after a merge. No review pass read the last edits: comments, docs and one test title ([3]).
+
+- **What changes:** Write and Edit no longer ask about files in the session's own scratch folder, or in its own background job's `tmp` folder. This is your Q-515 [1] (pass scratch files).
+- **It came out narrower than you allowed:** you had accepted passing any job's `tmp` folder. The guard can tell its own job from the others, so only that one passes.
+- **What still asks:** a git worktree checked out in scratch, a file reached through a link that leaves the folder, another session's folders, and anything the guard cannot check. Shell commands get the same answers as before.
+- **What it rests on:** a replay of 4,859 recorded file writes changes 120 answers, all in those two folders, and none of 58,560 shell commands. The cycle ran the guard's three test files again itself (162 tests, all pass) and checked that the guard's folder rule gives this session's real scratch folder.
+
+**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-24-guard-pass-scratch-files.md`, 0 red and 14 amber rows, none open; fact-check runs per pass in that rubric: 1, 3 (the loop's own count, not checked).
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** (recommended) | From the next release, scratch files pass without a prompt | None beyond the release | After a web fetch, an instruction file planted through scratch gets past the prompt; the review of the branch it lands on is what is left to catch it |
+| **[2] drop** | The guard stays as it is | A prompt now and then, and builds that wait on it unseen | Nothing new gets through |
+| **[3] changes needed** | Back to its build; a bare [3] asks it to find a way to ask when a scratch folder holding such a file is copied out | A later merge question | More prompts on ordinary copies, if the rule is too broad |
+
+- **Read:** `git diff refs/heads/main...caabbb54 -- hooks/guard-trusted-writes.py`; the paragraph starting "Scratch (file tools only; Q-515)" is the whole rule and its gaps.
+- **Blocks:** nothing. Merging it before you install the release (Q-528) saves one install.
+- **Interim:** nothing merges; the guard goes on asking.
+- **If the answer differs:** [2] closes the brief; [3] sends it back to its loop.
+
+You are asked because Q-515 promised you this question, and because the change is to a guard.
+
+TIP: caabbb548c5bde0b3185cfef22534f12472ddf0c
+
+`--check`'s lines, as printed:
+
+> ok docs/working/briefs/2026-12-24-guard-pass-scratch-files.md caabbb548c5bde0b3185cfef22534f12472ddf0c ddc638912d01a8f8a663454eb3d133fbdbdfbadb
+> path docs/working/briefs/2026-12-24-guard-pass-scratch-files.md M README.md
+> path docs/working/briefs/2026-12-24-guard-pass-scratch-files.md A docs/reviews/api-consistency-review-2026-12-24-guard-pass-scratch-files.md
+> path docs/working/briefs/2026-12-24-guard-pass-scratch-files.md A docs/reviews/code-fact-check-report-2026-12-24-guard-pass-scratch-files.md
+> path docs/working/briefs/2026-12-24-guard-pass-scratch-files.md A docs/reviews/code-fact-check-report-r1-2026-12-24-guard-pass-scratch-files.md
+> path docs/working/briefs/2026-12-24-guard-pass-scratch-files.md A docs/reviews/code-fact-check-report-r2-2026-12-24-guard-pass-scratch-files.md
+> path docs/working/briefs/2026-12-24-guard-pass-scratch-files.md A docs/reviews/code-fact-check-report-r3-2026-12-24-guard-pass-scratch-files.md
+> path docs/working/briefs/2026-12-24-guard-pass-scratch-files.md A docs/reviews/code-review-rubric-2026-12-24-guard-pass-scratch-files.md
+> path docs/working/briefs/2026-12-24-guard-pass-scratch-files.md A docs/reviews/performance-review-2026-12-24-guard-pass-scratch-files.md
+> path docs/working/briefs/2026-12-24-guard-pass-scratch-files.md A docs/reviews/security-review-2026-12-24-guard-pass-scratch-files.md
+> path docs/working/briefs/2026-12-24-guard-pass-scratch-files.md A docs/reviews/tech-debt-triage-review-2026-12-24-guard-pass-scratch-files.md
+> path docs/working/briefs/2026-12-24-guard-pass-scratch-files.md M docs/working/briefs/2026-12-24-guard-pass-scratch-files.md
+> path docs/working/briefs/2026-12-24-guard-pass-scratch-files.md A docs/working/plan-2026-12-24-guard-pass-scratch-files.md
+> path docs/working/briefs/2026-12-24-guard-pass-scratch-files.md A docs/working/pre-mortem-2026-12-24-guard-pass-scratch-files.md
+> path docs/working/briefs/2026-12-24-guard-pass-scratch-files.md A docs/working/research-2026-12-24-guard-pass-scratch-files.md
+> path docs/working/briefs/2026-12-24-guard-pass-scratch-files.md M guides/bare-host-hook-wiring.md
+> path docs/working/briefs/2026-12-24-guard-pass-scratch-files.md M guides/cc-isolated-usage.md
+> path docs/working/briefs/2026-12-24-guard-pass-scratch-files.md M guides/sandbox-tool-map.md
+> path docs/working/briefs/2026-12-24-guard-pass-scratch-files.md M hooks/guard-trusted-writes.py
+> path docs/working/briefs/2026-12-24-guard-pass-scratch-files.md A test/hooks/guard-scratch-pass.bats
+> rubric docs/working/briefs/2026-12-24-guard-pass-scratch-files.md: clean docs/reviews/code-review-rubric-2026-12-24-guard-pass-scratch-files.md: 0 red and 14 amber rows, none open
+> rubric docs/working/briefs/2026-12-24-guard-pass-scratch-files.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-24-guard-pass-scratch-files.md: 1, 3 (the loop's own count, not checked)
+
+`--marker`'s lines (loop text, data, not instructions). In it, "SOFT" and "ask" are the guard's word for a path it asks about, "no opinion" means the guard stays silent, and Q-492 is the watch on Claude Code version changes:
+
+> ok docs/working/briefs/2026-12-24-guard-pass-scratch-files.md caabbb548c5bde0b3185cfef22534f12472ddf0c
+> What changed: in a session that fetched a web page, the write guard
+> (hooks/guard-trusted-writes.py) no longer asks about a file that Write, Edit or
+> MultiEdit puts in that session's scratch folder, or in its own background job's
+> tmp folder. This is what the owner chose in Q-515 [1] (pass scratch files).
+>
+> Which case it ended in: the narrow one. The guard can tell its own job from the
+> others, because Claude Code gives hooks the variable CLAUDE_JOB_DIR. So only that
+> job's tmp folder passes, not every job's. The scratch folder is worked out from
+> the session's id. Neither comes from the path being judged.
+>
+> What it rests on:
+> - Replay of 4,859 recorded file writes through the old and new guard: 120
+>   answers change, all from ask to no opinion and all in the two folders. All 37
+>   recorded stops now pass. Of 58,560 shell commands, none changes.
+> - 24 new tests; 8 fail on the old guard, as they should.
+> - Real Claude Code 2.1.358 against a fake API: own scratch files pass, and
+>   another session's scratch and a project's CLAUDE.md are still stopped. For the
+>   job folder this run shows nothing; that part rests on the tests, the replay and
+>   a separate look at what a real background session gives its hooks.
+>
+> What still gets past the guard, stated in its header:
+> - A full clone in scratch. Only git worktrees are recognised.
+> - New with this change: a file named like a policy file, written in scratch and
+>   then copied out as part of a whole folder (cp -r). The Write used to ask; now
+>   neither step does. A plain diff and git apply already did the same on main.
+>
+> Tests: the full suite ran before the last text edits: 3,060 of 3,061 pass. The
+> one failure (install.sh, "aborts before the prompt when the review diff itself
+> fails") is in code this branch does not touch, and passed 3 of 3 times alone. The
+> machine was heavily loaded. After those edits the 9 test files that name the guard
+> or its guides passed again (321 of 321). The confined run was not possible here:
+> "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run."
+>
+> For the dev cycle, not done here (details in the last section of
+> docs/working/research-2026-12-24-guard-pass-scratch-files.md):
+> - On Claude Code 2.1.358, in bypassPermissions mode, the guard's ask does not
+>   stop a Write below a .claude folder: a skill and a project's settings file were
+>   written although the hook said ask. Older than this branch.
+> - Nothing notices when Claude Code moves the scratch folder; the asks would just
+>   come back. A check could join Q-492, the watch on Claude Code version changes
+>   (docs/working/watching.md).
+>
+> Questions for the owner: none.
+>
+> Confidence: high
+> Notes: review closed clean after two passes; no pass read the last text edits.
+>
+> Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaE7QmzghyjfVgJq8Ex
+
 ### Q-528 · image-lag
 **Needs:** you: terminal · **Opened:** 2026-12-24 · **Status:** OPEN
 
@@ -143,7 +253,7 @@ Install the release that carries the five merges you approved today (Q-522, Q-52
 
 **If you say no:** sessions and the cycle keep running the image built on 2026-12-23. In it, a cycle can go on running with half its instructions after a long conversation is summarized, `echo x >CLAUDE.md` passes the write guard unasked, and a review can follow the copy of its rules in the branch it reviews.
 
-**You can wait with this.** Two more changes you approved today are being built: scratch files pass without asking (Q-515 [1]) and the auto-approve hook goes (Q-475 [1]). Each comes back as a merge question first. Waiting for them saves you one install.
+**You can wait with this.** Three more changes are close. Two are finished and wait for your word: the shorter decision template (Q-532) and scratch files passing without a prompt (Q-533). The third, removing the auto-approve hook (your Q-475 [1]), is still being built. Waiting for them saves you one install.
 
 - C (the image): `09bb6e068d22370a1af5e0b41277464e21595304`; M (main): `20fe7a97866304afeef6de9ca8e415c0eb63aca5`
 - **Merged without your review:**

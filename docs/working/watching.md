@@ -253,6 +253,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-23 (iteration 2026-12-24-0344 UTC):** `scanned 30f1c08c6243aaeacb5abdf473a5fca59422ba8b..09bb6e068d22370a1af5e0b41277464e21595304 commits=2 missing=0 next-cursor=09bb6e068d22370a1af5e0b41277464e21595304`. Not met.
 - **2026-12-24 (iteration 2026-12-24-0835 UTC):** `scanned 09bb6e068d22370a1af5e0b41277464e21595304..587faf6f50f3ca70ef0e73d9fd494aef9aaad3bd commits=42 missing=0 next-cursor=587faf6f50f3ca70ef0e73d9fd494aef9aaad3bd`. Not met.
 - **2026-12-24 (iteration 2026-12-24-2144 UTC):** `scanned 587faf6f50f3ca70ef0e73d9fd494aef9aaad3bd..07173485b205ec262b612b75c147465c4ddac816 commits=64 missing=0 next-cursor=07173485b205ec262b612b75c147465c4ddac816`. It also printed the note that the hook's patterns differ between the cursor and the tip, expected once after 490642fb. Not met.
+- **2026-12-24 (iteration 2026-12-24-2227 UTC):** `scanned 07173485b205ec262b612b75c147465c4ddac816..ac85a317ceff97bf82327c686e68f7f77857a628 commits=5 missing=0 next-cursor=ac85a317ceff97bf82327c686e68f7f77857a628`. Not met.
 
 ### Q-413 · approval-carry-build-trigger
 **Needs:** trigger · **Opened:** 2026-12-02 · **Status:** OPEN
@@ -315,6 +316,7 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-23 (iteration 2026-12-24-0313 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. No new pair. Not met.
 - **2026-12-23 (iteration 2026-12-24-0344 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. No new pair. Not met.
 - **2026-12-24 (iteration 2026-12-24-2144 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. No new pair. Not met.
+- **2026-12-24 (iteration 2026-12-24-2227 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. No new pair. Not met.
 
 ### Q-446 · merge-approval-revisit-3
 **Needs:** trigger · **Opened:** 2026-12-09 · **Status:** OPEN
@@ -355,6 +357,7 @@ Has the container's Claude Code moved past the version the 2026-12-22 probe re-r
 - **2026-12-22 (iteration 2026-12-23-0359 UTC):** the container now prints 2.1.357. The changelog on GitHub, read today, now lists 2.1.355, 2.1.356 and 2.1.357, each with the one line "Bug fixes and reliability improvements": no permission, hook, plugin or mod change is named, so by this watch's rule no re-run is filed. The 2.1.354 results stand; read again when the version next moves.
 - **2026-12-23 (iteration 2026-12-24-0344 UTC):** the container still prints 2.1.357. Not met.
 - **2026-12-24 (iteration 2026-12-24-0835 UTC):** the container now prints 2.1.358. Its changelog has not been read: a web fetch would mark this session, and skill edits by its builds would then wait on prompts. To read in a session that runs no builds.
+- **2026-12-24 (iteration 2026-12-24-2227 UTC):** the container still prints 2.1.358. **Added to what a version change re-checks,** once Q-533 (scratch files pass the write guard) has merged: work out a running session's scratch folder as `_scratch_roots` in `hooks/guard-trusted-writes.py` does, and see that it exists. If it does not, the prompts on scratch files are back. Measured today for this session: they agree.
 
 ### Q-496 · git-exec-state-release-checks
 **Needs:** deferred · **Opened:** 2026-12-22 · **Status:** OPEN
@@ -440,6 +443,7 @@ Does the owner still get a merge entry for a branch that could have merged itsel
 - **Interim:** the rule stands as merged; no script checks it.
 - **2026-12-24 (iteration 2026-12-24-0835 UTC):** two entries read. Q-524 (the write guard and `>CLAUDE.md` with no space): `forced` (`docs/failure-patterns.md`, whose new entries its brief asks for). Q-527 (review agents follow the installed skill files): `forced` (`skills/code-review/SKILL.md` and `skills/draft-review/SKILL.md`, both asked for by its brief). Q-522, Q-523 and Q-526 are `merge-gate-` entries and Q-525 is not a merge entry, so they are not read. Not met.
 - **2026-12-24 (iteration 2026-12-24-2144 UTC):** one entry read. Q-532 (the shorter decision template): `forced` (`workflows/divergent-design.md`, which its brief asks for). Q-528 is a release entry, so it is not read. Not met.
+- **2026-12-24 (iteration 2026-12-24-2227 UTC):** one entry read. Q-533 (scratch files pass the write guard): `forced` (`hooks/guard-trusted-writes.py`, which its brief asks for). Not met.
 
 ### Q-519 · open-points-line-falsifier
 **Needs:** trigger · **Opened:** 2026-12-23 · **Status:** OPEN
@@ -455,6 +459,7 @@ Does the `**Open points:**` line on merge entries tell the owner the truth, and 
 - **2026-12-23 (iteration 2026-12-24-0344 UTC):** the image `09bb6e06` holds a541fadf, so merge entries carry the line from now on. None filed yet.
 - **2026-12-24 (iteration 2026-12-24-0835 UTC):** five entries carry the line (Q-522, Q-523, Q-524, Q-526, Q-527); none is answered yet.
 - **2026-12-24 (iteration 2026-12-24-2144 UTC):** the five entries of the line above are answered, each [1]; none said "none that the record shows". A sixth, Q-532, carries the line and is open. 5 of 10.
+- **2026-12-24 (iteration 2026-12-24-2227 UTC):** a seventh entry, Q-533, carries the line and is open. Still 5 of 10 answered.
 
 ### Q-520 · subagent-refusal-after-release
 **Needs:** deferred · **Opened:** 2026-12-23 · **Status:** OPEN
