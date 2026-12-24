@@ -1,0 +1,75 @@
+"""Replay a session's subagent tool calls through the write guard and count its answers.
+
+usage: replay.py GUARD SUBAGENTS_DIR [--no-agent-id] [--until=ISO_TIME] [--list]
+  GUARD           the hooks/guard-trusted-writes.py to ask
+  SUBAGENTS_DIR   ~/.claude/projects/<project>/<session id>/subagents
+  --no-agent-id   leave agent_id out, as the guard before 2026-12-23 saw every call
+  --until=TIME    only calls made before TIME (a session goes on after it was measured)
+  --list          also print each asked or denied call's tool, wait and agent (no content)
+
+Every Bash, Edit, Write and MultiEdit call is asked as if the session had already
+fetched web content (a marker in a temp dir), so calls from before its first fetch
+count too. A call's wait runs from its request to its result, so it includes the
+time the command ran. Prints counts only: transcripts hold private text.
+Stored with a .txt suffix so the repo's sweeps skip it.
+"""
+import collections, concurrent.futures, datetime, json, os, pathlib, subprocess, sys, tempfile
+
+args = [a for a in sys.argv[1:] if not a.startswith("--")]
+guard, root = args[0], pathlib.Path(args[1])
+with_id, listing = "--no-agent-id" not in sys.argv, "--list" in sys.argv
+
+
+def parse(stamp):
+    return datetime.datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+
+
+until = next((parse(a[8:]) for a in sys.argv if a.startswith("--until=")), None)
+
+
+def decision(call, env):
+    data = {"session_id": "replay", "cwd": call["cwd"], "tool_name": call["name"],
+            "tool_input": call["input"]}
+    if with_id:
+        data["agent_id"] = call["agent"]
+    out = subprocess.run([sys.executable, guard], input=json.dumps(data), env=env,
+                         capture_output=True, text=True, check=True).stdout
+    return json.loads(out)["hookSpecificOutput"]["permissionDecision"] if out else "none"
+
+
+files = sorted(root.glob("*.jsonl"))
+if not files:
+    sys.exit(f"no transcripts in {root}")
+calls, untimed = {}, 0  # untimed: message rows with no timestamp, left out
+for path in files:
+    for line in path.open(encoding="utf-8"):
+        row = json.loads(line)
+        content = (row.get("message") or {}).get("content")
+        if not isinstance(content, list):
+            continue
+        if "timestamp" not in row:
+            untimed += 1
+            continue
+        at = parse(row["timestamp"])
+        for b in content:
+            if b.get("type") == "tool_use" and b["name"] in ("Bash", "Edit", "Write", "MultiEdit"):
+                if until is None or at < until:
+                    calls.setdefault(b["id"], dict(b, at=at, cwd=row.get("cwd"), agent=path.stem))
+            elif b.get("type") == "tool_result" and b["tool_use_id"] in calls:
+                calls[b["tool_use_id"]].setdefault("done", at)
+
+counts = collections.Counter()
+with tempfile.TemporaryDirectory() as taint, concurrent.futures.ThreadPoolExecutor(6) as pool:
+    pathlib.Path(taint, "replay").touch()
+    env = dict(os.environ, CC_WEB_TAINT_DIR=taint)
+    for call, answer in zip(calls.values(), pool.map(lambda c: decision(c, env), calls.values())):
+        secs = (call["done"] - call["at"]).total_seconds() if "done" in call else None
+        wait = ("no result" if secs is None else "under 1 min" if secs < 60
+                else "1 to 10 min" if secs <= 600 else "over 10 min")
+        counts[call["name"], answer, wait] += 1
+        if listing and answer != "none":
+            print(call["name"], answer, "?" if secs is None else round(secs), call["agent"])
+print(f"{len(files)} transcripts, {len(calls)} calls, agent_id {'set' if with_id else 'absent'}, "
+      f"{untimed} untimed rows left out")
+for (tool, answer, wait), n in sorted(counts.items()):
+    print(f"{tool:10} {answer:5} {wait:12} {n}")

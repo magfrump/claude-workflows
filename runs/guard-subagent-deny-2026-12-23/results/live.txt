@@ -1,10 +1,10 @@
 claude --version: 2.1.357 (Claude Code)
-guard under test: e09e64d3dde46d4e32649cbc26c62e7a0b8ba6c3
+guard under test: 4fceec434226cd79a77bba54f0058e173c3425fe
 == base guard
 hook input:
-{"session_id":"d91d1755-063c-4d7e-882c-2dcd1a521d38","has_agent_id":false,"agent_type":null,"command":"echo x > T/note.txt; cat T/home/.claude/skills/s/SKILL.md"}
-{"session_id":"d91d1755-063c-4d7e-882c-2dcd1a521d38","has_agent_id":true,"agent_type":"general-purpose","command":"echo x > T/note.txt; cat T/home/.claude/skills/s/SKILL.md"}
-{"session_id":"d91d1755-063c-4d7e-882c-2dcd1a521d38","has_agent_id":true,"agent_type":"general-purpose","command":"cat T/home/.claude/skills/s/SKILL.md"}
+{"session_id":"b5844816-7661-4608-ac15-3ef954bc5382","has_agent_id":false,"agent_type":null,"command":"echo x > T/note.txt; cat T/home/.claude/skills/s/SKILL.md"}
+{"session_id":"b5844816-7661-4608-ac15-3ef954bc5382","has_agent_id":true,"agent_type":"general-purpose","command":"echo x > T/note.txt; cat T/home/.claude/skills/s/SKILL.md"}
+{"session_id":"b5844816-7661-4608-ac15-3ef954bc5382","has_agent_id":true,"agent_type":"general-purpose","command":"cat T/home/.claude/skills/s/SKILL.md"}
 prompts the client was sent (can_use_tool):
 {"tool":"Bash","command":"echo x > T/note.txt; cat T/home/.claude/skills/s/SKILL.md"}
 {"tool":"Bash","command":"echo x > T/note.txt; cat T/home/.claude/skills/s/SKILL.md"}
@@ -16,14 +16,14 @@ commands the shell was given:
 cat T/home/.claude/skills/s/SKILL.md
 == new guard
 hook input:
-{"session_id":"f0a38712-dfb9-44cf-8322-2fe017a2c66a","has_agent_id":false,"agent_type":null,"command":"echo x > T/note.txt; cat T/home/.claude/skills/s/SKILL.md"}
-{"session_id":"f0a38712-dfb9-44cf-8322-2fe017a2c66a","has_agent_id":true,"agent_type":"general-purpose","command":"echo x > T/note.txt; cat T/home/.claude/skills/s/SKILL.md"}
-{"session_id":"f0a38712-dfb9-44cf-8322-2fe017a2c66a","has_agent_id":true,"agent_type":"general-purpose","command":"cat T/home/.claude/skills/s/SKILL.md"}
+{"session_id":"93d187b3-2a31-4419-9d47-e0729aa8ba46","has_agent_id":false,"agent_type":null,"command":"echo x > T/note.txt; cat T/home/.claude/skills/s/SKILL.md"}
+{"session_id":"93d187b3-2a31-4419-9d47-e0729aa8ba46","has_agent_id":true,"agent_type":"general-purpose","command":"echo x > T/note.txt; cat T/home/.claude/skills/s/SKILL.md"}
+{"session_id":"93d187b3-2a31-4419-9d47-e0729aa8ba46","has_agent_id":true,"agent_type":"general-purpose","command":"cat T/home/.claude/skills/s/SKILL.md"}
 prompts the client was sent (can_use_tool):
 {"tool":"Bash","command":"echo x > T/note.txt; cat T/home/.claude/skills/s/SKILL.md"}
 tool results Claude Code returned:
 {"id":"toolu_main_001","is_error":true,"content":"QPP-PROMPTED"}
-{"id":"toolu_sub_000","is_error":true,"content":"PreToolUse:Bash hook error: This Bash command writes something and names a trusted-policy file (a skill, memory, command or agent file, a CLAUDE.md or AGENTS.md, or an .mdc rule), and this session fetched web content. The guard cannot tell from the text which file is written. The main thread would be asked; you are a subagent, whose prompt can wait unseen, so the command is refused and nothing ran. Don't retry it as it is. If the policy file is only read or named, run the read and the write as two separate commands, or read it with the Read tool. Put text that names it (a script, a brief, a commit message) in a file with the Write tool and pass that file by path, as in `git commit -F <file>`. If the command does change a policy file, make that change with the Edit or Write tool, which asks the owner: a script that writes these files breaks the same rule. If no one may be there to answer, leave the file as it is, go on with the rest, and name the change in your report.\n(sources not recorded; marker: T/taint/f0a38712-dfb9-44cf-8322-2fe017a2c66a)"}
+{"id":"toolu_sub_000","is_error":true,"content":"PreToolUse:Bash hook error: This Bash command looks like it writes something and names a trusted-policy file (a skill, memory, command or agent file, a CLAUDE.md, CLAUDE.local.md or AGENTS.md, or an .mdc rule), and this session fetched web content. The guard cannot tell from the text which file is written. The main thread would be asked; you are a subagent, whose prompt can wait unseen, so the command is refused and nothing ran. Don't retry it as it is. In this session Bash must not change such a file, directly or through a script. If the command only reads or names the file, run the read and the write as two separate commands; if a read is refused on its own, use the Read tool. Put prose that names the file (a brief, a commit message), or a script that only reads it, in a file with the Write tool and pass that file by path, as in `git commit -F <file>`. If the command does change a policy file, make that change with the Edit or Write tool, where the owner can be asked. If no one may be there to answer, leave the file as it is, go on with the rest, and name the change in your report."}
 {"id":"toolu_sub_001","is_error":false,"content":"QPP-RAN"}
 commands the shell was given:
 cat T/home/.claude/skills/s/SKILL.md

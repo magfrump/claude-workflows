@@ -124,12 +124,15 @@ real_writes() {
   expect "0 none" "git commit -F /tmp/scratch/msg" tainted agent1
 }
 
-@test "the subagent deny offers no script route for a real write and names the fetches" {
+@test "the subagent deny rules out a script that writes, and leaves web-influenced fetch targets out" {
   echo '{"t":"2026-12-23T01:00:00Z","tool":"WebFetch","target":"https://example.test/p"}' \
     > "$CC_WEB_TAINT_DIR/tainted"
   expect "0 deny" "echo x > $SKILL" tainted agent1
   [[ "$(reason)" == *"Edit or Write tool"* ]]
-  [[ "$(reason)" == *"a script that writes"*"breaks the same rule"* ]]
+  [[ "$(reason)" == *"must not change such a file, directly or through a script"* ]]
+  [[ "$(reason)" != *"example.test"* ]]
+  # The main thread's ask, which a person reads, still lists them.
+  expect "0 ask" "echo x > $SKILL" tainted
   [[ "$(reason)" == *"https://example.test/p"* ]]
 }
 
@@ -147,21 +150,23 @@ real_writes() {
   local long
   long=$(printf 'a%.0s' {1..300})     # too long for a file name, for any uid
   expect "0 deny" "echo x > $SKILL" "$long" agent1
-  [[ "$(reason)" == *"could not read"*"File name too long"* ]]
+  [[ "$(reason)" == *"could not read"*"File name too long"*"error in your report"* ]]
   expect "0 none" "ls" "$long" agent1
 }
 
 @test "a subagent's file tools and the hard rules are unchanged" {
-  local got
+  local got tool
   file_tool() {
-    jq -n -c --arg f "$1" \
-      '{session_id:"tainted", agent_id:"agent1", tool_name:"Write", tool_input:{file_path:$f}}' \
+    jq -n -c --arg t "$1" --arg f "$2" \
+      '{session_id:"tainted", agent_id:"agent1", tool_name:$t, tool_input:{file_path:$f}}' \
       | python3 "$GUARD"
   }
-  got=$(file_tool "$HOME/.claude/skills/s/SKILL.md" | jq -r '.hookSpecificOutput.permissionDecision')
-  [ "$got" = ask ] || { echo "skill Write: $got"; return 1; }
-  got=$(file_tool "$HOME/.claude/settings.json")
-  [ -z "$got" ] || { echo "settings Write: $got"; return 1; }
+  for tool in Edit Write MultiEdit; do
+    got=$(file_tool "$tool" "$HOME/.claude/skills/s/SKILL.md" | jq -r '.hookSpecificOutput.permissionDecision')
+    [ "$got" = ask ] || { echo "skill $tool: $got"; return 1; }
+    got=$(file_tool "$tool" "$HOME/.claude/settings.json")
+    [ -z "$got" ] || { echo "settings $tool: $got"; return 1; }
+  done
   # The hard Bash rule keeps its own text, tainted or not.
   local s
   for s in tainted clean; do

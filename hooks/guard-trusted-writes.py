@@ -58,7 +58,8 @@ Two tiers of policy path:
           them with no gate at all; they are SOFT instead.
           Legitimately edited. Gated to "ask" only when the session is web-tainted,
           or when its taint marker cannot be read (taint_state(): e.g. an
-          unsearchable taint dir), and then the ask names the error.
+          unsearchable taint dir), and then the ask names the error. (A subagent's
+          Bash command is denied instead: see the Bash tiers below.)
           The ask lists the session's last few fetches from the marker's log
           (fetch_summary(); web-taint-mark.py writes it) and names the marker path.
           Worktrees (file tools only): a path inside a linked git worktree under a
@@ -257,7 +258,7 @@ def taint_state(sid: str):
     (FileNotFoundError, which a missing taint dir also gives) is untainted, and so
     is a call with no usable session id, for which no marker can exist. Any
     other error (an unsearchable dir, a name too long, a dir path that is a file)
-    is unknown: tainted is None and error names it, and the caller asks (H2).
+    is unknown: tainted is None and error names it, and the caller stops the call (H2).
     Called only once the call is known to be SOFT, so no HARD decision waits on
     it. os.stat rather than Path.exists(), which also returns False on some
     errors (ENOTDIR and ELOOP on Python 3.11), so it cannot tell a missing
@@ -273,19 +274,22 @@ def taint_state(sid: str):
         return None, _clean(f"{type(e).__name__}: {e}", 300)
 
 # The deny for a subagent's Bash command that would ask on the main thread. It has
-# to be enough to go on from, since the agent acts on it alone.
+# to be enough to go on from, since the agent acts on it alone. It leaves out the
+# ask's fetch list: those URLs and queries can carry web text, and this reader is a
+# model that may have fetched nothing.
 SUBAGENT_BASH = (
-    "This Bash command writes something and names a trusted-policy file (a skill, memory, "
-    "command or agent file, a CLAUDE.md or AGENTS.md, or an .mdc rule), and {why}. The guard "
-    "cannot tell from the text which file is written. The main thread would be asked; you are "
-    "a subagent, whose prompt can wait unseen, so the command is refused and nothing ran. "
-    "Don't retry it as it is. If the policy file is only read or named, run the read and the "
-    "write as two separate commands, or read it with the Read tool. Put text that names it (a "
-    "script, a brief, a commit message) in a file with the Write tool and pass that file by "
-    "path, as in `git commit -F <file>`. If the command does change a policy file, make that "
-    "change with the Edit or Write tool, which asks the owner: a script that writes these "
-    "files breaks the same rule. If no one may be there to answer, leave the file as it is, "
-    "go on with the rest, and name the change in your report.")
+    "This Bash command looks like it writes something and names a trusted-policy file (a "
+    "skill, memory, command or agent file, a CLAUDE.md, CLAUDE.local.md or AGENTS.md, or an "
+    ".mdc rule), and {why}. The guard cannot tell from the text which file is written. The "
+    "main thread would be asked; you are a subagent, whose prompt can wait unseen, so the "
+    "command is refused and nothing ran. Don't retry it as it is. In this session Bash must "
+    "not change such a file, directly or through a script. If the command only reads or names "
+    "the file, run the read and the write as two separate commands; if a read is refused on "
+    "its own, use the Read tool. Put prose that names the file (a brief, a commit message), or "
+    "a script that only reads it, in a file with the Write tool and pass that file by path, as "
+    "in `git commit -F <file>`. If the command does change a policy file, make that change "
+    "with the Edit or Write tool, where the owner can be asked. If no one may be there to "
+    "answer, leave the file as it is, go on with the rest, and name the change in your report.")
 
 def soft_gate(sid: str, what: str, review: str, subagent_bash: bool = False):
     """Ask for a SOFT write when the session is web-tainted, or when its taint
@@ -297,7 +301,8 @@ def soft_gate(sid: str, what: str, review: str, subagent_bash: bool = False):
         why = (f"the guard could not read whether this session fetched web content ({err})"
                if err else "this session fetched web content")
         emit("deny", SUBAGENT_BASH.format(why=why)
-                     + ("" if err else fetch_summary(TAINT_DIR / sid)))
+                     + (" Name the guard's error in your report too: only the owner can fix "
+                        "it, outside Claude." if err else ""))
     if err:
         emit("ask", f"The trusted-policy write guard could not read whether this session "
                     f"fetched web content ({err}), and {what}. Review it for {review} "

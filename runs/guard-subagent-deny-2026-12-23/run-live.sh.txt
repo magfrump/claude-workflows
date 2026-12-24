@@ -2,8 +2,8 @@
 # Live check for the subagent deny (2026-12-23): the real `claude` against the
 # fake Messages API of runs/edit-deny-probe-2026-12-15/harness/ (no model, no
 # quota, no network). One session per guard: the main thread starts a subagent
-# with the Agent tool, the subagent issues a Bash command that writes a scratch
-# file and names an installed skill, then the main thread issues the same one.
+# with the Agent tool; the subagent and the main thread each issue the same Bash
+# command, which writes a scratch file and names an installed skill.
 #
 # usage: run-live.sh NEW_CHECKOUT BASE_COMMIT OUT_FILE
 #   NEW_CHECKOUT  checkout whose hooks/guard-trusted-writes.py is under test

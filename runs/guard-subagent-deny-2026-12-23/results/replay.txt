@@ -1,0 +1,33 @@
+Counts from replay.py.txt over the subagents of session 2d0ab6ea (guard blob 4fceec43).
+
+== --no-agent-id --until=2026-12-23T08:46:00Z (the calls first measured, as the old guard saw them)
+185 transcripts, 3465 calls, agent_id absent, 1919 untimed rows left out
+Bash       ask   1 to 10 min  6
+Bash       ask   over 10 min  12
+Bash       ask   under 1 min  5
+Bash       deny  1 to 10 min  6
+Bash       deny  over 10 min  1
+Bash       deny  under 1 min  38
+Bash       none  1 to 10 min  731
+Bash       none  over 10 min  9
+Bash       none  under 1 min  2566
+Edit       none  under 1 min  11
+Write      ask   over 10 min  1
+Write      ask   under 1 min  1
+Write      none  over 10 min  1
+Write      none  under 1 min  77
+
+== agent_id set, the whole session
+185 transcripts, 4191 calls, agent_id set, 1919 untimed rows left out
+Bash       deny  1 to 10 min  12
+Bash       deny  over 10 min  16
+Bash       deny  under 1 min  45
+Bash       none  1 to 10 min  928
+Bash       none  over 10 min  9
+Bash       none  under 1 min  2963
+Edit       none  under 1 min  16
+Write      ask   over 10 min  1
+Write      ask   under 1 min  1
+Write      none  1 to 10 min  2
+Write      none  over 10 min  1
+Write      none  under 1 min  197

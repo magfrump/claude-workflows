@@ -15,7 +15,7 @@
 
 ## What exists
 
-- `hooks/guard-trusted-writes.py`, `bash_targets`: a command with a write of any kind (`WRITE_PRIMITIVE`) that names a hard policy file is `hard` (denied); one that names a soft one (`SOFT_FRAG`: a path below `.claude/skills`, `memories`, `commands` or `agents`, a `CLAUDE.md`, `AGENTS.md` or `.mdc` name) is `soft`. [observed]
+- `hooks/guard-trusted-writes.py`, `bash_targets`: a command with a write of any kind (`WRITE_PRIMITIVE`) that names a hard policy file is `hard` (denied); one that names a soft one (`SOFT_FRAG`: a path below `.claude/skills`, `memories`, `commands` or `agents`, a `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md` or `.mdc` name) is `soft`. [observed]
 - `soft_gate` asks when the session's web marker exists or cannot be read, for Bash and for the file tools. Nothing in the hook reads who is calling. [observed]
 - `hooks/web-taint-mark.py` writes one marker per `session_id`. A subagent's calls carry the parent's id, so one fetch marks everyone (the live run below; the guide had this as "not verified" for the Agent tool). [observed]
 - Claude Code 2.1.357 describes `agent_id` in its hook input as "Present only when the hook fires from within a subagent ... Absent for the main thread, even in --agent sessions. Use this field (not agent_type) to distinguish subagent calls". [observed, in the installed binary]
@@ -124,7 +124,7 @@ Survivors: 2, 5, 6.
 - **2, falsifiable:** if chosen, a replay at the first cycle after a release finds no subagent Bash call asked by this rule; counter-evidence is one such call, or an agent that retries the refused command unchanged and stops.
 - **Boring alternative** (on 5): 2 alone removes every hang. 5 saves about 20 extra turns in a session as busy as the measured one. That does not pay for a parser of the kind Q-048 had to withdraw.
 - **Invert** (on 2): the best case for asking is an owner at the desk with a foreground subagent. `agent_id` does not tell foreground from background, so that owner loses the ask for shell commands. The way round costs a turn, and a real edit still asks by Edit or Write.
-- **Failure-driven** (on 2): a refused agent might write a script to get past the guard. A script run by path is not seen by the guard today either (its `TODO(A8)` note); the text says a script that writes these files breaks the rule.
+- **Failure-driven** (on 2): a refused agent might write a script to get past the guard. A script run by path is not seen by the guard today either (its `TODO(A8)` note); the text says a script must not change these files either.
 
 **Path A**, over 80% confident: option 2. Revisit if the replay finds a refused agent stopping its loop, if Claude Code drops or renames `agent_id`, or if more than 50 commands a session are refused.
 
@@ -153,7 +153,7 @@ It is June 2027 and the change failed. What happened?
 
 1. **The field went away.** A release renamed `agent_id`. Subagents were asked again and loops hung as before; nothing else broke. Guard: absent means ask, never pass; the live run can be repeated on a new release.
 2. **Loops stopped instead of hanging.** An agent read the refusal as "this task is forbidden" and ended its work. Guard: the text says what to do next, and the shapes split as it says get no opinion (a test).
-3. **The refusal taught a way past the guard.** An agent that meant to change a skill wrote a script and ran it. Guard: the text sends a real edit to Edit or Write and says a script breaks the rule. The gap is older than this change and stays.
+3. **The refusal taught a way past the guard.** An agent that meant to change a skill wrote a script and ran it. Guard: the text sends a real edit to Edit or Write and says Bash must not change the file by a script either. The gap is older than this change and stays.
 4. **A hard rule went soft.** The new branch ran before the hard check. Guard: it sits inside the soft branch; a test pins the hard text in a subagent.
 
 ### Bypass families
@@ -176,7 +176,7 @@ From the hooks and settings in this repo:
 
 - **This guard's ask on Edit, Write or MultiEdit** for a soft policy file in a marked session. One Write waited 17.7 minutes in the measured session, on a test fixture named `.claude/settings.json`.
   - **A build that edits a skill meets it on every edit** once any agent in the session has fetched a page (the dev cycle's orchestrator reported this during the build, and I repeated it on the image's guard and on this branch's). In a checkout, an Edit asks for `skills/dev-cycle/SKILL.md`, `skills/code-review/references/rubric.md`, `CLAUDE.md`, `AGENTS.md` and `global-instructions/CLAUDE.md`. It gets no opinion for `hooks/guard-trusted-writes.py`, `test/hooks/guard-trusted-writes.bats`, `workflows/pr-prep.md` and `devcontainer-config/cc-sni-proxy.py`, nor for any of the nine in a session that fetched nothing. This branch does not change that.
-- **Claude Code's own prompt for a Bash command no rule allows.** `hooks/wiring.json` ships only `deny` rules, so what runs unasked depends on the owner's settings and permission mode; `hooks/auto-approve-allowed-commands.sh` can only allow, and stays silent on substitutions, redirects to a file, loops and interpreters.
+- **Claude Code's own prompt for a Bash command no rule allows.** `hooks/wiring.json` ships only `deny` rules, so what runs unasked depends on the owner's settings and permission mode; `hooks/auto-approve-allowed-commands.sh` can only allow, and stays silent on substitutions, redirects to a file, loops, and shells and wrappers such as `bash`, `env` or `xargs`.
 - **Claude Code's own prompt for a file-tool write under `.claude/`**, which an allow rule does not stop (`scripts/build-loop.sh`, the comment on `--worktree-base`).
 - **Any other tool that needs approval** in the owner's mode, such as a web fetch or a connector.
 
@@ -186,13 +186,13 @@ These cannot hang one: `hooks/live-verify-gate.sh` and `hooks/claude-config-audi
 
 - The new test file passes, and so do the guard's and the marker's existing ones, unchanged.
 - **Live run** (`runs/guard-subagent-deny-2026-12-23/`): the real Claude Code 2.1.357 against a fake API, so no model and no quota. A background subagent and the main thread each send the same command. With the old guard both prompt. With the new one the subagent gets the refusal text and its next call runs; the main thread still prompts. Both callers report the same `session_id`.
-- **Replay** of the measured session with `agent_id` set: no Bash call asks. The 23 that asked are refused. The two Write asks stay.
+- **Replay** (`replay.py.txt` and `results/replay.txt` beside the live run): without `agent_id`, the calls up to the brief's time give the table under "Measured" again. With it, no Bash call of the session asks, and the two Write asks stay.
 
 ## Review state
 
 The first dispatch finished no review pass. Its one reviewer returned nothing in 30 minutes and was stopped. That loop recorded that the reviewer was not waiting on an approval. The dev cycle checked and found that it was: it had sent two commands together, one came back, and the other gets `ask` when replayed through the guard (Q-506, the question that sent this branch back).
 
-The second dispatch merged main (this branch's failure-pattern entry became FP-217) and started the review loop from its first pass. The rubric in `docs/reviews/` has the passes.
+The second dispatch merged main (this branch's failure-pattern entry became FP-217) and started the review loop from its first pass. `docs/reviews/code-review-rubric-2026-12-23-fix-loops-stuck-on-approval.md` has the passes. The first one changed the refusal's text: it states the rule, limits the script route to reading, and no longer lists the session's fetches, since those URLs and queries can carry web text to an agent that fetched nothing.
 
 One point from the stopped reviewer's files: a few reads are refused even alone (`cat` of a skill under `/home/node` with a later ` -c`, a `grep` for `->`), so splitting does not free them. The refusal's other route, the Read tool, does.
 
@@ -217,7 +217,7 @@ docs/failure-patterns.md
 
 ## For the dev cycle
 
-- **After the next release:** replay that session's subagent calls through the image's guard, with each call's `agent_id` set. Expect no Bash `ask`. Then look for an agent that stopped after a refusal. The replay script is short and was not kept: it feeds each Bash, Edit, Write and MultiEdit call of `subagents/*.jsonl` to the guard and counts the decisions by how long the call waited.
+- **After the next release:** replay that session's subagent calls through the image's guard, with each call's `agent_id` set. Expect no Bash `ask`. Then look for an agent that stopped after a refusal. The script is `runs/guard-subagent-deny-2026-12-23/replay.py.txt`; its header has the usage. Its counts put the hard rules' refusals under `deny` too.
 - **Skill-editing briefs still need a session that has fetched nothing.** This branch does not lift that hold: their Edit calls ask as before.
 - **For the owner, in the ready marker:** whether a subagent's Edit or Write to a policy file should be refused too, instead of asked.
 - **Idea, not built:** `WRITE_PRIMITIVE` reads `/home/node/... -c` as `node -c`, so `head -c` on a skill counts as a write. Four of the 23 asks came from it. The same pattern feeds the hard rules, so a fix loosens them and needs its own unit.
