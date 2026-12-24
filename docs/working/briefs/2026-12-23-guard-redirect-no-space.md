@@ -48,3 +48,5 @@ Policy: review
 - The hard rules (hooks, settings, the global instruction file).
 - Fetching or searching the web, by you or any agent you start: one fetch marks the whole session, and two builds beside you edit skill and instruction files.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`.
+
+Dispatched: 1
