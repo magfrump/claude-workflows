@@ -27,7 +27,6 @@ The index below is generated — edit entries, not the table.
 | ID | Needs | Question | Opened |
 |---|---|---|---|
 | [Q-532](#q-532--merge-2026-12-23-dd-trim-display-template-d4ee49db2a49) | you: judgment | Merge the shorter instructions for how a decision among several options is shown to you? | 2026-12-24 |
-| [Q-517](#q-517--sni-proxy-host-check) | you: terminal | Run one check of the new network proxy through the real firewall, after the next release (Q-495, the releas... | 2026-12-23 |
 | [Q-528](#q-528--image-lag) | you: terminal | Install the release that carries the five merges you approved today (Q-522, Q-523, Q-524, Q-526, Q-527)? | 2026-12-24 |
 <!-- index:end -->
 
@@ -170,71 +169,4 @@ sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git r
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
-
-### Q-517 · sni-proxy-host-check
-**Needs:** you: terminal · **Opened:** 2026-12-23 · **Status:** OPEN
-
-Run one check of the new network proxy through the real firewall, after the next release (Q-495, the release entry) is installed and a new sandbox is running?
-
-**If you say no:** the proxy fix you approved in Q-513 stays checked only by tests inside the sandbox, never through the real firewall.
-
-- **What it does:** for about 100 seconds it points one spare name, `console.anthropic.com`, at a small test server inside the container, and checks that an answer sent after 90 quiet seconds still arrives. Then it puts `/etc/hosts` back.
-- **While it runs:** a login that needs that name fails. Let it finish. If it is killed, delete the line marked `# cc-half-close-check` from `/etc/hosts` inside the container.
-- **What to send back:** the `PASS` line, or the `FAIL` lines. If it fails while another session was logging in, run it once more.
-- **What it does not show:** the leg from the proxy to a real outside server, which is assumed to behave alike.
-- **Where:** a normal terminal on the host, in the folder of a repository whose sandbox is running on the new image. On an older image it should print `FAIL`.
-
-```bash
-c="$(docker ps -q --filter "label=cc-project=$(printf '%s' "$(git rev-parse --show-toplevel)" | sha256sum | cut -c1-12)" | head -1)"
-if [ -z "$c" ]; then echo "no running sandbox belongs to this folder"; else docker exec -i -u root "$c" /usr/bin/python3 -I - <<'PY'
-import os, pwd, socket, struct, sys, time
-NAME, QUIET = b"console.anthropic.com", 90
-LINE = "127.0.0.1 console.anthropic.com # cc-half-close-check\n"
-def hello(name):
-    sni = struct.pack("!BH", 0, len(name)) + name
-    sni = struct.pack("!H", len(sni)) + sni
-    ext = struct.pack("!HH", 0, len(sni)) + sni
-    body = b"\x03\x03" + bytes(32) + b"\0\0\2\x13\x01\1\0" + struct.pack("!H", len(ext)) + ext
-    hs = b"\1" + len(body).to_bytes(3, "big") + body
-    return b"\x16\x03\x01" + struct.pack("!H", len(hs)) + hs
-up = socket.create_server(("127.0.0.1", 443))
-up.settimeout(15)
-before = open("/etc/hosts").read()
-pid = os.fork()
-if pid == 0:                                  # the client: uid node, so the firewall steers it
-    try:
-        time.sleep(1)
-        os.setgroups([]); pw = pwd.getpwnam("node"); os.setgid(pw.pw_gid); os.setuid(pw.pw_uid)
-        c = socket.create_connection(("192.0.2.1", 443), 10)
-        c.sendall(hello(NAME)); c.shutdown(socket.SHUT_WR); c.settimeout(QUIET + 30)
-        got = c.recv(64)
-        print("PASS: the late answer arrived" if got == b"late answer" else f"FAIL: the client got {got!r}", flush=True)
-    except OSError as e:
-        print(f"FAIL: the client got {e!r}", flush=True)
-    finally:
-        os._exit(0)
-try:
-    with open("/etc/hosts", "a") as f:        # the real proxy now finds NAME at the server above
-        f.write(LINE)
-    u, _ = up.accept()
-    u.settimeout(15)
-    while u.recv(65536):                      # until the client's end of file comes through
-        pass
-    print(f"half-closed; the server stays quiet for {QUIET} s", flush=True)
-    time.sleep(QUIET)
-    u.sendall(b"late answer"); u.close()
-except OSError as e:
-    print(f"FAIL: the server side got {e!r}", flush=True)
-finally:
-    with open("/etc/hosts", "w") as f:
-        f.write(before)
-    os.waitpid(pid, 0)
-PY
-fi
-```
-
-- **Read:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md`, "For the dev cycle" item 1.
-- **Interim:** nothing waits on it.
-- **Corrected 2026-12-24 (iteration 2026-12-24-2103 UTC):** you ran the first version and got "invalid container name or ID: value is empty". That was a mistake in the paste, not in the proxy: it looked for a label that `cc-isolated` does not put on its containers. The check itself never ran, and nothing was changed. The block above now finds the container by the label `cc-isolated` does set, `cc-project`, and says so in words when no sandbox is running for the folder.
-- **Ready now, 2026-12-23 (iteration 2026-12-24-0344 UTC):** the release is installed (the image is `09bb6e06`), so this can run once a sandbox is up.
 
