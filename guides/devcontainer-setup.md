@@ -324,8 +324,8 @@ Enforcement files are what `enforcement_files()` in `cc-isolated.sh` hashes:
 `Dockerfile`, `devcontainer.json`, `init-firewall.sh`, `cc-sni-proxy.py`,
 `link-claude-home.sh`, `cc-isolated.sh`, the `egress/*.txt` lists, every registered
 `projects/*.profile`, and the staged
-`claude-home/`. In the repo, a change to `scripts/cc-mod-check.sh`, which is staged there,
-follows this sequence too.
+`claude-home/`. The install stages `scripts/cc-mod-check.sh` under `claude-home/`, so a
+change to that script follows this sequence too.
 
 **Host-only tools are not enforcement files for this sequence** (decision log row 71;
 they still count as enforcement files for code-review's mechanic 7 and RPI's
