@@ -1,5 +1,6 @@
 """Tests for devcontainer-config/cc-sni-proxy.py: the ClientHello SNI parser, the
-allowlist semantics, and one end-to-end splice against a loopback upstream.
+allowlist semantics, one end-to-end splice against a loopback upstream, and,
+in-process, how a relay is held and ended.
 
 No network: the ClientHello bytes are built here, and the splice test runs the
 proxy as a subprocess with its --upstream-port test seam pointed at a fake
@@ -8,10 +9,14 @@ upstream on 127.0.0.1. Run: python3 test/test_cc_sni_proxy.py
 package shadows this directory). test/cc-sni-proxy-unittest.bats runs it in the
 bats suite.
 """
+import asyncio
+import gc
 import importlib.util
 import os
 import pathlib
+import resource
 import socket
+import struct
 import subprocess
 import sys
 import tempfile
@@ -162,7 +167,10 @@ class Splice(unittest.TestCase):
         cls.proc = subprocess.Popen(
             [sys.executable, str(PROXY), "--listen", f"127.0.0.1:{cls.px_port}",
              "--allowlist", al, "--upstream-port", str(cls.up_port)],
-            stdout=cls.log_f, stderr=subprocess.STDOUT, text=True)
+            stdout=cls.log_f, stderr=subprocess.STDOUT, text=True,
+            # The soft limit the proxy inherits in the container.
+            preexec_fn=lambda: resource.setrlimit(
+                resource.RLIMIT_NOFILE, (1024, resource.getrlimit(resource.RLIMIT_NOFILE)[1])))
         deadline = time.time() + 5
         while time.time() < deadline:
             try:
@@ -219,11 +227,151 @@ class Splice(unittest.TestCase):
     def test_non_tls_is_refused(self):
         self.assertEqual(self._send(b"GET / HTTP/1.0\r\n\r\n"), b"")
 
+    def test_raises_its_soft_descriptor_limit(self):
+        soft, hard = resource.prlimit(self.proc.pid, resource.RLIMIT_NOFILE)
+        self.assertEqual(soft, min(proxy.DESCRIPTORS, hard))
+
     def test_daemon_requires_pidfile(self):
         r = subprocess.run([sys.executable, str(PROXY), "--daemon", "--allowlist", "/dev/null"],
                            capture_output=True, text=True)
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("--pidfile", r.stderr)
+
+
+class Relay(unittest.TestCase):
+    """In-process, so a test can force the garbage collection that drops a relay
+    nothing refers to."""
+
+    def relay(self, scenario):
+        """Run scenario(loop, connect); connect() gives a (client, upstream) pair the
+        proxy has spliced. Fails if an error escaped handle()."""
+        async def main():
+            loop, unhandled = asyncio.get_running_loop(), []
+            loop.set_exception_handler(lambda _, context: unhandled.append(context))
+            allow = proxy.Allowlist(exact=["localhost"])
+            with socket.create_server(("127.0.0.1", 0)) as listener:
+                listener.setblocking(False)
+                server = await asyncio.start_server(
+                    lambda r, w: proxy.handle(r, w, allow, listener.getsockname()[1]), "127.0.0.1", 0)
+
+                async def connect():
+                    client = socket.socket()
+                    self.addCleanup(client.close)
+                    client.setblocking(False)
+                    await loop.sock_connect(client, server.sockets[0].getsockname())
+                    record, _ = client_hello("localhost")
+                    await loop.sock_sendall(client, record)
+                    upstream, _ = await asyncio.wait_for(loop.sock_accept(listener), 5)
+                    self.addCleanup(upstream.close)
+                    upstream.setblocking(False)
+                    self.assertEqual(await self.read(loop, upstream), record)
+                    return client, upstream
+
+                async with server:
+                    await scenario(loop, connect)
+            gc.collect()        # the loop hears of an escaped error only once its task is collected
+            self.assertEqual(unhandled, [])
+        with mock.patch.object(proxy, "log"):
+            asyncio.run(main())
+
+    async def read(self, loop, sock):
+        return await asyncio.wait_for(loop.sock_recv(sock, 65536), 5)
+
+    async def held(self, count):
+        """Wait until the proxy holds `count` relays."""
+        for _ in range(200):
+            if len(proxy.RELAYS) == count:
+                return
+            await asyncio.sleep(0.05)
+        self.fail(f"{len(proxy.RELAYS)} relays held, expected {count}")
+
+    @staticmethod
+    def reset(sock):
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+        sock.close()
+
+    def test_half_closed_client_still_gets_the_answer_after_a_collection(self):
+        async def scenario(loop, connect):
+            client, upstream = await connect()
+            client.shutdown(socket.SHUT_WR)
+            self.assertEqual(await self.read(loop, upstream), b"")   # the end of file came through
+            gc.collect()
+            await loop.sock_sendall(upstream, b"late answer")
+            self.assertEqual(await self.read(loop, client), b"late answer")
+            upstream.shutdown(socket.SHUT_WR)
+            self.assertEqual(await self.read(loop, client), b"")
+            await self.held(0)
+        self.relay(scenario)
+
+    def test_upstream_reset_ends_the_client_connection(self):
+        async def scenario(loop, connect):
+            client, upstream = await connect()
+            self.reset(upstream)
+            self.assertEqual(await self.read(loop, client), b"")
+        self.relay(scenario)
+
+    def test_client_reset_ends_the_upstream_connection(self):
+        async def scenario(loop, connect):
+            client, upstream = await connect()
+            self.reset(client)
+            self.assertEqual(await self.read(loop, upstream), b"")
+        self.relay(scenario)
+
+    def test_a_half_closed_relay_keeps_both_connections_probed(self):
+        async def scenario(loop, connect):
+            client, upstream = await connect()
+            client.shutdown(socket.SHUT_WR)
+            self.assertEqual(await self.read(loop, upstream), b"")
+            await asyncio.sleep(0.1)                                 # let the kernel see the last ACK
+            with open("/proc/net/tcp") as f:
+                rows = [line.split() for line in f]
+            for peer, state in ((upstream, "05"), (client, "08")):   # FIN_WAIT2, CLOSE_WAIT
+                ends = ["%04X" % addr[1] for addr in (peer.getpeername(), peer.getsockname())]
+                timer = [r[5] for r in rows if [r[1][-4:], r[2][-4:], r[3]] == ends + [state]]
+                self.assertEqual(len(timer), 1)                      # the proxy's end of this connection
+                kind, left = timer[0].split(":")
+                self.assertEqual(kind, "02")                         # its keepalive timer is running
+                self.assertLessEqual(int(left, 16) / os.sysconf("SC_CLK_TCK"), proxy.KEEPALIVE[0])
+        self.relay(scenario)
+
+    def test_fully_closed_clients_are_let_go_while_their_servers_stay_open(self):
+        # Seconds in place of the shipped 30 s, here and in the client's TCP_LINGER2
+        # (how long its kernel answers for a socket the program has closed: 60 s by default).
+        async def scenario(loop, connect):
+            waiting, answers = await connect()
+            waiting.shutdown(socket.SHUT_WR)                         # half-closed: must outlive the others
+            self.assertEqual(await self.read(loop, answers), b"")
+            upstreams = []
+            for _ in range(100):
+                client, upstream = await connect()
+                client.setsockopt(socket.IPPROTO_TCP, socket.TCP_LINGER2, 1)
+                client.close()
+                self.assertEqual(await self.read(loop, upstream), b"")
+                upstreams.append(upstream)
+            await self.held(1)
+            client, upstream = await connect()                       # a new connection is served
+            await loop.sock_sendall(upstream, b"answer")
+            self.assertEqual(await self.read(loop, client), b"answer")
+            await loop.sock_sendall(answers, b"late answer")
+            self.assertEqual(await self.read(loop, waiting), b"late answer")
+        with mock.patch.object(proxy, "KEEPALIVE", (1, 1, 29)), mock.patch.object(proxy, "GONE_CHECK", 0.5):
+            self.relay(scenario)
+
+    def test_an_upstream_already_gone_when_the_relay_starts_is_not_an_unhandled_error(self):
+        real = asyncio.open_connection
+
+        async def gone(*args):
+            r, w = await real(*args)
+            w.transport.abort()
+            await asyncio.sleep(0)                                   # its socket is closed now
+            return r, w
+
+        async def scenario(loop, connect):
+            with mock.patch.object(proxy.asyncio, "open_connection", gone), \
+                    self.assertRaises((AssertionError, OSError)):
+                await connect()                                      # the upstream reads no hello
+            await self.held(0)
+        self.relay(scenario)
 
 
 class RootRefusal(unittest.TestCase):
