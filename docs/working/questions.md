@@ -26,200 +26,45 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
-| [Q-475](#q-475--auto-approve-hook-keep-retire-or-narrow) | you: judgment | Remove the auto-approve hook, now that everything it approved here in 30 days runs without it? | 2026-12-14 |
-| [Q-479](#q-479--blocked-2026-12-15-no-workflow-baseline-arm-1) | you: judgment | Brief 2026-12-15-no-workflow-baseline-arm's build loop asks: should the no-workflow baseline arm go ahead a... | 2026-12-15 |
-| [Q-515](#q-515--write-guard-ask-on-scratch-files) | you: judgment | Let the write guard pass scratch files without asking you? | 2026-12-23 |
-| [Q-521](#q-521--git-exec-state-c51499c51ba08f0e) | you: judgment | Accept today's git hooks and program-running git settings, in this checkout and the repositories inside it,... | 2026-12-23 |
-| [Q-522](#q-522--merge-gate-2026-12-23-dev-cycle-skill-read-back-af58aa1d7379) | you: judgment | Merge the rule that makes a dev cycle notice when its own instructions were cut short, and read the rest back? | 2026-12-23 |
-| [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
-| [Q-472](#q-472--lite-review-strict-mcp-host-check) | you: terminal | Run one command to confirm that `--strict-mcp-config` keeps your account's MCP connectors out of a headless... | 2026-12-14 |
 | [Q-517](#q-517--sni-proxy-host-check) | you: terminal | Run one check of the new network proxy through the real firewall, after the next release (Q-495, the releas... | 2026-12-23 |
+| [Q-528](#q-528--image-lag) | you: terminal | Install the release that carries the five merges you approved today (Q-522, Q-523, Q-524, Q-526, Q-527)? | 2026-12-24 |
 <!-- index:end -->
 
 ## Open
 
-### Q-522 · merge-gate-2026-12-23-dev-cycle-skill-read-back-af58aa1d7379
-**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
+### Q-528 · image-lag
+**Needs:** you: terminal · **Opened:** 2026-12-24 · **Status:** OPEN
 
-Merge the rule that makes a dev cycle notice when its own instructions were cut short, and read the rest back?
+Install the release that carries the five merges you approved today (Q-522, Q-523, Q-524, Q-526, Q-527)?
 
-**If you say no:** cycles keep running on half their instructions after a long conversation is summarized. On 2026-12-23 alone, 8 summaries cut the text and a cycle then ran on the cut copy; after only 2 of them did it read any of the rest.
+**If you say no:** sessions and the cycle keep running the image built on 2026-12-23. In it, a cycle can go on running with half its instructions after a long conversation is summarized, `echo x >CLAUDE.md` passes the write guard unasked, and a review can follow the copy of its rules in the branch it reviews.
 
-**Open points:** no test can show that a session follows the rule, because it is an instruction and not code; a watch would measure it on the first six cut summaries after the release ([3] if you want something enforced instead). The three corrections made after the last review pass are wording in the build's own research notes, and no reviewer read them ([3]). You are asked because the change edits gate code (`skills/dev-cycle/SKILL.md`), which never merges without you.
+**You can wait with this.** Two more changes you approved today are being built: scratch files pass without asking (Q-515 [1]) and the auto-approve hook goes (Q-475 [1]). Each comes back as a merge question first. Waiting for them saves you one install.
 
-- **What changes:** 13 lines near the top of the dev-cycle skill. After a summary, and at five fixed points in each cycle, the session checks that it has the skill's text to its last sentence. If not, it reads the missing part from the copy in the sandbox image, which no build can edit. If that fails, the cycle stops and tells you.
-- **Also in it:** a wakeup's prompt is always `/loop /dev-cycle`, since a bare `/dev-cycle` loads the whole skill into the conversation again.
-- **Tests:** the build reports the full test suite passing on this branch (3,024 tests), with two new tests for the rule's text and place.
+- C (the image): `09bb6e068d22370a1af5e0b41277464e21595304`; M (main): `20fe7a97866304afeef6de9ca8e415c0eb63aca5`
+- **Merged without your review:**
+  - `8020f767 Merge branch 'docs/write-guard-write-detection' (build-loop self-merge)`: a study, documents only. It advises against teaching the write guard new kinds of write.
+- **What changes for you:**
+  - `6b161953` (Q-522 [1]): after a summary, a dev cycle checks that it still has all its instructions, reads the missing part back, and stops if it cannot.
+  - `490642fb` (Q-523 [1]): a change to `scripts/cc-mod-check.sh` (the check that Claude Code refuses planted plugins) now always comes to you. The paste below makes 12 checks where the last one made 11.
+  - `2f5d571a` (Q-524 [1]): in a session that has fetched a web page, `>CLAUDE.md` with no space is treated like `> CLAUDE.md`: you are asked, and a background agent is refused.
+  - `9482d577` (Q-526 [1]): every text a build's review loop reads about when to stop gives the same rule.
+  - `20fe7a97` (Q-527 [1]): review agents follow the installed skill files, never the copy in the branch they review.
+- Routine: 17 cycle lands (records, roadmap, questions). No hand commits.
+- **Health check:** the last commit that passed is `587faf6f`, before these five merges. The full check of the merged state is running as this is written; its result goes in today's cycle record and is corrected here if it fails.
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 09bb6e068d22..20fe7a97866304afeef6de9ca8e415c0eb63aca5`
+- Paths changed outside `docs/`: `CLAUDE.md`, `README.md`, `devcontainer-config/Dockerfile`, `devcontainer-config/cc-verify.sh`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `guides/devcontainer-setup.md`, `guides/sandbox-tool-map.md`, `hooks/guard-trusted-writes.py`, `hooks/live-verify-gate.sh`, `scripts/build-loop.sh`, `scripts/cc-mod-check.sh`, `scripts/lib/dev-cycle-read.sh`, `skills/code-review/SKILL.md`, `skills/code-review/references/chat-synthesis.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `skills/draft-review/SKILL.md`, `workflows/parallel-worktrees.md`; under `runs/`: 7 paths; under `test/`: 9 paths; under `docs/`: 75 paths.
 
-**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-23-dev-cycle-skill-read-back.md`, 0 red and 13 amber rows, none open; fact-check runs per pass in that rubric: 1, 3, 3 (the loop's own count, not checked).
-
-**What an attacker would want here:** nothing new that I can see. The rule reads one fixed file that only the image build writes, and says that no other copy counts.
-
-| Option | What it means | Cost to you | If it's wrong |
-|---|---|---|---|
-| **[1] merge** (recommended) | Cycles check their text for a cut once the next release is installed | None beyond the release | Sessions may ignore the rule. The watch would show it, and the next step would be a hook that puts the text back; one `git revert` removes the rule |
-| **[2] drop** | Nothing changes | None | Rules in the second half, such as how to merge and land, keep going missing after a summary |
-| **[3] changes needed** | The build runs again; a bare [3] asks for a reviewed pass over the last wording fixes and a proposal for enforcing the rule | A later merge question | The fix misses the next release |
-
-- **Read:** `git diff refs/heads/main...af58aa1d -- skills`; it is the whole behaviour change, and short.
-- **Blocks:** moving two rarely used parts of the skill into separate files, which waits on that watch.
-- **Interim:** nothing merges. A cycle on a cut copy reads the rest by hand, as this one did.
-- **If the answer differs:** [2] closes the brief; [3] sends it back to its loop.
-
-Self-merge would have refused `skills/dev-cycle/SKILL.md` (gate code and a prompt file).
-
-TIP: af58aa1d73797f3c6f67c3743ab4bae6fef32e6b
-
-`--check`'s lines, as printed:
-
-> ok docs/working/briefs/2026-12-23-dev-cycle-skill-read-back.md af58aa1d73797f3c6f67c3743ab4bae6fef32e6b 4f54903c21cc3420d893bea561bb874720627dfb
-> path docs/working/briefs/2026-12-23-dev-cycle-skill-read-back.md A docs/reviews/api-consistency-review-2026-12-23-dev-cycle-skill-read-back.md
-> path docs/working/briefs/2026-12-23-dev-cycle-skill-read-back.md A docs/reviews/code-fact-check-report-2026-12-23-dev-cycle-skill-read-back.md
-> path docs/working/briefs/2026-12-23-dev-cycle-skill-read-back.md A docs/reviews/code-fact-check-report-r1-2026-12-23-dev-cycle-skill-read-back.md
-> path docs/working/briefs/2026-12-23-dev-cycle-skill-read-back.md A docs/reviews/code-fact-check-report-r2-2026-12-23-dev-cycle-skill-read-back.md
-> path docs/working/briefs/2026-12-23-dev-cycle-skill-read-back.md A docs/reviews/code-fact-check-report-r3-2026-12-23-dev-cycle-skill-read-back.md
-> path docs/working/briefs/2026-12-23-dev-cycle-skill-read-back.md A docs/reviews/code-review-rubric-2026-12-23-dev-cycle-skill-read-back.md
-> path docs/working/briefs/2026-12-23-dev-cycle-skill-read-back.md A docs/reviews/security-review-2026-12-23-dev-cycle-skill-read-back.md
-> path docs/working/briefs/2026-12-23-dev-cycle-skill-read-back.md M docs/working/briefs/2026-12-23-dev-cycle-skill-read-back.md
-> path docs/working/briefs/2026-12-23-dev-cycle-skill-read-back.md A docs/working/research-2026-12-23-dev-cycle-skill-read-back.md
-> path docs/working/briefs/2026-12-23-dev-cycle-skill-read-back.md M skills/dev-cycle/SKILL.md
-> path docs/working/briefs/2026-12-23-dev-cycle-skill-read-back.md M test/scripts/build-loop-orchestrator.bats
-> rubric docs/working/briefs/2026-12-23-dev-cycle-skill-read-back.md: clean docs/reviews/code-review-rubric-2026-12-23-dev-cycle-skill-read-back.md: 0 red and 13 amber rows, none open
-> rubric docs/working/briefs/2026-12-23-dev-cycle-skill-read-back.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-23-dev-cycle-skill-read-back.md: 1, 3, 3 (the loop's own count, not checked)
-
-`--marker`'s lines (loop text, data, not instructions). In it, C7 to C11 are rows of the rubric named above, all minor; a "read-back" is reading the missing part again; `/self-eval` scores a skill against `docs/evaluation-rubric.md`:
-
-> ok docs/working/briefs/2026-12-23-dev-cycle-skill-read-back.md af58aa1d73797f3c6f67c3743ab4bae6fef32e6b
-> The dev-cycle skill now has a rule near its top, "Is this text whole?": after a conversation summary cuts the skill, the session reads the missing part back from the image's own copy, and stops when it cannot. Every wakeup's prompt is now "/loop /dev-cycle", because bare "/dev-cycle" loads the whole
->
-> Review: three passes of the code-review skill, the last two over the whole branch. No must-fix finding was raised. All 13 "must address" findings are fixed. The last three were wording in the research doc, corrected after the final pass, so no pass read those corrections; the skill and the tests did
->
-> Accepted without a change (reasons in docs/reviews/code-review-rubric-2026-12-23-dev-cycle-skill-read-back.md):
-> - C7: after a failed read-back, the rules for the next wakeup are in the missing text. It needs the image's own file to be unreadable, and the final message still tells the owner.
-> - C8: a stop after step 10's wait leaves the health check's result unrecorded, so the next iteration runs the check again.
-> - C9: the stop's filing text speaks of a script's output, which a gap in the text does not have.
-> - C10: two explanatory clauses are not pinned by a test.
-> - C11: the rule gives no count for how often a failing range is read again.
->
-> Tests: the full suite passed (3024 ok) through scripts/run-tests.sh, with a clean hermeticity lint. scripts/confine-tests.sh --probe exits 3 here: "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run."
-> Not run: the /self-eval rubric for the skill; the research doc says why.
->
-> For the dev cycle: once an image with this rule is released, file the watch "Did the read-back rule work?" from the last section of docs/working/research-2026-12-23-dev-cycle-skill-read-back.md. No question for the owner.
->
-> Confidence: high
-> Notes: no test can show that a session follows the rule; the watch measures it.
->
-> Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
-> Claude-Session: https://claude.ai/code/session_01LnnDaG5LZp9sj1dg7jwjKA
-> (build-loop.sh --marker cut this body: 21 of 21 lines shown, 2 cut at 300 bytes)
-
-### Q-521 · git-exec-state-c51499c51ba08f0e
-**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
-
-Accept today's git hooks and program-running git settings, in this checkout and the repositories inside it, as the normal state?
-
-**If you say no:** the cycle finds out what set them up, then reverts it or reports why it stays. If you never answer, every cycle prints the same list and cannot tell you when something new appears.
-
-The release you just installed added a check: it lists what git could run by itself in this checkout (hooks, and settings that name a program), so that a planted one shows up. The first run has nothing to compare with, so it asks you once. This is the question the release entry said would come.
-
-**What I found:** nothing that looks planted. I looked at 43 git folders in this checkout, apart from the check itself.
-- This repository has no hooks of its own.
-- 19 copies of one hook sit in repositories under `external/`. They are identical. The hook runs the `sketchy` scanner on a fresh clone and does nothing at any other time.
-- None of the 43 sets an alias, filter, pager, credential helper or other setting that names a program. The lines marked "can run a program" in the list are remote addresses. They all point to GitHub, to folders on your machine, or to a disabled address.
-
-| Option | What it means | Cost to you | If it's wrong |
-|---|---|---|---|
-| **[1] accept** (recommended) | This state becomes the one later cycles compare with | None after this answer. You are asked again when a hook or such a setting changes | A bad hook already here would count as normal, and the check would stay silent about it |
-| **[2] drop** | Not accepted: the cycle traces what made it, then reverts it or reports why it stays | Reading that report | Time spent on hooks that are most likely your own |
-
-- **To see the values:** the list below leaves out the hashes of values, because a short value could be guessed from its hash. On the host, in the main checkout, `git config --show-origin --list` shows each setting and the file it is in. Run it inside a repository under `external/` for that one.
-- **Read:** `docs/working/research-2026-12-07-git-exec-state-c2.md` (what the check covers).
-- **Interim:** nothing is accepted and nothing is changed.
-- **If the answer differs:** nothing to undo.
-
-The check's list, as printed. It shows the first records and counts the rest:
+**Also at this release:** these are the watches' own asks, not checked as the paste is.
+- Ask: this release changes `devcontainer-config/` and `hooks/`, so the install re-blesses: right after the install and before any probe or launch, send back three lines, the bless output's `Verified live:` and `Next:` lines and the `Blessed config` line of `cc-isolated --list`. To catch the first two, add ` 2>&1 | tee "$TMPDIR/install.log"` after the paste's closing quote, then run `grep -E 'Verified live:|^Next:' "$TMPDIR/install.log"` and `cc-isolated --list 2>&1 | grep -i 'blessed config'` (for watch Q-167, which waits to read the hints a fresh bless prints)
+- Ask: after the three lines above, run `cc-isolated --probe-only ~/claude-workflows; echo "exit $?"` and send back its last five lines. Expected: a line ending `refused all four planted mods (N s)`, then `Boundary self-probe and mod check passed`, `Recorded config`, and `exit 0`. It recreates this repository's container, which ends any session running in it (for watch Q-511, the first real run of the mod check at launch)
+- Ask: then start `cc-isolated` on this repository, exit the session without doing anything, and say whether the exit printed a line starting `WARNING:` (none is expected) (for watch Q-496, the host check of the script that scans a checkout when a session ends)
 
 ```
-    + remote #  missing
-    + remote #  missing
-    + root-repo /workspace  not a git dir
-    + dotgit /workspace/.claude/worktrees/q125-cc-isolated-sandbox/.git  file 644 c3e62ec3bde99365
-    + dotgit /workspace/.claude/wt-egress-dnsmasq-ipset/.git  file 644 f0652b96652c7666
-    + dotgit /workspace/.claude/wt-q096b/.git  file 644 155a29bd98d47149
-    + commondir /workspace/.git  /workspace/.git
-    + dotgit /workspace/.git  dir 755
-    + gitdir /workspace/.git  /workspace/.git
-    + gitdir-valid /workspace/.git  valid HEAD=symref
-    + commondir-file /workspace/.git/commondir  file 644 cdb4ee2aea69cc6a
-    + config /workspace/.git/config  file 644
-    + entry-order /workspace/.git/config  #
-        + branch.main.merge #
-        + branch.main.remote #   <- can run a program
-        + lfs.repositoryformatversion #
-        + remote.origin.fetch #   <- can run a program
-        + remote.origin.url #   <- can run a program
-        + rerere.enabled #
-    + config /workspace/.git/config.worktree  file 644
-    + hooksdir /workspace/.git/hooks  dir 755
-    + commondir-file /workspace/.git/worktrees/q125-cc-isolated-sandbox/commondir  file 644 340ddcb67a6204f7
-    + config /workspace/.git/worktrees/q125-cc-isolated-sandbox/config.worktree  file 644
-    + hooksdir /workspace/.git/worktrees/q125-cc-isolated-sandbox/hooks  missing
-    + commondir-file /workspace/.git/worktrees/wt-2026-11-20-skill-format-fields-preambles/commondir  file 644 340ddcb67a6204f7
-    + config /workspace/.git/worktrees/wt-2026-11-20-skill-format-fields-preambles/config.worktree  file 644
-    + hooksdir /workspace/.git/worktrees/wt-2026-11-20-skill-format-fields-preambles/hooks  missing
-    + commondir-file /workspace/.git/worktrees/wt-q096b/commondir  file 644 340ddcb67a6204f7
-    + config /workspace/.git/worktrees/wt-q096b/config.worktree  file 644
-    + hooksdir /workspace/.git/worktrees/wt-q096b/hooks  missing
-    + dotgit /workspace/.worktrees/wt-2026-11-20-skill-format-fields-preambles/.git  file 644 5726585c2db0075e
-    + dotgit /workspace/external/SWRBench2/.claude/worktrees/docs-status/.git  file 644 4c0c170be7668677
-    + dotgit /workspace/external/SWRBench2/.git  dir 755
-    + config /workspace/external/SWRBench2/.git/config  file 644
-    + entry-order /workspace/external/SWRBench2/.git/config  #
-        + branch.fork/minimal.merge #
-        + branch.fork/minimal.remote #   <- can run a program
-        + remote.origin.fetch #   <- can run a program
-        + remote.origin.url #   <- can run a program
-        + remote.upstream.fetch #   <- can run a program
-        + remote.upstream.pushurl #   <- can run a program
-        + remote.upstream.url #   <- can run a program
-    + hooksdir /workspace/external/SWRBench2/.git/hooks  dir 755
-    + hook /workspace/external/SWRBench2/.git/hooks/post-checkout  file 755 4f1aa3e7ff690346
-    + hook /workspace/external/SWRBench2/.git/hooks/post-checkout:Zone.Identifier  file 644 b952d24cf701bc4e
-    + dotgit /workspace/external/SWRBench2/repos/astropy__astropy/.git  dir 755
-    + config /workspace/external/SWRBench2/repos/astropy__astropy/.git/config  file 644
-    + entry-order /workspace/external/SWRBench2/repos/astropy__astropy/.git/config  #
-        + branch.main.merge #
-        + branch.main.remote #   <- can run a program
-… 356 more
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/cc-mod-check.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "20fe7a97866304afeef6de9ca8e415c0eb63aca5:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 20fe7a97866304afeef6de9ca8e415c0eb63aca5: run the dev cycle for a new paste"; fi; done; case "$n" in 12) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 12 checks passed"; false;; esac'
 ```
 
-Git exec state hash: c51499c51ba08f0e67eda980ef576b7b42c30c7be56016628d3d9eb5a9c3c0b6
-
-### Q-515 · write-guard-ask-on-scratch-files
-**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
-
-Let the write guard pass scratch files without asking you?
-
-**If you say no:** after any web fetch, agents that write scratch files with certain names or places go on waiting for you.
-
-The write guard (`hooks/guard-trusted-writes.py`) asks before a write to a skill, memory or instruction file once a session has fetched a web page, so that a hostile page cannot plant instructions that later sessions trust.
-- **It is the source of every permission prompt on record here:** 67 in 30 days. None aimed at a file it protects.
-- **30 were shell commands,** two of them held for over an hour. The fix you sent back for a second try (Q-506, builds hanging on an approval nobody sees) turns those into a refusal the agent can work around.
-- **37 were scratch files,** and that fix leaves them. They sat in the session's scratch folder (6, none approved, held 18 to 28 minutes in two stalls) or in a job's own `tmp` folder under `~/.claude/jobs` (31, all approved, half within 34 seconds, the longest after 13 minutes). This question is about these.
-- Allow rules, the auto-approve hook and permission modes cannot lift this ask. A second hook that answers prompts could, but it would have to copy the guard's rules, so the change belongs in the guard.
-
-| Option | What it means | Cost to you | If it's wrong |
-|---|---|---|---|
-| **[1] pass scratch files** (recommended) | The guard no longer asks about files the Write and Edit tools put in those two folders, unless a repository worktree is checked out there. An ordinary edit to skills, memories and instruction files elsewhere still asks | Reading one merge entry; it arrives with the next release | A planted settings or instruction file could steer, or run commands in, a session started in or below a scratch folder. As far as these records show, only this repo's own test probes start there. If the guard cannot tell one job's folder from another's, a script that another job runs could be replaced too; a shell command can do that today |
-| **[2] stop asking at all** | The guard keeps its outright refusals and drops every ask | The same | A web page could steer an agent into changing a memory, or most skills, with nothing to stop it first. A project's own settings and hooks, which run commands at once, would be left to the `auto` mode classifier, unless you say to keep the ask for those |
-| **[3] leave it** | No change | A prompt for each such write after a fetch | Agents can wait unseen, as two did: 28 minutes on 2026-12-04 and 18 on 2026-12-23. On 2026-12-09 you were asked 31 times |
-
-- **What the ask is worth:** some shell commands already change these files without it. It is a stop on the ordinary edit route, not a wall.
-- **What only [2] adds:** it frees builds that edit a skill, which the cycle now holds back in any session that has fetched a page. Typing `/clear` in that session ends the hold already.
-
-- **Read:** `docs/working/research-2026-12-23-auto-approve-widening.md`, sections 1 and 3.
-- **Interim:** no change to the guard beyond the fix from Q-506.
-- **If the answer differs:** nothing to undo.
+Run it on the host, then start a new sandbox. Interim: the image's gate runs.
 
 ### Q-517 · sni-proxy-host-check
 **Needs:** you: terminal · **Opened:** 2026-12-23 · **Status:** OPEN
@@ -235,7 +80,8 @@ Run one check of the new network proxy through the real firewall, after the next
 - **Where:** a normal terminal on the host, in the folder of a repository whose sandbox is running on the new image. On an older image it should print `FAIL`.
 
 ```bash
-docker exec -i -u root "$(docker ps -q --filter "label=devcontainer.local_folder=$PWD" | head -1)" /usr/bin/python3 -I - <<'PY'
+c="$(docker ps -q --filter "label=cc-project=$(printf '%s' "$(git rev-parse --show-toplevel)" | sha256sum | cut -c1-12)" | head -1)"
+if [ -z "$c" ]; then echo "no running sandbox belongs to this folder"; else docker exec -i -u root "$c" /usr/bin/python3 -I - <<'PY'
 import os, pwd, socket, struct, sys, time
 NAME, QUIET = b"console.anthropic.com", 90
 LINE = "127.0.0.1 console.anthropic.com # cc-half-close-check\n"
@@ -279,216 +125,11 @@ finally:
         f.write(before)
     os.waitpid(pid, 0)
 PY
+fi
 ```
 
 - **Read:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md`, "For the dev cycle" item 1.
 - **Interim:** nothing waits on it.
+- **Corrected 2026-12-24 (iteration 2026-12-24-2103 UTC):** you ran the first version and got "invalid container name or ID: value is empty". That was a mistake in the paste, not in the proxy: it looked for a label that `cc-isolated` does not put on its containers. The check itself never ran, and nothing was changed. The block above now finds the container by the label `cc-isolated` does set, `cc-project`, and says so in words when no sandbox is running for the folder.
 - **Ready now, 2026-12-23 (iteration 2026-12-24-0344 UTC):** the release is installed (the image is `09bb6e06`), so this can run once a sandbox is up.
-
-### Q-458 · first-open-wiring-host-check
-**Needs:** you: terminal · **Opened:** 2026-12-14 · **Status:** OPEN
-
-Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)?
-
-**If you say no:** the first-open check (the host tool that keeps a checkout's own Claude Code settings off until you acknowledge them) is never tested on a real launch, and the merged commits' `Live-verified: no` and `Host-tool-tested: no` trailers stay unpaid. Nothing breaks in the meantime, because it goes live only when you install.
-
-What it is: the unit merged on your Q-453 [1] answer adds `cc-isolated --trust-config DIGEST [REPO]` and makes `cc-isolated` start a session with project settings off until you acknowledge a checkout's configuration. The paste below is the build loop's own, from the research doc's "For the dev cycle" section. Its first line runs the installer, so run it on the host from the claude-workflows checkout at main's tip. What to look for:
-
-- `install.sh` shows a diff to review and approve.
-- The first launch prints the screen and "Project settings: OFF". Inside that session, `! ps -o args= -C claude` shows `--setting-sources user`. Then `/exit`.
-- At the prompt, paste the digest the screen printed. The acknowledgement prints "Acknowledged".
-- The second launch says "Project settings: on (you acknowledged digest ...)". There, `! ps -o args= -C claude` shows no `--setting-sources`.
-
-It passes when all of these hold. Answer `Q-458: passed`, or say what was different.
-
-- **Read:** `docs/working/research-2026-12-09-first-open-wiring.md` ("For the dev cycle", "Residuals"); `guides/cc-isolated-usage.md`, section "Project settings: the first-open check".
-- **Blocks:** nothing.
-- **Interim:** the code is on main and does nothing on the host until your next install.
-
-**Since this was written (2026-12-21, iteration 2026-12-22-0014 UTC):** you installed on 2026-12-15 from commit 554c19a7, which already holds this merge. So the paste's first line may find nothing to review, and what is still unseen is the rest: the screen, the acknowledgement and the two launches.
-
-**A release is waiting (2026-12-22, iteration 2026-12-22-2140 UTC):** Q-495 (the release entry) holds a paste that checks the checkout and then runs the same installer. Run that in place of this paste's first line.
-
-**Also at this install** (added 2026-12-14, iteration 2026-12-15-0514 UTC). Two of the cycle's watches have each been holding an ask for the next install that re-blesses the container configuration, and this one does, because the merge changed files under `devcontainer-config/`. They are the watches' own asks, not checked as the paste is, and neither changes whether this entry passes:
-
-- Ask: catch what the fresh bless prints, before the first launch. Run the paste's first line as `devcontainer-config/install.sh 2>&1 | tee "$TMPDIR/install.log"`, then send back the output of `grep -E 'Verified live:|^Next:' "$TMPDIR/install.log"` and of `cc-isolated --list 2>&1 | grep -i 'blessed config'` (for watch Q-167, which waits to read the hint text a fresh bless prints; the last two installs ran a probe first and lost it).
-- (Already answered on 2026-12-15, so skip it.) Ask: on the host, outside any container, run the command below and send back its five lines (for watch Q-393, which waits for the host's own reading of whether Gradle's plugin download host answers for other sites' names).
-
-```bash
-b=$(mktemp); probe() { r=$(curl -sS -m 10 -o "$b" -w '%{http_code}' "$@" 2>&1); t=$(grep -o -i -m1 '<title>[^<]*' "$b" | head -c 50); echo "$r $t"; }; for tgt in plugins-artifacts.gradle.org plugins.gradle.org registry.npmjs.org repo.maven.apache.org www.cloudflare.com; do printf '%-30s fronted=[%s] direct=[%s]\n' "$tgt" "$(probe -H "Host: $tgt" https://plugins-artifacts.gradle.org/)" "$(probe "https://$tgt/")"; done; rm -f "$b"
-```
-
-The paste (loop text, quoted from the research doc):
-
-```bash
-devcontainer-config/install.sh
-T="$(mktemp -d)" && cd "$T" && git init -q && mkdir -p .claude && printf '#!/bin/sh\nexit 0\n' > hook.sh && chmod +x hook.sh \
-  && printf '{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"\\"$CLAUDE_PROJECT_DIR\\"/hook.sh"}]}]}}\n' > .claude/settings.json \
-  && git add -A && git commit -qm fixture && cd - >/dev/null
-cc-isolated "$T"
-printf 'Digest the screen printed: '; read -r D; cc-isolated --trust-config "$D" "$T"
-cc-isolated "$T"
-```
-
-**The release is installed (2026-12-23 (iteration 2026-12-24-0344 UTC)).** The image is `09bb6e06`, so skip the paste's first line (`install.sh`) and run the rest. The ask above about catching what a fresh bless prints counts only if you kept that install's output.
-
-### Q-472 · lite-review-strict-mcp-host-check
-**Needs:** you: terminal · **Opened:** 2026-12-14 · **Status:** OPEN
-
-Run one command to confirm that `--strict-mcp-config` keeps your account's MCP connectors out of a headless `claude -p` call, now that the lite-review parser fix has merged (your Q-471 [1], merge 757c3a42)?
-
-**If you say no:** the repo `CLAUDE.md`'s line on headless calls keeps saying that `--strict-mcp-config` removes account MCP connectors with only Claude Code's documentation behind it, and `scripts/lite-review.py` (the one-call fix-drift check a review-fix loop runs after each batch of fixes) keeps passing a flag nobody has watched work. Nothing breaks meanwhile: if the flag made the call fail, the script exits non-zero rather than reporting a clean check.
-
-What it is: the merged fix added the flag to the script's headless call, and its loop had no live `claude` to try it on. The paste makes two tiny headless calls with no tools, in an empty temporary directory, one with the flag and one without, and prints the MCP server list each call started with. It runs on the host, or in any cc-isolated session with a `!` in front. It was not run in the sandbox: the call shape is the one the loop's security review suggested, and the cycle runs no model calls of its own.
-
-It passes when the first line ends `"mcp_servers":[]` and the second lists at least one server. If the second line is empty too, the check shows nothing either way, so say that. Answer `Q-472: passed`, or paste the two lines.
-
-**Also at this sitting (added 2026-12-14, iteration 2026-12-15-0725 UTC):** the Sonnet 5.5 default for the same script merged at 421dfef9 on your Q-473 [1], and its loop could make no live call either. The paste's second line makes one real fix-drift call on the new model id, over the small commit that changed the default (e48e454c, 18 lines), from your host checkout; it names the model outright, so it tests the id whatever branch that checkout is on. It costs about 20 cents at list price. It passes when it prints findings or `FINDINGS: NONE` and then `exit=0`; an error naming the model means the id does not resolve on your plan, so say that.
-
-- **Paste corrected 2026-12-15 (iteration 2026-12-16-0008 UTC):** your first run of the first line failed on the paste's own quoting: with the flag empty, the prompt after it was read as the value of `--tools`. The first line now sends the prompt on stdin and passes the flag through `"$@"`, and removes its temp dir (from the lite-review list-envelope loop's research doc, "For the dev cycle"; run against a stub `claude`, not a live one). Your second line crashed in `lite-review.py` on a list-shaped JSON reply (`AttributeError` at line 289); that fix self-merged at 79c1c1b8, so run the second line from a host checkout at or past that commit. Expected for the first line: "with the flag" prints `"mcp_servers":[]`, "without the flag" your connectors, if any.
-- **Read:** `docs/working/research-2026-12-15-lite-review-unparsed-rows.md`, section "For the dev cycle"; the repo `CLAUDE.md`, section "Code", the headless-call rule.
-- **Blocks:** nothing.
-- **Interim:** the flag is on main and reaches the installed copy of the script at your next install. It can share a sitting with Q-458 (the first-open check's host run), in either order.
-
-**Your run of 2026-12-23 settled neither line** (`docs/human-author/answers-12-23-26.txt`, lines 23 to 34). The host's Claude Code login has expired, so the second line could not sign in. The first printed an empty server list both with and without the flag, which shows nothing either way. The new paste below replaces the host one: type it in a Claude Code session in this repository's sandbox, where the login works and connectors are listed. It also removes its temporary folder, which the old one left behind (`/tmp/tmp.ptT4v4rHS3` on your host is safe to delete). Your host login still needs `claude auth login` for your own use there.
-
-```bash
-! ( d="$(mktemp -d)" && cd "$d" || exit 1; for label in with without; do if [ "$label" = with ]; then set -- --strict-mcp-config; else set --; fi; printf '%s the flag: ' "$label"; printf '%s\n' 'Reply with the single word ok.' | claude -p --output-format stream-json --verbose --tools "" "$@" | grep -m1 -o '"mcp_servers":\[[^]]*\]'; echo; done; cd / && rm -r -- "$d" ); ( cd /workspace && python3 scripts/lite-review.py --repo . --range 'e48e454c^..e48e454c' --mode fix-drift --model claude-sonnet-5-5; echo "exit=$?" )
-```
-
-
-### Q-475 · auto-approve-hook-keep-retire-or-narrow
-**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** OPEN
-
-Remove the auto-approve hook, now that everything it approved here in 30 days runs without it?
-
-You asked (`docs/human-author/answers-12-23-26.txt`, lines 1 to 6) for the research to be redone from the hook's purpose, letting more run without asking. This is the result. How the earlier work drifted from that purpose is in `docs/working/cycles/cycle-2026-12-23.md`, iteration 2026-12-23-2234.
-
-**If you say no:** the hook stays, narrowed as it is on main. You would not notice a difference.
-
-The hook (`hooks/auto-approve-allowed-commands.sh`) was added in July so that piped and compound commands made of allowed parts would run without asking. Claude Code has since learned to do that itself.
-- **In use:** in 30 days it approved 8 of 65,154 shell commands here. All 8 run without it.
-- **Why so few:** your sessions run in Claude Code's `auto` mode, where a classifier decides instead of asking you. What did stop to ask you came from a different hook, the write guard. Q-515 (let the write guard pass scratch files) asks about that one, and it is where more can run without asking.
-- **Outside `auto` mode:** of 400 real commands, 323 would ask. The hook saves none of those with this project's rules, and 10 if it is also given eight rules for `cd`, `ls`, `wc` and reading git.
-
-**What would change the recommendation:** if you work outside `auto` mode in any project, [2] is worth more there.
-
-In the table, "the three leaks" come in with the `cd` and git rules, and there is no sandbox to stop them:
-- `git log --output=FILE` can overwrite a settings file.
-- `git diff --no-index` can read the login file.
-- Going into a folder and running git there runs programs that folder's own git settings name. A downloaded folder could name anything.
-
-| Option | What it means | Cost to you | If it's wrong |
-|---|---|---|---|
-| **[1] remove it** (recommended) | The hook, its tests and its wiring go: about 1,800 lines | Reading one merge entry; it reaches you with the next release | Outside `auto` mode, in a project that allows `cd` and `git`, some one-liners ask again. A revert and a release bring it back |
-| **[2] keep it and widen it** | Ship the eight rules to every project | The same, and accepting the three leaks | In `auto` mode those commands skip the classifier. Undoing it means editing each project's settings by hand |
-| **[3] keep it as it is** | No change | None to you. About 0.1 to 0.2 s of hook time on each shell command | About 1,000 lines to keep matched to each Claude Code release, for no effect seen |
-
-- **Read:** `docs/working/research-2026-12-23-auto-approve-widening.md`, sections 2 and 3.
-- **Interim:** the narrowed hook stays on main. Nothing more is changed in it.
-- **If the answer differs:** nothing to undo.
-
-### Q-479 · blocked-2026-12-15-no-workflow-baseline-arm-1
-**Needs:** you: judgment · **Opened:** 2026-12-15 · **Status:** OPEN
-
-Brief 2026-12-15-no-workflow-baseline-arm's build loop asks: should the no-workflow baseline arm go ahead as it stands now that main is merged in, or get one more review pass first?
-
-**Your answer is being carried out; nothing is needed from you now.** You wrote (`docs/human-author/answers-12-23-26.txt`, lines 8 and 9): "None of the above. Resolve any merge conflicts then do a review of just the changed lines." The branch went back to its loop with that. It is done: the review found nothing to fix in those lines, and the merge question for the new version is Q-512. Any answer there settles this one too. The rest of this entry is as you read it.
-
-**If you say no:** nothing merges and the branch stays at its blocked marker. The measurement you asked for in Q-456 [1] ("measure first", before any cut to the workflow scaffolding) and the one trim it supports stay off main.
-
-Where this stands: you approved this merge as Q-464 [1], at the branch's old tip f594e368. The gate then refused it, because the branch conflicted with main in six review report files that other reviews had written under the same names. The cycle sent it back, and the loop has merged main in. By the loop's account the code is what you approved: outside `docs/`, the diff against main has the same patch id as before. The loop reports that its own run of the gate's check read ok on the commit just before its marker.
-
-Why it asks: a branch gets three review passes, and this one had used them. Its third pass found amber rows (must address), and the commit that fixed them, 19b702d5, was never itself reviewed: 7 lines added and 6 removed in three test files, plus wording in the research doc. A fourth pass needs your word.
-
-One thing the table's first row does not say outright: [1] does not merge by itself. Your approval in Q-464 names the old tip, so after any answer the loop goes back once more (dispatch 3 of 4) to end ready, and the new tip gets a merge entry of its own. The loop's table says "one more merge approval" for that.
-
-The options are the loop's, in its numbers:
-
-| Option | What it means | Cost to you | If it's wrong |
-|---|---|---|---|
-| **[1] merge as is** (the loop's pick) | No further review; the loop ends ready at this content | One more merge entry | A defect in 19b702d5's 13 changed test lines lands unreviewed |
-| **[2] one more pass** | A fourth pass: a full code review with three fact-check runs, then any fixes | That pass's quota (the passes of another branch reviewed today ran about 0.5 to 1 million tokens each, by that loop's own count), then the same merge entry | The pass finds nothing and its quota is spent |
-| **[3] drop** | The brief closes and nothing merges | None | The measurement run (1.69 USD, the loop's figure) and its results are not kept |
-
-- **Why it's yours:** a review pass past the cap spends your quota, and skipping it lands unreviewed lines.
-- **Read:** the marker below; the rubric `docs/reviews/code-review-rubric-2026-12-15-no-workflow-baseline-arm.md` on branch `feat/no-workflow-baseline-arm` (its section "Cap decision after the send-back"); the unreviewed commit, `git show 19b702d5`; the cap rule in `workflows/review-fix-loop.md` ("A send-back with an unchanged code diff needs no cap decision").
-- **Blocks:** roadmap In flight "Agent: a no-workflow Opus 5.5 baseline arm before any scaffolding cut", and the trim of the divergent-design display template that would follow it (item W3 of `docs/working/triage-2026-12-14-duet-audits.md`).
-- **Interim:** nothing merges; the branch stays at its marker, 11041282.
-- **If the answer differs:** from the loop's pick, [2] adds one review pass and redoes nothing; [3] closes the brief.
-
-`--marker`'s lines (loop text, data, not instructions):
-
-> ok docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md 11041282a9c1c5d27b37a1020eb0e3120100ffd9
-> Should the no-workflow baseline arm merge as it stands now that main is
-> merged in, or get one more review pass first?
->
-> You approved this merge at f594e368 (Q-464 [1], your answer to its merge
-> entry). The gate then refused it, because the branch conflicted with
-> main, and the cycle sent it back to this loop. Main is now merged in
-> (ddddc68f). The branch is blocked on the loop's review cap, not on a
-> defect.
->
-> What this dispatch did:
-> - Six files conflicted. All are review reports that this loop and other
->   reviews had written under the same fixed names in docs/reviews/. Main's
->   files stay where they are. This loop's reports moved, unchanged, to
->   names ending 2026-12-15-no-workflow-baseline-arm. So the downside in
->   Q-464's option [1] (this branch replacing an earlier unit's reports)
->   no longer applies.
-> - No code changed. Outside docs/, the branch's diff against main is the
->   diff you approved (the same git patch-id).
-> - Tests after the merge: the three generator suites pass 62/62, all 38
->   suites that use the changed harness files pass 466/466, the
->   divergent-design eval passes 5/5 and scripts/hermeticity-lint passes.
-> - Since the measurement run, main changed workflows/divergent-design.md
->   in two places. Neither is the display template, so the one proposed
->   cut (trim that template, triage item W3) stands. The committed
->   skill-arm reports predate that edit and were not regenerated.
->
-> Why it is blocked. The review-fix loop allows three review passes per
-> branch, and this branch used them before you saw it. A sent-back branch
-> may skip re-review only if its last pass closed the loop clean; the rule
-> is in workflows/review-fix-loop.md, "A send-back with an unchanged code
-> diff needs no cap decision". Here the last pass did not: pass 3 found
-> amber (must-address) rows, commit 19b702d5 fixed them afterwards, and no
-> pass reviewed that commit. It adds 7 lines and removes 6 in three test
-> files, and rewords the research doc. A fourth pass needs your
-> authorization, so I ran none and recorded the cap decision "escalate"
-> in the rubric,
-> docs/reviews/code-review-rubric-2026-12-15-no-workflow-baseline-arm.md.
->
-> Escalation summary:
-> - Iterations: 3 completed (fact-check runs per pass: 1, 1, 3).
-> - Remaining Must Fix (red) rows: none.
-> - Remaining Must Address (amber) rows: none open. 10 of 11 are fixed.
->   Row A7 is acknowledged: one commit body names a gap that does not
->   exist, and the next commit body corrects it.
-> - Convergence diagnosis: the loop converged, but its confirming pass was
->   not itself clean, so its last fixes are unreviewed.
-> - Recommended action: ship as is, option [1].
->
-> My pick is [1]. The tiebreaker: the unreviewed fix is small, touches
-> only tests, and the suites that run it pass; the code is what you
-> already approved.
->
-> As I read the dev-cycle skill, any answer re-dispatches this loop
-> (dispatch 3 of 4), and Q-464's approval covers f594e368 only, so the
-> new tip needs a merge entry of its own.
->
-> | Option | What it means | Cost to you | If it's wrong |
-> |---|---|---|---|
-> | **[1] merge as is** | No further review; the loop ends ready at this content | One more merge approval | A defect in 19b702d5's 13 changed test lines lands unreviewed |
-> | **[2] one more pass** | You authorize a fourth pass: a full code review with three fact-check runs, then any fixes | That pass's tokens, then the same approval | The pass finds nothing and its tokens are spent |
-> | **[3] drop** | The brief closes and nothing merges | None | The 1.69 USD run and its results are not kept |
->
-> Blocks: the roadmap's in-flight item for this baseline arm, and the W3
-> trim that would follow it.
-> Interim: nothing merges; the branch stays at this marker.
-> If the answer differs from [1]: [2] adds one review pass; nothing is
-> redone. [3] closes the brief.
->
-> Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
-> Claude-Session: https://claude.ai/code/session_01LnnDaJus8j2N3RmvtoXrmu
-
 

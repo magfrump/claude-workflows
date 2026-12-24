@@ -1057,11 +1057,12 @@ ownfile() {
 # from the host checkout's HEAD, runs every merge after the next release (plan D6, D5
 # item 3; Q-140 [1]); scripts/d6.sh because it runs the gate; skills/dev-cycle/ because its
 # SKILL.md states the call (U4c; plan D4, F52); devcontainer-config/cc-exit-scan.sh and
-# cc-gitdir.sh because the digest's section 7c sources them (lib/git-exec-state.sh). All reach a session only from a release, so
+# cc-gitdir.sh because the digest's section 7c sources them (lib/git-exec-state.sh);
+# scripts/cc-mod-check.sh because the image build and every launch go on only when it passes. All reach a session only from a release, so
 # here the floor is stricter than D5.
 # One list for floor and build-loop.sh's --approved, which tests it on its
 # own (floor does not run there); build-loop.sh's header repeats it.
-GATE_CODE='^scripts/(build-loop|d6|dev-cycle|questions)\.sh$|^scripts/lib/|^skills/dev-cycle/|^devcontainer-config/cc-(exit-scan|gitdir)\.sh$'
+GATE_CODE='^scripts/(build-loop|cc-mod-check|d6|dev-cycle|questions)\.sh$|^scripts/lib/|^skills/dev-cycle/|^devcontainer-config/cc-(exit-scan|gitdir)\.sh$'
 # The self-merge floor (plan D5 items 1-4): a changed path that a self-merge never lands,
 # even when the brief's Paths: lists it, because it takes effect on merge with
 # no later review or later runs read it as truth. $1 is the path as the merge

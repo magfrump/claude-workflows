@@ -28,6 +28,9 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-497](#q-497--loop-spend-revisit-2026-12-27) | deferred | Ask the owner again how many build loops the cycle may start, and whether it asks first, once this week's e... | 2026-12-22 |
 | [Q-511](#q-511--mod-check-at-launch-host-run) | deferred | Has the mod check at launch passed on the owner's machine? It merged at df82044d with `Live-verified: no`, ... | 2026-12-23 |
 | [Q-520](#q-520--subagent-refusal-after-release) | deferred | After the release that holds 30f1c08c is installed: are background agents' shell commands refused instead o... | 2026-12-23 |
+| [Q-529](#q-529--guard-no-space-after-release) | deferred | Does the write guard in the installed image ask about `echo x >CLAUDE.md` (no space after the `>`) in a ses... | 2026-12-24 |
+| [Q-530](#q-530--dev-cycle-read-back-works) | deferred | Did the read-back rule work: after a summary cuts the dev-cycle skill, does the session read the missing pa... | 2026-12-24 |
+| [Q-531](#q-531--review-briefs-recount) | deferred | A month after the release, do review agents still get pointed at the reviewed branch's own skill files? | 2026-12-24 |
 | [Q-161](#q-161--revive-hermeticity-layer2-after-q125) | trigger | When Q-125's sandbox merges (bwrap in the cc-isolated image), decision 017's T2 fires: revive hermeticity l... | 2026-10-14 |
 | [Q-262](#q-262--merge-approval-revisit) | trigger | Q-262: met — merge entries exceeded 11 a week in 3 of the 4 weekly digests after 2026-11-06: 8 (2026-11-1... | 2026-11-06 |
 | [Q-264](#q-264--gloss-rule-falsifier) | trigger | Q-264: met — counted on 2026-11-11 at five entries opened since the install (Q-269 to Q-273): the falsifi... | 2026-11-06 |
@@ -248,6 +251,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-23 (iteration 2026-12-24-0244 UTC):** `scanned cde93201b41eacbdf102076fae28cb7cd05c0edd..1fba01f10628610f5b7087e1cb0a28bcf7575efd commits=6 missing=0 next-cursor=1fba01f10628610f5b7087e1cb0a28bcf7575efd`. Not met.
 - **2026-12-23 (iteration 2026-12-24-0313 UTC):** `scanned 1fba01f10628610f5b7087e1cb0a28bcf7575efd..30f1c08c6243aaeacb5abdf473a5fca59422ba8b commits=33 missing=0 next-cursor=30f1c08c6243aaeacb5abdf473a5fca59422ba8b`. Not met.
 - **2026-12-23 (iteration 2026-12-24-0344 UTC):** `scanned 30f1c08c6243aaeacb5abdf473a5fca59422ba8b..09bb6e068d22370a1af5e0b41277464e21595304 commits=2 missing=0 next-cursor=09bb6e068d22370a1af5e0b41277464e21595304`. Not met.
+- **2026-12-24 (iteration 2026-12-24-0835 UTC):** `scanned 09bb6e068d22370a1af5e0b41277464e21595304..587faf6f50f3ca70ef0e73d9fd494aef9aaad3bd commits=42 missing=0 next-cursor=587faf6f50f3ca70ef0e73d9fd494aef9aaad3bd`. Not met.
 
 ### Q-413 · approval-carry-build-trigger
 **Needs:** trigger · **Opened:** 2026-12-02 · **Status:** OPEN
@@ -348,6 +352,7 @@ Has the container's Claude Code moved past the version the 2026-12-22 probe re-r
 - **2026-12-22 (iteration 2026-12-22-2140 UTC):** the container now prints 2.1.356, so the version has moved. The changelog, as fetched today, gives 2.1.355 only "Bug fixes and reliability improvements" and does not list 2.1.356, so it shows no permission, hook, plugin or mod change, and by this watch's rule no re-run is filed. That wording cannot rule one out. The 2.1.354 results stand; read again when the changelog lists 2.1.356, or when the version next moves.
 - **2026-12-22 (iteration 2026-12-23-0359 UTC):** the container now prints 2.1.357. The changelog on GitHub, read today, now lists 2.1.355, 2.1.356 and 2.1.357, each with the one line "Bug fixes and reliability improvements": no permission, hook, plugin or mod change is named, so by this watch's rule no re-run is filed. The 2.1.354 results stand; read again when the version next moves.
 - **2026-12-23 (iteration 2026-12-24-0344 UTC):** the container still prints 2.1.357. Not met.
+- **2026-12-24 (iteration 2026-12-24-0835 UTC):** the container now prints 2.1.358. Its changelog has not been read: a web fetch would mark this session, and skill edits by its builds would then wait on prompts. To read in a session that runs no builds.
 
 ### Q-496 · git-exec-state-release-checks
 **Needs:** deferred · **Opened:** 2026-12-22 · **Status:** OPEN
@@ -431,6 +436,7 @@ Does the owner still get a merge entry for a branch that could have merged itsel
 - **2026-12-23 (iteration 2026-12-24-0344 UTC):** one entry read. Q-518 (the write guard refuses a background agent's shell command instead of asking): `by choice`; appendix B refuses only `docs/failure-patterns.md` and its own review reports, which its brief does not ask for, and the reason (whether the guard may ask less often, and in which form) is one that [2] or [3] could still change. Q-516 is a `merge-gate-` entry, so it is not read. Not met.
 - **Closes unmet:** when ten cycle record files (`docs/working/cycles/cycle-*.md`) are dated after the Opened date, every entry opened so far is read, and none has fired it. A `Policy: review` brief written before the tenth record whose loop has not ended keeps it open until its entry is read or it is dropped. The closing line gives the count of each kind. If no entry was read as `forced`, `by choice` or `nothing forced`, it says `not shown`, which is no evidence that the rule works.
 - **Interim:** the rule stands as merged; no script checks it.
+- **2026-12-24 (iteration 2026-12-24-0835 UTC):** two entries read. Q-524 (the write guard and `>CLAUDE.md` with no space): `forced` (`docs/failure-patterns.md`, whose new entries its brief asks for). Q-527 (review agents follow the installed skill files): `forced` (`skills/code-review/SKILL.md` and `skills/draft-review/SKILL.md`, both asked for by its brief). Q-522, Q-523 and Q-526 are `merge-gate-` entries and Q-525 is not a merge entry, so they are not read. Not met.
 
 ### Q-519 · open-points-line-falsifier
 **Needs:** trigger · **Opened:** 2026-12-23 · **Status:** OPEN
@@ -444,6 +450,7 @@ Does the `**Open points:**` line on merge entries tell the owner the truth, and 
 - **Not evidence:** an all-[1] record. 149 of 153 answers were [1] at 782b3b75, before the line existed.
 - **Interim:** the line stands as merged; no script reads it.
 - **2026-12-23 (iteration 2026-12-24-0344 UTC):** the image `09bb6e06` holds a541fadf, so merge entries carry the line from now on. None filed yet.
+- **2026-12-24 (iteration 2026-12-24-0835 UTC):** five entries carry the line (Q-522, Q-523, Q-524, Q-526, Q-527); none is answered yet.
 
 ### Q-520 · subagent-refusal-after-release
 **Needs:** deferred · **Opened:** 2026-12-23 · **Status:** OPEN
@@ -456,6 +463,39 @@ After the release that holds 30f1c08c is installed: are background agents' shell
 - **Wrong:** an agent stopped its work after a refusal it could have gone round, or a background shell command waited on the guard again. Then file agent work naming the command.
 - **Interim:** nothing waits on it.
 - **2026-12-23 (iteration 2026-12-24-0344 UTC), first half met:** the image is `09bb6e06`. The replay of session e5c010cc's 650 subagent calls through its guard gives 9 Bash refusals and no `ask`. The second half needs a new transcript that holds the refusal; no subagent transcript here is newer than the image yet. Not met.
+
+### Q-529 · guard-no-space-after-release
+**Needs:** deferred · **Opened:** 2026-12-24 · **Status:** OPEN
+
+Does the write guard in the installed image ask about `echo x >CLAUDE.md` (no space after the `>`) in a session that has fetched a page?
+
+- **Read:** `docs/working/research-2026-12-23-guard-redirect-no-space.md`, "For the dev cycle" item 3.
+- **Condition:** the image's `commit=` line is 2f5d571a or later (release entry Q-528). The cycle checks it itself, in the sandbox: replay the spellings of `runs/guard-redirect-no-space-2026-12-23/spell.sh.txt` through the image's guard.
+- **Met:** the guard asks in the main conversation and refuses for a subagent.
+- **Interim:** nothing waits on it.
+
+### Q-530 · dev-cycle-read-back-works
+**Needs:** deferred · **Opened:** 2026-12-24 · **Status:** OPEN
+
+Did the read-back rule work: after a summary cuts the dev-cycle skill, does the session read the missing part back?
+
+- **Read:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md`, its last section, and `docs/working/research-2026-12-22-dev-cycle-skill-split-design.md`, "For the dev cycle" item 3 and appendix B (the script).
+- **Condition:** the image's `commit=` line is 6b161953 or later (release entry Q-528), and six summaries since then were each followed by an iteration on a cut copy. At each full cycle run appendix B's script as `python3 -I ctx2.py CHECKOUT DAY`, DAY being the day after the release.
+- **Met:** all six read back whole within 5 minutes. Then unit 2 of the split design (two rarely used parts moved to separate files) goes to Next.
+- **Wrong:** any other result: a roadmap item for a hook that puts the text back after a summary, and unit 2 is not built. "Cannot tell": repair the script or run it later.
+- **Note too:** whether the first `/loop /dev-cycle` wakeup added a copy of the skill, and whether the cut is still at 60,000 characters.
+- **Interim:** a cycle on a cut copy reads the rest by hand.
+
+### Q-531 · review-briefs-recount
+**Needs:** deferred · **Opened:** 2026-12-24 · **Status:** OPEN
+
+A month after the release, do review agents still get pointed at the reviewed branch's own skill files?
+
+- **Read:** `docs/working/research-2026-12-23-review-briefs-installed-skills.md`, "For the dev cycle" (the count's script and how to read it).
+- **Condition:** 30 days after an image whose `commit=` line is 20fe7a97 or later is installed (release entry Q-528). Run the script in the container. Before the change: 1,586 installed, 126 worktree, 6 other.
+- **Met:** no transcript that started after the release and had loaded `code-review` names a worktree's copy, unless its rubric has a `Skill file:` line.
+- **Wrong:** one that does: agent work, naming the transcript.
+- **Interim:** nothing waits on it.
 
 ## Closed
 

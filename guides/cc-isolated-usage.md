@@ -1073,9 +1073,11 @@ cc-isolated --probe-only ~/code/api
 ```
 
 The repo-side half of the same gate is `hooks/live-verify-gate.sh`: a `git commit`
-that includes any manifest-hashed file under `devcontainer-config/` is blocked unless
+that includes any manifest-hashed file under `devcontainer-config/`, `install.sh` there,
+or `scripts/cc-mod-check.sh` is blocked unless
 its message carries a `Live-verified:` trailer — the hash `--list` shows after a
-passing probe, or `Live-verified: no — <reason>`. The host-only tools
+passing probe, or `Live-verified: no — <reason>` (a change to comments or blank lines only
+passes without one). The host-only tools
 (`cc-exit-scan.sh`, `cc-gitdir.sh`, `cc-push.sh`, `cc-verify.sh`, `cc-first-open.sh`) carry `Host-tool-tested:`
 instead. The hook is a backstop with known gaps, so write the trailer on every commit that
 changes a gated file: it reads only the index of the worktree it runs in (plus, when `-a`,

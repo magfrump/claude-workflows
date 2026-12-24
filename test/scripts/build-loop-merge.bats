@@ -368,7 +368,7 @@ path $B A work-feat-x.txt" ] && [ "$(git rev-parse "$n^1")" = "$M" ] || { show; 
 }
 
 @test "--merge --approved needs merge-gate-STEM-SHA12 when a changed path is the gate's own code, the dev-cycle skill included, compared lower-cased (T35, F52, U3a3)" {
-    for g in scripts/build-loop.sh Scripts/Lib/x.sh skills/dev-cycle/references/x.md; do
+    for g in scripts/build-loop.sh scripts/cc-mod-check.sh Scripts/Lib/x.sh skills/dev-cycle/references/x.md; do
         rv "$g"; G="merge-gate-2026-10-01-x-${T:0:12}"
         mrg "$B" --expect "$T" --approved Q-001
         [ "$status" -eq 2 ] && [ "${lines[0]}" = "refuse $B: Q-001 approves no merge of this tip: its heading must read \"Q-001 · $G\" (the merge changes the gate's own code)" ] \

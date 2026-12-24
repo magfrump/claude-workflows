@@ -9,7 +9,9 @@
 #                refusal means the file worked
 #
 # WHERE THIS RUNS: inside the cc-isolated image. devcontainer-config/Dockerfile runs it
-# twice, --control and then plain, and a non-zero exit stops the build. A bare host has no
+# twice, --control and then plain, and a non-zero exit stops the build. The launcher
+# (devcontainer-config/cc-isolated.sh) runs it plain before each session and on
+# --probe-only, and a non-zero exit stops the launch. A bare host has no
 # managed file, so there it reports that the mods load, which is true and expected.
 #
 # Exit: 0 as expected

@@ -11,7 +11,7 @@ when: User wants a thorough multi-perspective review of a written draft
 
 ## Dependencies
 
-Orchestrates sub-skills. Skills live at `skills/<name>/SKILL.md` (a sibling of this skill's own directory: `~/.claude/skills/` when installed, the repo's `skills/` inside claude-workflows). Ensure they exist before use.
+Orchestrates sub-skills. Skills live at `skills/<name>/SKILL.md` in the copy [Which copy an agent follows](#which-copy-an-agent-follows) names. Ensure they exist before use.
 
 **Required (always run):**
 - `fact-check` — verifies factual claims in the draft
@@ -28,6 +28,26 @@ Orchestrates sub-skills. Skills live at `skills/<name>/SKILL.md` (a sibling of t
 - `code-fact-check`, `security-reviewer`, `performance-reviewer`, `api-consistency-reviewer`,
   `architecture-review`, `ui-visual-review` — these review code, not prose
 - `code-review`, `matrix-analysis`, `draft-review` itself — other orchestrators
+
+### Which copy an agent follows
+
+Every agent follows the **installed** skill file, `$HOME/.claude/skills/<name>/SKILL.md` with
+`$HOME` expanded, never a copy in the repo or worktree the draft sits in: a branch must not change
+the rules of its own review. This holds in claude-workflows itself, where both copies exist, and
+when the branch edits that same skill.
+A skill's own files (`references/`, `personas.md`, `patterns/`, `guides/`, `workflows/`), linked or
+only named, come from the same copy as its skill file: the installed ones, under `$HOME/.claude/`.
+The `docs/` files a skill names are the project's, not the skill's. Tell each agent both in its
+prompt, and open your own files there.
+
+**No installed copy** (skills not installed on this host, or a skill the branch adds): take the
+first that exists of the path the user or this session gives for that skill, the file beside the
+copy of this skill that this session loaded, and, in claude-workflows only, the checkout's. If
+none does, skip that skill and name the gap. Its own files then come from that same copy, and its
+line covers them. Never use such a file quietly: the plan summary, the chat
+synthesis and the rubric (directly under its `**Draft:**` line) each carry one line per file,
+`Skill file: <name> from <path>, not installed`, ending `; the branch could have edited it` when
+the path is in the draft's repo.
 
 > On bad output, see guides/skill-recovery.md
 
@@ -74,7 +94,7 @@ Before launching any sub-agents, tell the user what you're about to do. The user
 
 ### Step 1: Confirm critic taxonomy
 
-Use the fixed taxonomy in the [Dependencies](#dependencies) block above. Do **not** scan the filesystem at runtime — skills live at `skills/<name>/SKILL.md`; add any new prose-critic skill to that block explicitly so its triggers are documented. If a listed critic skill file doesn't exist, skip it and note the gap in your plan summary. If the user references a critic not listed, treat their request as authoritative (Step 2 below).
+Use the fixed taxonomy in the [Dependencies](#dependencies) block above. Do **not** scan the filesystem at runtime — skills live at `skills/<name>/SKILL.md`; add any new prose-critic skill to that block explicitly so its triggers are documented. If [Which copy an agent follows](#which-copy-an-agent-follows) finds no file for a listed critic, skip it and note the gap in your plan summary. If the user references a critic not listed, treat their request as authoritative (Step 2 below).
 
 ### Step 2: Select critic agents
 
@@ -107,6 +127,7 @@ Hold the result as `<draft-intent>` for Stage 2. Paste it verbatim under a `## W
 Before launching agents, briefly communicate:
 - Which critic agents you found and will use (and why, in a sentence)
 - How many agents will run in total (e.g., "I'll run 1 fact-checker and 2 critics")
+- Any agent whose skill file is not the installed one (the line [Which copy an agent follows](#which-copy-an-agent-follows) gives)
 - If the user requested ensemble mode, confirm the count (e.g., "3 instances of each, so 9 agents total")
 
 Keep this brief — a short paragraph.
@@ -168,10 +189,13 @@ For each fact-check agent, you MUST:
 1. Begin the prompt with the [goal preamble](../../patterns/orchestrated-review.md#goal-preamble)
    (see [Dispatch goal preamble](#dispatch-goal-preamble) above). Without it, the sub-agent runs
    its standalone goal-capture block and tries to ask the user a clarifying question.
-2. Give the agent the absolute path of the `fact-check` skill file this session loaded (e.g.
-   `$HOME/.claude/skills/fact-check/SKILL.md` when installed, with `$HOME` expanded) as its
-   instructions, and tell it to read that whole file with the Read tool, not `cat` (the Bash
-   output cap cuts a skill-sized file to a preview), before anything else, and follow it
+2. Give the agent the absolute path of the installed `fact-check` skill file
+   (`$HOME/.claude/skills/fact-check/SKILL.md`, with `$HOME` expanded; see
+   [Which copy an agent follows](#which-copy-an-agent-follows)) as its instructions, and tell it to
+   read that whole file with the Read tool, not `cat` (the Bash output cap cuts a skill-sized
+   file to a preview), before anything else, and follow it, and that its own files (`references/`,
+   `personas.md`, `patterns/`, `guides/`, `workflows/`) come from that same copy and `docs/` files
+   are the project's
 3. Paste the contents instead only when the agent cannot reach the path (no file tools, or
    outside its sandbox). Sub-agents share your filesystem: all 9 agents of the 2026-11-19 A8
    review pass read their whole skill file by path (`docs/working/research-2026-11-19-code-review-lever3-correction.md`)
@@ -232,9 +256,13 @@ Dispatch each critique to a sub-agent via the Agent tool.
 
 For each critic agent instance, you MUST:
 1. Begin the prompt with the goal preamble (see [Dispatch goal preamble](#dispatch-goal-preamble))
-2. Give the agent the absolute path of that critic's skill file as this session loaded it
-   (e.g., `$HOME/.claude/skills/cowen-critique/SKILL.md` when installed, expanded) and tell it
-   to read that whole file with the Read tool, not `cat`, before anything else and follow it
+2. Give the agent the absolute path of that critic's installed skill file (e.g.,
+   `$HOME/.claude/skills/cowen-critique/SKILL.md`, expanded; see
+   [Which copy an agent follows](#which-copy-an-agent-follows)) and tell it
+   to read that whole file with the Read tool, not `cat`, before anything else and follow it, and
+   that its own files (`references/`,
+   `personas.md`, `patterns/`, `guides/`, `workflows/`) come from that same copy and `docs/` files
+   are the project's
 3. Paste the contents instead only when the agent cannot reach the path (same rule as Stage 1
    step 3). `ai-personas-critique`'s Step 1 reads its persona catalog from the sibling file
    `personas.md` beside that path, so an agent that can read the skill file reads the catalog
@@ -356,8 +384,9 @@ Surface the items collected in the Goal-alignment scan above so the user sees co
 - For each sub-agent that answered `no` or `partial`: list the agent name and the one-phrase reason.
 - For each non-trivial `Out of scope:` bullet: list the agent name and what was set aside.
 - For each non-trivial `Escalate:` bullet: list the agent name and what the orchestrator should action separately.
+- For each skill file that is not the installed one: its `Skill file:` line (see [Which copy an agent follows](#which-copy-an-agent-follows)).
 
-If the scan surfaced nothing, render this section with a single line: "All sub-agents fully addressed their scope; no out-of-scope or escalate items." The heading must still appear so the section is auditable across runs.
+If the scan surfaced nothing and every skill file was the installed one, render this section with a single line: "All sub-agents fully addressed their scope; no out-of-scope or escalate items." The heading must still appear so the section is auditable across runs.
 
 **Factual issues:** What the fact-check found. Group into: claims that need fixing (inaccurate), claims that need precision (mostly accurate), and claims that are solid (confirmed accurate).
 
@@ -444,7 +473,8 @@ Worked example:
 
 Save this as `docs/reviews/verification-rubric.md`. A structured, scannable document the author uses to track revisions.
 
-**Use this exact format:**
+**Use this exact format**, plus the `Skill file:` line of [Which copy an agent follows](#which-copy-an-agent-follows)
+under the `**Draft:**` line when an agent followed a file that is not the installed one:
 
 ```markdown
 # Draft Verification Rubric
@@ -565,7 +595,7 @@ At the end of your chat synthesis, link to all documents.
 ## Important Reminders
 
 - **Always run fact-checking first.** Even if the user only asks for critic perspectives.
-- **Give each agent its skill file by path; it reads the file itself.** Sub-agents share your
+- **Give each agent its installed skill file by path; it reads the file itself.** Sub-agents share your
   filesystem (Stage 1 step 3 has the evidence); paste a skill's contents only when an agent
   cannot reach the path.
 - **All agents of the same stage run in parallel.** They must not see each other's output.

@@ -319,7 +319,7 @@ for t in "${HOST_TOOLS[@]}"; do rm -f -- "stage/$t"; done
 for t in "${SOURCED[@]}"; do [ ! -e "stage/$t" ] || die "stage/$t is still present after the bless."; done
 echo "CHECK host tools removed from the stage (${HOST_TOOLS[*]}): ok"
 
-say "6. --probe-only: build, boot and self-probe the staged config"
+say "6. --probe-only: build, boot, self-probe and mod-check the staged config"
 CLAUDE_DEVC_CONFIG_DIR="$RUN/stage" "$LAUNCHER" --probe-only "$WS" </dev/null 2>&1 | relay || die "--probe-only failed (above)."
 HASH="$(sha256sum < stage/manifest.sha256 | cut -c1-16)"
 [ "$(tr -d '[:space:]' < stage/verified-live.sha256 2>/dev/null)" = "$HASH" ] || die "no verified-live receipt for $HASH in the stage."
