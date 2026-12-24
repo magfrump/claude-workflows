@@ -151,7 +151,7 @@ Skip if the project doesn't use CI or if you're the sole contributor and prefer 
 
 #### 3. Review-fix loop
 
-Run review skills and iterate until clean. This is required, not optional.
+Run review skills and iterate until the loop ends (step e). This is required, not optional.
 
 **Before running the review-fix loop, verify the change end-to-end: run the affected flow and observe the behavior (the `/verify` skill covers this), not just tests or typecheck.** Analytical critique from the loop's critic ensemble is not a substitute for executed evidence. Verification must run first; if it fails (tests don't pass, claims can't be backed by output), do not proceed to the critic ensemble — fix the underlying issue first.
 
@@ -178,7 +178,7 @@ Run review skills and iterate until clean. This is required, not optional.
 | Must Address | Fragility, inconsistency, misleading tests | Fix, or acknowledge with a discoverable TODO or a concrete revisit trigger ([qualifying author note](../skills/code-review/references/rubric.md#qualifying-author-note)) | **Override-log row required** |
 | Consider | Style, duplication, future-proofing | Fix if cheap, otherwise note for later | **Override-log row required** |
 
-For each finding: confirm it's real by reading the code, then fix it by the [fix discipline](review-fix-loop.md#fix-discipline). Commit in coherent batches referencing finding IDs (e.g., `fix: Address code review findings A2-A5`). The same commit sets each row it fixes to `Fixed` in the rubric's Status cell; a fix made without that edit, including one after the final pass, is marked by the next pass in step 3d.2, by ID. In another repo using these workflows (2026-11-14 audit), 26 rows were fixed by commits but left open in their rubric, so a red read "Unresolved" on `main` for two months.
+For each finding: confirm it's real by reading the code, then fix it by the [fix discipline](review-fix-loop.md#fix-discipline). Commit in coherent batches referencing finding IDs (e.g., `fix: Address code review findings A2-A5`). The same commit sets each row it fixes to `Fixed` in the rubric's Status cell; a fix made without that edit is marked by the next pass in step 3d.2, by ID. In another repo using these workflows (2026-11-14 audit), 26 rows were fixed by commits but left open in their rubric, so a red read "Unresolved" on `main` for two months.
 
 #### Capturing overrides — do it here, not later
 
@@ -232,7 +232,7 @@ either fixed something silently or waived something silently.
 
 (In claude-workflows itself, `scripts/lite-review.py` is the same file.) Besides comment/doc drift, the check fact-checks prose the fix commits add or change, in the same lite call. Fix any finding immediately as part of the fix batch, including an `unverified claim` (check it, then correct the prose if it is wrong); do not triage it through the tier table. What the check reports, why it is this narrow, and how the call is made are in [review-fix-loop.md § Fix-commit drift check](review-fix-loop.md#fix-commit-drift-check-lite).
 
-**d. Re-review.** On the first iteration, run full review skills against the complete diff vs main. On iterations 2+, scope the re-review to reduce redundant work:
+**d. Re-review.** On the first iteration, run full review skills against the complete diff vs main (a loop that a later session continues takes the range the skill's Step 1 gives). On iterations 2+, scope the re-review to reduce redundant work:
 
 1. **Diff only the fixes.** Run `/code-review --loop-pass --range <sha>..HEAD`, where `<sha>` is the `Commit:` stamp at the top of this unit's previous rubric (`docs/reviews/code-review-rubric-*.md`). Unchanged code has already been reviewed. Brief any other review skill (and any hand-written fact-check brief) on the same range, not on "every claim in the diff". `--loop-pass` also sets the fact-check replicate count and the short-circuit; code-review's SKILL.md owns both (decisions 031, 032 #4).
 2. **Verify prior Must Fix findings.** Walk the prior review's Must Fix and Must Address items and confirm each is resolved in the new diff. Mark each, by ID, in its rubric Status cell: `Fixed` with the fixing commit, or left open. This is a targeted check, not a full re-read of surrounding code.
@@ -242,8 +242,8 @@ If a fix touched code broadly enough that the narrower diff covers most of the P
 
 **First-red short-circuit on intermediate passes (decision 032 #4).** Pass `--loop-pass` to
 `/code-review` on any pass you expect to be followed by a fix — i.e., every pass except the one
-you run to *confirm* the branch is clean — and run that final confirmation pass **without** it
-and without `--range`, so the full panel runs over the whole diff and the amber inventory is complete. The mechanics, the measured savings
+you run to *confirm* the branch is clean, which the loop's last allowed pass always is — and run that final confirmation pass **without** it
+and without `--range`, so the full panel runs over the whole diff and the amber inventory is complete. In a run with no user, a pass started without the flag does not become a loop pass when its fact-check finds errors; the skill's Fact-Check Gate says what runs next. The mechanics, the measured savings
 and why recall is not at risk are owned by code-review's SKILL.md ("First-red short-circuit").
 
 **Scope drift.** If a re-review finding would expand the PR beyond the scope set in step 1 (size, files touched, stated intent), the default is to file a follow-up issue and decline the change in this PR. Comply only when the finding is a hard blocker for merge (correctness bug or unsafe state). When triggered, log a `follow-up issue filed: <id/title>` line in the review artifact so the deferral is visible to the reviewer.
@@ -252,22 +252,23 @@ and why recall is not at risk are owned by code-review's SKILL.md ("First-red sh
 
 **Tracking iteration scope:** Note in the review artifact whether each iteration used full or incremental scope, and how many prior findings were verified as resolved vs. still-open. This supports evaluating whether incremental re-review reduces review output length and duplicate findings over time.
 
-**e. Exit or repeat (hard cap: 3 iterations).** Exit when no Must Fix items remain and every Must Address item is resolved or acknowledged with a discoverable TODO or a concrete revisit trigger. Otherwise repeat; each loop should be strictly smaller than the last. The exit conditions, the per-iteration header, the [early split trigger](review-fix-loop.md#early-split-trigger-after-any-iteration) and the [size re-check](review-fix-loop.md#size-re-check-after-any-iteration-and-before-merge) (both checked after every iteration; the size re-check again before merge), the iteration-4 `escalate | split | abandon` gate and the escalation template are owned by [review-fix-loop.md § Hard cap](review-fix-loop.md#hard-cap-3-iterations). Do not begin a fourth iteration without that gate's written decision.
+**e. Exit or repeat (hard cap: 3 iterations).** Exit when one of the [exit conditions](review-fix-loop.md#exit-conditions-iterations-13) holds. Otherwise repeat; each loop should be strictly smaller than the last. The exit conditions, the per-iteration header, the [early split trigger](review-fix-loop.md#early-split-trigger-after-any-iteration) and the [size re-check](review-fix-loop.md#size-re-check-after-any-iteration-and-before-merge) (both checked after every iteration; the size re-check again before merge), the iteration-4 `escalate | split | abandon` gate and the escalation template are owned by [review-fix-loop.md § Hard cap](review-fix-loop.md#hard-cap-3-iterations). Do not begin a fourth iteration without that gate's written decision.
 
 **Tracking:** Record the loop's outcome in the PR description (the merge commit message on the local-merge path):
 
 - **Converged cleanly:** `Review converged in N iterations; M Must Fix resolved, K Must Address acknowledged.`
-- **Cap reached:** the known issues or the escalation summary, per review-fix-loop.md.
+- **Last pass's findings fixed:** `Review ended on its last allowed pass, iteration N.`
+- **Known issues or the cap gate:** the iteration count, with the known issues or the escalation summary, per review-fix-loop.md.
+- **Beside any of these, when changes followed the pass that ended the loop:** `No pass read the fixes to M Must Fix, K Must Address and C Consider findings.` (name a split's cut too)
 
 **Completion criteria:**
 - [ ] Every declined finding has a matching row in `docs/reviews/override-log.md` (counts equal)
 - [ ] Review artifacts exist in `docs/reviews/` for each review skill run
-- [ ] No Must Fix findings remain open
-- [ ] All Must Address findings are resolved or acknowledged with a discoverable TODO or a concrete revisit trigger, and listed in the PR description
-- [ ] Final review loop introduced no new Must Fix or Must Address findings
+- [ ] Every Must Fix or Must Address finding that ships unfixed is listed in the PR description, with the TODO, revisit trigger or reference its rubric status word calls for
+- [ ] The loop ended on one of the [exit conditions](review-fix-loop.md#exit-conditions-iterations-13), or on the cap gate's written decision (`escalate`: only once the owner has answered)
 - [ ] The size re-check ran after each iteration (the before-merge run is step 6c's): the unit is at most 800 changed code lines (step 1a's command, `BASE` as in step 1a), OR the user waived it, the unit is within the waiver's limit, and the PR description records the waiver with its `Q-NNN` entry, as step 1a describes
 - [ ] Diff's files-touched match the plan's declared scope; if not, drift is flagged to the human for explicit acknowledgment
-- [ ] Loop outcome noted in PR description: convergence summary (`Review converged in N iterations; M Must Fix resolved, K Must Address acknowledged.`) if converged cleanly, or escalation summary if ceiling hit at 3
+- [ ] Loop outcome noted in PR description, in the form **Tracking** above gives for how the loop ended
 - [ ] If ceiling hit: remaining findings documented in PR description, or escalated to human review
 - [ ] If a plan doc exists (work arrived via RPI), the Plan-drift check restated the forwarded state as a `← carried from RPI: <state forwarded>` line in the PR's Workflow provenance field; if the work is standalone (no plan doc), the line is correctly omitted (no `← carried from: none` placeholder)
 - [ ] Review artifacts committed to the branch (see [PR Review Doc Inclusion guide](../guides/pr-review-doc-inclusion.md)); on the local-merge path this is what carries them into `main`

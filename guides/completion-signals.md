@@ -73,8 +73,7 @@ Quick-reference yes/no checks for each workflow phase. Use these to confirm a ph
 
 ### Review-Fix Loop
 - [ ] Have you run code review and self-eval at least once?
-- [ ] Are all "Must Fix" findings resolved?
-- [ ] Are "Must Address" findings either resolved or explicitly acknowledged?
+- [ ] Did the loop end on one of its [exit conditions](../workflows/review-fix-loop.md#exit-conditions-iterations-13), or on the cap gate's written decision (`escalate`: only once the owner has answered)?
 
 ### PR Description
 - [ ] Does the description explain what changed, how it works, and how to test it?

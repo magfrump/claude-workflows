@@ -83,6 +83,59 @@ section() {
     || fail "review-fix-loop.md does not send every other send-back to the cap decision"
 }
 
+# The "Exit conditions" section, up to the next heading, hard wraps collapsed.
+exits() {
+  [ -f "$LOOP" ] || { echo "missing: $LOOP" >&2; return 1; }
+  awk '$0 == "### Exit conditions (iterations 1–3)" { on = 1; next } on && /^##/ { exit } on' "$LOOP" \
+    | tr '\n' ' ' | tr -s ' '
+}
+
+@test "a loop ends after one clean confirming pass, or after the last pass with its findings fixed" {
+  local x
+  x=$(exits)
+  [ -n "$x" ] || fail "review-fix-loop.md has no exit-conditions section"
+  echo "$x" | grep -qF 'raised no new Must Fix or Must Address finding (one that a fix introduced, or that came back, counts as new), and none is open (the [status words]' \
+    || fail "exit 1 does not ask for a pass that raised nothing new"
+  echo "$x" | grep -qF 'One such pass is enough.' \
+    || fail "exit 1 does not say one clean pass is enough (Q-397)"
+  echo "$x" | grep -qF 'A pass after which a Must Fix or Must Address finding was fixed is followed by another pass, unless it was the last.' \
+    || fail "a pass with fixed findings is not sent to another pass"
+  echo "$x" | grep -qF 'Only a confirming pass ([pr-prep step 3d](pr-prep.md#3-review-fix-loop)) can end the loop, and the last pass (the third, or the last of a granted bound) is always run as one.' \
+    || fail "a pass that is not the confirming one can end the loop"
+  echo "$x" | grep -qF "the loop's outcome line says those changes went unread" \
+    || fail "a loop can end on fixes no pass read without saying so"
+  echo "$x" | grep -qF 'Within those limits, exit the loop at the end of any iteration where one of these holds ("finding" in them means a Must Fix or Must Address one; a Consider item never holds the loop or picks its exit)' \
+    || fail "a Consider item can pick the exit"
+  echo "$x" | grep -qF 'each of them is now fixed, and none from an earlier pass is open.' \
+    || fail "exit 3 does not ask for every finding to be fixed"
+  echo "$x" | grep -qF 'a finding ships unfixed: this pass raised it and its row was closed without a fix, or it is a Must Address still open.' \
+    || fail "exit 2 does not take a finding closed without a fix"
+  echo "$x" | grep -qF 'The loop ends without a further pass or a cap decision' \
+    || fail "exit 3 does not say what a loop does whose last pass's findings are fixed"
+}
+
+@test "pr-prep and its quick reference point to the exit conditions and do not restate them" {
+  local f p
+  p='(review-fix-loop.md#exit-conditions-iterations-13)'
+  grep -F '**e. Exit or repeat' "$PRPREP" | grep -qF "$p" \
+    || fail "pr-prep step 3e does not link to the exit conditions"
+  grep -F -- '- [ ] The loop ended on' "$PRPREP" | grep -qF "$p" \
+    || fail "pr-prep's checklist does not link to the exit conditions"
+  f="$REPO_ROOT/guides/pr-prep-quick-ref.md"
+  flat "$f" | grep -qF '(../workflows/review-fix-loop.md#exit-conditions-iterations-13)' \
+    || fail "pr-prep-quick-ref.md does not link to the exit conditions"
+  if { flat "$PRPREP"; flat "$f"; } | tr -d '*' | grep -qE 'Exit when no Must Fix|No Must Fix items remain|All Must Address items|Final review loop introduced no new|No Must Fix findings remain open|All Must Address findings are resolved'; then
+    fail "pr-prep.md or its quick reference restates the exit rule"
+  fi
+}
+
+@test "pr-prep step 3d keeps a confirming pass confirming when its fact-check finds errors" {
+  flat "$PRPREP" | grep -qF "a pass started without the flag does not become a loop pass when its fact-check finds errors; the skill's Fact-Check Gate says what runs next." \
+    || fail "pr-prep step 3d lets a confirming pass turn into a loop pass"
+  grep -qxF '### Fact-Check Gate' "$SKILL" \
+    || fail "SKILL.md lost the Fact-Check Gate heading pr-prep names"
+}
+
 # The bash block under the send-back paragraph (up to the next heading), run as the loop runs it.
 sendback_block() {
   awk '/A send-back with an unchanged code diff needs no cap decision/ { on = 1 }
