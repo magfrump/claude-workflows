@@ -1,9 +1,9 @@
-Commit: 175b3e74
-Fact-check runs: 1, 3
+Commit: 2ba463f6
+Fact-check runs: 1, 3, 3
 
 # Code Review Rubric
 
-**Scope:** fix/review-briefs-installed-skills, main...HEAD | **Reviewed:** 2026-12-23 | **Status: 🟡 CONDITIONAL PASS** — 0 amber item(s) open after pass 2's fixes; another confirming pass follows
+**Scope:** fix/review-briefs-installed-skills, main...HEAD | **Reviewed:** 2026-12-24 | **Status: 🟡 PASSES WITH NOTES** — 0 red; every amber fixed. Pass 3 (2ba463f6, full branch, three fact-check runs, submitted claims checked) was the last one allowed and raised four ambers, all in the research doc. No review pass has read their fixes, so there is no `Loop closed` line; a drift check over the fix commit did, and its three findings are settled. Single-sample review; absence of findings is not an attestation
 
 Reviewer skill files: every review agent was given its installed file under `/home/node/.claude/skills/`, none from this branch.
 
@@ -33,6 +33,10 @@ None.
 | A12 | "it is Gate 1h's old behaviour" (research doc :61) | Accuracy | Mostly Accurate | Fact-check 9 | for-author | — | Fixed | 9b3ee059: "has the shape of", with the differences |
 | A13 | The residual risk named only a newly added critic (research doc :61) | Accuracy | Mostly Accurate | Fact-check 10, security-reviewer 3 | for-author | — | Fixed | 9b3ee059: no installed skills, and a skill loaded from the reviewed repo, are named too |
 | A14 | "every dispatch step links it" is four of five (research doc :64) | Accuracy | Mostly Accurate | Fact-check 11, api-consistency-reviewer 5 | for-author | — | Fixed | 9b3ee059: says four, and how the fifth gets the rule |
+| A15 | The loop prompt "does name" `rubric.md`, but only 3 of the 13 loops' prompts did (research doc :27) | Accuracy | Mostly Accurate | Fact-check 5 | for-author | — | Fixed | 6b18ca92: says 3 of 13; recounted for the drift check |
+| A16 | Three agents, not four, opened a file under a checkout's `references/` (research doc :33) | Accuracy | Mostly Accurate | Fact-check 8 | for-author | — | Fixed | 6b18ca92: 3 agents, 4 opens |
+| A17 | A critic the branch adds does not run by default, so the residual risk was overstated (research doc :61) | Accuracy | Mostly Accurate | Fact-check 13 | for-author | — | Fixed | 6b18ca92: "if the user includes it" |
+| A18 | Four of the nine loops that read `code-review` as a file had a prompt without `/code-review` (research doc :86) | Accuracy | Mostly Accurate | Fact-check 18 | for-author | — | Fixed | 6b18ca92: says so; recounted for the drift check |
 
 ---
 
@@ -53,22 +57,38 @@ None.
 | C11 | The last fallback meets H1 (reviewer rules come from a copy the change cannot edit) by disclosure only; the target branch's copy is stronger | security-reviewer 3 | Low | for-orchestrator-synthesis | — | Acknowledged: the research doc gives the reason; revisit if a container without installed skills reviews this repo |
 | C12 | A hostile loop could repoint `~/.claude/skills` or name its own path, out of scope (constraints S1) | security-reviewer 4 | Informational | for-orchestrator-synthesis | L793 | Acknowledged: needs a hostile loop |
 | C13 | 1.5% and 4.2% more text in the two skills | performance-reviewer 2 | Informational | for-orchestrator-synthesis | — | Acknowledged: no action asked |
+| C14 | draft-review's empty-scan line could drop the `Skill file:` line | api-consistency-reviewer 1 | Minor | for-author | — | Fixed (6b18ca92), pinned |
+| C15 | A path the user names counts only when there is no installed copy | api-consistency-reviewer 2 | Minor | for-author | — | Acknowledged: a small open question, listed in the research doc under "For the dev cycle"; revisit when either skill's rule section is next edited |
+| C16 | "Skip that skill" also covers the required fact-checker | api-consistency-reviewer 3 | Minor | for-author | — | Acknowledged: a small open question, listed in the research doc under "For the dev cycle"; revisit when either skill's rule section is next edited |
+| C17 | `chat-synthesis.md` has no place for the line | api-consistency-reviewer 4 | Informational | for-orchestrator-synthesis | — | Acknowledged: outside the brief; research doc, search item 4 |
+| C18 | The `docs/` clause names no revision; `docs/UI_LAYOUT_GUIDELINES.md` sets review rules | security-reviewer 1 | Low | for-author | — | Acknowledged: a small open question, listed in the research doc under "For the dev cycle"; revisit when either skill's rule section is next edited |
+| C19 | An old install whose `~/.claude/skills` links into the checkout counts as installed | security-reviewer 2 | Low | for-author | — | Acknowledged: a small open question, listed in the research doc under "For the dev cycle"; revisit when either skill's rule section is next edited |
+| C20 | The "no other copy is offered" case catches only the old wording | security-reviewer 3 | Informational | for-author | — | Acknowledged: the brief asks that the old wording fail; do not cite the case as more |
+| C21 | A hostile loop could repoint the link, out of scope (constraints S1) | security-reviewer 4 | Informational | for-orchestrator-synthesis | L793 | Acknowledged: as C12 |
+| C22 | The own-files rule is written three times per skill, under 100 tokens | performance-reviewer 1 | Informational | for-orchestrator-synthesis | — | Acknowledged: no action asked |
 
 ---
 
 ## ↩️ Considered Overrides
 
-Scan: pre-filter, 186 of 1150 rows
+Scan: pre-filter, 190 of 1150 rows
 
 | Log row | Prior decision | Bears on |
 |---|---|---|
-| L793 (2026-10-13, `feat/build-loop-u4b1`) | Deferred: a loop could repoint the uid-owned `~/.claude/scripts` link; "no new capability" | C12, C7: the same mechanism for `~/.claude/skills` |
+| L793 (2026-10-13, `feat/build-loop-u4b1`) | Deferred: a loop could repoint the uid-owned `~/.claude/scripts` link; "no new capability" | C7, C12, C21: the same mechanism for `~/.claude/skills` |
 
 ---
 
 ## ✅ Confirmed Good
 
-Left to the next confirming pass. Pass 2's two routed endorsement claims (the installed tree is root-owned; the pins pass here and fail on the old text) already had Stage 1 verdicts, claims 7 and 16, so the submitted-claims stage was not run for them.
+| Item | Verdict | Evidence | Source | Legibility-target |
+|---|---|---|---|---|
+| The installed skill, pattern, guide and workflow folders are root-owned and not writable by the session user in this container (the links to them are the session user's) | ✅ Confirmed | `find -L` over the four: 0 entries not owned by root, 0 writable (`code-fact-check-submitted-claims` report, claim 28) | Fact-check 28, security-reviewer | for-orchestrator-synthesis |
+| At 2ba463f6 the changed test file passes, and its five new cases fail with main's skill text | ✅ Confirmed | `bats test/skills/subagent-context-delivery.bats`: 9 of 9; with `skills/` from main, cases 5 to 9 fail | Fact-check 20, 29 | for-orchestrator-synthesis |
+| All four main dispatch steps link the copy rule | ✅ Confirmed | `skills/code-review/SKILL.md:489`, `:919`, `skills/draft-review/SKILL.md:194`, `:261` — "[Which copy an agent follows](#which-copy-an-agent-follows)" | Fact-check 15 | for-orchestrator-synthesis |
+| A `Skill file:` line under Scope leaves the merge gate's rubric reading unchanged | ✅ Confirmed | `rubric_parse` output is byte-identical with and without the line | Fact-check 23, 24 | for-orchestrator-synthesis |
+
+Pass 2's two routed endorsement claims had Stage 1 verdicts already, so the submitted-claims stage was not run for them.
 
 ---
 

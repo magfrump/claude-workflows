@@ -1,92 +1,78 @@
-Commit: 175b3e74
+Commit: 2ba463f6
 
-# Performance Review: fix/review-briefs-installed-skills
+# Performance Review — fix/review-briefs-installed-skills
 
-**Scope:** full branch vs main (two skill files, `rubric.md`, one bats file, the count recipe in the research doc)
-**Date:** 2026-12-23
-**Based on:** `shared4.md` and its Stage 1 fact-check summary (k=3, 24 claims). I followed the installed `/home/node/.claude/skills/performance-reviewer/SKILL.md`.
+**Scope:** full branch diff vs main (two orchestrator skills, one rubric reference, five bats cases, one count recipe)
+**Date:** 2026-12-24
+**Based on:** the Stage 1 fact-check results in shared6.md (27 claims; none of the four open ones concerns performance)
 
 ### Data Flow and Hot Paths
 
-Nothing here is a request path. The costs are:
+- **Skill text:** an orchestrator loads `skills/code-review/SKILL.md` or `skills/draft-review/SKILL.md` once per review session, and the text stays in its context. Sub-agents do not read these files. They get only the one-sentence "own files" instruction in their prompt.
+- **Bats cases:** they run once per test-suite run.
+- **Count recipe:** it is run by hand, about once, a month after the release.
 
-- **Orchestrator context (warm).** Each skill file is read once per review and stays in context for later turns.
-- **Dispatch prompts (warm).** One extra sentence per agent.
-- **Bats file (cold).** All 9 cases passed in 1.4 s wall.
-- **Count recipe (cold).** Meant to be run once, a month after release. I ran it over this container's 2,260 recent transcripts (3.2 GB, largest 24 MB). It took 17.2 s with a 94 MB peak RSS and exited 0. It returned 1,596 installed, 126 worktree, 6 other and 13 transcripts. The doc says 1,586 installed; I did not trace the extra 10, but later dispatches would raise that count.
+Nothing here is a per-request path. The costs that matter are orchestrator context and a small addition to each dispatch prompt.
 
-File growth, measured with `wc` against the merge base:
+Measured at this commit. Token figures assume 4 bytes per token; I ran no tokenizer.
 
 | File | Base bytes | Head bytes | Growth |
 |---|---|---|---|
-| `skills/code-review/SKILL.md` | 112,146 | 113,786 | +1,640 (1.5%) |
-| `skills/draft-review/SKILL.md` | 41,878 | 43,628 | +1,750 (4.2%) |
-| `skills/code-review/references/rubric.md` | 44,486 | 44,801 | +315 (0.7%) |
-
-At a rough 4 bytes per token (an assumption, not a tokenizer count), that is about 410, 440 and 80 tokens.
+| `skills/code-review/SKILL.md` | 112,146 | 114,149 | +2,003 (1.8%, ~500 tokens) |
+| `skills/draft-review/SKILL.md` | 41,878 | 44,131 | +2,253 (5.4%, ~560 tokens) |
+| `skills/code-review/references/rubric.md` | 44,486 | 44,801 | +315 (0.7%, ~80 tokens) |
 
 ### Findings
 
-#### 1. The linked-files clause, read literally, sends agents to paths that do not exist
-
-**Severity:** Low
-**Location:** `skills/code-review/SKILL.md:491-492`, `:916-917`; `skills/draft-review/SKILL.md:194-195`, `:259-260`
-**Move:** Count the hidden multiplications
-**Classification:** Micro (a wasted lookup) / warm path (once per dispatched agent)
-**Confidence:** Medium. The wording gap is fact-checked; how often agents take it literally is not measured.
-**Baseline:** no baseline available — flagged as speculative
-**Legibility-target:** for-orchestrator-synthesis
-
-**Evidence:**
-```
-Tell it that files the
-   skill links to or names come from the installed copy too.
-```
-
-Fact-check claim 18 found that this clause drops the rule section's list (`references/`, `personas.md`, `patterns/`, `guides/`). It therefore also covers project files such as `docs/reviews/hallucination-patterns.md`, which have no installed copy. An agent that obeys literally spends a failed read, and perhaps a search, on each such file. This multiplies by agent count: three fact-check replicates plus each critic. The token cost per miss is small. The larger risk is that an agent skips the project file, which is a correctness matter for the orchestrator.
-
-**Recommendation:** Name the folders in the clause, for example "files under `references/`, `patterns/` and `guides/` that the skill links to". Any rewording must also update the bats case that pins the phrase (`test/skills/subagent-context-delivery.bats`, "every dispatch step that hands over a skill file says installed").
-
-#### 2. The rule adds a small standing context cost to every review
+#### 1. The "own files" rule is written out three times in each orchestrator skill
 
 **Severity:** Informational
-**Location:** `skills/code-review/SKILL.md:39-56`; `skills/draft-review/SKILL.md:32-49`
-**Move:** Find the work that moved to the wrong place
-**Classification:** Micro (fixed size) / warm path (once per review, then resident)
-**Confidence:** High on size; Low on effect
-**Baseline:** 112,146 bytes for `skills/code-review/SKILL.md` at the merge base, measured with `wc -c`
+**Location:** `skills/code-review/SKILL.md:39-57`, `:493-495`, `:920-923`; `skills/draft-review/SKILL.md:32-50`, `:195-198`, `:262-265`
+**Evidence:** The rule section already says:
+```
+A skill's own files (`references/`, `personas.md`, `patterns/`, `guides/`, `workflows/`), linked or
+only named, come from the same copy as its skill file: the installed ones, under `$HOME/.claude/`.
+The `docs/` files a skill names are the project's, not the skill's. Tell each agent both in its
+prompt, and open your own files there.
+```
+Code-review's critic dispatch step repeats it:
+```
+   its own files (`references/`,
+   `personas.md`, `patterns/`, `guides/`, `workflows/`) come from that same copy and `docs/` files
+   are the project's; paste
+```
+**Move:** Count the hidden multiplications
+**Classification:** Micro / Cold path (loaded once per review session)
+**Confidence:** High on the duplication, Medium on the token estimate
+**Baseline:** 2,003 bytes added to `skills/code-review/SKILL.md`, measured with `wc -c` against the merge base
 **Legibility-target:** for-orchestrator-synthesis
 
-**Evidence:**
-```
-**No installed copy** (skills not installed on this host, or a skill the branch adds): take the
-first that exists of the path the user or this session gives for that skill, the file beside the
-```
+Each repeat is roughly 150 bytes, so the two repeats cost under 100 tokens per skill load. The sentence also goes into every dispatched prompt, which adds a few hundred tokens across a review of about nine agents. That is negligible beside a 25,000-token shared block. The repetition puts the rule at the point of use, and the "every dispatch step" bats case pins it.
 
-The fallback paragraph is loaded on every review, though it applies only when an installed file is missing. The whole change adds 1.5% to `code-review` and 4.2% to `draft-review`, and it does not grow with diff size. Moving the paragraph to a reference file would save little and would add a read exactly when the installed files are missing.
+**Recommendation:** No change needed for this merge. If the skills are trimmed later, shorten the dispatch steps to the link plus "pass on its own-files rule", and update the bats pin in the same change.
 
-**Recommendation:** No change needed.
+### Checked, no finding
+
+- **Count recipe:** I ran it from a scratch copy. It took 21.8 s and peaked at 94 MB resident, over 2,269 transcripts (3.2 GB total under `~/.claude/projects`; largest file about 24 MB). It reads whole files again only for matching transcripts, 13 today. That is fine for a manual, roughly one-off run. It printed 1,602 installed, 126 worktree and 6 other; the doc says 1,586, 126 and 6.
+- **Bats file:** all 9 cases pass in 2.4 s wall time.
 
 ### Endorsements (evidence-gated)
 
-- The recipe iterates each transcript line by line and skips lines without `"tool_use"` before parsing JSON. `[read: docs/working/research-2026-12-23-review-briefs-installed-skills.md:122-132]`
-- The recipe's whole-file read is inside the loop over `where`, the transcripts that named a worktree's copy. `[read: docs/working/research-2026-12-23-review-briefs-installed-skills.md:145-149]`
-- The dispatch steps still hand skill files over by path, with pasting as the exception, so skill contents are not routinely duplicated in the orchestrator's prompts. `[read: skills/code-review/SKILL.md:485-492]`
+- The recipe's main scan reads each transcript line by line and drops lines without `"tool_use"` before parsing any JSON. [read: docs/working/research-2026-12-23-review-briefs-installed-skills.md:122-131]
 
 ### Summary Table
 
 | # | Finding | Severity | Location | Confidence |
 |---|---------|----------|----------|------------|
-| 1 | Linked-files clause can cause wasted lookups | Low | `skills/code-review/SKILL.md:491` and three more steps | Medium |
-| 2 | Small standing context cost per review | Informational | `skills/code-review/SKILL.md:39`, `skills/draft-review/SKILL.md:32` | High (size) |
+| 1 | "Own files" rule written out three times per orchestrator skill | Informational | `skills/code-review/SKILL.md:39-57`, `:493-495`, `:920-923`; `skills/draft-review/SKILL.md:32-50`, `:195-198`, `:262-265` | High / Medium |
 
 ### Overall Assessment
 
-I found no performance reason to hold the merge. The added text is a fixed cost of 1.5% and 4.2% per skill file, and the bats file and recipe are cheap at today's data size. Finding 1 is the one worth acting on. It can be fixed in place, and its main weight is correctness rather than tokens. No further profiling is needed.
+I found no performance reason to hold this branch. It adds about 500 to 560 tokens to an orchestrator's context per review and one sentence per dispatched agent. The test and recipe costs are small and measured. The one finding is optional trimming, not a structural problem, and no further profiling is needed.
 
 ## Goal-Alignment Note
 
 - **Success criterion:** "a markdown performance review, structured per the performance-reviewer skill, returned as your final message."
-- **Answered:** token and context growth, dispatch fan-out cost, bats runtime, and the count recipe's time and memory on real data.
-- **Out of scope:** the correctness of the fallback order, the security of the rule, and the accuracy of the research doc's counts and wording (fact-check claims 4, 9, 10 and 11).
-- **Escalate:** the wording of the linked-files clause (finding 1, fact-check claim 18) should be decided before merge, as the fact-check already asks.
+- **Answered:** yes. I covered the prompt text, bats cases and count recipe, and measured sizes, test time and recipe cost.
+- **Out of scope:** whether the wording is correct or enforceable, and the four open fact-check claims (5, 8, 13, 18).
+- **Escalate:** none.

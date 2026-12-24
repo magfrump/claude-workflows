@@ -1,406 +1,407 @@
-Commit: 175b3e74
+Commit: 2ba463f6
 
 # Code Fact-Check Report
 
-**Repository:** claude-workflows, worktree `/workspace/.worktrees/wt-2026-12-23-review-briefs-installed-skills`
-**Scope:** branch `fix/review-briefs-installed-skills` vs main (research doc, both skills, `references/rubric.md`, the bats file, commit messages 325e6608 and 8235ea29). `docs/reviews/` files are out of scope.
-**Checked:** 2026-12-23
-**Total claims checked:** 21
-**Summary:** 18 verified, 3 mostly accurate, 0 stale, 0 incorrect, 0 unverifiable
+**Repository:** /workspace/.worktrees/wt-2026-12-23-review-briefs-installed-skills (claude-workflows)
+**Scope:** full branch vs main (main...HEAD), without docs/reviews/; claims in the research doc, skill text, test comments and commits 325e6608, 8235ea29, 9b3ee059
+**Checked:** 2026-12-24
+**Total claims checked:** 20
+**Summary:** 20 verified, 0 mostly accurate, 0 stale, 0 incorrect, 0 unverifiable
 
-Abbreviations:
-- `RD` = `docs/working/research-2026-12-23-review-briefs-installed-skills.md`
-- `FC` = `/tmp/claude-1000/s/197459234517/scratchpad/2026-12-23-review-briefs-installed-skills/fc-r1` (working directory and captured output of every executed claim; times are -08:00)
+No claim matches an entry in `docs/reviews/hallucination-patterns.md`.
 
-No claim matches an entry in `docs/reviews/hallucination-patterns.md`. No new fabrication was found, so nothing needs adding to it.
+**Short names used below**
+- RD = `docs/working/research-2026-12-23-review-briefs-installed-skills.md`
+- S = `/tmp/claude-1000/s/197459234517/scratchpad/2026-12-23-review-briefs-installed-skills/f3-r1`
+
+**Executed runs** (times are -08:00)
+
+| Run | Command | cwd | Exit | When | Output |
+|---|---|---|---|---|---|
+| E1 | `python3 count.py`, then `cause2.py`, then `follow.py` (copies) | S/count | 0, 0, 0 | 12-23 23:59:21 to 23:59:59 | S/count/count.out, cause2.out, follow.out |
+| E2 | `python3 recipe.py` (the program extracted from RD's fenced block) | S/recipe | 0 | about 12-23 23:59 | S/recipe/recipe.out |
+| E3 | `bats test/skills/subagent-context-delivery.bats test/skills/code-review-context-delivery.bats` (HEAD copy) | S/t | 0 | 12-24 00:00:16 | S/bats-head.out |
+| E4 | `bats test/skills/subagent-context-delivery.bats` (HEAD copy with main's `skills/`) | S/old | 1, as expected | just after E3 | S/bats-old.out |
+| E5 | `python3 m.py` (the author's mutation script, copied) | S/t | 0 | 12-24 00:01:06 to 00:01:43 | S/mut.out |
+| E6 | `rubric_parse` on this branch's rubric, without and with a `Skill file:` line | working copy (read only) | 0 | about 12-24 00:02 | S/a.out, S/b.out |
+
+E1 and E2 read transcripts that are still growing, so their counts are true only as of the time shown.
+
+Three further ad hoc checks (`mix.py`, `order.py` in S/count, and an inline date check) printed to the terminal. Their output was not captured to a file. Where used below, they support a verdict that also rests on E1.
 
 ---
 
-## Claim 1: "2,174 dispatches"; "1,586 / 126 / 6"; "They come from 13 transcripts, each a build loop. No transcript mixed the two"
+## Claim 1: "2,174 dispatches" and "Installed 1,586 / A worktree's own 126 / A bare relative path 6"
 
-**Location:** `RD:10-18`
+**Location:** `docs/working/research-2026-12-23-review-briefs-installed-skills.md:10-17`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the counts by first-named skill file and the 13 transcripts; does not establish that the first-named file was always the instruction file (the doc states that assumption).
+**Verification mode:** executed
+**Scope:** Covers the totals and the first-named-file classification; does not establish that the first-named file is the one each agent actually followed (the doc states this as its assumption).
 
-- A re-run gives 2,181 dispatches and 1,593 / 126 / 6. The +7 matches records growing since the doc was written.
-- All 13 worktree transcripts are build loops, and none mixes a worktree path with another kind.
-- The earliest dated dispatch is 2026-11-24, so none falls outside the 30 days. Seven records have no date.
-- The write-guard study gives the same 126: "126 recorded briefs in 30 days named a worktree's" (`docs/working/research-2026-12-23-write-guard-write-detection.md:298`).
+E1 now prints `agent dispatches 2187` and `{'installed': 1599, 'worktree': 126, 'relative': 6}`. The +13 on both the total and the installed count is drift from dispatches made since the doc was written. The 126 and 6 are unchanged. The earliest dated dispatch is 2026-11-24, so "last 30 days" holds; 7 rows carry no date.
 
-(Counts paraphrased — no quote available because transcript text must not be copied.)
-
-**Evidence:** `python3 count.py` (23:47:26, exit 0) → `FC/count.out`; `python3 cause2.py` (23:47:43, exit 0) → `FC/cause2.out`; `python3 order.py` (23:49:01, exit 0) → `FC/order.out`
+**Evidence:** S/count/count.out
 
 ---
 
-## Claim 2: "Nine of the 13 had loaded `code-review`"; "The other four never loaded the skill and read the checkout's … as a file"; "Of the ten … four"; "Of those 141, 131 …, nine …, and one only a bare relative path"; "nine of the 151 loops"
+## Claim 2: "They come from 13 transcripts, each a build loop. No transcript mixed the two"
 
-**Location:** `RD:19-21`, `RD:86`, `RD:4` ("had just loaded")
+**Location:** `docs/working/research-2026-12-23-review-briefs-installed-skills.md:18`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers all listed counts and the load-before-dispatch order; does not establish why any loop chose its path (the doc marks that [inferred]).
+**Verification mode:** executed
+**Scope:** Covers mixing of installed and worktree copies; does not cover the one loop that mixed installed (6) with a bare relative path (1).
 
-- Nine worktree loops called the Skill tool before their first reviewer dispatch. All nine were given base directory `/home/node/.claude/skills/code-review`.
-- The four that did not load it opened the checkout's file with Read or `sed` before dispatching.
-- Ten loops never loaded the skill: 4 named a worktree copy, 5 installed, 1 relative. Nine of the ten read the checkout's file.
-- 142 loops now show as loaded: 132 installed (one also uses a relative path), 9 worktree, 1 relative. That is one more installed loop than the doc's 141, which is drift.
+- `cause2.out` lists 13 worktree rows, all in its `'loop'` class (4 + 4 + 5).
+- Per transcript, the mix is installed 139, worktree 13, relative 3, installed+relative 1.
+- All 126 briefs name the loop's own worktree.
+- The match with the write-guard study holds: its item 3 says "126 recorded briefs in 30 days named a worktree's" (`docs/working/research-2026-12-23-write-guard-write-detection.md:298`).
 
-(Paraphrased — no quote available because the evidence is transcript records.)
-
-**Evidence:** `FC/cause2.out`, `FC/order.out`; `python3 readas.py` (23:51:16, exit 0) → `FC/readas.out`
+**Evidence:** S/count/cause2.out, `docs/working/research-2026-12-23-write-guard-write-detection.md:298`
 
 ---
 
-## Claim 3: "The line that introduces the sub-skills offered 'the repo's `skills/` inside claude-workflows'"; the loop prompt starts every command in its worktree, names no `SKILL.md`, and names `rubric.md` by relative path
+## Claim 3: "Nine of the 13 had loaded `code-review` with the Skill tool … The other four never loaded the skill"; "four of ten"; "131 … nine … one" of 141; "nine of the 151 loops"
 
-**Location:** `RD:25`, `RD:27`, `RD:84`
+**Location:** `docs/working/research-2026-12-23-review-briefs-installed-skills.md:19-21`, and search item 5
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Legibility-target:** for-orchestrator-synthesis
+**Verification mode:** executed
+**Scope:** Covers the counts and the order of load and dispatch; does not establish why a loop chose the path (the doc marks that [inferred]).
+
+- **Not loaded:** 1 + 5 + 4 = 10 loops, of which 4 named a worktree. Nine of the ten read the checkout's file, which gives the "nine of 151".
+- **Loaded:** 66 + 67 + 4 + 5 = 142 now, against 141 in the doc. Nine named a worktree and one loop named only a relative path.
+- **Order:** in all nine, the Skill call precedes the first worktree dispatch, so "just loaded" and the commit's "after loading" hold.
+- **Base directory:** it was `/home/node/.claude/skills/code-review` in all nine.
+- **The other four:** all four read the checkout's `code-review/SKILL.md`.
+
+**Evidence:** S/count/cause2.out
+
+---
+
+## Claim 4: the three points of "Likeliest cause" (old wording; "e.g. … when installed"; the loop prompt)
+
+**Location:** `docs/working/research-2026-12-23-review-briefs-installed-skills.md:23-29`
 **Type:** Reference / Behavioral
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** static
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the texts quoted; does not establish that they caused the choice.
-
-- main's `skills/code-review/SKILL.md:14` has "the repo's `skills/` inside claude-workflows".
-- `scripts/build-loop.sh:2474` has `start every command with "cd $DIR &&"`.
-- `scripts/build-loop.sh:2478` starts "Each review pass of that loop" and names `(skills/code-review/references/rubric.md)`.
-- A search of the prompt text (`:2466-2500`) finds no `SKILL.md` (paraphrased — no quote available because the claim covers absence of text).
-- `rubric.md` does define severity (`:387`, "### Unified Severity Mapping") and status words (`:224`, "### Status words").
-
-**Evidence:** `scripts/build-loop.sh:2474-2478`, `skills/code-review/references/rubric.md:224`, `skills/code-review/references/rubric.md:387`
-
----
-
-## Claim 4: "The dispatch steps asked for 'the file this session loaded'"
-
-**Location:** `RD:26` (same quotation at `RD:20`)
-**Type:** Reference
-**Verdict:** Mostly accurate
-**Confidence:** High
 **Verification mode:** static
-**Legibility-target:** for-author
-**Scope:** Covers the quotation's wording; the described meaning is right in all four old steps.
+**Scope:** Covers the quotations and what the prompt says; does not establish causation.
 
-The quoted string is not in either old skill. main has "skill file this session loaded" (`skills/code-review/SKILL.md:466`, `skills/draft-review/SKILL.md:171`) and "skill file as this session loaded it" (`:894`, `:235`). Precise version: quote "skill file this session loaded", or drop the quotation marks. This is minor.
+- Main's `skills/code-review/SKILL.md:14` has "the repo's `skills/` inside claude-workflows". Lines 466 and 894 have "skill file this session loaded" and "skill file as this session loaded it".
+- Main's `skills/draft-review/SKILL.md:14`, `:171` and `:235` match in the same way.
+- `scripts/build-loop.sh:2474` says `start every command with "cd $DIR &&"`.
+- `scripts/build-loop.sh:2478` names `skills/code-review/references/rubric.md`.
+- The prompt names no `SKILL.md` (paraphrased — no quote available because the claim covers absence: grep found no hit in the script).
 
-**Evidence:** `main:skills/code-review/SKILL.md:466`, `main:skills/code-review/SKILL.md:894`, `main:skills/draft-review/SKILL.md:171`, `main:skills/draft-review/SKILL.md:235`
+**Evidence:** `scripts/build-loop.sh:2474-2478`
 
 ---
 
 ## Claim 5: "Of the 12 branches …, two changed the `code-review` skill …, and no merge found changed a fact-check or critic skill file"
 
-**Location:** `RD:31`
+**Location:** `docs/working/research-2026-12-23-review-briefs-installed-skills.md:31`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** static
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers each branch's landing merge on main; does not establish what a branch held mid-review or whether its base was newer than the release (the doc states the second limit).
+**Verification mode:** static
+**Scope:** Covers the 12 landing merges on main, found by name; does not cover intermediate branch states or bases newer than the release (the doc says so).
 
-- The 13 transcripts name 12 distinct worktrees; `dev-cycle-one-decision-entries` appears twice. All 12 have a landing merge.
-- 9e746c8f (`fact-check-report-names`) and 411fa72c (`critic-report-names`) each change `skills/code-review/SKILL.md` and `references/rubric.md`.
-- 8a9f9a84 and e4977f85 change only `skills/dev-cycle/SKILL.md` under `skills/`. The other eight change nothing there.
+`git diff --name-only <merge>^1 <merge> -- skills` for each landing merge gives:
+- `9e746c8fb` and `411fa72c1`: `skills/code-review/SKILL.md` and `skills/code-review/references/rubric.md`.
+- `8a9f9a840` and `e4977f855`: only `skills/dev-cycle/SKILL.md`.
+- The other eight: nothing.
 
-(Paraphrased — no quote available because this comes from `git diff --name-only <merge>^1 <merge> -- skills` over 12 merges.)
+The 13 loops map to 12 branch names; `dev-cycle-one-decision-entries` appears twice.
 
-**Evidence:** merges e80b11b7, fb75ff9e, dcb63ad5, 8a9f9a84, 9e746c8f, 411fa72c, 8335858c, e28999d5, 77aafe9a, 302af0cc, e4977f85, 6453f6e3
+**Evidence:** merges 9e746c8fb, 411fa72c1, 8a9f9a840, e4977f855; S/count/cause2.out
 
 ---
 
-## Claim 6: "Of 1,565 agents given an installed skill file, 11 opened the checkout's `patterns/orchestrated-review.md` with the Read tool"
+## Claim 6: "Of 1,565 agents given an installed skill file, 11 opened the checkout's `patterns/orchestrated-review.md` … 61 opened a checkout's `SKILL.md` and 4 a file under its `references/`"
 
-**Location:** `RD:33`
+**Location:** `docs/working/research-2026-12-23-review-briefs-installed-skills.md:33`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
+**Legibility-target:** for-orchestrator-synthesis
 **Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers Read-tool opens only; does not cover opens through Bash, or purpose (the doc says purpose was not checked).
+**Scope:** Covers opens with the Read tool only; does not cover files opened through Bash, or whether they served as instructions.
 
-The re-run gives 1,572 agents and 11 opens; the +7 is drift. The same run shows other checkout files read that the doc does not mention: 61 agents a `SKILL.md`, 2 `references/rubric.md`, 1 `references/override-log.md`, 1 `references/reader-brief.md`. (Paraphrased — no quote available because the evidence is transcript records.)
+E1 now prints 1578 agents, 11 and 61, plus 2 + 1 + 1 = 4 under `references/`. The +13 agents is drift.
 
-**Evidence:** `python3 follow.py` (23:47:51, exit 0) → `FC/follow.out`
-
----
-
-## Claim 7: What exists, Invariants and Prior art (steps that hand over a skill file; the installed link is root-owned; the rubric grammar is kept; Gate 1h; Step 3.5)
-
-**Location:** `RD:37-49`
-**Type:** Architectural / Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the listed steps, this container's links and the rubric parser; does not establish the layout on other hosts.
-
-- `~/.claude/skills` links to `/opt/claude-workflows/skills`, owned by root and read-only. `~/.claude/skills/code-review/../../patterns/orchestrated-review.md` opens. (Paraphrased — no quote available because the claim is about directory layout.)
-- Decision 022: "Gate 1h now reads `/opt/claude-workflows/skills/code-review/SKILL.md` instead, and warns loudly when it has to fall back to the branch copy" (`docs/decisions/022-claude-workflows-payload-in-cc-isolated.md:67-68`).
-- Step 3.5: "never the reviewed branch's own `scripts/` copy" (`skills/code-review/SKILL.md:193`).
-- I added a `Skill file:` line under the Scope line of a copy of this branch's rubric. `rubric_parse` gave byte-identical output.
-
-**Evidence:** `bash rub.sh` (23:50:53, exit 0) → `FC/rub.out`; `docs/decisions/022-claude-workflows-payload-in-cc-isolated.md:64-68`; `skills/code-review/SKILL.md:193`
+**Evidence:** S/count/follow.out
 
 ---
 
-## Claim 8: The design paragraph and table (H1, H2, S3, criterion 3), "it is Gate 1h's old behaviour", and the fallback order
+## Claim 7: "the installed copy has no `docs/`"; "`~/.claude/skills` is a link to `/opt/claude-workflows/skills`, which is root-owned; `../../patterns/` resolves there too"
 
-**Location:** `RD:53-61`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers agreement with the cited texts and with the skills' fallback order; does not judge the choice. "Never supplies … by itself" does not cover a session that itself loaded `code-review` from a project's own folder, since the second fallback is the file beside that loaded copy.
-
-- H1: "Code that gates, reviews or bounds a change runs from a copy that change cannot edit".
-- H2: "refuses and names what went unenforced".
-- S3: "Reuse the existing reviewed mechanism … before adding a second".
-- Criterion 3: "the run does not quietly use the branch's file. It says which file it used and that the branch could have edited it."
-
-The table's "only by disclosure" and "names the gap, does not refuse" state the departures from H1 and H2 correctly. The order matches `skills/code-review/SKILL.md:49-52`.
-
-**Evidence:** `docs/constraints.md` (H1, H2, S3), `docs/working/briefs/2026-12-23-review-briefs-installed-skills.md` (criterion 3), `skills/code-review/SKILL.md:49-55`
-
----
-
-## Claim 9: "one section in each skill's Dependencies block; every dispatch step links it"
-
-**Location:** `RD:64`
-**Type:** Architectural
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-author
-**Scope:** Covers all five dispatch steps that hand over a skill file; does not establish that an orchestrator would miss the rule at the fifth.
-
-The section is in each Dependencies block once, and four of the five steps link it (`skills/code-review/SKILL.md:487`, `:915`; `skills/draft-review/SKILL.md:192`, `:258`). Stage 2.5 step 3 does not:
-
-```
-3. **Dispatch one fact-check agent** — same mechanics as a Stage-1 replicate: give it
-   the installed `code-fact-check` skill file by path, deliver the review material …
-```
-(`skills/code-review/SKILL.md:1070-1071`; excerpt ends inside step 3, which continues past :1082 — read to :1082)
-
-It reaches the rule, and the linked-files clause, only through "same mechanics as a Stage-1 replicate". Precise version: "every dispatch step but Stage 2.5's, which defers to Stage 1's, links it".
-
-**Evidence:** `skills/code-review/SKILL.md:485-492`, `skills/code-review/SKILL.md:913-918`, `skills/code-review/SKILL.md:1070-1082`, `skills/draft-review/SKILL.md:190-195`, `skills/draft-review/SKILL.md:256-260`
-
----
-
-## Claim 10: The "Uses that mean the working copy on purpose" table
-
-**Location:** `RD:68-76`
-**Type:** Architectural
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers how each use picks its file; no live report generation was run (it needs a live `claude`).
-
-- `SKILL_FILE="$SCRIPT_DIR/../../skills/${SKILL}/SKILL.md"` (`test/skills/generate-reports.bash:146`) is passed with `--system-prompt-file "$SKILL_FILE"` (`:272`). A skill with no runner is refused.
-- There are 23 runners, none for the two changed skills (paraphrased — no quote available because the claim is about directory layout).
-- `PERSONAS_CATALOG="$REPO_ROOT/skills/ai-personas-critique/personas.md"` (`test/skills/ai-personas-critique/runner.bash:9`).
-- Self-eval: "look in `skills/` first, then `workflows/`" (`skills/self-eval/SKILL.md:35`).
-
-**Evidence:** `test/skills/generate-reports.bash:146-157`, `test/skills/generate-reports.bash:272`, `skills/self-eval/SKILL.md:28-38`
-
----
-
-## Claim 11: "No other text sends a reviewer to a checkout's skill file", and items 1, 2, 4 and 5 of the search
-
-**Location:** `RD:80-86`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers pattern searches of the five folders and the items' quotations (item 3 is Claim 3, item 5's count is Claim 2); does not rule out text phrased in a way the patterns miss.
-
-- Item 1: the nine workflow routers carry "or this repo's own file when working inside" claude-workflows, for example `skills/pr-prep/SKILL.md:19-20`.
-- Item 2: "(In claude-workflows itself, `scripts/lite-review.py` is the same file.)" (`workflows/pr-prep.md:233`).
-- Item 4: `chat-synthesis.md` holds no "skill file" or "installed" text (paraphrased — no quote available because the claim covers absence of text).
-- Item 5: the loop prompt says each pass "is a run of the code-review skill (/code-review)" (`scripts/build-loop.sh:2478`).
-
-**Evidence:** `skills/pr-prep/SKILL.md:19-20`, `skills/divergent-design/SKILL.md:42-43`, `workflows/pr-prep.md:233`, `scripts/build-loop.sh:2478`
-
----
-
-## Claim 12: FP-066 and FP-067 "are about repo skills that were not registered in a session"
-
-**Location:** `RD:90-91`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the two log entries; does not establish how long the fault went unnoticed.
-
-The symptoms read "repo-skills-never-registered-in-any-container-session" and "builtin-name-collision-disguises-missing-skill".
-
-**Evidence:** `docs/failure-patterns.md:209-210`
-
----
-
-## Claim 13: "With the old skill text put back, all five fail, and nine single changes of the new wording in each skill each fail at least one"
-
-**Location:** `RD:104`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers old text from main and my own 13 single changes per skill, not the author's exact nine; does not establish that every possible weakening is caught.
-
-- With `skills/` from main and this branch's tests, cases 5 to 9 (the five new ones) all fail.
-- With the branch's text, the changed bats file, `code-review-context-delivery.bats` and `code-review-format-contract.bats` pass, 44 of 44.
-- All 26 single changes (13 per skill) applied, and each failed exactly one case.
-- In the first runs, cases 1 to 3 failed only because my scratch copy lacked `workflows/`. They pass once it is added.
-
-**Evidence:** `bats test/skills/subagent-context-delivery.bats` in `FC/old` (23:48:25, exit 1) → `FC/bats-old.out`; the three bats files in `FC/new` (23:50:53, exit 0) → `FC/bats-new2.out`; `python3 ../mut.py` in `FC/new` (23:49:11, exit 0) → `FC/mut.out`
-
----
-
-## Claim 14: The count recipe "prints the counts, then one line for each transcript …: when it started, whether it had loaded `code-review`, and its path", and the reading steps under it
-
-**Location:** `RD:111-156`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the block extracted verbatim and run today; does not cover a later transcript format. The "141" baseline is not printed by the recipe, only the worktree side of it.
-
-- It printed 1,593 installed, 126 worktree and 6 other, then 13 lines, each with a start time, a flag and a path.
-- The flag's regex gave 9 "loaded" and 4 "not loaded", matching the separate structured parse in Claim 2.
-- "The script picks files by when they last changed" matches `os.path.getmtime(f) < time.time() - DAYS * 86400`.
-- The 6 "other" are all relative paths today. The code would also put main-checkout copies there, as the doc says.
-
-**Evidence:** `bash recipe.sh` (23:48:05, exit 0) → `FC/recipe.out`
-
----
-
-## Claim 15: "Every agent follows the installed skill file …"; files come from "`$HOME/.claude/`"; every link to the rule resolves
-
-**Location:** `skills/code-review/SKILL.md:39-47`, `skills/draft-review/SKILL.md:32-40`, `skills/code-review/references/rubric.md:61-64`
-**Type:** Reference / Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers path and anchor resolution for the four kinds of file the rule lists; does not establish that agents obey the rule.
-
-- `$HOME/.claude/` holds `skills/code-review/references/rubric.md`, `skills/ai-personas-critique/personas.md`, `patterns/orchestrated-review.md` and `guides/skill-recovery.md` (paraphrased — no quote available because the claim is about directory layout).
-- The heading "### Which copy an agent follows" occurs once in each skill, so `#which-copy-an-agent-follows` resolves there. `../SKILL.md#which-copy-an-agent-follows` in `references/rubric.md:62` resolves to the code-review one.
-
-**Evidence:** `skills/code-review/SKILL.md:39`, `skills/draft-review/SKILL.md:32`, `skills/code-review/references/rubric.md:62`
-
----
-
-## Claim 16: Dispatch clause: "files the skill links to or names come from the installed copy too"
-
-**Location:** `skills/code-review/SKILL.md:491-492`, `skills/code-review/SKILL.md:917`, `skills/draft-review/SKILL.md:194-195`, `skills/draft-review/SKILL.md:260`
+**Location:** `docs/working/research-2026-12-23-review-briefs-installed-skills.md:33`, `:39`; commit 9b3ee059
 **Type:** Configuration
-**Verdict:** Mostly accurate
-**Confidence:** Medium
-**Verification mode:** static
-**Legibility-target:** for-author
-**Scope:** Covers the clause as an agent would receive it, without the rule section; no run showed an agent misled by it.
-
-The rule section limits the files with a list: "(`references/`, `personas.md`, `patterns/`, `guides/`)" (`skills/code-review/SKILL.md:45`). The dispatch clauses drop that limit. The skill handed over in Stage 1 also names project files, for example "read `docs/reviews/hallucination-patterns.md` if it exists" (installed `code-fact-check/SKILL.md:57`). There is no `docs/` in the installed copy (paraphrased — no quote available because the claim covers an absent directory). Read literally, the clause points such files at a place where they do not exist, so an agent could take the pattern log as absent. Precise version: "the skill's own files (`references/`, `personas.md`, `patterns/`, `guides/`) come from the installed copy too". The bats case at `test/skills/subagent-context-delivery.bats:136-137` pins the current phrase.
-
-**Evidence:** `skills/code-review/SKILL.md:45-47`, `skills/code-review/SKILL.md:491-492`, `/home/node/.claude/skills/code-fact-check/SKILL.md:57`
-
----
-
-## Claim 17: The fallback rule agrees with the missing-skill rule, plan step, paste rule and rubric placement
-
-**Location:** `skills/code-review/SKILL.md:49-55`, `skills/draft-review/SKILL.md:42-48`, `skills/code-review/references/rubric.md:61-64`
-**Type:** Architectural
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** static
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the texts named; does not establish what happens when a "Required (always run)" skill such as `code-fact-check` has no file at all, where "skip that skill" is the only instruction. The parser check is Claim 7.
+**Verification mode:** static
+**Scope:** Covers this container's payload; does not cover other hosts, or the link itself, which the session user owns.
 
-- Missing skill: "finds no file for a listed skill, skip it and note the gap" (`skills/code-review/SKILL.md:207`; same sense at `skills/draft-review/SKILL.md:95`).
-- Plan step: "Any agent whose skill file is not the installed one" (`:276`; `skills/draft-review/SKILL.md:128`).
-- Paste stays limited to "only when the agent cannot reach the path".
-- The Carried forward table goes "directly under the status line" (`references/rubric.md`, "Carried forward table"), which is the Scope line. The new text settles the order: "above any Carried forward table" (`:63`).
+Directory listing (paraphrased — no quote available because the claim is about directory layout):
+- `skills`, `patterns`, `guides` and `workflows` under `~/.claude` all link into `/opt/claude-workflows`, which is `root root` and read-only.
+- `/opt/claude-workflows/docs` does not exist.
+- `../../patterns/orchestrated-review.md` resolves to `/opt/claude-workflows/patterns/orchestrated-review.md`.
 
-**Evidence:** `skills/code-review/SKILL.md:207`, `skills/code-review/SKILL.md:276`, `skills/draft-review/SKILL.md:95`, `skills/draft-review/SKILL.md:128`, `skills/draft-review/SKILL.md:470-471`, `skills/code-review/references/rubric.md:61-64`, `skills/code-review/references/rubric.md:247-252`
+**Evidence:** `/opt/claude-workflows`, `/home/node/.claude`
 
 ---
 
-## Claim 18: "Nine build loops whose session had loaded the installed code-review skill still briefed their reviewers with the reviewed worktree's skill files; the wording allowed both copies"
+## Claim 8: Prior art (decision 022; Step 3.5) and "the shape of Gate 1h's old fallback, which also fell back to the branch's copy and said so, but had no order and no skip"
 
-**Location:** `test/skills/subagent-context-delivery.bats:62-64`
+**Location:** `docs/working/research-2026-12-23-review-briefs-installed-skills.md:48-49`, `:61`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the count and the old wording; does not establish cause.
+**Verification mode:** static
+**Scope:** Covers Gate 1h's selection of the `code-review` skill file; does not cover how it resolved each critic's file beyond the added directory.
 
-The count is Claim 2's. main's introducing line names both "`~/.claude/skills/` when installed" and "the repo's `skills/` inside claude-workflows".
+- Decision 022 says Gate 1h "now reads `/opt/claude-workflows/skills/code-review/SKILL.md` instead, and warns loudly when it has to fall back to the branch copy" (`docs/decisions/022-claude-workflows-payload-in-cc-isolated.md:67-68`).
+- The retired script (parent of 9c392ac16, `scripts/self-improvement.sh:1588-1592`) has one fallback, `CR_SKILL="skills/code-review/SKILL.md"`. It prints "falling back to the branch copy (untrusted)" and has no other option and no skip.
+- Step 3.5 says to use "the installed copy … never the reviewed branch's own `scripts/` copy" (`skills/code-review/SKILL.md:195`).
 
-**Evidence:** `FC/order.out` (command, time and exit code as in Claim 1); `main:skills/code-review/SKILL.md:14`
+**Evidence:** `docs/decisions/022-claude-workflows-payload-in-cc-isolated.md:65-68`, `skills/code-review/SKILL.md:195`
 
 ---
 
-## Claim 19: "The rule's section of file $1 on one line"; "Two dispatch steps per skill (fact-check, critics), each linking the rule"
+## Claim 9: the design table and its reading of H1, H2, S3 and criterion 3
 
-**Location:** `test/skills/subagent-context-delivery.bats:69`, `test/skills/subagent-context-delivery.bats:133`
+**Location:** `docs/working/research-2026-12-23-review-briefs-installed-skills.md:51-61`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Legibility-target:** for-orchestrator-synthesis
+**Verification mode:** static
+**Scope:** Covers agreement with the constraint texts and the brief, and that every reviewer skill has an installed copy today; does not establish that this is so by construction, since a critic added to main would have none until the next release.
+
+- **H1:** "runs from a copy that change cannot edit" (`docs/constraints.md`).
+- **H2:** "refuses and names what went unenforced".
+- **S3:** "Reuse the existing reviewed mechanism … before adding a second".
+- **Criterion 3:** "Neither H2 (a gap is named) nor use on a host without the installed skills is broken".
+- **"every skill has an installed copy":** `diff -rq` of the installed and branch `skills/` reports three differing files and none present on one side only. The reviewer skills whose add dates I checked all predate the July 2026 payload.
+
+**Evidence:** `docs/constraints.md`, `docs/working/briefs/2026-12-23-review-briefs-installed-skills.md`
+
+---
+
+## Claim 10: the residual-risk sentences, ending "In each case the rubric says so; no script reads that line"
+
+**Location:** `docs/working/research-2026-12-23-review-briefs-installed-skills.md:61`
+**Type:** Behavioral / Architectural
+**Verdict:** Verified
+**Confidence:** High
+**Legibility-target:** for-orchestrator-synthesis
+**Verification mode:** static
+**Scope:** Covers what the rule tells the orchestrator to write and the absence of a reader; does not establish that an orchestrator will write it, since nothing enforces the line.
+
+- The fallback order in `skills/code-review/SKILL.md:50-57` ends at "in claude-workflows only, the checkout's", so each named case can occur.
+- The line must end `; the branch could have edited it` when "the path is in the repo under review".
+- No script or hook reads the line (paraphrased — no quote available because the claim covers absence: a case-insensitive grep for "skill file:" in `scripts` and `hooks` has no hit).
+
+**Evidence:** `skills/code-review/SKILL.md:50-57`
+
+---
+
+## Claim 11: "four of the five dispatch steps link it, and the fifth (code-review Stage 2.5, submitted claims) says "installed" and follows Stage 1's steps"
+
+**Location:** `docs/working/research-2026-12-23-review-briefs-installed-skills.md:64`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Legibility-target:** for-orchestrator-synthesis
+**Verification mode:** static
+**Scope:** Covers the five known steps; does not cover any dispatch step added later. The fifth gets the own-files clause only by reference to Stage 1.
+
+- The links are at `skills/code-review/SKILL.md:489` and `:919`, and `skills/draft-review/SKILL.md:194` and `:261`.
+- The fifth, at `skills/code-review/SKILL.md:1076-1077`, reads "same mechanics as a Stage-1 replicate: give it the installed `code-fact-check` skill file by path".
+
+**Evidence:** `skills/code-review/SKILL.md:487-495`, `:917-925`, `:1076-1077`; `skills/draft-review/SKILL.md:192-198`, `:259-265`
+
+---
+
+## Claim 12: the "Uses that mean the working copy on purpose" table
+
+**Location:** `docs/working/research-2026-12-23-review-briefs-installed-skills.md:68-76`
+**Type:** Architectural
+**Verdict:** Verified
+**Confidence:** High
+**Legibility-target:** for-orchestrator-synthesis
+**Verification mode:** static
+**Scope:** Covers the file references and the count of 23; does not establish that a live report generation works, since none was run.
+
+- `SKILL_FILE="$SCRIPT_DIR/../../skills/${SKILL}/SKILL.md"` (`test/skills/generate-reports.bash:146`) is passed by `--system-prompt-file "$SKILL_FILE"` (`:272`).
+- There are 23 runner files, none for the two changed skills. Neither skill's name occurs in the runners or in `generate-reports.bash`.
+- `PERSONAS_CATALOG="$REPO_ROOT/skills/ai-personas-critique/personas.md"` (`test/skills/ai-personas-critique/runner.bash:9`).
+- `/self-eval`: "look in `skills/` first, then `workflows/`" (`skills/self-eval/SKILL.md`, Step 1).
+
+**Evidence:** `test/skills/generate-reports.bash:146`, `:272`; `test/skills/ai-personas-critique/runner.bash:9`
+
+---
+
+## Claim 13: the search section, "No other text sends a reviewer to a checkout's skill file", and its five items
+
+**Location:** `docs/working/research-2026-12-23-review-briefs-installed-skills.md:78-88`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** Medium (the absence rests on grep patterns)
+**Legibility-target:** for-orchestrator-synthesis
+**Verification mode:** static
+**Scope:** Covers the quotations, and a grep of the five folders for skill-file, installed-copy and session-loaded wording; does not rule out differently worded text.
+
+- **Item 1:** the routers read "the installed copy at `~/.claude/workflows/pr-prep.md`, or this repo's own file when working inside" (`skills/pr-prep/SKILL.md:19-20`).
+- **Item 2:** "`scripts/lite-review.py` is the same file" (`workflows/pr-prep.md:233`).
+- **Item 3:** the line "Each review pass of that loop" is `scripts/build-loop.sh:2478`.
+- **Item 4:** `chat-synthesis.md` has no `Skill file:` text (grep, no hit).
+- **Item 5:** the prompt says each pass "is a run of the code-review skill (/code-review)" (`scripts/build-loop.sh:2478`).
+
+**Evidence:** `skills/pr-prep/SKILL.md:19-20`, `workflows/pr-prep.md:233`, `scripts/build-loop.sh:2478`
+
+---
+
+## Claim 14: "With the old skill text put back, all five fail, and 27 single changes of the new wording (13 in code-review, 14 in draft-review) each fail at least one"
+
+**Location:** `docs/working/research-2026-12-23-review-briefs-installed-skills.md:104`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the two named steps per skill; code-review's third dispatch (Stage 2.5) links nothing and is pinned separately for "installed" only.
+**Verification mode:** executed
+**Scope:** Covers the author's 27 mutations and main's `skills/`; does not establish that every possible rewording is caught.
 
-The case asserts `[ "$n" -eq 2 ]` for the linking steps and passes for both skills. The Stage 2.5 text is checked at the end of the same case: "give it the installed `code-fact-check` skill file by path".
+- E3: all 22 cases pass at HEAD.
+- E4: cases 1-4 pass and cases 5-9 (the five new ones) fail.
+- E5: 13 + 14 mutations, each with at least one `not ok`; it ends `survived 0`.
 
-**Evidence:** `FC/bats-new2.out` (command, time and exit code as in Claim 13); `test/skills/subagent-context-delivery.bats:130-142`
+**Evidence:** S/bats-head.out, S/bats-old.out, S/mut.out
 
 ---
 
-## Claim 20: Commit 325e6608: "13 build loops handed over the reviewed worktree's copy (126 briefs), nine of them after loading the installed skill"; both skills state one rule
+## Claim 15: the count recipe and the reading steps under it
 
-**Location:** commit message 325e6608
+**Location:** `docs/working/research-2026-12-23-review-briefs-installed-skills.md:110-156`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Legibility-target:** for-orchestrator-synthesis
+**Verification mode:** executed
+**Scope:** Covers running it as written today and each reading step; does not establish that the transcript format will still match the "loaded" regex in a month.
+
+- E2 prints `{'other': 6, 'installed': 1599, 'worktree': 126} transcripts naming a worktree's copy: 13`, then 13 lines with start time, flag and path.
+- The flag reads 9 "loaded" and 4 "not loaded", the same totals as the independent JSON parse in E1.
+- The file filter is `os.path.getmtime(f) < time.time() - DAYS * 86400`, which supports "picks files by when they last changed".
+- `other` is whatever is neither installed nor under `.worktrees/`, as described.
+- The printed start times are the transcripts' UTC stamps.
+
+**Evidence:** S/recipe/recipe.out
+
+---
+
+## Claim 16: the rule's own-files list and paths: "(`references/`, `personas.md`, `patterns/`, `guides/`, `workflows/`) … come from the same copy as its skill file: the installed ones, under `$HOME/.claude/`. The `docs/` files a skill names are the project's"
+
+**Location:** `skills/code-review/SKILL.md:45-48`, `skills/draft-review/SKILL.md:38-41`
+**Type:** Configuration
+**Verdict:** Verified
+**Confidence:** High
+**Legibility-target:** for-orchestrator-synthesis
+**Verification mode:** static
+**Scope:** Covers the reviewer skills both orchestrators dispatch, except the three business-plan critics, whose named files were not listed; does not establish that every `docs/` path exists in another project (`code-fact-check` cites claude-workflows' own `docs/working/fn-trace-skill-levers-2026-08-21.md` as evidence, which other projects lack).
+
+I extracted the paths named in 16 installed skill files (paraphrased — no quote available because the claim spans 16 files):
+- Their own files fall only in the five listed kinds. Examples are `guides/skill-recovery.md`, `../../patterns/orchestrated-review.md`, `../../workflows/divergent-design.md` and `workflows/research-plan-implement.md`.
+- The folders those names point to exist in the installed tree, `patterns/orchestrated-review.md`, `personas.md`, `skill-recovery.md` and the named workflow files among them.
+
+**Evidence:** `/opt/claude-workflows/skills`, `skills/code-review/SKILL.md:45-48`
+
+---
+
+## Claim 17: links to `#which-copy-an-agent-follows` resolve, and the rule agrees with the other instructions in the same skill
+
+**Location:** `skills/code-review/SKILL.md:39-57`, `skills/draft-review/SKILL.md:32-50`, `skills/code-review/references/rubric.md:61-64`
 **Type:** Reference / Behavioral
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the message against that commit's own tree; its fallback wording is superseded by 8235ea29.
+**Verification mode:** executed
+**Scope:** Covers the anchors, the missing-skill rule, dispatch, paste, plan step, rubric placement and the gate's parser; does not cover `chat-synthesis.md`, which has no slot for the line (listed as search item 4).
 
-Counts are as in Claims 1 and 2. At that commit the fallback read "or else the checkout's, and never quietly", and asked the run to say "that the branch could have edited it", as the message describes.
+- **Anchors:** each skill has exactly one `### Which copy an agent follows` heading (pinned by a case that passes in E3). `../SKILL.md#…` from `references/` points to it.
+- **Missing skill:** "finds no file for a listed skill, skip it and note the gap" agrees with "skip that skill and name the gap".
+- **Clause given to agents:** "come from that same copy" fits both the installed and the fallback case.
+- **Placement:** the line goes "directly under the template's `**Scope:**` line, above any Carried forward table" (`rubric.md:61-64`). Line 250 still says the table goes "directly under the status line, before `## 🔴 Must Fix`". The new sentence settles the order.
+- **Parser:** E6 gives identical records with and without the line.
 
-**Evidence:** `325e6608:skills/code-review/SKILL.md:39-55`; `FC/order.out` (as in Claim 1)
+**Evidence:** `skills/code-review/SKILL.md:39-57`, `:209`; `skills/code-review/references/rubric.md:61-64`, `:247-252`; S/a.out, S/b.out
 
 ---
 
-## Claim 21: Commit 8235ea29: the fallback "no longer follows another project's own skills/ folder"; the rule covers files named without a link; "the dispatch steps pass it on"; "one fixed form that both rubric formats mention"
+## Claim 18: the test file's comments ("Nine build loops whose session had loaded the installed code-review skill still briefed …"; "on one line, so that wrapping cannot split a phrase"; "Two dispatch steps per skill (fact-check, critics), each linking the rule")
 
-**Location:** commit message 8235ea29
+**Location:** `test/skills/subagent-context-delivery.bats:62-64`, `:68`, `:134`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** static
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the text changes; Stage 2.5 passes the linked-files rule on only by reference to Stage 1 (Claim 9), and the loaded-copy residue of Claim 8 applies.
+**Verification mode:** executed
+**Scope:** Covers the three comments; "two dispatch steps" means the two that link the rule, not code-review's total of three (the third has its own assertion at the end of the same case).
 
-- "in claude-workflows only, the checkout's. If none does, skip that skill and name the gap" (`skills/code-review/SKILL.md:51-52`).
-- "The files a skill links to or names (… `guides/`)" (`:45`).
-- `Skill file: <name> from <path>, not installed` (`:54`) is the same in both skills, and both rubric formats mention it (`references/rubric.md:62`, `skills/draft-review/SKILL.md:470`).
+- The nine loops are Claim 3.
+- `copy_rule` ends in `tr -s '[:space:]' ' '`, which joins the section onto one line.
+- The `-eq 2` assertions pass for both skills in E3.
 
-**Evidence:** `skills/code-review/SKILL.md:45-55`, `skills/code-review/references/rubric.md:61-64`, `skills/draft-review/SKILL.md:470-471`
+**Evidence:** `test/skills/subagent-context-delivery.bats:62-73`, `:132-144`; S/bats-head.out
+
+---
+
+## Claim 19: commit messages 325e6608 and 8235ea29
+
+**Location:** commits 325e6608, 8235ea29
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Legibility-target:** for-orchestrator-synthesis
+**Verification mode:** static
+**Scope:** Covers each message against its own commit's text; does not carry over to HEAD, where later commits replaced some wording.
+
+- **325e6608:** its counts are Claims 1-3. Its rule text has "The files a skill links to … come from the installed copy too", and a fallback that names the file and says "that the branch could have edited it".
+- **8235ea29:** its text has "in claude-workflows only, the checkout's. If none does, skip that skill and name the gap", covers files a skill "links to or names" including `guides/`, and gives the line one fixed form. That commit also adds the mention to `rubric.md` and to draft-review's format.
+
+**Evidence:** `git show 325e6608`, `git show 8235ea29`
+
+---
+
+## Claim 20: commit message 9b3ee059
+
+**Location:** commit 9b3ee059
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Legibility-target:** for-orchestrator-synthesis
+**Verification mode:** static
+**Scope:** Covers what the message says changed; does not establish that any agent actually missed the hallucination log (the message says "could").
+
+- The old clause was "files the skill links to or names come from the installed copy too", with no bound, and the installed tree has no `docs/`.
+- The new clause lists the five kinds, adds `workflows/`, and says "`docs/` files are the project's".
+- The fallback now has "Its own files then come from that same copy, and its line covers them".
+- draft-review's chat format gained the `Skill file:` bullet (`skills/draft-review/SKILL.md:387`).
+- The research-doc diff holds the four named corrections: quotation, Gate 1h comparison, residual risk and dispatch-step count.
+
+**Evidence:** `git show 9b3ee059`, `skills/draft-review/SKILL.md:387`
 
 ---
 
@@ -413,16 +414,18 @@ None.
 None.
 
 ### Mostly Accurate
-- **Claim 4** (`RD:26`, `RD:20`): "the file this session loaded" is not a verbatim quotation; the old text says "skill file this session loaded".
-- **Claim 9** (`RD:64`): four of five dispatch steps link the rule; Stage 2.5 step 3 (`skills/code-review/SKILL.md:1070`) does not.
-- **Claim 16** (`skills/code-review/SKILL.md:491` and three more steps): the dispatch clause drops the rule's file list, so read literally it also covers project files such as `docs/reviews/hallucination-patterns.md`, which have no installed copy.
+None.
 
 ### Unverifiable
 None.
 
+Two residues are recorded in Scope fields; neither changes a verdict:
+- **Claim 9:** "every skill has an installed copy" is true today, not by construction.
+- **Claim 16:** some `docs/` paths a skill cites are claude-workflows' own evidence docs, absent in other projects.
+
 ## Goal-Alignment Note
 
-- **Success criterion:** "a full code fact-check report, structured per the code-fact-check skill, returned as your final message."
-- **Answered:** Every item in the claims brief was checked against code, git history or recorded transcripts. The counts, the recipe and the test claims were re-run. No claim is wrong; three need tightening.
-- **Out of scope:** `docs/reviews/` records, commit 175b3e74's message, design quality, a full test run (one is already going in the working copy), and live report generation.
-- **Escalate:** Claim 16 is the only finding in shipped skill text, so decide on it before merge. Changing it means changing the pinned phrase in the bats file too. Claims 4 and 9 are one-line edits to the research doc.
+- **Success criterion:** a full code fact-check report, structured per the code-fact-check skill, returned as your final message.
+- **Answered:** yes. Every item in the claims brief was checked, and the counts, the recipe, the pins and the 27 mutations were rerun in my scratch copy.
+- **Out of scope:** docs/reviews/ files and their commits (175b3e74, 2ba463f6); the full test run already in progress; whether orchestrators obey the wording in practice.
+- **Escalate:** nothing blocking. The brief still reads `Status: open`; its criterion 11 asks for that to change in the merge.

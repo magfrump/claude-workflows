@@ -1,148 +1,126 @@
-Commit: 175b3e74
+Commit: 2ba463f6
 
 # API Consistency Review — fix/review-briefs-installed-skills
 
-**Scope:** full branch diff vs main. The "API" is the instruction contract of `skills/code-review` and `skills/draft-review`.
-**Date:** 2026-12-23
-**Based on:** the Stage 1 code-fact-check results in shared4.md (k=3, 24 claims), not re-verified. I ran `test/skills/subagent-context-delivery.bats`: 9 of 9 pass.
+**Scope:** `git diff main...HEAD`: the instruction contract of `skills/code-review/` and `skills/draft-review/`
+**Date:** 2026-12-24
+**Based on:** the k=3 fact-check summary in shared6.md. Its 4 attention items are all in the research doc; none touches the contract.
+
+No Breaking or Inconsistent findings: 3 Minor, 1 Informational. All findings come from reading; I ran no agents or tests.
 
 ### Baseline Conventions
 
-- **One owner per rule.** A rule is stated once and other places link to it (for example "Both rules are owned by SKILL.md", `references/rubric.md`).
-- **Format owners.** `references/rubric.md` and `references/chat-synthesis.md` own the two deliverable formats of code-review ("Edit here, not in the skill"). draft-review keeps both formats inline.
-- **Machine-visible rubric lines** have the form `Label: value`: `Commit:`, `Fact-check runs:`, `Scan:`.
-- **Skill files name two kinds of path.** Instruction files belong to the skill (`references/`, `personas.md`, `../../patterns/`). Project data belongs to the reviewed repo (`docs/reviews/…`, `docs/constraints.md`, `docs/UI_LAYOUT_GUIDELINES.md`).
-- **Trusted copies.** Step 3.5 already runs the installed override-log script, never the branch's. The security-reviewer reads `docs/constraints.md` from the target branch, never from the reviewed one.
+- An orchestrator hands each agent an absolute skill path to read whole. Paste is the exception.
+- Shared rules are stated once under a heading and linked by anchor from the steps that use them.
+- Rubric metadata is `Label: value` lines (`Commit:`, `Fact-check runs:`), with the position stated in prose beside the template.
+- `scripts/lib/rubric-check.sh` reads the red and amber tables and the `Fact-check runs:` line. It does not read `**Scope:**` or `Skill file:`.
+- A missing listed skill is skipped and the gap is named in the plan summary.
+- Installed-copy rules already exist for scripts (code-review Step 3.5, constraints-builder).
+- Sections that may be empty render a fixed single line.
 
 ### Name-Pattern Audit
 
 | New name | Category | Closest existing | Precedent path | Verdict |
 |---|---|---|---|---|
-| `### Which copy an agent follows` (anchor `#which-copy-an-agent-follows`) | section / link target | `Output Locations`, `Inline shared-context prefix`, `Dispatch goal preamble` | `skills/{code-review,draft-review}/SKILL.md` | Consistent: descriptive heading, same name in both skills, linked by anchor |
-| `Skill file: <name> from <path>, not installed` | rubric, plan and chat line | `Fact-check runs:`, `Scan:`, `Commit:` | `skills/code-review/references/rubric.md` | Consistent: `Label: value`, no collision with an existing label |
-| `; the branch could have edited it` | line suffix | `Scan: full read (<reason>)` | `skills/code-review/references/rubric.md` | Acceptable: fixed wording, same in both skills |
+| `Skill file: <name> from <path>, not installed` | rubric, plan and chat line | `Commit:`, `Fact-check runs:`, `Scan:` | `skills/code-review/references/rubric.md` | Consistent: sentence-case label, colon, value |
+| `### Which copy an agent follows` | section and anchor | `### Inline shared-context prefix`, `### Between-stage status banner` | `skills/code-review/SKILL.md` | Acceptable: phrased as a question, but unique, and the same in both skills |
+| "installed" skill file | contract term | "the installed copy at `~/.claude/workflows/…`" | `skills/*/SKILL.md` routers | Consistent |
 
 ### Findings
 
-#### 1. The dispatch clause is wider than the rule it passes on, and conflicts with paths the critics must read from the project
+#### 1. draft-review's empty-scan line can drop the required `Skill file:` line
 
-**Severity:** Inconsistent
-**Location:** `skills/code-review/SKILL.md:491-492`, also `:916-917`; `skills/draft-review/SKILL.md:194-195`, `:259-260`
+**Severity:** Minor
+**Location:** `skills/draft-review/SKILL.md:382-389`
 **Move:** #3 consumer contract, #7 asymmetry
-**Evidence:**
-> Tell it that files the
-> skill links to or names come from the installed copy too.
-
-The rule itself (`skills/code-review/SKILL.md:45`) has a list:
-> The files a skill links to or names (`references/`, `personas.md`, `patterns/`, `guides/`) come
-
-Consumers that name project files:
-> Before checking any claims, read `docs/reviews/hallucination-patterns.md` if it exists. (`skills/code-fact-check/SKILL.md:57`)
-
-> for a project-local UI guidelines document (e.g., `docs/UI_LAYOUT_GUIDELINES.md`) (`skills/ui-visual-review/SKILL.md:56`)
-
-> ls docs/reviews/security-review-*.md 2>/dev/null (`skills/architecture-review/SKILL.md:209`)
-
-**Confidence:** High that the texts conflict; Medium that an agent would follow the wide reading.
+**Confidence:** High on the text, Medium on the effect
 **Legibility-target:** for-author
 
-The dispatched agent sees only the clause, not the rule's list. Taken literally, the clause sends project files to `$HOME/.claude/`, where there is no `docs/` link. Two of the three reads above are guarded by "if it exists" or `2>/dev/null`, and the third is an "if one exists" check. The failure would therefore be silent: no known-hallucination list, no project UI authority, no security cross-reference. The security-reviewer's `docs/constraints.md` rule gives a third source (the target branch), which the clause also contradicts. This supports fact-check claim 18.
-
-**Recommendation:** Use one bounded clause in all four steps, such as "the skill's own instruction files (`references/`, `personas.md`, `patterns/`, `guides/`, `workflows/`) come from the installed copy; `docs/` paths are the project's". Update the pinned phrase in the bats case with it.
-
-#### 2. The fallback covers the skill file but not the files it links to
-
-**Severity:** Inconsistent
-**Location:** `skills/code-review/SKILL.md:45-52`; `skills/draft-review/SKILL.md:38-45`
-**Move:** #7 asymmetry, #8 absent-value contract
 **Evidence:**
-> from the installed copy too, under `$HOME/.claude/`: tell each agent so in its prompt, and open
-> your own there.
+> Surface the items collected in the Goal-alignment scan above so the user sees coverage limits before reading findings:
 
-> first that exists of the path the user or this session gives for that skill, the file beside the
-> copy of this skill that this session loaded, and, in claude-workflows only, the checkout's.
+> - For each skill file that is not the installed one: its `Skill file:` line (see [Which copy an agent follows](#which-copy-an-agent-follows)).
 
-**Confidence:** High on the gap; Medium on impact.
-**Legibility-target:** for-author
+> If the scan surfaced nothing, render this section with a single line: "All sub-agents fully addressed their scope; no out-of-scope or escalate items."
 
-On a host with no installed skills, the fallback finds a `SKILL.md`. The linked-files sentence and the four dispatch clauses still point to `$HOME/.claude/`, which does not hold them. `ai-personas-critique` needs its catalog ("Read `personas.md` in this skill's own directory", `:58`). The orchestrator is told to open its own `references/rubric.md` there too. Before this change, relative links resolved beside whichever copy was in use, so this is a small regression for such hosts, including those set up by `guides/cross-project-setup.md` option B.
+The new bullet (added in 9b3ee059) is not a Goal-alignment scan item. On a fallback run where every agent answers `yes`, the scan surfaces nothing, so the text asks for the single line only. The rule at `:47` says the chat synthesis must carry the line. The plan summary and rubric still disclose it, so the disclosure is weakened, not lost.
 
-**Recommendation:** Add one sentence to the "No installed copy" paragraph: a fallback skill's linked files come from beside that same file, and the dispatch prompt says so instead of "installed".
+**Recommendation:** Change the condition to "If the scan surfaced nothing and every skill file was the installed one", or say the `Skill file:` line is added either way. The `chat-synthesis.md` follow-up should avoid the same trap, since its line 39 has the same wording.
 
-#### 3. The rule's list of instruction folders omits `workflows/`
+#### 2. A skill path the user gives counts only when no installed copy exists
 
 **Severity:** Minor
-**Location:** `skills/code-review/SKILL.md:45`; `skills/draft-review/SKILL.md:38`
-**Move:** #3 consumer contract
-**Evidence:**
-> The files a skill links to or names (`references/`, `personas.md`, `patterns/`, `guides/`) come
-
-Linked instruction files outside the list:
-> (whose exit rule is [review-fix-loop.md's](../../workflows/review-fix-loop.md#exit-conditions-iterations-13)) runs **k=1**. (`skills/code-review/SKILL.md:470`)
-
-**Confidence:** High
+**Location:** `skills/draft-review/SKILL.md:43-46` against `:101`; same rule at `skills/code-review/SKILL.md:50-53`
+**Move:** #3 consumer contract (narrowed input)
+**Confidence:** Medium
 **Legibility-target:** for-author
 
-code-review also links `workflows/pr-prep.md` (`:152`), and `fact-check` links `workflows/divergent-design.md` (`:327`). "Links to or names" covers them if the list is only examples, but the text does not say which it is. The loop's exit rule is a rule of the review, so it is what the change means to protect. `~/.claude/workflows` is installed beside the listed folders. If finding 1 is fixed by relying on the list, this omission starts to matter.
+**Evidence:**
+> **No installed copy** (skills not installed on this host, or a skill the branch adds): take the first that exists of the path the user or this session gives for that skill
 
-**Recommendation:** Add `workflows/` to the list in both skills, in the same edit as finding 1.
+> **User instructions always take priority.** If the user specifies which critics to use […], follow their instructions exactly. [excerpt; the sentence's examples are cut]
 
-#### 4. The chat synthesis is required to carry the line, but neither synthesis format has a place for it
+The user's path is offered only inside the fallback, and the rule opens with "Every agent follows the **installed** skill file". So a user who explicitly names another copy of an installed skill is overridden, for example to try a changed critic. The same applies to a project that vendors a customised skill as `guides/cross-project-setup.md` section B describes, on a host that also has the installed set. On main the dispatch steps said "this session loaded", which left room for both. Ignoring a vendored copy fits the goal. Ignoring an explicit user path looks unintended, and the text does not say which holds.
+
+**Recommendation:** Add one clause: either an explicit path from the user wins and gets the `Skill file:` line, or it does not and the run says so.
+
+#### 3. "Skip that skill" now also covers the mandatory fact-checker in draft-review
 
 **Severity:** Minor
-**Location:** `skills/code-review/SKILL.md:52-54`; `skills/draft-review/SKILL.md:45-47`
-**Move:** #7 asymmetry (rubric vs chat)
+**Location:** `skills/draft-review/SKILL.md:45-46` against `:16` and `:597`
+**Move:** #4 error consistency
+**Confidence:** Medium
+**Legibility-target:** for-author
+
 **Evidence:**
-> none does, skip that skill and name the gap. Never use such a file quietly: the plan summary, the chat
-> synthesis and the rubric (directly under its `**Scope:**` line) each carry one line per file,
+> If none does, skip that skill and name the gap.
 
-**Confidence:** High
-**Legibility-target:** for-orchestrator-synthesis
+> **Required (always run):**
 
-Both rubric formats and both plan steps now mention the line. The chat formats do not: code-review's `references/chat-synthesis.md`, and draft-review's inline "Structure the chat synthesis as" section (`:375` on). An orchestrator writing from the format at Stage 3 can miss it. `chat-synthesis.md` is out of scope by the brief, and the research doc lists it as item 4. draft-review's synthesis section is in a file this branch edits and is not listed there.
+> - **Always run fact-checking first.** Even if the user only asks for critic perspectives.
 
-**Recommendation:** In draft-review, name the line under `### Coverage and Escalations`. For code-review, keep the follow-up for `chat-synthesis.md`.
+On main, draft-review's skip rule covered only "a listed critic skill file". The new section covers any skill, including `fact-check`, the source of the rubric's factual red rows. Without it, the text does not say whether the run stops or the rubric can still pass. code-review had this ambiguity already ("If a listed skill's `SKILL.md` doesn't exist"), so it is new only in draft-review. It arises only when no candidate path exists.
 
-#### 5. The Stage 2.5 dispatch neither links the rule nor passes on the linked-files clause
+**Recommendation:** Say what a missing required skill does: stop, or record the gap in the rubric and do not report a pass.
+
+#### 4. code-review's chat format has no slot for the line; draft-review's does
 
 **Severity:** Informational
-**Location:** `skills/code-review/SKILL.md:1069-1070`
-**Move:** #7 asymmetry between dispatch steps
-**Evidence:**
-> 3. **Dispatch one fact-check agent** — same mechanics as a Stage-1 replicate: give it
->    the installed `code-fact-check` skill file by path, deliver the review material per Step 1's conditional
-
+**Location:** `skills/code-review/references/chat-synthesis.md:28-39`; rule at `skills/code-review/SKILL.md:54-56`
+**Move:** #7 asymmetry
 **Confidence:** High
 **Legibility-target:** for-orchestrator-synthesis
 
-The other dispatch steps link the rule. This one relies on "same mechanics as a Stage-1 replicate", which does bring in Stage 1 steps 1 and 2. That fits the repo's one-owner convention, so no change is needed. The research doc's "every dispatch step links it" is what is inaccurate (fact-check claim 11).
+**Evidence:**
+> the plan summary, the chat synthesis and the rubric (directly under its `**Scope:**` line) each carry one line per file
 
-**Recommendation:** Correct the research doc sentence, or add the link here. Either is enough.
+`chat-synthesis.md` is loaded at Stage 3 as the chat format and does not mention the line. The brief puts that file out of scope, and the research doc already lists the gap (search item 4). No action on this branch.
+
+**Recommendation:** Keep it as a follow-up and fix it together with finding 1's wording.
 
 ### What Looks Good
 
-- The two skills use the same heading, anchor, fallback order and line wording. They differ only where the formats differ (`**Scope:**` vs `**Draft:**`), which respects the header split that `test/skills/draft-review-format.bats` checks.
-- The rubric addition is backward compatible. The line appears only on a fallback, sits below the parsed first lines, and is neither a table row nor an attempt at `Fact-check runs:` as the header of `scripts/lib/rubric-check.sh` defines one.
-- The "installed, never the branch's" shape matches Step 3.5's existing rule for the override-log script.
-- Paste stays the exception, so agents that cannot reach the path keep their contract.
+- **Dispatch steps agree.** All four main steps (fact-check and critics, in both skills) say "installed", link the rule and pass on the same own-files clause. Stage 2.5 says "installed" and inherits the rest through "same mechanics as a Stage-1 replicate".
+- **The own-files list fits what I checked.** `patterns/`, `personas.md` and `references/` are used by the dispatched skills, and `patterns/` and `guides/` resolve under `~/.claude/`. My search of the dispatched skills for backticked `scripts/`, `test/` or `hooks/` paths found none, so omitting `scripts/` leaves no gap there.
+- **The `docs/` carve-out matches its consumers.** `code-fact-check` reads `docs/reviews/hallucination-patterns.md` from the project, and `security-reviewer` reads `docs/constraints.md` as of the target branch.
+- **The rubric addition is backward compatible.** The line is optional and appears only on fallback. It sits below the lines whose position is fixed, and `rubric-check.sh` does not read it. The template and its worked example need no change.
+- **Per-skill differences are deliberate.** `**Scope:**` against `**Draft:**` follows each rubric's own header, which `draft-review-format.bats` depends on.
 
 ### Summary Table
 
-| # | Finding | Severity | Location | Confidence |
-|---|---|---|---|---|
-| 1 | Dispatch clause wider than the rule; conflicts with project-file reads | Inconsistent | `skills/code-review/SKILL.md:491` + 3 steps | High / Medium on effect |
-| 2 | Fallback does not cover linked files | Inconsistent | `skills/code-review/SKILL.md:45-52`, `skills/draft-review/SKILL.md:38-45` | High / Medium on impact |
-| 3 | Folder list omits `workflows/` | Minor | `skills/code-review/SKILL.md:45`, `skills/draft-review/SKILL.md:38` | High |
-| 4 | Chat formats have no place for the required line | Minor | `skills/code-review/SKILL.md:52-54`, `skills/draft-review/SKILL.md:45-47` | High |
-| 5 | Stage 2.5 relies on Stage 1 for the rule | Informational | `skills/code-review/SKILL.md:1069-1070` | High |
+| # | Finding | Severity | Location | Confidence | Legibility-target |
+|---|---|---|---|---|---|
+| 1 | Empty-scan line can drop `Skill file:` | Minor | `skills/draft-review/SKILL.md:382-389` | High / Medium | for-author |
+| 2 | User-given path counts only without an installed copy | Minor | `skills/draft-review/SKILL.md:43-46`, `skills/code-review/SKILL.md:50-53` | Medium | for-author |
+| 3 | Skip rule covers the mandatory fact-checker | Minor | `skills/draft-review/SKILL.md:45-46` | Medium | for-author |
+| 4 | code-review chat format has no slot for the line | Informational | `skills/code-review/references/chat-synthesis.md:28-39` | High | for-orchestrator-synthesis |
 
 ### Overall Assessment
 
-The change fits the repo's conventions, and nothing in it breaks an existing consumer on a host with the skills installed, apart from the ambiguity in finding 1. The main path (installed file, by path, rule linked) is clear and the same in both skills. The weak spot is the one sentence about linked files: too wide where agents receive it, and silent on the fallback case. Findings 1 to 3 can be fixed together with a small wording change to that sentence, its four copies and the matching test phrase. I would make that edit before merge.
+The change is consistent with the two skills' conventions and breaks no consumer I found. The normal path, with installed skills present, is stated the same way at every dispatch point. Findings 1 to 3 are edge cases of the fallback or of an explicit user path, and each can be fixed with a clause in place. In 9b3ee059, the own-files and `docs/` wording holds up; its one contract defect is finding 1.
 
 ## Goal-Alignment Note
-
-- **Success criterion:** a markdown API consistency review, structured per the api-consistency-reviewer skill, returned as your final message.
-- **Answered:** yes. I followed the installed skill file.
-- **Out of scope:** the content of `chat-synthesis.md`, `scripts/build-loop.sh`, `workflows/parallel-worktrees.md`, `skills/dev-cycle/SKILL.md` and `docs/failure-patterns.md` (excluded by the brief); the router skills that offer this repo's own workflow files (research doc, search item 1). I did not test how an agent actually reads the finding 1 clause; that effect is inferred from the text.
-- **Escalate:** decide on the finding 1 wording before merge, and fix findings 2 and 3 in the same edit. Keep a follow-up for `chat-synthesis.md` (finding 4).
+- Success criterion (restated verbatim): a markdown API consistency review, structured per the api-consistency-reviewer skill, returned as your final message.
+- Answered: yes. Both orchestrator skills, the rubric format, the dispatch steps and their consumers were checked.
+- Out of scope: the accuracy of the research doc's counts (fact-check owns it); exploitability of the fallback order (security-reviewer); edits to `chat-synthesis.md`, `scripts/build-loop.sh` and the other files the brief excludes.
+- Escalate: nothing blocking. Finding 4 belongs with the follow-up already listed in the research doc.
