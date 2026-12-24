@@ -58,3 +58,63 @@ FILES=(
       || { echo "no paste-only-when rule under: $start"; return 1; }
   done
 }
+
+# --- which copy of a skill file a reviewer follows (brief 2026-12-23-review-briefs-installed-skills) ---
+# Nine build loops whose session had loaded the installed code-review skill still briefed their
+# reviewers with the reviewed worktree's skill files; the wording allowed both copies.
+
+REVIEW_SKILLS=(skills/code-review/SKILL.md skills/draft-review/SKILL.md)
+
+# The rule's section of file $1 on one line, so that wrapping cannot split a phrase.
+copy_rule() {
+  awk '/^### Which copy an agent follows$/ { on = 1; next } on && /^#|^> / { exit } on' "$ROOT/$1" \
+    | tr -s '[:space:]' ' '
+}
+
+@test "each review skill states once that agents follow the installed skill file" {
+  local p rule want
+  for p in "${REVIEW_SKILLS[@]}"; do
+    [ "$(grep -c '^### Which copy an agent follows$' "$ROOT/$p")" -eq 1 ] || { echo "$p: rule heading not there once"; return 1; }
+    rule="$(copy_rule "$p")"
+    for want in \
+      'Every agent follows the **installed** skill file, `$HOME/.claude/skills/<name>/SKILL.md`' \
+      'a branch must not change the rules of its own review' \
+      'This holds in claude-workflows itself' \
+      'when the branch edits that same skill' \
+      'come from the installed copy too'; do
+      [[ "$rule" == *"$want"* ]] || { echo "$p: rule lacks: $want"; echo "rule: $rule"; return 1; }
+    done
+    grep -qE 'never (the|a) copy in the repo or worktree' <<< "$rule" || { echo "$p: rule does not refuse the checkout's copy"; return 1; }
+  done
+}
+
+@test "each review skill names the file used when there is no installed copy" {
+  local p rule want
+  for p in "${REVIEW_SKILLS[@]}"; do
+    rule="$(copy_rule "$p")"
+    for want in '**No installed copy**' 'never quietly' 'which file each such agent followed' 'that the branch could have edited it'; do
+      [[ "$rule" == *"$want"* ]] || { echo "$p: rule lacks: $want"; echo "rule: $rule"; return 1; }
+    done
+  done
+}
+
+@test "no review skill offers the checkout's or the session's copy as a reviewer's skill file" {
+  local p flat
+  for p in "${REVIEW_SKILLS[@]}"; do
+    flat="$(tr -s '[:space:]' ' ' < "$ROOT/$p")"
+    run grep -oE -i "the repo's .?skills/.? inside claude-workflows|skill file (as )?this session loaded" <<< "$flat"
+    [ "$status" -eq 1 ] || { echo "$p: $output"; return 1; }
+  done
+}
+
+@test "every dispatch step that hands over a skill file says installed" {
+  local p n
+  for p in "${REVIEW_SKILLS[@]}"; do
+    # Two dispatch steps per skill (fact-check, critics), each linking the rule.
+    n="$(tr -s '[:space:]' ' ' < "$ROOT/$p" | grep -oE "absolute path of (the|its|that critic's) installed [^.]{0,40}skill file \(.{0,110}\[Which copy an agent follows\]\(#which-copy-an-agent-follows\)" | wc -l)"
+    [ "$n" -eq 2 ] || { echo "$p: $n of 2 dispatch steps name the installed file and link the rule"; return 1; }
+    grep -q '^- \*\*Give each agent its installed skill file by path;' "$ROOT/$p" || { echo "$p: reminder does not say installed"; return 1; }
+  done
+  tr -s '[:space:]' ' ' < "$ROOT/skills/code-review/SKILL.md" | grep -q 'give it the installed `code-fact-check` skill file by path' \
+    || { echo "code-review: the submitted-claims dispatch does not say installed"; return 1; }
+}
