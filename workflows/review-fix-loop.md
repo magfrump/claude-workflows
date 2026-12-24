@@ -131,8 +131,7 @@ In five loops, 76 of 97 red and amber rows a re-review pass raised were in the l
 
 Decision 031 chose `L=fix-drift`: after each fix batch (pr-prep Step 3c), run
 `~/.claude/scripts/lite-review.py --repo . --range <last-review-commit>..HEAD --mode fix-drift`
-over the fix commits before starting the next full pass (`--range` is required; in
-claude-workflows itself the script is `scripts/lite-review.py`). The check is deliberately narrow — it reports **only** prose the
+over the fix commits before starting the next full pass (`--range` is required). The check is deliberately narrow — it reports **only** prose the
 fix introduced, got wrong or that it could not verify: a comment now stale relative to the changed code, a new
 comment making a claim the code doesn't satisfy, or a factual error in any prose (comment,
 docstring, doc, guide) the fix diff adds or changes. That last class is a fact-check of
@@ -174,6 +173,13 @@ Findings are fixed immediately in the same fix batch, not triaged. Fixing an
 own tools and correcting the prose if it is wrong; a claim that checks out needs no edit
 (note that with the check's result, where the loop records it). The script is installed
 at `~/.claude/scripts/` by both install routes (README and the devcontainer linker).
+
+**Which copy runs.** The installed script, in claude-workflows too: a branch must not change
+the check that reads its own fixes. To test a change to the script on purpose, also run the
+checkout's `scripts/lite-review.py` with the same arguments and record that run as a test of
+the script; it never replaces the installed run. With no installed script, skip the check, say
+so in the rubric under its `**Scope:**` line (`Drift check: not run, no installed lite-review.py`),
+and go on to the full pass.
 
 ## Divergence detection (stuck-loop signal)
 

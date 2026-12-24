@@ -140,6 +140,24 @@ exits() {
     || fail "parallel-worktrees.md step 4.2 does not merge an item once its loop has ended"
 }
 
+@test "the drift check runs the installed lite-review.py in claude-workflows too (brief 2026-12-24-loop-prompt-installed-rubric)" {
+  local s p f
+  s="$(section "$LOOP" '## Fix-commit drift check (lite)' | tr '\n' ' ' | tr -s ' ')"
+  for p in \
+    '**Which copy runs.** The installed script, in claude-workflows too: a branch must not change the check that reads its own fixes.' \
+    "To test a change to the script on purpose, also run the checkout's \`scripts/lite-review.py\` with the same arguments and record that run as a test of the script; it never replaces the installed run." \
+    'With no installed script, skip the check, say so in the rubric under its `**Scope:**` line (`Drift check: not run, no installed lite-review.py`), and go on to the full pass.'; do
+    echo "$s" | grep -qF -- "$p" || fail "review-fix-loop.md's drift check lacks: $p"
+  done
+  flat "$PRPREP" | grep -qF "In claude-workflows too, run this installed script, not the checkout's; testing a change to it, and a host without it, are covered in the section linked below." \
+    || fail "pr-prep's drift check does not say to run the installed script"
+  for f in "$PRPREP" "$LOOP"; do
+    if flat "$f" | grep -qE 'claude-workflows itself,? (the script is )?`scripts/lite-review\.py`'; then
+      fail "$f sends a loop in claude-workflows to the checkout's script"
+    fi
+  done
+}
+
 @test "pr-prep step 3d keeps a confirming pass confirming when its fact-check finds errors" {
   flat "$PRPREP" | grep -qF "a pass started without the flag does not become a loop pass when its fact-check finds errors; the skill's Fact-Check Gate says what runs next." \
     || fail "pr-prep step 3d lets a confirming pass turn into a loop pass"

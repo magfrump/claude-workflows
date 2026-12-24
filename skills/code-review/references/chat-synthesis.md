@@ -12,6 +12,11 @@ Present this directly in the chat. It should be self-contained — assume the us
 
 **Scope summary:** What was reviewed — branch, files, diff size.
 
+**Skill files not installed:** Directly under the scope summary, one `Skill file: ...` line for
+each skill file that is not the installed one, as
+[SKILL.md's rule](../SKILL.md#which-copy-an-agent-follows) gives it. Leave this out when every
+skill file was the installed one.
+
 ### Considered overrides
 
 Surface every row collected as `<considered-overrides>` in Step 3.5. For each match, list:

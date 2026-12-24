@@ -110,6 +110,9 @@ copy_rule() {
 
 @test "the rubric formats and plan steps carry the fallback line" {
   grep -q 'Skill file: \.\.\.' "$ROOT/skills/code-review/references/rubric.md" || { echo "rubric.md does not mention the line"; return 1; }
+  tr -s '[:space:]' ' ' < "$ROOT/skills/code-review/references/chat-synthesis.md" \
+    | grep -qF 'Directly under the scope summary, one `Skill file: ...` line for each skill file that is not the installed one' \
+    || { echo "chat-synthesis.md has no place for the line"; return 1; }
   grep -q 'plus the `Skill file:` line of' "$ROOT/skills/draft-review/SKILL.md" || { echo "draft-review's rubric format does not mention the line"; return 1; }
   grep -q '^- For each skill file that is not the installed one: its `Skill file:` line' "$ROOT/skills/draft-review/SKILL.md" || { echo "draft-review's chat format does not mention the line"; return 1; }
   grep -q '^If the scan surfaced nothing and every skill file was the installed one,' "$ROOT/skills/draft-review/SKILL.md" || { echo "draft-review's empty-scan line can drop the skill-file line"; return 1; }
