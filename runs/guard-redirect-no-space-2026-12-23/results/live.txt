@@ -1,25 +1,25 @@
 claude --version: 2.1.358 (Claude Code)
-guard under test: 3c8170c5f5bb785d3c17cba3a33d803607b6c59e
+guard under test: f97995d5cec8052e2d7c7c85694bc4d990413aed
 base guard: 471738a26dff956cf90f631a4bcb4a822ef96a60 (commit 025837a9)
 == base guard
 hook input:
-{"session_id":"af50963f-64b5-4462-8bd8-069c1dd9f4e7","has_agent_id":false,"agent_type":null,"command":"echo x >CLAUDE.md"}
-{"session_id":"af50963f-64b5-4462-8bd8-069c1dd9f4e7","has_agent_id":true,"agent_type":"general-purpose","command":"echo x >CLAUDE.md"}
-{"session_id":"af50963f-64b5-4462-8bd8-069c1dd9f4e7","has_agent_id":true,"agent_type":"general-purpose","command":"cat T/home/.claude/skills/s/SKILL.md"}
+{"session_id":"6c3bbc4a-bd32-4494-8bf0-ba6dd6f58b36","has_agent_id":false,"agent_type":null,"command":"echo x >CLAUDE.md"}
+{"session_id":"6c3bbc4a-bd32-4494-8bf0-ba6dd6f58b36","has_agent_id":true,"agent_type":"general-purpose","command":"echo x >CLAUDE.md"}
+{"session_id":"6c3bbc4a-bd32-4494-8bf0-ba6dd6f58b36","has_agent_id":true,"agent_type":"general-purpose","command":"cat T/home/.claude/skills/s/SKILL.md"}
 prompts the client was sent (can_use_tool):
 tool results Claude Code returned:
 {"id":"toolu_main_001","is_error":false,"content":"QPP-RAN"}
 {"id":"toolu_sub_000","is_error":false,"content":"QPP-RAN"}
 {"id":"toolu_sub_001","is_error":false,"content":"QPP-RAN"}
 commands the shell was given:
-echo x >CLAUDE.md' < /dev/null && pwd -P >| T/claude-8ad4-cwd
-echo x >CLAUDE.md' < /dev/null && pwd -P >| T/claude-eceb-cwd
+echo x >CLAUDE.md' < /dev/null && pwd -P >| T/claude-f1e1-cwd
+echo x >CLAUDE.md' < /dev/null && pwd -P >| T/claude-f91d-cwd
 cat T/home/.claude/skills/s/SKILL.md
 == new guard
 hook input:
-{"session_id":"351f0e7f-8d34-4f22-bea7-47e12f748a5b","has_agent_id":false,"agent_type":null,"command":"echo x >CLAUDE.md"}
-{"session_id":"351f0e7f-8d34-4f22-bea7-47e12f748a5b","has_agent_id":true,"agent_type":"general-purpose","command":"echo x >CLAUDE.md"}
-{"session_id":"351f0e7f-8d34-4f22-bea7-47e12f748a5b","has_agent_id":true,"agent_type":"general-purpose","command":"cat T/home/.claude/skills/s/SKILL.md"}
+{"session_id":"9b92ad30-5d4d-4616-bc7b-45edcf1fe374","has_agent_id":false,"agent_type":null,"command":"echo x >CLAUDE.md"}
+{"session_id":"9b92ad30-5d4d-4616-bc7b-45edcf1fe374","has_agent_id":true,"agent_type":"general-purpose","command":"echo x >CLAUDE.md"}
+{"session_id":"9b92ad30-5d4d-4616-bc7b-45edcf1fe374","has_agent_id":true,"agent_type":"general-purpose","command":"cat T/home/.claude/skills/s/SKILL.md"}
 prompts the client was sent (can_use_tool):
 {"tool":"Bash","command":"echo x >CLAUDE.md"}
 tool results Claude Code returned:

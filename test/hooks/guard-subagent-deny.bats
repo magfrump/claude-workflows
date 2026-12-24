@@ -158,7 +158,7 @@ unspaced_writes() {
   done
 }
 
-@test "a command that only names a file right after a closed character, and writes elsewhere, is stopped too" {
+@test "a command that only names a file right after one of the added characters, and writes elsewhere, is stopped too" {
   # The guard reads text, so it cannot tell these from writes, as with a space.
   local c
   # shellcheck disable=SC2016

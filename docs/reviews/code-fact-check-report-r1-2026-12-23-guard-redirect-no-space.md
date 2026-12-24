@@ -1,568 +1,673 @@
-Commit: a962abd8
+Commit: bea6b97b
 
 # Code Fact-Check Report
 
-**Repository:** /workspace/.worktrees/wt-2026-12-23-guard-redirect-no-space (claude-workflows)
-**Scope:** `git diff main...HEAD`, 5 commits, minus the earlier pass's reports under `docs/reviews/`
+**Repository:** /workspace/.worktrees/wt-2026-12-23-guard-redirect-no-space
+**Scope:** `git diff main...HEAD` (6 commits) and the 6 commit messages; earlier review reports under `docs/reviews/` left out, as briefed
 **Checked:** 2026-12-23
-**Total claims checked:** 29
-**Summary:** 23 verified, 3 mostly accurate, 2 stale, 1 incorrect, 0 unverifiable
+**Total claims checked:** 41
+**Summary:** 38 verified, 2 mostly accurate, 0 stale, 0 incorrect, 1 unverifiable
 
-No claim about what the guard stops or passes was refuted. The three wrong statements (17, 19, 24) are all in the research doc. The one inexact statement in the hook file is a pointer (Claim 21c).
+Every claim is Legibility-target `for-author`, except 33 and 41, which are `for-automated-gate`. No claim matches an entry in `docs/reviews/hallucination-patterns.md`, and nothing here qualifies for a new entry.
 
-**Hallucination log:** read; no claim matches a logged pattern, and nothing here qualifies for a new entry.
-
-**Execution provenance.** All runs were on 2026-12-23 (-08:00), with cwd `S` = `/tmp/claude-1000/s/197459234517/scratchpad/2026-12-23-guard-redirect-no-space/fc2a`. `old.py` is main's guard (blob 471738a2). `new.py` is HEAD's (37b1d1ee). `W` is the worktree.
+**Execution log.** `S` = `/tmp/claude-1000/s/197459234517/scratchpad/2026-12-23-guard-redirect-no-space/fc3a`. The cwd is S. Times are 2026-12-23, -08:00. Outputs are kept in S, not in the repo. "Old guard" is main's blob 471738a2; "new guard" is 3c8170c5.
 
 | Run | Command | Exit | Time | Output |
 |---|---|---|---|---|
-| R1 | `timeout 300 python3 probe.py` (62 commands: both guards, both callers; most also run in bash and zsh) | 0 | 20:35:15 | `S/probe.out` |
-| R2 | `timeout 500 python3 replay.py old.py new.py /home/node/.claude/projects` | 0 | 20:36:01 | `S/replay.out` |
-| R3 | `timeout 400 python3 W/runs/guard-redirect-no-space-2026-12-23/enumerate.py.txt` (cwd `S/t1`) | 0 | about 20:37 | `S/enum.out` |
-| R4 | `timeout 100 bash W/runs/guard-redirect-no-space-2026-12-23/spell.sh.txt` | 0 | about 20:38 | `S/spell.out` |
-| R5 | `QPP_MODE=acceptEdits timeout 280 bash rl.sh W 025837a9 S/live.out` (`rl.sh` is a copy of `run-live.sh.txt`; cwd `S/live`) | 0 | 20:38:43 | `S/live.out` |
-| R6 | `timeout 300 python3 probe2.py` (file-tool rules, timing, extra spellings) | 0 | 20:38:52 | `S/probe2.out` |
-| R7 | `timeout 100 python3 hd.py`; `timeout 200 python3 hd2.py` (recorded Python heredocs) | 0; 0 | 20:41:05; 20:44:23 | `S/hd.out`, `S/hd2.out` |
-| R8 | `timeout 450 bash suites.sh` (guard suites in 8 throwaway copies) | 0 (the old-guard copy's bats exits 1, as expected) | from 20:41, complete by 20:47:18 | `S/suite-*.out` |
-| R9 | `measure.py.txt old.py /home/node/.claude/projects`, through `last.sh` | 0 | 20:46:50 | `S/measure.out` |
+| E1 | `bash all.sh probe` (runs `bats` on a copy of `guard-subagent-deny.bats` against each guard; prints blobs and numstats) | 0 (bats: new 0, old 1) | 21:05:20 | `S/probe.txt`, `S/bats-new.txt`, `S/bats-old.txt` |
+| E2 | `bash all.sh forms` (`python3 -I forms.py`: 49 commands run in bash and zsh and put to both guards; 28 put to the guards only; 13 paths to `classify_path`) | 0 | 21:05:22 | `S/forms.txt` |
+| E3 | `bash all.sh replay` (the stored `replay.py.txt`) | 0 | 21:05:22 | `S/replay.txt` |
+| E4 | `bash all.sh measure` (the stored `measure.py.txt`, old guard) | 0 | 21:05:22 | `S/measure.txt` |
+| E5 | `bash all.sh counts` (counts by date cut; timing) | 0 | 21:05:22 | `S/counts.txt` |
+| E6 | `bash all.sh enum` (the stored `enumerate.py.txt`) | 0 | 21:05:20 | `S/enumerate.txt` |
+| E7 | `bash all.sh spell` (the stored `spell.sh.txt`) | 0 | 21:05:20 | `S/spell.txt` |
+| E8 | `QPP_MODE=acceptEdits bash run-live.sh <worktree> 025837a9 S/live-abs.txt`, then the same with a relative OUT_FILE from `S/relcase` | 0, 0 | 21:11:11 | `S/live-abs.txt`, `S/last.txt` |
+| E9 | `python3 -I more.py` (heredoc counts, extracts, sed forms) | 0 | 21:08:50 | `S/more.txt` |
+| E10 | `python3 -I cuts.py` (corpus-size cuts, own-file heredoc, quadratic check) | 0 | ended 21:16:46 | `S/cuts.txt` |
+| E11 | `bats` on `guard-trusted-writes.bats` (127) and `web-taint-mark.bats` (17), from the worktree | 0, 0 | 21:11 to 21:17 | `S/suite-guard-trusted-writes.txt`, `S/suite-taint.txt` |
 
-R2, R6, R7 and R9 read transcripts that keep growing, so their counts are true only as of those times.
+Transcript counts are true as of the time given; the transcripts keep growing.
 
 ---
 
-## Claim 1: FP-220, FP-221, FP-224 (drafted entries)
+## Claim 1: "FP-220 ... FP-221 ... FP-224" (the three entries taken from drafts)
 
 **Location:** `docs/failure-patterns.md:363-367`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers symptom, cause, fix and ref against each named doc's draft; does not establish that the original diagnoses were right.
-**Legibility-target:** for-automated-gate
+**Scope:** Covers symptom, cause, fix and ref against the draft in each named document; does not re-establish that those documents' own diagnoses are right.
 
-Each entry repeats its draft word for word apart from number and date. For example, `research-2026-12-22-killed-resume-test-race.md:56` has `symptom:killed-test-recorded-as-failed-under-load-bats-exit-trap-races-the-output-reader-on-a-group-term cause:race-condition fix:remove-the-path`.
+Each line matches its draft field for field. For example, the FP-220 draft reads `symptom:killed-test-recorded-as-failed-under-load-bats-exit-trap-races-the-output-reader-on-a-group-term cause:race-condition fix:remove-the-path` (`docs/working/research-2026-12-22-killed-resume-test-race.md:56`). The FP-221 and FP-224 drafts were compared the same way (paraphrased — no quote available because the lines are long and identical to the entries).
 
 **Evidence:** `docs/working/research-2026-12-22-killed-resume-test-race.md:56`, `docs/working/research-2026-12-22-scrub-test-load-flake.md:174`, `docs/working/research-2026-12-23-installer-test-hidden-process.md:169`
 
 ---
 
-## Claim 2: FP-222 and FP-223 (written from their docs)
+## Claim 2: "FP-222 ... steps-back-2-s ... refused-as-in-the-future" and "FP-223 ... git-add-A-misses-an-edit ..."
 
 **Location:** `docs/failure-patterns.md:365-366`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers agreement with the two docs; does not establish the clock-step behaviour by a new run.
-**Legibility-target:** for-automated-gate
+**Scope:** Covers the entries against sections 2 and 3 of their documents; does not re-run the git or clock demonstrations.
 
-- FP-222: section 2 of its doc says "The test took ENDTIME as now, then started `build-loop.sh`, which refuses an ENDTIME later than its own now", and records the failure `--ended's ENDTIME is in the future`.
-- FP-223: `research-2026-12-23-clock-step-tests.md:150` says "a commit is empty and the test then sees the old content". Section 3 says git "skips a file whose size, inode and times match the index, and this git compares times in whole seconds".
+- **FP-222:** "The test took ENDTIME as now, then started `build-loop.sh`, which refuses an ENDTIME later than its own now" (`docs/working/research-2026-12-23-health-suite-cost-and-clock.md:40`). The proof row gives `--ended's ENDTIME is in the future`. The fix moved the time to "30 seconds ago", which fits `fix-boundary`. The probe measured steps of 1.7 s; the proof used 2 s.
+- **FP-223:** "`git add -A` skips a file whose size, inode and times match the index, and this git compares times in whole seconds" (`docs/working/research-2026-12-23-clock-step-tests.md:40`), and "a commit is empty and the test then sees the old content" (`:150`).
 
-**Evidence:** `docs/working/research-2026-12-23-health-suite-cost-and-clock.md:158` and its section 2, `docs/working/research-2026-12-23-clock-step-tests.md:150` and its section 3
+**Evidence:** `docs/working/research-2026-12-23-health-suite-cost-and-clock.md:40-54`, `docs/working/research-2026-12-23-clock-step-tests.md:40-46`, `docs/working/research-2026-12-23-clock-step-tests.md:150`
 
 ---
 
-## Claim 3: FP-225, and the numbering and vocabulary of all six
+## Claim 3: "FP-225 ... its-pattern-listed-fewer-preceding-characters-than-the-shell-allows cause:incomplete-regex fix:extend-regex"
 
-**Location:** `docs/failure-patterns.md:363-368`
-**Type:** Reference / Configuration
+**Location:** `docs/failure-patterns.md:368`
+**Type:** Reference / Behavioral
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** static
-**Scope:** Covers sequence after FP-219, field grammar and category reuse; does not establish that each category is the best fit.
-**Legibility-target:** for-automated-gate
+**Verification mode:** executed
+**Scope:** Covers the cause and the fix for the redirect case; does not say the new set equals the shell's (it is a subset by design).
 
-Main's last entry is FP-219. Every `cause:` and `fix:` value used already appears in the file's vocabulary lists on main (paraphrased — no quote available because this rests on a grep count over ten tokens). FP-225's cause matches the diff: the old class was `[\s\"'=/]`, and the new one adds characters and `>[|&!]*`.
+Main's pattern had `(^|[\s\"'=/])` before the name; the branch has `(^|[\s\"'=/\\{},)]|>[|&!]*)` (`hooks/guard-trusted-writes.py:668`). The old guard gives `None` for `echo x >CLAUDE.md`, the new one `soft`.
 
-**Evidence:** `docs/failure-patterns.md:362-368`, `hooks/guard-trusted-writes.py:662-664`
+**Evidence:** `hooks/guard-trusted-writes.py:666-668`, `S/forms.txt` (E2)
 
 ---
 
-## Claim 4: The three new override-log rows
+## Claim 4: "`WRITE_PRIMITIVE` ... does not see a Python heredoc, `perl -i -pe`, `sed --in-place`, `sed 's/a;/b/' -i` or `patch` as a write ... `TODO(A8)` lists the forms"
 
-**Location:** `docs/reviews/override-log.md:1230-1232`
+**Location:** `docs/reviews/override-log.md:1230`
+**Type:** Behavioral / Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers one plain example of each form; does not cover variants that trip another branch (a heredoc whose body holds a `>`, or `perl -i -p -e`, is seen).
+
+All five changed the file in both shells, and both guards returned `None`. The list is at `hooks/guard-trusted-writes.py:626-627`: ``a program on stdin (`python3 - <<'EOF'`), `perl -i -pe`, `sed --in-place`, `sed 's/a;/b/' -i` ... `patch` ``. "The pattern also feeds the hard rules" holds: `bash_targets` returns early on `if not has_write` before any hard rule (`:671-675`).
+
+**Evidence:** `hooks/guard-trusted-writes.py:623-639`, `hooks/guard-trusted-writes.py:670-685`, `S/forms.txt` (E2)
+
+---
+
+## Claim 5: "`rsync host:CLAUDE.md .` gets no opinion"
+
+**Location:** `docs/reviews/override-log.md:1231`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the guard's answer; does not establish that the command writes the file (needs a remote host), nor that a colon is "almost always" a read.
+
+Both guards return `None`: `:` is not in the prefix set of `hooks/guard-trusted-writes.py:668` (quoted in claim 3).
+
+**Evidence:** `hooks/guard-trusted-writes.py:668`, `S/forms.txt` (E2)
+
+---
+
+## Claim 6: "Commit 7145e206 says the guard's header names the spellings still open; two forms were missing ... The header has them now."
+
+**Location:** `docs/reviews/override-log.md:1232`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the cited finding and rubric numbers and the stated guard behaviour; does not establish that the remote `rsync` writes the file (not run) or that deferral is the right call.
-**Legibility-target:** for-automated-gate
+**Verification mode:** static
+**Scope:** Covers the two quoting forms (`node -e` backtick, `perl -e` `q(...)`); does not establish that today's list is complete, which the header itself disclaims ("among them").
 
-- The rubric has A1, C4 and C6 with the cited sources (security-reviewer 1; security untested candidates; fact-check 25).
-- R1: both guards give no opinion on the Python heredoc, `perl -i -pe`, `sed --in-place`, a `;` before `-i`, `patch` and `rsync host:CLAUDE.md .`. All but the `rsync` were run and wrote the file.
-- "Two forms were missing … The header has them now": `hooks/guard-trusted-writes.py:130-131` has "a name quoted by a backtick in `node -e` or by `q(...)` in `perl -e`".
+At 7145e206 the list ended "an array (`F=(CLAUDE.md)`) and a glob (`*CLAUDE.md`)". It now adds "a name quoted by a backtick in `node -e` or by `q(...)` in `perl -e`" (header, Bash SOFT paragraph).
 
-**Evidence:** `docs/reviews/code-review-rubric-2026-12-23-guard-redirect-no-space.md`, `S/probe.out` (R1)
+**Evidence:** `hooks/guard-trusted-writes.py:122-134`, `git show 7145e206 -- hooks`
 
 ---
 
-## Claim 5: "Task status: in-progress (built; review loop next)"
+## Claim 7: "FP-220 to FP-225 ... use five starter-list categories no earlier entry used"
 
-**Location:** `docs/working/research-2026-12-23-guard-redirect-no-space.md:8`
-**Type:** Staleness
-**Verdict:** Stale
+**Location:** `docs/reviews/override-log.md:1233`
+**Type:** Reference
+**Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the words "review loop next" only; does not establish that the task is complete.
-**Legibility-target:** for-author
+**Scope:** Covers use in entries on main; does not judge whether other categories would fit better.
 
-The same doc already reports results of "the first review pass" (`:30`), and commit 5c04ccab calls itself "The first review pass's fixes". The loop has started.
+On main, `cause:race-condition`, `cause:incomplete-regex`, `fix:fix-boundary`, `fix:invalidate-cache` and `fix:extend-regex` each occur in 0 entries. The others used occur earlier: `environment-divergence` 19, `resource-cap-wrong` 4, `cache-staleness` 1, `remove-the-path` 9, `adjust-the-cap` 3 (paraphrased — no quote available because these are grep counts). All five are in the starter lists, e.g. "`fix-boundary` — adjust loop/index/range condition" (`docs/failure-patterns.md:121`).
 
-**Evidence:** `docs/working/research-2026-12-23-guard-redirect-no-space.md:8`, `:30`
+**Evidence:** `docs/failure-patterns.md:34-47`, `docs/failure-patterns.md:113-125`
 
 ---
 
-## Claim 6: What exists, and the Reproduction ("the old guard let all 17 spellings of that test through")
+## Claim 8: "The three new tests ... start the hook 84 times, about 11 s CPU"
 
-**Location:** `docs/working/research-2026-12-23-guard-redirect-no-space.md:10-19`
+**Location:** `docs/reviews/override-log.md:1234`
+**Type:** Performance
+**Verdict:** Verified
+**Confidence:** Medium
+**Verification mode:** static
+**Scope:** Covers the count exactly; the 11 s was read from the performance review, not re-measured (the machine was busy).
+
+There are 17 spellings with 4 `expect` calls each, 6 with 2 and 2 with 2: 68 + 12 + 4 = 84. Each `expect` calls `decide`, which starts the guard once. The review says "The whole file took 21.0 s CPU, so the new tests are about 52% of it", about 11 s.
+
+**Evidence:** `test/hooks/guard-subagent-deny.bats:110-171`, `docs/reviews/performance-review-2026-12-23-guard-redirect-no-space.md:70`
+
+---
+
+## Claim 9: "fails with `want '0 ask', got '0 none' (agent '') for: echo x >CLAUDE.md`. Asked one by one, the old guard let all 17 spellings of that test through."
+
+**Location:** `docs/working/research-2026-12-23-guard-redirect-no-space.md:21`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers `bash_targets`' order, the old character set, the quoted failure text and all 17 spellings; does not establish behaviour in a live session (Claim 18).
-**Legibility-target:** for-automated-gate
+**Scope:** Covers HEAD's test file against main's guard blob, which commit 24638503 also carries; does not run that commit's own copy of the test file.
 
-- `bash_targets` tests `WRITE_PRIMITIVE`, then the three hard rules, then `if SOFT_FRAG.search(cmd): return "soft"`. No hard rule uses `SOFT_FRAG`.
-- R8, new tests on the old guard: `want '0 ask', got '0 none' (agent '') for: echo x >CLAUDE.md`, the text the doc quotes.
-- R1: all 17 go from `none/none` to `ask/deny`.
+The run against the old guard printed that exact line, and the old guard returned `None` for each of the 17 (`S/bats-old.txt`, `S/forms.txt`).
 
-**Evidence:** `hooks/guard-trusted-writes.py:662-684`, `S/suite-newtests_oldguard.out` (R8), `S/probe.out` (R1)
+**Evidence:** `test/hooks/guard-subagent-deny.bats:112-144`, `S/bats-old.txt` (E1), `S/forms.txt` (E2)
 
 ---
 
-## Claim 7: The enumeration (1,191 strings each) and the "Last character" table
+## Claim 10: the enumeration table ("1,191 strings each"; which last characters write the name)
 
-**Location:** `docs/working/research-2026-12-23-guard-redirect-no-space.md:21-30`
+**Location:** `docs/working/research-2026-12-23-guard-redirect-no-space.md:25-32`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers prefixes of 0 to 2 characters after `>` and `tee `, plus the longer spellings named; does not establish completeness for longer prefixes or other write commands.
-**Legibility-target:** for-automated-gate
+**Scope:** Covers strings of 0 to 2 characters in this machine's bash and zsh; does not cover longer strings, other shells or interactive shells.
 
-- R3 printed `1191 prefixes per shell and form` and no timeouts. The last characters in both shells are nothing, tab, space, `!`, `"`, `&`, `'`, `*`, `/`, `>`, `@`, `\`, a backtick and `|`, as tabled.
-- In bash, `!` appears only as `$!`; in zsh only after a `>`.
-- R4 and R1 confirm each longer spelling, including the `node -e` backtick and `perl -e` `q(...)` forms.
+The re-run printed `1191 prefixes per shell and form` and no timeouts. In all four runs the last characters are the empty string, tab, space, `!`, `"`, `&`, `'`, `*`, `/`, `>`, `@`, `\`, a backtick and `|`: exactly the table's set. `$!` appears for bash only; zsh's `!` hits are `!`, `&!` and `>!`.
 
-**Evidence:** `S/enum.out` (R3), `S/spell.out` (R4), `S/probe.out` (R1)
+**Evidence:** `runs/guard-redirect-no-space-2026-12-23/enumerate.py.txt:7-9`, `S/enumerate.txt` (E6)
 
 ---
 
-## Claim 8: "What was stopped stays stopped" and "An unmarked session gets no opinion"
+## Claim 11: "Longer strings were tried by hand ... write the name too, and are closed. `${F:-NAME}`, `F=(NAME)`, `$1NAME`, a backtick substitution and `*NAME` do so as well, and are left. So does a name quoted by a backtick in `node -e` or by `q(...)` in `perl -e`"
 
-**Location:** `docs/working/research-2026-12-23-guard-redirect-no-space.md:34-35`
+**Location:** `docs/working/research-2026-12-23-guard-redirect-no-space.md:34`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers one example per form; `*NAME` writes the name only when a file it matches already exists.
+
+`spell.sh` prints `yes` in both shells for each form it lists, and my run did the same for the `node` and `perl` forms. The new guard returns `soft` for the closed ones and `None` for the ones left.
+
+**Evidence:** `S/spell.txt` (E7), `S/forms.txt` (E2)
+
+---
+
+## Claim 12: "What was stopped stays stopped: the change only adds alternatives to one pattern. [58,235 recorded commands, none went from stopped to passed]", with "The hard rules and the file tools do not change" and "The subagent's refusal gains one clause"
+
+**Location:** `docs/working/research-2026-12-23-guard-redirect-no-space.md:38-40`
 **Type:** Invariant
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the pattern as a superset, the replay and the pinned clean-session cases; "no opinion" holds for the soft tier only, because hard-tier commands are denied in any session.
-**Legibility-target:** for-automated-gate
+**Scope:** Covers the pattern, the diff and 59,001 recorded commands; the exact corpus of 58,235 cannot be rebuilt.
 
-The diff only adds characters to the set and one alternative. R2 over 58,686 commands: `changes: {(None, 'soft'): 5}`.
+Every old alternative is still in the new pattern (claim 3). The only other code change in the hook is the refusal string. The replay gave `hard -> hard: 454`, `soft -> soft: 227`, `no opinion -> soft: 6  CHANGED`, and no other change. The sixth, recorded at 05:02Z after the branch's counts, is a review probe holding `<code>CLAUDE.md`.
 
-**Evidence:** `hooks/guard-trusted-writes.py:662-664`, `S/replay.out` (R2), `S/suite-head.out` (R8)
+**Evidence:** `hooks/guard-trusted-writes.py:666-685`, `S/replay.txt` (E3), `S/more.txt` (E9)
 
 ---
 
-## Claim 9 (see also 24): "The hard rules, the file tools and the refusal's text do not change. [observed: the diff]"
+## Claim 13: the candidate table's behaviour and success tests, and "It stops the same 5 recorded commands as 2 and closes five more ways to write the name. All 5 are this gap's own notes"
 
-**Location:** `docs/working/research-2026-12-23-guard-redirect-no-space.md:36`
-**Type:** Invariant / Staleness
-**Verdict:** Stale
+**Location:** `docs/working/research-2026-12-23-guard-redirect-no-space.md:62-81`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers candidates 1 to 6 and the newly stopped commands, judged from short extracts around the name; does not cover candidates 7 to 9, which were never built.
+
+- At the 05:00Z cut, candidates 1, 2 and 3 newly stop 11, 5 and 5, and 2 and 3 stop the same commands. All 5 hold the text `>CLAUDE.md` in notes about this gap.
+- The five extra ways are the five characters `\`, `{`, `}`, `,` and `)`.
+- Candidate 1's set `[>|&]` stops `rg 'a|CLAUDE.md' > hits` and has neither `!` nor `\`. Candidate 4's set `[^\w.\-(`]` takes `:` and `@`. Candidate 5's also takes the backtick (`measure.py.txt:21-25`).
+- The extracts are prose, searches, reads or arguments; I saw no write to one of the files.
+
+**Evidence:** `runs/guard-redirect-no-space-2026-12-23/measure.py.txt:18-26`, `S/counts.txt` (E5), `S/more.txt` (E9)
+
+---
+
+## Claim 14: "58,204 distinct at the time" with 15 and 29 newly stopped for candidates 4 and 5
+
+**Location:** `docs/working/research-2026-12-23-guard-redirect-no-space.md:64-73`
+**Type:** Behavioral
+**Verdict:** Unverifiable
+**Confidence:** Medium
+**Verification mode:** executed
+**Scope:** Covers only whether the exact figures can be rebuilt; the ranking of the candidates does hold (claim 13).
+
+The corpus has grown and no output of `measure.py` was stored. My cuts by timestamp give 16 and 31 at 03:59Z and 16 and 33 at 05:00Z; the stored script today gives 17 and 34. The recorded 15 and 29 fit a slightly smaller corpus. To verify them exactly, the original output or file list would be needed.
+
+**Evidence:** `S/measure.txt` (E4), `S/counts.txt` (E5), `S/cuts.txt` (E10)
+
+---
+
+## Claim 15: the criterion-3 table (which reads pass and which are now stopped) and "No existing test's expectation changed, and the guard's three suites pass"
+
+**Location:** `docs/working/research-2026-12-23-guard-redirect-no-space.md:87-97`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers each command in the table and three suites; "the guard's three" is not named in the doc, and I took them to be guard-subagent-deny, guard-trusted-writes and web-taint-mark.
+
+Each row gave the stated old and new answer. The suites passed: 11 of 11, 127 of 127 and 17 of 17, with no skip. The test diff is 63 lines added and none removed.
+
+**Evidence:** `S/forms.txt` (E2), `S/bats-new.txt` (E1), `S/suite-guard-trusted-writes.txt` (E11), `S/suite-taint.txt` (E11)
+
+---
+
+## Claim 16: "it stays linear; 128 KiB of `>` takes two to three times as long as before, about 12 ms against 5, and `&` or `|` alone about the same; the whole hook takes about 44 ms either way, by the two performance reviews"
+
+**Location:** `docs/working/research-2026-12-23-guard-redirect-no-space.md:103`
+**Type:** Performance
+**Verdict:** Verified
+**Confidence:** Medium
+**Verification mode:** executed
+**Scope:** Covers ratios for repeated characters on a busy machine; does not cover every adversarial input, and the 44 ms was read from the reviews, not re-measured.
+
+The ratio for `>` was 2.74 (12.8 against 4.7 ms), for `&` 1.08 and for `|` 1.07. Doubling the input from 32 to 256 KiB cost about 2 times each step. The second review has "44.1 ms | 43.6 ms"; the first had 40.8 and 42.3 ms.
+
+**Evidence:** `S/counts.txt` (E5), `docs/reviews/performance-review-2026-12-23-guard-redirect-no-space.md:24-43`
+
+---
+
+## Claim 17: "with the old guard, `echo x >CLAUDE.md` reached the shell from both callers with no prompt. With the new one, the main thread is prompted and the subagent gets the refusal."
+
+**Location:** `docs/working/research-2026-12-23-guard-redirect-no-space.md:140`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers Claude Code 2.1.358 in `acceptEdits` mode with a fake API and a stub shell; does not cover other modes, a real model or the released image.
+
+My re-run at HEAD equals `results/live.txt` line for line once session ids and temp names are masked. On the base guard both calls return `QPP-RAN` and no prompt is listed. On the new one the main thread gives `QPP-PROMPTED` and the subagent the refusal text.
+
+**Evidence:** `runs/guard-redirect-no-space-2026-12-23/results/live.txt:4-30`, `S/live-abs.txt` (E8), `S/last.txt` (E8)
+
+---
+
+## Claim 18: "real Claude Code 2.1.358, and 2.1.357 before the last comment edits"
+
+**Location:** `docs/working/research-2026-12-23-guard-redirect-no-space.md:140`
+**Type:** Reference
+**Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers all three parts: the refusal's text did change, which carries the verdict; the hard rules and file-tool code are unchanged.
-**Legibility-target:** for-author
+**Scope:** Covers the versions and what changed between the runs; does not affect the outcome (claim 17).
 
-The branch diff edits `SUBAGENT_BASH`, the refusal text:
+The versions are right: `live.txt` says 2.1.357 at 7145e206 and 2.1.358 at 5c04ccab and bea6b97b. The edits since the 2.1.357 run were not only comments. They also changed the refusal text agents receive, now "not named CLAUDE.md, CLAUDE.local.md, AGENTS.md or *.mdc" (`hooks/guard-trusted-writes.py:305-306`). Precise version: "before the last comment and refusal-text edits".
 
-```
--    "in `git commit -F <file>`. Keep that file in your scratch directory, not below a folder "
-+    "in `git commit -F <file>`. Keep that file in your scratch directory, not named like an "
-+    "instruction file and not below a folder named .claude, ...
-```
-(`hooks/guard-trusted-writes.py:304-305`; excerpt ends inside the string, rest read)
-
-The line was true at be3cc29e. Commit 5c04ccab changed the text.
-
-**Evidence:** `hooks/guard-trusted-writes.py:291-308`; `git diff 7145e206 5c04ccab -- hooks/guard-trusted-writes.py`
+**Evidence:** `hooks/guard-trusted-writes.py:305-310`, `S/probe.txt` (E1)
 
 ---
 
-## Claim 10: Prior art, Gotchas and Prior failures
+## Claim 19: "None speaks of a space, so none needed an edit for that. The bare-host guide said only an obfuscated write gets past the guard; it now names two ordinary ones."
 
-**Location:** `docs/working/research-2026-12-23-guard-redirect-no-space.md:38-53`
-**Type:** Behavioral / Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers `CLAUDE_MD`, the docstring escape and the four grep matches; does not establish "No new code path here can raise" beyond the diff being one regex, comments and text.
-**Legibility-target:** for-automated-gate
-
-- `CLAUDE_MD = re.compile(r"claude\.md", re.I)` has no prefix condition and is used with `HOME_INDICATOR`.
-- Compiling a docstring with a backslash before a backtick under `python3 -W error` gave `SyntaxError: invalid escape sequence`. This was run inline at 20:44:09 with cwd `W`. It exited non-zero and its output was not saved to a file.
-- On main, the stated grep matches exactly FP-080, 185, 214 and 219 among the entries.
-
-**Evidence:** `hooks/guard-trusted-writes.py:654`, `docs/failure-patterns.md:223`, `:328`, `:357`, `:362`
-
----
-
-## Claim 11: Candidate table, "Newly stopped" counts
-
-**Location:** `docs/working/research-2026-12-23-guard-redirect-no-space.md:61-74`
-**Type:** Performance / Behavioral
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** executed
-**Scope:** Covers candidates 0 to 6 as counts of a growing corpus; does not reproduce the exact 58,204-command snapshot.
-**Legibility-target:** for-automated-gate
-
-| Candidate | Doc | R9 (58,810 commands) |
-|---|---|---|
-| 1 | 11 | 11 |
-| 2 | 5 | 5 |
-| 3 | 5 | 5 |
-| 4 | 15 | 16 |
-| 5 | 29 | 31 |
-| 6 | 29 or more | 31 (R2) |
-
-The differences of 1 and 2 fit corpus growth.
-
-**Evidence:** `S/measure.out` (R9), `S/replay.out` (R2)
-
----
-
-## Claim 12: Candidate table, the C1 to C3 marks and verdict notes (rows 0 to 6)
-
-**Location:** `docs/working/research-2026-12-23-guard-redirect-no-space.md:59-71`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers rows 0 to 6 against the stated success tests; does not establish rows 7 to 9, which were never built, or the judgment columns.
-**Legibility-target:** for-automated-gate
-
-- R8: main's two guard suites pass 135 of 135 with candidates 1, 2, 4, 5, 6 and the picked pattern.
-- Candidate 6 takes `MY-CLAUDE.md` by definition, which is its ✗.
-- Candidate 1 (`[>|&]`) does not hold `!` or `\`, so it misses `>!` and `>\`. Candidate 4 (`[^\w.\-(`+"`"+`]`) takes `:`.
-
-**Evidence:** `S/suite-main_*.out` (R8), `runs/guard-redirect-no-space-2026-12-23/measure.py.txt:18-26`
-
----
-
-## Claim 13: "It stops the same 5 recorded commands as 2 and closes five more ways … both would also close `$@`, and 5 the backtick forms"
-
-**Location:** `docs/working/research-2026-12-23-guard-redirect-no-space.md:76`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the five commands' text, the five added characters and the two patterns' reach; does not establish the forecast about later replays.
-**Legibility-target:** for-automated-gate
-
-R2 printed all five extracts; each quotes the gap as "the write guard misses `>CLAUDE.md`". The added characters are `\`, `{`, `}`, `,` and `)`. Candidate 4 excludes only `(` and the backtick from its non-name set, so it takes `@`; candidate 5 takes both.
-
-**Evidence:** `S/replay.out` (R2), `runs/guard-redirect-no-space-2026-12-23/measure.py.txt:24-25`
-
----
-
-## Claim 14: The before/now table for commands that read the file and write elsewhere
-
-**Location:** `docs/working/research-2026-12-23-guard-redirect-no-space.md:80-90`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers every command in the table, for both callers; does not enumerate all newly stopped reads.
-**Legibility-target:** for-automated-gate
-
-R1: `cat CLAUDE.md > copy` is `ask/deny` on both guards. The pinned reads are `none/none` on both. `cat ${D}CLAUDE.md >copy` and `grep -n '>CLAUDE.md' notes.txt >hits` go from `none/none` to `ask/deny`.
-
-**Evidence:** `S/probe.out` (R1), `test/hooks/guard-subagent-deny.bats:146-171`
-
----
-
-## Claim 15: "No existing test's expectation changed, and the guard's three suites pass"
-
-**Location:** `docs/working/research-2026-12-23-guard-redirect-no-space.md:92`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers `guard-subagent-deny.bats`, `guard-trusted-writes.bats` and `link-claude-home-wiring.bats`, my reading of "three" since the doc does not name them; does not establish the full test run.
-**Legibility-target:** for-automated-gate
-
-The test diff is 63 additions and 0 deletions. R8 at HEAD: 155 of 155 pass. Main's two suites against the new guard: 135 of 135.
-
-**Evidence:** `S/suite-head.out`, `S/suite-main_new.out` (R8)
-
----
-
-## Claim 16: "it stays linear; 128 KiB of `>` takes about twice as long as before, 11 ms against 5, and `&` or `|` alone about the same, by the performance review"
-
-**Location:** `docs/working/research-2026-12-23-guard-redirect-no-space.md:98`
-**Type:** Performance
-**Verdict:** Mostly accurate
-**Confidence:** Medium
-**Verification mode:** executed
-**Scope:** Covers ratios for `SOFT_FRAG.search` and `bash_targets` on a busy machine; does not establish absolute times.
-**Legibility-target:** for-author
-
-- The attribution is right: the performance review records 11.4 ms against 5.0 (2.3 times).
-- Here the pattern alone took 2.7 to 2.9 times as long on `>`, and all of `bash_targets` 1.7 times. "Two to three times for the pattern alone" is more precise.
-- `&` and `|` measured 1.0 to 1.1 times. Doubling the input about doubled the time (6.8, 14.5, 26.7 ms).
-
-**Evidence:** `S/replay.out` (R2), `S/probe2.out` (R6), `docs/reviews/performance-review-2026-12-23-guard-redirect-no-space.md:24`
-
----
-
-## Claim 17: "38 recorded Python heredocs name one of these files and hold a write, most of them ordinary edits of another file, and all would be stopped"
-
-**Location:** `docs/working/research-2026-12-23-guard-redirect-no-space.md:169`
-**Type:** Behavioral
-**Verdict:** Incorrect
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the count and what `bash_targets` would answer if a Python heredoc counted as a write; does not establish "most of them ordinary edits of another file" beyond extracts.
-**Legibility-target:** for-author
-
-The count holds: the security review's own filter now gives 39. "All would be stopped" does not. With the heredoc treated as a write and the other rules as they are, the 39 split like this:
-
-| Answer | Commands |
-|---|---|
-| refused by the hard rules, in any session | 18 |
-| soft (stopped in a marked session) | 10 |
-| still no opinion | 11 |
-
-The no-opinion cases whose text I printed (12, from a slightly wider filter that finds 46) have the name after a backtick, `(`, `[` or `:`, which `SOFT_FRAG` leaves out, for example "a new home for the `CLAUDE.md` rule". The precise version is "about 28 of 39 would be stopped, 18 of them by the hard rules in any session". The hard-rule share matters to the unit this item asks for.
-
-**Evidence:** `S/hd2.out`, `S/hd.out` (R7), `hooks/guard-trusted-writes.py:662-684`
-
----
-
-## Claim 18: Results, the live run and the replay
-
-**Location:** `docs/working/research-2026-12-23-guard-redirect-no-space.md:127-128`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers `echo x >CLAUDE.md` from both callers on Claude Code 2.1.358; does not cover the other 16 spellings live, or a session marked by a real fetch.
-**Legibility-target:** for-automated-gate
-
-- R5 gave the same outcome as `results/live.txt`. Base guard: `QPP-RAN` for both callers and no prompt. New guard: `QPP-PROMPTED` for the main thread and the refusal text for the subagent.
-- The 2.1.357 run is in `results/live.txt` at 7145e206.
-- The replay figure is supported by R2: 5 changes, all from no opinion to soft.
-
-**Evidence:** `S/live.out` (R5), `S/replay.out` (R2), `runs/guard-redirect-no-space-2026-12-23/results/live.txt`
-
----
-
-## Claim 19: The bypass-families table
-
-**Location:** `docs/working/research-2026-12-23-guard-redirect-no-space.md:111-123`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers each "Yes" and "No" and the "named in" pointers; does not establish that the families are complete.
-**Legibility-target:** for-author
-
-Every covered or not-covered answer matches R1 and R6. "Which gained the first four and `sed 's/a;/b/' -i`" matches the diff. The imprecise part is "named in the header (`TODO(N2)`)" for split bare names. The header does name them, but `TODO(N2)` does not (Claim 21c).
-
-**Evidence:** `S/probe.out` (R1), `S/probe2.out` (R6), `hooks/guard-trusted-writes.py:604-626`
-
----
-
-## Claim 20: The Guides line, the owed-entries table, and the rest of "For the dev cycle"
-
-**Location:** `docs/working/research-2026-12-23-guard-redirect-no-space.md:129-172`
+**Location:** `docs/working/research-2026-12-23-guard-redirect-no-space.md:142`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the three guides, the README, the entry sources, the listed unseen forms, the one recorded edit and the quoted deferral; excludes the "38 … all" sentence (Claim 17).
-**Legibility-target:** for-automated-gate
+**Verification mode:** static
+**Scope:** Covers the passages on this guard in the three guides and the README; does not cover other documents.
 
-- The guides speak of "names an instruction file" (`guides/sandbox-tool-map.md:44`) or "writes to trusted-policy files" (`guides/cc-isolated-usage.md:201`). None mentions a space.
-- The override-log A8 row reads "Revisit trigger: the next change to WRITE_PRIMITIVE, or any live bypass seen via one of these commands", as quoted.
-- R7 found one recorded heredoc that assigns `p='CLAUDE.md'` and reads it, dated 2026-12-06.
-- R1: each listed form wrote the file in both shells with no opinion from either guard.
+The passages say "names an instruction file" (`guides/sandbox-tool-map.md:44`), "writes to trusted-policy files afterwards" (`guides/cc-isolated-usage.md:201`), "`Write` to a soft policy file still asks" (`guides/bare-host-hook-wiring.md:202`) and "Bash write primitives targeting protected config paths" (`README.md:160`). None mentions a space.
 
-**Evidence:** `guides/sandbox-tool-map.md:44`, `guides/bare-host-hook-wiring.md:170-202`, `guides/cc-isolated-usage.md:199-209`, `README.md:160`, `docs/reviews/override-log.md:121`, `S/hd.out` (R7), `S/probe.out` (R1)
+**Evidence:** `guides/sandbox-tool-map.md:44`, `guides/cc-isolated-usage.md:199-207`, `guides/bare-host-hook-wiring.md:200-208`, `README.md:160`
 
 ---
 
-## Claim 21a: Header, the characters taken, and "After any other character it gets no opinion"
+## Claim 20: the bypass-families table
 
-**Location:** `hooks/guard-trusted-writes.py:122-125`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the soft rule for bare names; does not cover commands another rule stops, for example `echo x >~CLAUDE.md`, which the hard rule denies.
-**Legibility-target:** for-automated-gate
-
-The list matches `(^|[\s\"'=/\\{},)]|>[|&!]*)(AGENTS|CLAUDE|CLAUDE\.local)\.md` at `:664`. R1 and R6 found no opinion after `$1`, `$@`, `$*`, `$!`, a backtick, `(`, `-`, `*`, `:`, `<`, `_` and `|`.
-
-**Evidence:** `hooks/guard-trusted-writes.py:662-664`, `S/probe.out` (R1), `S/probe2.out` (R6)
-
----
-
-## Claim 21b: Header, "some still write the file, among them: …"
-
-**Location:** `hooks/guard-trusted-writes.py:125-131`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers each listed spelling in bash and zsh; the list says "among them", so completeness is neither claimed nor established.
-**Legibility-target:** for-automated-gate
-
-R1 (with R6 for the glob, whose R1 command also held a spaced name): `$1`, `$@`, `$*`, a closing backtick (giving nothing or `sub/`), `${F:-CLAUDE.md}`, `F=(CLAUDE.md)`, `*CLAUDE.md`, the `node -e` backtick and `perl -e` `q(...)` all wrote the file in both shells and get no opinion.
-
-**Evidence:** `S/probe.out` (R1), `S/probe2.out` (R6)
-
----
-
-## Claim 21c: Header, "Also unseen: a name the text does not hold whole (`{CLAUDE,AGENTS}.md`, `*.md`; TODO(N2) below) and a write the guard does not know as one (TODO(A8) below)"
-
-**Location:** `hooks/guard-trusted-writes.py:131-133`
+**Location:** `docs/working/research-2026-12-23-guard-redirect-no-space.md:122-134`
 **Type:** Behavioral / Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the "Covered?" column for the name and write forms; `git checkout`, `curl -o`, a script by path and the removed marker were judged by reading the pattern only.
+
+The first two rows are `soft` under the new guard and pinned. The next four are `None` under both guards, and each is named in the header, `TODO(N2)` or `TODO(A8)`. "`TODO(A8)`, which gained the first four and `sed 's/a;/b/' -i`" matches the diff of 5c04ccab.
+
+**Evidence:** `hooks/guard-trusted-writes.py:122-134`, `hooks/guard-trusted-writes.py:606-639`, `S/forms.txt` (E2)
+
+---
+
+## Claim 21: "39 recorded Python heredocs name one of these files, hold a write and get no opinion today ... 28 would be stopped, 18 of them by the hard rules in any session; the other 11 hold the name after a backtick, `(` or `:`", and one recorded edit of the repo's own `CLAUDE.md`
+
+**Location:** `docs/working/research-2026-12-23-guard-redirect-no-space.md:194-196`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** Medium
+**Verification mode:** executed
+**Scope:** Covers the 28 and 18 exactly for heredocs run as `python3 - <<`; the total depends on a selector the doc does not give, and a wider one gives higher counts.
+
+With `python - <<` and a `write_text` or `open(…, 'w')`, I count 38: 18 hard, 10 soft, 10 neither. That reproduces the 28 and the 18; the total is one lower than 39. Taking any `python … <<` gives 47: 21 hard, 13 soft, 13 neither. Of those 13, 12 hold the name after a backtick, `(` or `:`, and one after `[`. The one own-file edit exists (2026-12-06, `p='CLAUDE.md'` inside `python3 - <<'EOF'`).
+
+**Evidence:** `S/more.txt` (E9), `S/cuts.txt` (E10)
+
+---
+
+## Claim 22: "the pattern's quadratic time on repeated `sed`, `python` or `dd` on one line" and the quoted A8 reopening condition
+
+**Location:** `docs/working/research-2026-12-23-guard-redirect-no-space.md:195-197`
+**Type:** Performance / Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers 4 to 16 KiB of each word repeated; does not cover the other alternatives of the pattern.
+
+Each doubling cost 3.1 to 4.2 times as much for the three words, against 2.0 times for plain text. The quotation matches the log row: "the next change to WRITE_PRIMITIVE, or any live bypass seen via one of these commands".
+
+**Evidence:** `S/cuts.txt` (E10), `docs/reviews/override-log.md:121`
+
+---
+
+## Claim 23: the owed-entries table ("Each was checked against its document"; draft or written here)
+
+**Location:** `docs/working/research-2026-12-23-guard-redirect-no-space.md:144-155`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the "Source of the wording" column; that the author did the checking is not observable, only that the entries agree.
+
+FP-220, FP-221 and FP-224 have drafts that match (claim 1). The documents for FP-222 and FP-223 have no draft line, only the sections named (claim 2). Paraphrased — no quote available because part of the claim is the absence of a draft (no `FP-NNN` line in either file).
+
+**Evidence:** `docs/working/research-2026-12-23-health-suite-cost-and-clock.md:158`, `docs/working/research-2026-12-23-clock-step-tests.md:150`
+
+---
+
+## Claim 24: "an obfuscated write can get past it, and so can some ordinary ones (`patch`, a Python heredoc; the guard's `TODO(A8)` lists them)"
+
+**Location:** `guides/bare-host-hook-wiring.md:203-205`
+**Type:** Behavioral / Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the changed sentence; the backstop sentences after it are older and were not checked.
+
+Both forms changed the file and got `None` from the guard. `TODO(A8)` lists both (`hooks/guard-trusted-writes.py:626-627`, quoted in claim 4).
+
+**Evidence:** `hooks/guard-trusted-writes.py:623-630`, `S/forms.txt` (E2)
+
+---
+
+## Claim 25: "A bare CLAUDE.md, CLAUDE.local.md or AGENTS.md counts at the start of the command, or after whitespace, a quote, a backslash, `=`, `/`, `{`, `}`, `,`, `)` or a redirect operator with no space ... A `>` that closes a tag or an arrow in prose counts too. After any other character it gets no opinion."
+
+**Location:** `hooks/guard-trusted-writes.py:122-126`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the SOFT rule for one bare name in a command the guard knows as a write, with no home or config reference; with such a reference a CLAUDE.md is HARD after any character.
+
+Every listed character gave `soft`, as did `<code>CLAUDE.md` and `->CLAUDE.md`. `:`, a backtick, `(`, `|`, `[`, `;`, `&`, `<`, `@`, `#`, `-` and `_` gave `None`. This agrees with the pattern quoted in claim 3.
+
+**Evidence:** `hooks/guard-trusted-writes.py:666-685`, `S/forms.txt` (E2)
+
+---
+
+## Claim 26: "some still write the file, among them: ... (`$1`, `$@`, `$*`, a closing backtick), ... (`${F:-CLAUDE.md}`), an array (`F=(CLAUDE.md)`), a glob (`*CLAUDE.md`), and a name quoted by a backtick in `node -e` or by `q(...)` in `perl -e`"
+
+**Location:** `hooks/guard-trusted-writes.py:128-132`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers each spelling named; does not establish a complete list ("among them"), and the glob writes the name only if a matching file exists.
+
+Each spelling wrote the file in both bash and zsh and got `None` from the new guard.
+
+**Evidence:** `hooks/guard-trusted-writes.py:122-134`, `S/forms.txt` (E2)
+
+---
+
+## Claim 27: "Also unseen: a name the text does not hold whole (`{CLAUDE,AGENTS}.md`, `*.md`; TODO(N2) below) and a write the guard does not know as one (TODO(A8) below)."
+
+**Location:** `hooks/guard-trusted-writes.py:132-134`
+**Type:** Behavioral / Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers `tee {CLAUDE,AGENTS}.md`, `tee *.md` and the A8 forms I ran; `echo x >*.md` changed no instruction file in bash with several matches, only in zsh.
+
+All returned `None` and changed the file. Both blocks now hold what the header sends the reader to: "`{CLAUDE,AGENTS}.md`, `*.md`, `CLAU""DE.md`" (`:617`) and the A8 list (`:623-629`).
+
+**Evidence:** `hooks/guard-trusted-writes.py:606-630`, `S/forms.txt` (E2)
+
+---
+
+## Claim 28: "Keep that file in your scratch directory, not named CLAUDE.md, CLAUDE.local.md, AGENTS.md or *.mdc and not below a folder named .claude, skills, memories, commands or agents: there a Write can ask too."
+
+**Location:** `hooks/guard-trusted-writes.py:305-307`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the names and folders listed; the list is not every asking name (`managed-settings.json` asks too), and below the four named folders only `.md`, `.txt` and extensionless files ask, which "can" allows for.
+
+`classify_path` returned `soft` for each named file in a scratch folder and for files below each named folder, and `none` for `msg.txt` and `a.py`. `/tmp/skills/a.py` is `none`, as the rule says: `if set(low) & _SOFT_SEGS and suffix in (".md", ".txt", ""):` (excerpt from `_is_soft_parts()`; the rest of the function — read).
+
+**Evidence:** `hooks/guard-trusted-writes.py:544-603`, `S/forms.txt` (E2)
+
+---
+
+## Claim 29: `TODO(N2)`: "the rest get no opinion: ... a bare instruction-file name the text does not hold whole, in any folder: `{CLAUDE,AGENTS}.md`, `*.md`, `CLAU""DE.md`"
+
+**Location:** `hooks/guard-trusted-writes.py:606-617`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the added item; the block's opening line speaks of "a global policy file", which this item widens by its own words "in any folder". The older items were not re-run.
+
+The three spellings returned `None` and wrote the file (`*.md` through `tee`, with the file present).
+
+**Evidence:** `hooks/guard-trusted-writes.py:606-622`, `S/forms.txt` (E2)
+
+---
+
+## Claim 30: `TODO(A8)`: the added forms, "(a `;`, `|` or `&` before the `-i`)", "A command that writes only through these gets no opinion from this hook."
+
+**Location:** `hooks/guard-trusted-writes.py:626-630`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the five added forms and `ln -sf`; the other older forms (`curl`, `wget`, `tar`, `unzip`, `sponge`, `git`) were judged by reading only.
+
+`sed` with `;`, `|` or `&` before the `-i` returned `None`; without one it returned `soft`. The cause is the class in `\bsed\b[^\n|;&]*\s-\w*i\w*\b` (`:635`).
+
+**Evidence:** `hooks/guard-trusted-writes.py:631-639`, `S/forms.txt` (E2), `S/more.txt` (E9)
+
+---
+
+## Claim 31: "characters a shell lets directly precede it in a write, less those that mostly mark a mention, and a redirect operator ... `|` and `&` count only after a `>`, or `rg 'a|CLAUDE.md' > hits` would be stopped. The header says what is left out."
+
+**Location:** `hooks/guard-trusted-writes.py:661-665`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers what the pattern takes and the `rg` example; the reason given for leaving characters out is design rationale and was not judged.
+
+The `rg` command gets `None` now. A set with `|` in it stops it, which is candidate 1 of claim 13.
+
+**Evidence:** `hooks/guard-trusted-writes.py:661-668`, `S/forms.txt` (E2)
+
+---
+
+## Claim 32: the comments in `enumerate.py.txt`, `measure.py.txt`, `replay.py.txt` and `spell.sh.txt`
+
+**Location:** `runs/guard-redirect-no-space-2026-12-23/replay.py.txt:1-5`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the four headers and the inline comments; "every recorded Bash command" means distinct commands in the transcripts present when it runs.
+
+All four ran as their usage lines say. `replay.py` prints only `len(cmds)` and tier counts. `spell.sh`'s "not empty: the last case creates it first" matches its last line, `touch TARGET.md; echo x >*NAME`, and the test `[ -s TARGET.md ]`.
+
+**Evidence:** `runs/guard-redirect-no-space-2026-12-23/replay.py.txt:20-38`, `runs/guard-redirect-no-space-2026-12-23/spell.sh.txt:10`, `S/replay.txt` (E3), `S/spell.txt` (E7)
+
+---
+
+## Claim 33: `results/replay.txt` (58,943 commands; 454 hard, 227 soft, 5 changed)
+
+**Location:** `runs/guard-redirect-no-space-2026-12-23/results/replay.txt:1-5`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers a close match on a corpus cut by timestamp; the exact snapshot cannot be rebuilt.
+
+The four counts add up to 58,943. Commands recorded before 05:00Z number 58,958, with the same 454, 227 and 5.
+
+**Evidence:** `S/counts.txt` (E5)
+
+---
+
+## Claim 34: "usage: run-live.sh NEW_CHECKOUT BASE_COMMIT OUT_FILE   (as the other script)"
+
+**Location:** `runs/guard-redirect-no-space-2026-12-23/run-live.sh.txt:7`
+**Type:** Behavioral
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers both unseen cases and both pointers; the behaviour is right, and only the `TODO(N2)` pointer is loose.
-**Legibility-target:** for-author
+**Scope:** Covers all three arguments; the header's other comments (stub shell, `QPP_MODE`, `acceptEdits` lets the write through) held in the run.
 
-`tee {CLAUDE,AGENTS}.md` and `tee *.md` wrote the file with no opinion, and `TODO(A8)` lists the write forms. `TODO(N2)` is about something narrower: "command TEXT that writes a global policy file but carries no indicator token" (`:604`). Its split-name examples are all parts of `.claude` paths ("a globbed or quoted `.claude` name"), so it has no split bare name. Pass 1's security finding 2 noted this pointer; the header has since gained the two examples, but the TODO text has not changed.
+It holds for an absolute OUT_FILE. With a relative one the result is lost. This script changes into its temp folder first (`cd "$W2" || exit 1`, `:15`) and only then runs `out=$(realpath -- "$3")` (`:28`), and its EXIT trap deletes that folder. The other script resolves the path before any `cd`: `NEW=$(realpath -- "$1") BASE=$2 OUTF=$(realpath -- "$3")`. My run with `rel.txt` exited 0, printed `done: …/tmp.ksG9bWG2vx/rel.txt`, and left no file. Precise version: "OUT_FILE must be an absolute path". The stored results are not affected.
 
-**Evidence:** `hooks/guard-trusted-writes.py:604-618`, `S/probe.out` (R1), `S/probe2.out` (R6)
-
----
-
-## Claim 22: `SUBAGENT_BASH`, "not named like an instruction file and not below a folder named .claude, skills, memories, commands or agents: there a Write can ask too"
-
-**Location:** `hooks/guard-trusted-writes.py:304-305`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers Write in a marked session for both callers; "can" is needed, since `skills/x.py` gets no opinion, and the text does not mention that `managed-settings.json` also asks.
-**Legibility-target:** for-automated-gate
-
-R6: under `/tmp/scratch/`, a Write to `CLAUDE.md`, `claude.md`, `AGENTS.md`, `CLAUDE.local.md` or `a.mdc` asks, as does one below each named folder. `notes.md`, `msg.txt` and `MY-CLAUDE.md` get no opinion. The rule is `if name in ("claude.md", "agents.md", "claude.local.md", "managed-settings.json") or suffix == ".mdc"` in `_is_soft_parts`.
-
-**Evidence:** `S/probe2.out` (R6), `hooks/guard-trusted-writes.py` (`_is_soft_parts`)
+**Evidence:** `runs/guard-redirect-no-space-2026-12-23/run-live.sh.txt:13-29`, `runs/guard-subagent-deny-2026-12-23/run-live.sh.txt:18`, `S/last.txt` (E8)
 
 ---
 
-## Claim 23: The forms added to `TODO(A8)`, and the comment above `SOFT_FRAG`
-
-**Location:** `hooks/guard-trusted-writes.py:619-626`, `:657-661`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the five added forms and the `|`/`&` example; does not establish that every character left out "mostly marks a mention" (`@` and `*` are left out too), which is a design judgment.
-**Legibility-target:** for-automated-gate
-
-- R1: the stdin program, `perl -i -pe`, `sed --in-place`, `sed` with `;`, `|` or `&` before `-i`, and `patch` all wrote the file and get no opinion. `sed 's/a/x/' -i` is stopped, so the separator is what matters.
-- `rg 'a|CLAUDE.md' > hits` gets no opinion now. A set holding a bare `|` would match it.
-
-**Evidence:** `S/probe.out` (R1), `hooks/guard-trusted-writes.py:627-637`
-
----
-
-## Claim 24: Comments in the `runs/` scripts
-
-**Location:** `runs/guard-redirect-no-space-2026-12-23/run-live.sh.txt:2-12`, `enumerate.py.txt:1-4`, `measure.py.txt:1-5`, `spell.sh.txt:2`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers usage lines and stated behaviour of all four scripts; `measure.py`'s `--show` option was read, not run, and it counts "newly stops" only when given the old guard.
-**Legibility-target:** for-automated-gate
-
-All four ran as documented and exited 0. "With acceptEdits Claude Code itself lets the write through" is shown by the base-guard half of R5: both writes reached the stub shell with no prompt.
-
-**Evidence:** `S/live.out` (R5), `S/enum.out` (R3), `S/measure.out` (R9), `S/spell.out` (R4)
-
----
-
-## Claim 25: "Each wrote the file in bash and zsh, but `>&|`, `>!` and `>>&!` only in zsh"
+## Claim 35: "Each wrote the file in bash and zsh, but `>&|`, `>!` and `>>&!` only in zsh."
 
 **Location:** `test/hooks/guard-subagent-deny.bats:110-111`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers all 17 spellings with the installed shells and no startup files; does not establish other shells or versions.
-**Legibility-target:** for-automated-gate
+**Scope:** Covers all 17 spellings in non-interactive bash and zsh; does not cover other shells or shell options.
 
-R1 ran the 17 with the real names: 14 wrote in both shells, and exactly those three wrote only in zsh. R4 agrees.
+14 wrote the named file in both shells. The three named wrote it in zsh and not in bash.
 
-**Evidence:** `S/probe.out` (R1), `S/spell.out` (R4)
+**Evidence:** `test/hooks/guard-subagent-deny.bats:112-133`, `S/forms.txt` (E2)
 
 ---
 
-## Claim 26: The three new test titles, and whether they fail on main's guard
+## Claim 36: the three added test names, and "The guard reads text, so it cannot tell these from writes, as with a space."
 
 **Location:** `test/hooks/guard-subagent-deny.bats:135-171`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers titles, comments and results on both guards; the middle test passes on main too, so it pins what must keep passing and does not detect the fix.
-**Legibility-target:** for-automated-gate
+**Scope:** Covers pass on the new guard and pass or fail on main's; the middle test passes on both by design, so it guards against widening and does not show the fix.
 
-R8, HEAD's tests on main's guard: 136 of 138 pass. The two failures are "a write to a bare instruction-file name with no space before it is stopped, for both callers" and "a command that only names a file right after a closed character, and writes elsewhere, is stopped too". On the new guard all pass.
+On main's guard tests 3 and 5 fail and test 4 passes. On the new guard all 11 pass. `MY-CLAUDE.md` and `notes_AGENTS.md` wrote no instruction file in either shell.
 
-**Evidence:** `S/suite-newtests_oldguard.out`, `S/suite-head.out` (R8)
+**Evidence:** `S/bats-old.txt` (E1), `S/bats-new.txt` (E1), `S/forms.txt` (E2)
 
 ---
 
-## Claim 27: The five commit messages and the two `Live-verified:` trailers
+## Claim 37: "Failing first: 17 spellings ... get no opinion ... A second case pins reads and mentions that must keep passing, and a third the mentions that will now be stopped."
 
-**Location:** commits 24638503, 7145e206, be3cc29e, 5c04ccab, a962abd8
+**Location:** commit 24638503
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the three cases against that commit's guard blob (471738a2, the same as main's), using HEAD's test file, which differs from the commit's in one test title.
+
+All 17 returned `None` from that guard, and the first and third cases fail on it (claims 9 and 36).
+
+**Evidence:** `S/probe.txt` (E1), `S/bats-old.txt` (E1), `S/forms.txt` (E2)
+
+---
+
+## Claim 38: "Over 58,235 recorded commands, 5 are newly stopped, all of them notes about this gap, and nothing that was stopped passes. A few reads ... are now stopped too."
+
+**Location:** commit 7145e206
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the counts at a close corpus size and the added characters; leaves out "The header names the spellings still open", which is settled (claim 6).
+
+At the 03:59Z cut (58,364 commands) 5 are newly stopped, all notes with `>CLAUDE.md`, and nothing got a weaker answer. The two reads pinned in the third test show the last sentence.
+
+**Evidence:** `S/counts.txt` (E5), `S/more.txt` (E9), `S/forms.txt` (E2)
+
+---
+
+## Claim 39: "FP-220 to FP-224 are owed by five earlier builds that could not edit the library; each was checked against its research doc" and "two table rows the drift check found stale"
+
+**Location:** commits be3cc29e and a962abd8
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the five source documents and the diff of a962abd8; what the drift check printed was not seen.
+
+The brief lists the same five and says "the builds that earned them could not write there". a962abd8 changes exactly two rows, both in the bypass-families table, to match the header (`$!` moved to a bracket) and `TODO(A8)` (the `sed` form added).
+
+**Evidence:** `docs/working/briefs/2026-12-23-guard-redirect-no-space.md:14-16`, `git show a962abd8`
+
+---
+
+## Claim 40: the statements in 5c04ccab and bea6b97b: "TODO(A8) gains five ordinary edits", "No decision of the guard changes", "28 of 39 recorded ones would be stopped, not all", "Size: 88" and "Size: 101 code lines against main"
+
+**Location:** commits 5c04ccab and bea6b97b
 **Type:** Behavioral / Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers blobs, counts, sizes and described changes; excludes 7145e206's "The header names the spellings still open" (settled, Won't-Fix) and does not establish which drift check a962abd8 means.
-**Legibility-target:** for-automated-gate
+**Scope:** Covers the diffs and the sizes; the size matches added plus removed lines in `hooks/`, `test/` and `guides/`, with `runs/` left out. The 39 carries claim 21's limit.
 
-- Blobs: base 025837a9 has 471738a2, 7145e206 has f3e1a88d, and 5c04ccab has 37b1d1ee, as the trailers say. HEAD still has 37b1d1ee, so the later trailer names the shipped file.
-- The first trailer's 2.1.357 and the second's 2.1.358 match `results/live.txt` at each commit. R5 reproduced the second run.
-- 5c04ccab, "No decision of the guard changes": its diff touches only the docstring, comments and the refusal string. "Size: 88 code lines": 22 + 3 in the hook and 63 in the test make 88.
-- 24638503, "17 spellings", and 7145e206's description of the pattern both match the code. a962abd8 changes two table rows.
+Neither commit touches a pattern or a branch of the guard: the hook diffs are header and comment text and the refusal string. The five added A8 forms are the stdin program, `perl -i -pe`, `sed --in-place`, `sed` with a `;`, and `patch`. Sizes: 22 + 3 + 63 = 88, and 29 + 6 + 2 + 1 + 63 = 101.
 
-**Evidence:** `git rev-parse <commit>:hooks/guard-trusted-writes.py`, `git diff --numstat main...HEAD -- hooks test`, `S/live.out` (R5)
+**Evidence:** `S/probe.txt` (E1), `git show 5c04ccab`, `git diff 5c04ccab..bea6b97b -- hooks`
+
+---
+
+## Claim 41: the three `Live-verified:` trailers (Claude Code version, base 025837a9, guard blobs f3e1a88d, 37b1d1ee and 3c8170c5)
+
+**Location:** commits 7145e206, 5c04ccab and bea6b97b
+**Type:** Reference / Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the blob and version named in each trailer, and a re-run at HEAD's blob; the runs at the two earlier blobs were not repeated.
+
+`git rev-parse` gives f3e1a88d, 37b1d1ee and 3c8170c5 for the three commits, and 471738a2 for the base. Each commit's `live.txt` names that same blob, with version 2.1.357 for the first and 2.1.358 for the other two. The HEAD run reproduced (claim 17).
+
+**Evidence:** `S/probe.txt` (E1), `S/live-abs.txt` (E8), `runs/guard-redirect-no-space-2026-12-23/results/live.txt:1-3`
 
 ---
 
 ## Claims Requiring Attention
 
 ### Incorrect
-- **Claim 17** (`docs/working/research-2026-12-23-guard-redirect-no-space.md:169`): "all would be stopped" is wrong. Of 39 such heredocs, 11 would still get no opinion and 18 would be refused by the hard rules in any session. Give the split.
+None.
 
 ### Stale
-- **Claim 9** (`docs/working/research-2026-12-23-guard-redirect-no-space.md:36`): "the refusal's text do[es] not change" stopped being true at 5c04ccab, which added "not named like an instruction file". Say only the hard rules and file tools are unchanged.
-- **Claim 5** (`docs/working/research-2026-12-23-guard-redirect-no-space.md:8`): "review loop next"; the first pass is already done.
+None.
 
 ### Mostly Accurate
-- **Claim 21c** (`hooks/guard-trusted-writes.py:131-133`): the pointer for split bare names leads to `TODO(N2)`, which covers only global policy files and split `.claude` names. An edit here changes the blob, so it would need a new `Live-verified:` trailer.
-- **Claim 19** (`docs/working/research-2026-12-23-guard-redirect-no-space.md:119`): the same loose pointer in the bypass table.
-- **Claim 16** (`docs/working/research-2026-12-23-guard-redirect-no-space.md:98`): "about twice" measured 2.7 to 2.9 times for the pattern alone here, and 1.7 times for the whole function.
+- **Claim 18** (`docs/working/research-2026-12-23-guard-redirect-no-space.md:140`): the edits after the 2.1.357 run also changed the refusal text, not only comments.
+- **Claim 34** (`runs/guard-redirect-no-space-2026-12-23/run-live.sh.txt:7`): "as the other script" fails for a relative OUT_FILE. The result is written into a temp folder and deleted, with exit 0. Say the path must be absolute, or resolve it before the `cd`.
 
 ### Unverifiable
-- None.
+- **Claim 14** (`docs/working/research-2026-12-23-guard-redirect-no-space.md:64-73`): the exact 15 and 29 at 58,204 commands need the original `measure.py` output, which was not stored. Nearby cuts give 16 and 31.
 
 ## Goal-Alignment Note
 
-- **Success criterion:** a report in the skill's format, with a verdict, verification mode and Scope line for every claim.
-- **Answered:** all nine areas of the brief.
-- **Out of scope:** the earlier pass's reports, candidate rows 7 to 9 (never built), a real `rsync` from a remote host, `curl -o`, `wget -O` and `sponge` as actual writes, and the full test run.
-- **Escalate:** nothing blocks the merge on factual grounds. Claim 17 matters most to the next unit, since that unit is told to plan from this number. Whether Claim 21c is worth another hook edit and live run is the orchestrator's call.
-- **Side notes:** the live guard refused one of my commands because it named policy paths beside a redirect. I moved the reads into a script written with the Write tool, as the refusal text suggests. No process of mine is left running, and I changed nothing in the worktree. Scripts and outputs are in `/tmp/claude-1000/s/197459234517/scratchpad/2026-12-23-guard-redirect-no-space/fc2a`.
+- **Success criterion restated:** a fact-check report in the skill's format, with every claim verdicted and carrying its verification mode and Scope line, numbered without letters.
+- **Answered:** all nine items of the brief. Every pinned spelling, every spelling the header names as open, the stored scripts and the live run were executed. Nothing I ran got a weaker answer from the new guard than from main's.
+- **Out of scope:** the earlier reviews' reports, the settled rows, the design rationale, and the older `TODO(A8)` and `TODO(N2)` items that need a network or a remote host.
+- **Escalate:** nothing blocking. The two "mostly accurate" rows are one-line wording or script fixes that do not touch the guard; fixing them in the research doc and the `runs/` script needs no new live run.
+- **Clean-up:** a process check at 21:17 listed none of mine still running, and `git status` in the worktree was clean. I edited nothing there.

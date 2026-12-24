@@ -124,8 +124,8 @@ It is June 2027 and the change failed. What happened?
 
 ## Results
 
-- **Live run** (`runs/guard-redirect-no-space-2026-12-23/`, real Claude Code 2.1.358, and 2.1.357 before the last comment edits, fake API, a stub shell, `acceptEdits` mode): with the old guard, `echo x >CLAUDE.md` reached the shell from both callers with no prompt. With the new one, the main thread is prompted and the subagent gets the refusal. [observed]
-- **Replay** of 58,235 recorded commands through both guards: 5 went from no opinion to stopped (those above), and no other answer changed. The same 5 of 58,943 with the final guard (`results/replay.txt`). [observed]
+- **Live run** (`runs/guard-redirect-no-space-2026-12-23/`, real Claude Code 2.1.358, and 2.1.357 before the last edits to comments and refusal text, fake API, a stub shell, `acceptEdits` mode): with the old guard, `echo x >CLAUDE.md` reached the shell from both callers with no prompt. With the new one, the main thread is prompted and the subagent gets the refusal. [observed]
+- **Replay** of 58,235 recorded commands through both guards: 5 went from no opinion to stopped (those above), and no other answer changed. With the final guard, 6 of 59,207: the same 5 and one test input of the review (`results/replay.txt`). [observed]
 - **Guides** (criterion 5): `guides/sandbox-tool-map.md`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md` and the README speak of naming, or writing to, an instruction or policy file. None speaks of a space, so none needed an edit for that. The bare-host guide said only an obfuscated write gets past the guard; it now names two ordinary ones. [observed]
 
 ## The owed failure-pattern entries
@@ -166,7 +166,7 @@ Last verified: 2026-12-23
 1. **The roadmap item for this gap can close**, and with it the five owed failure-pattern entries.
 2. **To file: the guard does not know some ordinary edits as writes.** In a marked session a Python heredoc (`python3 - <<'EOF'` with a `write_text` or an `open(..., 'w')`), `perl -i -pe`, `sed --in-place`, `sed 's/a;/b/' -i` and `patch` can change a bare `CLAUDE.md` with no question asked, before this branch too. The security review found it and ran each form. The heredoc matters most, because agents here edit files that way: it found one recorded command that edited this repo's own `CLAUDE.md` so (whether that session was marked was not checked).
    - It is `WRITE_PRIMITIVE`, not the name, so it is not in this branch: that pattern also feeds the hard rules, which the brief leaves out. It can share a unit with the known `node/... -c` misreading and with the pattern's quadratic time on repeated `sed`, `python` or `dd` on one line.
-   - Measure first: 39 recorded Python heredocs name one of these files, hold a write and get no opinion today, most of them ordinary edits of another file. If a heredoc counted as a write, 28 would be stopped, 18 of them by the hard rules in any session; the other 11 hold the name after a backtick, `(` or `:`.
+   - Measure first: about 40 recorded Python heredocs name one of these files, hold a write (`write_text`, `.write(` or an `open` for writing after the name) and get no opinion today, most of them ordinary edits of another file. Other ways to pick them give up to 47. If a heredoc counted as a write, about 28 of the 40 would be stopped, 18 of them by the hard rules in any session; the rest hold the name after a backtick, `(` or `:`.
    - The deferral it falls under (override log, 2026-09-21, A8) is to be reopened at "the next change to WRITE_PRIMITIVE, or any live bypass seen via one of these commands".
    - The characters left open before the name need no unit: each is a rare form, and closing them costs refusals of ordinary text (candidates 4 and 5).
 3. **After the next release**, the guard in the image should ask about `echo x >CLAUDE.md` in a marked session; the live script shows how to check.

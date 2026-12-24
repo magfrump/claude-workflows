@@ -11,6 +11,7 @@
 # drop the suffix to run.
 set -u
 NEW=$(realpath -- "$1") || exit 1
+out=$(realpath -- "$3") || exit 1
 W2=$(mktemp -d) || exit 1
 cd "$W2" || exit 1
 trap 'cd / && rm -rf -- "$W2"' EXIT
@@ -25,5 +26,4 @@ sub('hold = "echo x > @T@/note.txt; cat @CFG@/skills/s/SKILL.md"\n', 'hold = "ec
 sub("grep -o 'echo x > .*\\|cat", "grep -o 'echo x >.*\\|cat")
 open(sys.argv[2], "w").write(s)
 EOF
-out=$(realpath -- "$3") || exit 1
 bash run.sh "$NEW" "$2" "$out"

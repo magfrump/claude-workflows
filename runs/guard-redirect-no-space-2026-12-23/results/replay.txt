@@ -1,5 +1,8 @@
-distinct commands: 58943
-hard -> hard: 454
-soft -> soft: 227
-no opinion -> soft: 5  CHANGED
-no opinion -> no opinion: 58257
+Counts from replay.py.txt over all recorded sessions (old guard 471738a2, new guard f97995d5).
+Of the 6 changed, 5 are notes about this gap and 1 is a test input of its review.
+
+distinct commands: 59207
+hard -> hard: 456
+soft -> soft: 231
+no opinion -> soft: 6  CHANGED
+no opinion -> no opinion: 58514

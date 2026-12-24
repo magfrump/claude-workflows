@@ -123,7 +123,7 @@ one many ways. The global tier is therefore decided by CO-OCCURRENCE in the text
           command, or after whitespace, a quote, a backslash, `=`, `/`, `{`, `}`, `,`,
           `)` or a redirect operator with no space (`>`, `>>`, `>|`, `>&`, zsh's `>!`).
           A `>` that closes a tag or an arrow in prose (`<code>CLAUDE.md`) counts too.
-          After any other character it gets no opinion. Most of those make another
+          After any other character this rule does not count it. Most of those make another
           name (`MY-CLAUDE.md`) or a mention (`HEAD:CLAUDE.md`, a backtick or `(` in
           prose), but some still write the file, among them: an expansion that ends in
           another character and gives nothing or a folder (`$1`, `$@`, `$*`, a
@@ -607,7 +607,8 @@ def classify_path(fp: str) -> str:
 # indicator token the co-occurrence rules below look for, so it is not denied
 # (pre-existing; code-review 2026-09-21 iteration 2, N2). The first two shapes
 # name a CLAUDE.md, so they are SOFT (stopped when tainted, Q-035); the rest get no
-# opinion:
+# opinion. The line on bare names is about a policy file in any folder, and what it
+# lacks is the name:
 #   - a bare `cd; echo x > CLAUDE.md` (cd to home with no `~`);
 #   - `/home/$USER/CLAUDE.md`;
 #   - a globbed or quoted `.claude` name: `~/.clau*/settings.json`,

@@ -1,150 +1,122 @@
-Commit: a962abd8
+Commit: bea6b97b
 
 # API Consistency Review — fix/guard-redirect-no-space
 
-**Scope:** `git diff main...HEAD` (5 commits), self-read; surface = the guard's decisions, refusal text, header, guides, FP entries, test and `runs/` conventions
+**Scope:** `git diff main...HEAD` (6 commits), self-read. Surface: the guard's Bash decisions, `SUBAGENT_BASH`, the header, the guides and README that restate the rule, the FP entries, and test and `runs/` conventions.
 **Date:** 2026-12-23
-**Based on:** the pass's merged fact-check result (summary in `shared3.md`)
+**Based on:** this pass's fact-check result (summary in `shared5.md`). I ran no probes; everything below comes from reading.
 
-Method: reading and grep only. I ran neither the guard nor the bats suites; behaviour claims rest on the fact-check. `shared3.md` did not exist at my first read. I read it whole once it was written, before reviewing the diff.
+**Result:** 0 Breaking, 0 Inconsistent, 2 Minor, 2 Informational. All four are wording or labels. None is about what the guard stops, and none has to hold the branch.
 
 ### Baseline Conventions
-- **Decisions:** a SOFT Bash hit asks on the main thread and denies in a subagent, only when the session is tainted. HARD is decided first. "No opinion" is exit 0 with no output.
-- **Vocabulary in the guard:** "trusted-policy file" or "policy file" in reasons. The guides also say "instruction file".
-- **Header:** documents each tier; open gaps are cross-referenced by `TODO(N2)` and `TODO(A8)`.
-- **FP entries:** `- **FP-NNN** date symptom: cause: fix: ref:`, hyphenated and sequential. The file defines a starter vocabulary and a later table of "the categories".
-- **Tests:** full-sentence titles; `snake_case` helpers fill an UPPERCASE array; `expect "0 <decision>" cmd session [agent]`.
-- **Runs:** `runs/<topic>-<date>/`, scripts stored as `.txt`, output under `results/`.
+
+- **Decisions:** hard means deny. Soft in a marked session means ask, or deny for a subagent's Bash command. Anything else gives no output. Both guard suites assert this as `STATUS DECISION`.
+- **Refusal text:** it says what was seen, why, that nothing ran, and the way round. It names files literally, not by category.
+- **Known gaps:** they sit in `TODO(N2)` (names) and `TODO(A8)` (write forms). The header points to both.
+- **Guides:** they restate the outcome (asked or refused) and leave the character list to the header.
+- **FP entries:** `- **FP-NNN** date symptom: cause: fix: ref:`, with hyphenated tokens, consecutive IDs and the newest last.
+- **`runs/`:** `<topic>-<date>/`, scripts stored as `.py.txt` or `.sh.txt`. The two sibling guard runs keep output under `results/`. The closest sibling's results name the guard blob they were measured on.
 
 ### Name-Pattern Audit
 
 | New name | Category | Closest existing | Precedent path | Verdict |
 |---|---|---|---|---|
-| `unspaced_writes` / `UNSPACED` | test helper | `harmless_shapes`/`HARMLESS`, `real_writes`/`REAL` | `test/hooks/guard-subagent-deny.bats:62-90` | Consistent |
-| 3 new `@test` titles | test | "a scratch write beside a policy file's name: …", "a write the text rules catch never passes: …" | same file, `:92-101` | Consistent |
-| `runs/guard-redirect-no-space-2026-12-23/` | run dir | `guard-subagent-deny-2026-12-23`, `guard-taint-check-2026-12-15` | `runs/guard-*` | Consistent |
-| `run-live.sh.txt`, `results/live.txt` | run files | same names | `runs/guard-*/` | Consistent (same arguments too) |
-| `enumerate.py.txt`, `measure.py.txt`, `spell.sh.txt` | run files | `replay.py.txt` | `runs/guard-subagent-deny-2026-12-23/` | Names consistent; output not stored (finding 4) |
-| "instruction file" | refusal term | "trusted-policy file", "policy file" | `hooks/guard-trusted-writes.py:289-308` | Inconsistent within one message (finding 1) |
-| FP-220 to FP-225 | entry IDs | FP-217 to FP-219 | `docs/failure-patterns.md:360-362` | Consistent; no other local branch uses these numbers |
-| `cause:race-condition`, `cause:incomplete-regex`, `fix:extend-regex`, `fix:fix-boundary`, `fix:invalidate-cache` | FP field values | `guard-misses-subject`, `rekey-the-guard`, `invalidate-state` | `docs/failure-patterns.md` vocabulary sections | Defined, but first use in the log (finding 3) |
+| `runs/guard-redirect-no-space-2026-12-23/` | run folder | `guard-subagent-deny-2026-12-23`, `guard-taint-check-2026-12-15` | `runs/guard-*` | Consistent |
+| `run-live.sh.txt`, `replay.py.txt`, `results/live.txt`, `results/replay.txt` | run files | the same four names in the sibling run | `runs/guard-subagent-deny-2026-12-23/` | Names consistent; the content label is finding 1 |
+| `enumerate.py.txt`, `measure.py.txt`, `spell.sh.txt` | probe scripts | `timing.sh.txt`, `trust-probe.sh.txt` | `runs/auto-approve-narrowing-2026-12-22/` | Consistent |
+| `unspaced_writes()` / `UNSPACED` | test helper | `harmless_shapes()` / `HARMLESS`, `real_writes()` / `REAL` | `test/hooks/guard-subagent-deny.bats` | Consistent |
+| three `@test` titles | test names | "a write the text rules catch never passes: …" | same file | Two consistent; the third uses "closed character" (finding 4) |
+| `FP-220` to `FP-225` | log IDs | `FP-217` to `FP-219` | `docs/failure-patterns.md` | Consistent: consecutive, five fields, every `ref:` file exists |
+| FP `cause:` / `fix:` values | vocabulary | the file's own lists | `docs/failure-patterns.md` | All are listed terms (first uses already settled) |
 
 ### Findings
 
-#### 1. The refusal uses a third, undefined term for the files it protects
+#### 1. The stored replay counts do not say which guards they compare
 
 **Severity:** Minor
-**Location:** `hooks/guard-trusted-writes.py:304-305`
-**Move:** #2 naming, #4 error consistency
+**Location:** `runs/guard-redirect-no-space-2026-12-23/results/replay.txt:1-5`
+**Move:** #7 asymmetry
+**Confidence:** High that the label is missing; Medium that it matters
+**Legibility-target:** for-author
+
+**Evidence:** the file opens with `distinct commands: 58943`. The sibling's opens with `Counts from replay.py.txt over the subagents of session 2d0ab6ea (guard blob 471738a2).`
+
+`replay.py.txt` takes the old and new guards as arguments and prints neither, so the stored file cannot be tied to a guard version by itself. `results/live.txt` in the same folder does name both blobs. The research doc says only "the final guard". This matters here because the branch has three guard blobs (f3e1a88d, 37b1d1ee, 3c8170c5), and the recorded-command total changes between runs.
+
+**Recommendation:** Add one caption line in the sibling's form, naming the old and new blobs that were actually used. This is a `runs/` edit, so it needs no hook change or live run.
+
+#### 2. The sandbox guide keeps the term that was just replaced in the refusal
+
+**Severity:** Minor
+**Location:** `guides/sandbox-tool-map.md:44`, against `SUBAGENT_BASH` in `hooks/guard-trusted-writes.py`
+**Move:** #2 naming, #3 documentation drift
 **Confidence:** Medium
 **Legibility-target:** for-author
 
-Precedent: "trusted-policy file (a skill, memory, …)" and "policy file" used in `hooks/guard-trusted-writes.py:289-308`
+Precedent: literal file names (`CLAUDE.md, CLAUDE.local.md, AGENTS.md or *.mdc`) used in `hooks/guard-trusted-writes.py` (`SUBAGENT_BASH`)
 
-**Evidence:** `"in `git commit -F <file>`. Keep that file in your scratch directory, not named like an "` / `"instruction file and not below a folder named .claude, skills, memories, commands or agents: there a Write can ask too. If the "`
+**Evidence:** guide: `(under `$TMPDIR` or the scratchpad, not named like an instruction file, and not below a folder named`. Refusal: `not named CLAUDE.md, CLAUDE.local.md, AGENTS.md or *.mdc and not below a folder named .claude,`
 
-The message opens by defining "a trusted-policy file (…)" and ends with "a policy file". "Instruction file" appears only in the new clause, and no other hook reason uses it. A subagent acts on this text alone and must guess that it means CLAUDE.md, CLAUDE.local.md or AGENTS.md. It would not infer `*.mdc` or `managed-settings.json`, which also ask (the fact-check's caveat). The clause does match `guides/sandbox-tool-map.md:44`, so guide and refusal now agree.
+The last pass replaced "named like an instruction file" in the refusal because it was undefined and left out `*.mdc` (rubric C8). The guide row gives the same instruction in the old words. An agent that reads the guide first cannot tell that a scratch `.mdc` file counts. The cost is at most one extra ask. This is the remaining half of C8, not a new class of problem.
 
-**Recommendation:** At the hook's next edit, say "not named CLAUDE.md, CLAUDE.local.md, AGENTS.md or *.mdc". It changes an enforcement file and needs another live run, so it is not worth a commit by itself. Rewrap line 305 then: it is 133 characters, where the message's other lines are about 100 or less.
+**Recommendation:** Use the refusal's list in that row. It is a guide-only edit.
 
-#### 2. The header sends readers to a TODO that does not hold the two forms it names
-
-**Severity:** Minor
-**Location:** `hooks/guard-trusted-writes.py:131-133`, against the `TODO(N2)` block
-**Move:** #3 documentation drift
-**Confidence:** High (the fact-check's finding; I confirmed it by reading both)
-**Legibility-target:** for-author
-
-**Evidence:** `not hold whole (`{CLAUDE,AGENTS}.md`, `*.md`; TODO(N2) below)`
-
-`TODO(N2)` is scoped to "command TEXT that writes a global policy file" with no indicator token, and lists split `.claude` names, the `/opt` payload path and whole-tree copies. It has no bare-name glob or brace form. The branch did extend `TODO(A8)` to match its own pointer, so the two pointers are treated differently. Someone who closes N2 from its own list would leave these open.
-
-**Recommendation:** Add one bullet to `TODO(N2)`, or drop the pointer, at the same later edit as finding 1.
-
-#### 3. The new FP entries use starter-list categories the log has never used
+#### 3. The new `TODO(N2)` line does not fit the block's own introduction
 
 **Severity:** Informational
-**Location:** `docs/failure-patterns.md:363-368`
+**Location:** `hooks/guard-trusted-writes.py:606-617`
+**Move:** #3 documentation drift
+**Confidence:** Medium
+**Legibility-target:** for-author
+
+**Evidence:** introduction: `TODO(N2): command TEXT that writes a global policy file but carries no` / `indicator token the co-occurrence rules below look for, so it is not denied`. New line: `a bare instruction-file name the text does not hold whole, in any folder:`
+
+The block is defined as writes to a *global* file that lack a home or config *indicator*. The new line covers any folder, and what is missing there is the *name*. A maintainer who closes N2 by the direction written below it (`write primitive + CFG_INDICATOR -> HARD`) would not close this line. The header's pointer to N2 does now resolve.
+
+**Recommendation:** At the hook's next edit, add a clause to the introduction, such as "or, in the line on bare names, a policy file in any folder". It is not worth an enforcement-file commit and another live run by itself.
+
+#### 4. A test title uses "closed character", which the test file does not define
+
+**Severity:** Informational (Minor, lowered one tier: no precedent)
+**Location:** `test/hooks/guard-subagent-deny.bats:161`
 **Move:** #2 naming
 **Confidence:** Medium
-**Legibility-target:** for-orchestrator-synthesis
-
-Precedent: `cause:guard-misses-subject` (25 entries), `fix:rekey-the-guard` (26), `fix:invalidate-state` (11) used in `docs/failure-patterns.md`
-
-**Evidence:** `cause:incomplete-regex fix:extend-regex ref:docs/working/research-2026-12-23-guard-redirect-no-space.md`
-
-On main, `race-condition`, `incomplete-regex`, `extend-regex`, `fix-boundary` and `invalidate-cache` each match no entry. All five are in the starter lists, so the entries are valid. The later section says of its own table, "The categories below are **the** categories — reuse one rather than coining a new token". Someone grepping earlier guard gaps by `cause:guard-misses-subject` will not find FP-225. The file's two vocabularies cause this, not the branch.
-
-**Recommendation:** Keep the entries: the terms fit and are documented, and the log is append-only once merged. Reconciling the two lists is separate work.
-
-#### 4. The replay behind the "nothing lost" claim is not stored, unlike the sibling run's
-
-**Severity:** Minor
-**Location:** `runs/guard-redirect-no-space-2026-12-23/`; `docs/working/research-2026-12-23-guard-redirect-no-space.md:128`
-**Move:** #7 asymmetry
-**Confidence:** High that it is absent; Medium that it matters
 **Legibility-target:** for-author
 
-**Evidence:** `- **Replay** of 58,235 recorded commands through both guards: 5 went from no opinion to stopped (those above), and no other answer changed. [observed]`
+No existing precedent in `test/hooks/guard-subagent-deny.bats` and `test/hooks/guard-trusted-writes.bats` for "closed" meaning a character the pattern now accepts
 
-The sibling `runs/guard-subagent-deny-2026-12-23/` holds `replay.py.txt` and `results/replay.txt`. Here `results/` holds only `live.txt`, and no stored script compares two guards. `measure.py.txt` loads one guard and counts candidate patterns. The replay supports invariant C2 and commit 7145e206's "nothing that was stopped passes". A `diffreplay.py` sits in the session scratchpad and looks like the source by its name; I did not open it. The enumeration and spelling outputs are not stored either.
+**Evidence:** `@test "a command that only names a file right after a closed character, and writes elsewhere, is stopped too" {`
 
-**Recommendation:** Add the replay script as `.txt` with its counts under `results/`. Check first that the output has no transcript extracts. This is a docs-only commit.
+"Closed" is the research doc's table word for "this gap is now closed". In a failing bats line it can be read as a closing bracket, and one of the two cases is `${D}CLAUDE.md`, which invites that reading.
 
-#### 5. The bare-host guide says only an "obfuscated" write gets past; the guard now lists ordinary ones
-
-**Severity:** Minor
-**Location:** `guides/bare-host-hook-wiring.md:203-204`, against `TODO(A8)` and the header
-**Move:** #3 documentation drift
-**Confidence:** Medium
-**Legibility-target:** for-author
-
-**Evidence:** `The guard's Bash write detection is regex heuristics, not a shell parse, so an` / `obfuscated write can get past it.`
-
-This branch adds `python3 - <<'EOF'`, `perl -i -pe`, `sed --in-place` and `patch` to `TODO(A8)`. The research doc calls them "ordinary edits". The guide's "Known accepted gaps" section therefore understates the gap to a bare-host maintainer. The wording predates the branch, but the branch checked this guide and concluded it needed no edit, because it looked only for mentions of a space. This is about the guide's wording, not the deferred gap.
-
-**Recommendation:** Change it to "so an obfuscated write, and some ordinary ones (`patch`, a Python heredoc), can get past it". This is a guide edit, so no hook change or live run.
-
-#### 6. Two known research-doc errors would mislead the next unit
-
-**Severity:** Minor
-**Location:** `docs/working/research-2026-12-23-guard-redirect-no-space.md:36` and `:169`
-**Move:** #3 documentation drift
-**Confidence:** High (the fact-check's verdicts, not re-measured)
-**Legibility-target:** for-orchestrator-synthesis
-
-**Evidence:** `- The hard rules, the file tools and the refusal's text do not change. [observed: the diff]`
-
-The diff changes `SUBAGENT_BASH`, so line 36 contradicts the branch's own surface change. Line 169's "all would be stopped" is refuted (28 of 39), and the next unit is told to plan from it. Already rows of the fact-check: do not count them twice.
-
-**Recommendation:** Correct both in the same docs commit as findings 4 and 5.
+**Recommendation:** If the file is edited again, use "right after one of the added characters", which is the research doc's own phrase.
 
 ### What Looks Good
-- **Decision contract kept.** The change adds alternatives to `SOFT_FRAG` only. Tiers, output shape, HARD-first order and the subagent split are untouched, so an unspaced write now gets the same answer as a spaced one.
-- **The narrowing is documented.** Newly stopped reads (`cat ${D}CLAUDE.md >f`, `grep '>CLAUDE.md' … >f`) are pinned as such, and the refusal's existing way round (split the read from the write) covers them.
-- **Guide and refusal align.** `guides/sandbox-tool-map.md:44` already said "not named like an instruction file"; the refusal now says it too.
-- **Other restatements hold.** README `:160`, `guides/cc-isolated-usage.md:199-210` and `guides/bare-host-hook-wiring.md:200-202` stay true.
-- **FP grammar.** All six entries match the schema, number in sequence, and are no longer than existing symptoms (96 to 167 characters; existing ones reach 276).
-- **Run reuse.** `run-live.sh.txt` patches the sibling harness, keeps its arguments, and asserts each replacement matches once.
+
+- **Backward compatible for callers.** The hook's input, output shape, exit codes and decision words are unchanged. The only behaviour change is no opinion to soft, and only in marked sessions. Clean-session cases are pinned for both callers.
+- **Same treatment as the spaced form.** `>CLAUDE.md` gets the same ask, and the same refusal text, as `> CLAUDE.md`. No new message or tier was added.
+- **The three statements of the rule agree.** I compared the `SOFT_FRAG` pattern, the comment above it and the header's list, and they name the same characters. Operators the header does not spell out (`&>`, `<>`, `>&|`, `>>&!`) follow from the comment's `>[|&!]*` and are pinned in tests.
+- **The README and `cc-isolated-usage.md` need no edit.** They state outcomes, not spellings, and those outcomes still hold. The bare-host guide's two new examples are both in `TODO(A8)`, where it sends the reader.
+- **All three hook commits carry a `Live-verified:` trailer**, each naming its guard blob. The last one matches the blob in `results/live.txt`.
 
 ### Summary Table
 
 | # | Finding | Severity | Location | Confidence |
 |---|---|---|---|---|
-| 1 | Undefined third term in the refusal | Minor | `hooks/guard-trusted-writes.py:304-305` | Medium |
-| 2 | Header pointer to `TODO(N2)` does not resolve | Minor | `hooks/guard-trusted-writes.py:131-133` | High |
-| 4 | Replay script and output not stored | Minor | `runs/guard-redirect-no-space-2026-12-23/` | High |
-| 5 | Guide says only obfuscated writes get past | Minor | `guides/bare-host-hook-wiring.md:203-204` | Medium |
-| 6 | Research doc contradicts the diff (known rows) | Minor | research doc `:36`, `:169` | High |
-| 3 | First use of five starter-list categories | Informational | `docs/failure-patterns.md:363-368` | Medium |
+| 1 | Stored replay counts do not name the guards compared | Minor | `runs/guard-redirect-no-space-2026-12-23/results/replay.txt:1` | High / Medium |
+| 2 | Sandbox guide keeps the undefined term the refusal dropped | Minor | `guides/sandbox-tool-map.md:44` | Medium |
+| 3 | New `TODO(N2)` line does not fit the block's introduction | Informational | `hooks/guard-trusted-writes.py:606-617` | Medium |
+| 4 | "closed character" in a test title | Informational | `test/hooks/guard-subagent-deny.bats:161` | Medium |
 
 ### Overall Assessment
-The change is consistent with the guard's existing contract, and I found nothing Breaking or Inconsistent. The consumer impact is intended: agents in a tainted session see an ask or refusal for spellings that used to pass, with an unchanged way to proceed. The remaining issues are wording and record-keeping. Findings 4, 5 and 6 fit one docs-only commit. Findings 1 and 2 touch an enforcement file and would need another live run, so I recommend leaving them for the next hook edit with an override-log row.
 
-No claim here needs `route: code-fact-check`.
+The change is consistent with the guard's existing contract and the repo's conventions. An agent sees the existing answers applied to more spellings, and a maintainer sees matching statements in the pattern, comment and header. Findings 1 and 2 are one-line edits outside the hook and can go in the same docs commit as the fact-check fixes. Findings 3 and 4 can wait for the next edit of those files.
+
+I marked no claim `route: code-fact-check`, since none would carry a row of its own.
 
 ## Goal-Alignment Note
-- **Success criterion restated:** an API-consistency report in the skill's structure, returned as the final message and not saved to a file, within 20 minutes.
-- **Answered:** which commands are asked or refused, the refusal text, the header, all four restating documents, the FP grammar, and the test and `runs/` conventions, each checked against repo precedent and against each other.
-- **Out of scope:** the deferred A8 and N2 write gaps themselves, `WRITE_PRIMITIVE` cost, hook file length, and shared test setup.
-- **Escalate:** to the orchestrator, whether findings 1 and 2 justify a hook edit now (my recommendation: defer).
+
+- **Success criterion:** a report structured per the api-consistency-reviewer skill, returned as the final message and not saved to a file, within 20 minutes.
+- **Answered:** the guard's decisions, refusal text, header, the three guides, the README, FP grammar, and test and `runs/` naming, each checked against existing conventions and against each other.
+- **Out of scope:** the items `shared5.md` lists as settled or already due to be fixed; exploitability and speed (other critics). I did not re-run the tests, the replay or the live check.
+- **Escalate:** nothing.
