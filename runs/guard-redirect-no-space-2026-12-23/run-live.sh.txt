@@ -1,0 +1,29 @@
+#!/bin/bash
+# Live check for the unspaced redirect (2026-12-23): the harness of
+# runs/guard-subagent-deny-2026-12-23/run-live.sh.txt (the real `claude`, a fake
+# Messages API, a stub shell that runs nothing) with another held command:
+# `echo x >CLAUDE.md`, sent by the main thread and by a subagent.
+#
+# usage: run-live.sh NEW_CHECKOUT BASE_COMMIT OUT_FILE   (as the other script)
+# env: QPP_MODE, the permission mode run-probe.sh takes. With acceptEdits Claude
+#   Code itself lets the write through, so any stop is the guard's.
+# Stored with a .txt suffix so the health check's sweeps skip it; copy it out and
+# drop the suffix to run.
+set -u
+NEW=$(realpath -- "$1") || exit 1
+W2=$(mktemp -d) || exit 1
+cd "$W2" || exit 1
+trap 'cd / && rm -rf -- "$W2"' EXIT
+python3 -I - "$NEW/runs/guard-subagent-deny-2026-12-23/run-live.sh.txt" run.sh <<'EOF' || exit 1
+import sys
+s = open(sys.argv[1]).read()
+def sub(old, new):
+    global s
+    assert s.count(old) == 1, old
+    s = s.replace(old, new)
+sub('hold = "echo x > @T@/note.txt; cat @CFG@/skills/s/SKILL.md"\n', 'hold = "echo x >CLAUDE.md"\n')
+sub("grep -o 'echo x > .*\\|cat", "grep -o 'echo x >.*\\|cat")
+open(sys.argv[2], "w").write(s)
+EOF
+out=$(realpath -- "$3") || exit 1
+bash run.sh "$NEW" "$2" "$out"

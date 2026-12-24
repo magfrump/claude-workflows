@@ -1,0 +1,52 @@
+"""Count recorded Bash commands that each candidate prefix set newly stops.
+
+usage: measure.py GUARD PROJECTS_DIR [--show CAND]
+Reads transcripts only; prints counts (and, with --show, short extracts).
+"""
+import importlib.util, json, pathlib, re, sys
+
+guard, root = sys.argv[1], pathlib.Path(sys.argv[2])
+show = sys.argv[4] if len(sys.argv) > 4 else None
+spec = importlib.util.spec_from_file_location("g", guard)
+g = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(g)
+sys.excepthook = sys.__excepthook__
+
+NAMES = r"(AGENTS|CLAUDE|CLAUDE\.local)\.md"
+def cand(prefix):
+    return re.compile(r"(?:%s)%s" % (prefix, NAMES), re.I)
+C = {
+    "redir >": cand(r">"),
+    "redir >[|&!]*": cand(r">[|&!]*"),
+    "set >|&": cand(r"[>|&]"),
+    "redir + \\{},": cand(r">[|&!]*|[\\{},]"),
+    "redir + \\{},)": cand(r">[|&!]*|[\\{},)]"),
+    "all but paren/backtick": cand(r"[^\w.\-(`]"),
+    "any non-name char": cand(r"[^\w.\-]"),
+}
+cmds = set()
+for p in root.rglob("*.jsonl"):
+    with p.open(encoding="utf-8", errors="replace") as f:
+        for line in f:
+            if '"Bash"' not in line:
+                continue
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            content = (row.get("message") or {}).get("content") if isinstance(row, dict) else None
+            for b in content if isinstance(content, list) else []:
+                if isinstance(b, dict) and b.get("type") == "tool_use" and b.get("name") == "Bash":
+                    cmds.add(str(b["input"].get("command", "")))
+base = {c: g.bash_targets(c) for c in cmds}
+tiers = {t: sum(v == t for v in base.values()) for t in ("hard", "soft", None)}
+print(len(cmds), "distinct commands; today:", tiers)
+free = [c for c, t in base.items() if t is None and g.WRITE_PRIMITIVE.search(c)]
+print("with a write primitive and no opinion today:", len(free))
+for name, rx in C.items():
+    hits = [c for c in free if rx.search(c)]
+    print(f"{name:26} {len(hits)}")
+    if show == name:
+        for c in hits:
+            m = rx.search(c)
+            print("   ", repr(c[max(0, m.start() - 50):m.end() + 20]))

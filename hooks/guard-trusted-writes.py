@@ -119,6 +119,16 @@ one many ways. The global tier is therefore decided by CO-OCCURRENCE in the text
           a CLAUDE.md with no home/global indicator anywhere (Q-035) — matching the
           Edit/Write tier, so a heredoc or commit message that merely names a project
           CLAUDE.md is no longer denied.
+          A bare CLAUDE.md, CLAUDE.local.md or AGENTS.md counts at the start of the
+          command, or after whitespace, a quote, a backslash, `=`, `/`, `{`, `}`, `,`,
+          `)` or a redirect operator with no space (`>`, `>>`, `>|`, `>&`, zsh's `>!`).
+          After any other character it gets no opinion. Most of those make another
+          name (`MY-CLAUDE.md`) or a mention (`HEAD:CLAUDE.md`, a backtick or `(` in
+          prose), but these can still write the file: an expansion that ends in
+          another character and gives nothing or a folder (`$1`, `$@`, `$*`, `$!`,
+          a closing backtick), the name as a default (`${F:-CLAUDE.md}`), an array
+          (`F=(CLAUDE.md)`) and a glob (`*CLAUDE.md`). Also unseen: a name the text
+          does not hold whole (TODO(N2) below).
           From a subagent (the input has an `agent_id`) a SOFT command that would ask is
           denied instead, with the way round in the text (SUBAGENT_BASH): a background
           agent's prompt can wait unseen, and 12 such commands waited 10 to 87 minutes in
@@ -640,9 +650,13 @@ CFG_INDICATOR = re.compile("|".join(_CFG_INDICATORS), re.I)
 CLAUDE_MD = re.compile(r"claude\.md", re.I)
 SETTINGS_OR_HOOKS = re.compile(r"settings[\w.-]*\.json|\bhooks\b", re.I)
 HARD_FRAG = re.compile(r"\.claude/hooks(/|\b)|\.claude/settings|managed-settings", re.I)
+# What may stand before a bare instruction-file name: the characters a shell lets
+# directly precede it in a write, and a redirect operator (`>[|&!]*`: `>|`, `>&`,
+# zsh's `>!`). `|` and `&` count only after a `>`, or `rg 'a|CLAUDE.md' > hits`
+# would be stopped. The header names the characters left out.
 SOFT_FRAG = re.compile(
     r"\.claude/(skills|memories|commands|agents)"
-    r"|(^|[\s\"'=/])(AGENTS|CLAUDE|CLAUDE\.local)\.md|\.mdc(\b|$)", re.I)
+    r"|(^|[\s\"'=/\\{},)]|>[|&!]*)(AGENTS|CLAUDE|CLAUDE\.local)\.md|\.mdc(\b|$)", re.I)
 
 def bash_targets(cmd: str):
     has_write = bool(WRITE_PRIMITIVE.search(cmd))
