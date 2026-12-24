@@ -34,5 +34,5 @@ Policy: review
 
 review by choice: the run spends the owner's model quota, so the owner reads its harness change before it lands.
 Dispatched: 3
-Applied: Q-464=redispatch, Q-479=redispatch
+Applied: Q-464=redispatch, Q-479=redispatch, Q-512=merged
 Asked: Q-479@11041282a9c1c5d27b37a1020eb0e3120100ffd9
