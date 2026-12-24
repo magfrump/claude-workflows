@@ -51,4 +51,4 @@ It is review by choice: whether the write guard may ask the owner less often, an
 
 Dispatched: 3
 Asked: Q-506@16a315f5913d771704f4a724cba4b95c3dbd744c
-Applied: Q-506=redispatch, auto@7b1095f62b84=redispatch
+Applied: Q-506=redispatch, auto@7b1095f62b84=redispatch, Q-518=merged
