@@ -39,15 +39,15 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   what remains here is the first live `--probe` run.
   2026-11-18: the run-or-refuse question now waits on watch Q-301 (`docs/working/watching.md`), not Q-278.
   2026-12-14: Q-267's sandbox was rolled back (7caea26d, decision-log row 88), so the live `--probe` run waits on watches Q-301 and Q-161 (bwrap's return). Held.
-- **Agent: two write-guard misreadings** (filed 2026-12-23, step 5, brainstorm). Motive: the guard reads a path ending in `node/...` followed by `-c` as the command `node -c`, so a plain `head -c` counts as a write: 4 of the 23 prompts counted in `docs/working/research-2026-12-23-loops-stuck-on-approval.md`. The same doc found that a shell write to `skills/x/SKILL.md` in a checkout gets no opinion while an Edit of the same file asks. First step: one review brief for `hooks/guard-trusted-writes.py`, once the build that edits that file now (`docs/working/briefs/2026-12-23-guard-redirect-no-space.md`) has merged.
 
 ## In flight
 
 - **Agent: count `scripts/cc-mod-check.sh` as gate code**: `docs/working/briefs/2026-12-23-mod-check-gate-code.md` (review: gate code and an instruction file). The script that refuses planted mods joins every list of gate code; the setup guide says that the check was seen to pass.
 - **Agent: read back the rest of the dev-cycle skill after a summary cuts it**: `docs/working/briefs/2026-12-23-dev-cycle-skill-read-back.md` (review: the cycle's own skill). When its image is released, file the watch in `docs/working/research-2026-12-22-dev-cycle-skill-split-design.md`, "For the dev cycle" item 3; unit 2 (two rare blocks to reference files) waits on that watch.
-- **Agent: the write guard misses `>CLAUDE.md` with no space, and five owed failure-pattern entries**: `docs/working/briefs/2026-12-23-guard-redirect-no-space.md` (review: `docs/failure-patterns.md` never self-merges).
+- **Agent: the write guard misses `>CLAUDE.md` with no space, and five owed failure-pattern entries**: `docs/working/briefs/2026-12-23-guard-redirect-no-space.md` (review: `docs/failure-patterns.md` never self-merges). When it merges, file a watch: after the next release, does the image's guard ask about `echo x >CLAUDE.md` in a session that has fetched a page?
 - **Agent: trim the display template in `workflows/divergent-design.md`**: `docs/working/briefs/2026-12-23-dd-trim-display-template.md` (review: `workflows/` never self-merges). One compact example replaces the token key, the structure gate and the triple card spec; the five committed fixtures are run again.
 - **Agent: two texts still give a review loop the old stopping advice**: `docs/working/briefs/2026-12-23-review-loop-exit-texts.md` (review: gate code and a skill's reference file). The review skill's next-action rule and the build loop's prompt both point to the loop's own exit conditions.
+- **Agent: what the write guard takes for a write**: `docs/working/briefs/2026-12-23-write-guard-write-detection.md` (self-merge, docs only). A study on recorded commands before any change: the guard misses ordinary edits such as a Python script on standard input, and reads a path ending in `node/...` with `-c` as a write. A build follows only if the counts support one, after Q-524 (the no-space fix, same file) is answered.
 
 ## Next
 
