@@ -1,95 +1,72 @@
-Commit: f70833eb
+Commit: a6be1214
 
-# Performance Review — fix/loop-prompt-installed-rubric (confirming pass)
+# Performance Review — fix/loop-prompt-installed-rubric (last confirming pass)
 
-**Scope:** `git diff 4e7d61e5..HEAD`, whole branch at f70833eb. Costs reviewed: prompt and skill text read by loops, extra model calls or steps, test time.
+**Scope:** `git diff 4e7d61e5..HEAD`, whole branch at a6be1214. Costs reviewed: prompt and skill text read by loops, extra model calls or steps, test time.
 **Date:** 2026-12-24
-**Based on:** the fact-check results in shared2.md (three replicates at f70833eb: 0 Incorrect, 0 Stale)
+**Based on:** the fact-check results in shared3.md (three replicates at a6be1214: 0 Incorrect, 0 Stale)
 
 ### Data Flow and Hot Paths
 
-- `loop_prompt` prints once per dispatch, at most 4 per brief, and stays in that loop's context.
-- `workflows/pr-prep.md`, `workflows/review-fix-loop.md`, `rubric.md` and `chat-synthesis.md` are read by a loop, usually once or a few times per session.
+- `loop_prompt` prints once per dispatch, at most 4 per brief, and its text stays in that loop's context.
+- The two workflows and two skill references are read by a loop a few times per session at most.
 - The drift check is one headless model call per fix batch.
 - The tests run at the local gate.
-- None of this is a per-item or request path. By the skill's gate it is all cold, or warm at a handful of uses per loop.
+- None of this is a request path or a per-item path. By the skill's hot-path gate it is all cold.
 
-Text sizes (from `git show … | wc -c` at both commits):
+Text sizes (`git show <rev>:<file> | wc -c`, base 4e7d61e5 against a6be1214):
 
 | Text | Base (bytes) | Head (bytes) | Added |
 |---|---|---|---|
 | Prompt's review line (`scripts/build-loop.sh`) | 556 | 914 | 358 |
-| `workflows/pr-prep.md` | 50,777 | 50,864 | 87 |
-| `workflows/review-fix-loop.md` | 32,827 | 33,269 | 442 |
-| `references/rubric.md` | 44,801 | 44,992 | 191 |
-| `references/chat-synthesis.md` | 15,536 | 15,812 | 276 |
-| **Total** | | | **1,354** |
+| `workflows/pr-prep.md` | 50,777 | 50,880 | 103 |
+| `workflows/review-fix-loop.md` | 32,827 | 33,474 | 647 |
+| `skills/code-review/references/rubric.md` | 44,801 | 44,992 | 191 |
+| `skills/code-review/references/chat-synthesis.md` | 15,536 | 15,812 | 276 |
+| **Total** | | | **1,575** |
 
-That is roughly 340 tokens at about 4 bytes per token (an estimate), if a loop reads every file once. I do not raise it as a finding.
+That is roughly 400 tokens at about 4 bytes per token (an estimate), if a loop reads each file once. Commit 3ff3624f, the change since pass 2, accounts for 221 of those bytes. I do not raise it as a finding.
 
 ### Findings
 
-#### 1. A parse failure is recorded as "not done", which can drop output already paid for
+#### 1. An oversized fix range skips the whole drift check, where a narrower range would still run
 
 **Severity:** Informational
-**Location:** `workflows/review-fix-loop.md:180-182`; `scripts/lite-review.py:352-354`
+**Location:** `workflows/review-fix-loop.md:180-183`; `scripts/lite-review.py:307-309`
 **Move:** Find the work that moved to the wrong place (a cheap catch left to the expensive pass)
-**Classification:** Micro / Cold path (one call per fix batch; only when the reply never mentions `FINDINGS`)
-**Confidence:** Medium. The code path is clear; how often it happens is unknown.
-**Baseline:** no baseline available — flagged as speculative
+**Classification:** Micro / Cold path (at most once per fix batch, only when the range exceeds 192 KB)
+**Confidence:** Medium. The size cap and this branch's sizes are certain. How often a loop runs the check after committing its records is unknown.
+**Baseline:** 285,819 bytes for `git diff f70833eb..a6be1214`, from `wc -c` on this branch, 2026-12-24
 **Legibility-target:** for-author
 
 **Evidence:**
 
-`workflows/review-fix-loop.md:180-182`
+`workflows/review-fix-loop.md:180-183`
 ```
 the script; it never replaces the installed run. When there is no installed script, or it
-exits non-zero, say so in the rubric under its `**Scope:**` line
-(`Fix-commit drift check: not done, <reason>`) and go on to the full pass.
+exits non-zero or reports an empty diff, say so in the rubric under its `**Scope:**` line,
+one line for each range left unchecked (`Fix-commit drift check: not done for <range>, <reason>`),
+and go on to the full pass. A reply it prints after `PARSE FAILURE` may still hold findings:
 ```
-`scripts/lite-review.py:352-354`
+`scripts/lite-review.py:307-309`
 ```
-    if not parse_ok:
-        print(f"lite-review: PARSE FAILURE - raw output:\n{text}")
-        return 2
-```
-
-Most non-zero exits carry no review content: a failed call, non-JSON output, an oversized diff. Exit 2 is different. The model call completed and its raw reply is printed, and that reply may hold usable drift findings. The new sentence sends the loop straight to the full pass, so such a finding would be found again there at a higher cost, or missed. The case is narrow: `parse_ok` is false only when no row parsed and the reply never says `FINDINGS`. Falling through to the full pass is still the correct safe default under H2.
-
-**Recommendation:** Optional. Add half a sentence: on `PARSE FAILURE`, read the printed reply as candidate findings first, as the same section already says for unparsed rows. It does not need to hold the branch.
-
-#### 2. The new prompt test repeats its neighbour's fixture and dispatches
-
-**Severity:** Informational
-**Location:** `test/scripts/build-loop-dispatch.bats:247-263` (sibling at `:105-122`)
-**Move:** Count the hidden multiplications
-**Classification:** Micro / Cold path (one test in a local gate)
-**Confidence:** High on the duplication, Low on the wall-clock effect
-**Baseline:** 1,852 ms for the new test, from `bats --timing` on this branch, 2026-12-24, one run at load average about 47 on 16 cores (inflated by other work)
-**Legibility-target:** for-author
-
-**Evidence:**
-
-`test/scripts/build-loop-dispatch.bats`, in the new test; the sibling test has the same lines:
-```
-    ready
-    for c in --start --prompt; do
-    [ "$c" = --start ] || git -C "$W" commit -q --allow-empty -m "handoff: stopped: test"
-    dsp "$c" "$B"
+    if len(diff) > args.max_diff_kb * 1024:
+        sys.exit(f"lite-review: diff is {len(diff)//1024}KB > --max-diff-kb "
+                 f"{args.max_diff_kb}; use the full review path")
 ```
 
-Both tests build the same repo and run the same two dispatches, then inspect the same prompt. Merging the assertions would save most of one test's time, under 2 s even on this loaded machine. The cost is constant and does not grow with anything. A separate test also gives a clearer failure name and matches the file's one-test-per-brief pattern.
+One non-zero exit is caused by size alone, before any model call. A loop reaches it if it commits its review records before running the check. On this branch the fix commit's own range (`f70833eb..3ff3624f`) is 11,421 bytes. Adding the records commit takes it to 285,819 bytes, over the 196,608 cap. The text then sends the loop to the full pass, although re-running on the fix commits alone would cost one ordinary lite call. The refusal is older than this branch and the fall-through is the safe default under H2, so nothing is lost silently. "One line for each range" already allows splitting a range; it just does not suggest it.
 
-**Recommendation:** Leave it as is. If this file's run time becomes a concern, share one captured prompt across the prompt-text tests, not only these two.
+**Recommendation:** Optional, and not a reason to hold the branch. If the paragraph is next edited, say that a range refused for size is first retried on the fix commits without the review records.
 
-#### 3. Coverage note: testing a script change doubles the lite call, only on branches that edit the script
+#### 2. Coverage note: testing a script change adds a second lite call, only on branches that edit the script
 
 **Severity:** Informational
 **Location:** `workflows/review-fix-loop.md:178-180`
 **Move:** Count the hidden multiplications
 **Classification:** Micro / Cold path
 **Confidence:** High that the text asks for a second call; Medium on total cost
-**Baseline:** about 20 cents per Sonnet 5.5 call at list price, attributed in `workflows/review-fix-loop.md` to `docs/working/research-2026-12-15-fix-drift-replay.md` (I did not re-measure it)
+**Baseline:** $1.95 for ten Sonnet 5.5 calls at list price (about 20 cents a call), from `docs/working/research-2026-12-15-fix-drift-replay.md:18`; not re-measured
 **Legibility-target:** for-orchestrator-synthesis
 
 **Evidence:**
@@ -101,34 +78,35 @@ checkout's `scripts/lite-review.py` with the same arguments and record that run 
 the script; it never replaces the installed run. When there is no installed script, or it
 ```
 
-The second call is conditional ("on purpose"). The research doc counts 5 of 125 build-loop merges in 30 days that changed `lite-review.py`. At one extra call per test run, the added spend is small, and it buys the H1 separation.
+This is the only extra model call the diff asks for, and it is conditional. The research doc counts 5 of 125 build-loop merges in 30 days that changed `lite-review.py`. The spend is small and buys the H1 separation. Pass 2 raised the same note, and commit 3ff3624f does not change it.
 
 **Recommendation:** None.
 
+### Status of pass 2's findings
+
+- **Parse failure dropping paid-for output (rubric C8):** closed. `workflows/review-fix-loop.md:183-184` now reads "A reply it prints after `PARSE FAILURE` may still hold findings: / read it as candidate findings first, as with rows not parsed."
+- **New prompt test repeats its neighbour's fixture (rubric C12):** the acknowledgement's reasoning holds. The new test took 910 ms and its sibling 1,151 ms (`bats -T`, one run, load average about 46).
+
 ### Endorsements (evidence-gated)
 
-- For a loop that is not testing the script, the workflow text changes which script path is run. It asks for no additional model call. `[read: workflows/review-fix-loop.md:131-134,177-182; workflows/pr-prep.md:230-233]`
-- `workflows/pr-prep.md` links to the "Which copy runs" section for the test route and the missing-script case instead of repeating them, so its net growth is 87 bytes. `[read: workflows/pr-prep.md:233]`
-- The prompt points to the skill's "No installed copy" rule by name and does not list its fallback order, which keeps the per-dispatch text shorter. `[read: scripts/build-loop.sh:2479]`
+- For a loop that is not testing the script, the "Which copy runs" text changes which path is run and what is recorded. It asks for no retry and no additional model call. `[read: workflows/review-fix-loop.md:177-184]`
+- `workflows/pr-prep.md` points to the linked section for the test route, the missing script and the failed run instead of repeating them. `[read: workflows/pr-prep.md:233]`
+- An empty diff returns before the model call, so the new "empty diff" line records a run that cost no tokens. `[read: scripts/lite-review.py:304-306]`
 
 ### Summary Table
 
 | # | Finding | Severity | Location | Confidence | Legibility-target |
 |---|---------|----------|----------|------------|---|
-| 1 | Parse failure recorded as "not done" can drop paid-for output | Informational | `workflows/review-fix-loop.md:180-182` | Medium | for-author |
-| 2 | New prompt test repeats its neighbour's fixture and dispatches | Informational | `test/scripts/build-loop-dispatch.bats:247-263` | High / Low | for-author |
-| 3 | Coverage note: second lite call when testing a script change | Informational | `workflows/review-fix-loop.md:178-180` | High / Medium | for-orchestrator-synthesis |
+| 1 | Oversized fix range skips the whole drift check | Informational | `workflows/review-fix-loop.md:180-183` | Medium | for-author |
+| 2 | Coverage note: second lite call when testing a script change | Informational | `workflows/review-fix-loop.md:178-180` | High / Medium | for-orchestrator-synthesis |
 
 ### Overall Assessment
 
-I found nothing on performance grounds that should hold this branch. The added text is about 1.4 KB across five texts that total about 145 KB before counting the rest of the prompt. The only added model call is conditional and rare. The other two test changes are cheap: the tests they sit in took 127 ms (`review-fix-discipline.bats`) and 98 ms (`subagent-context-delivery.bats`) in the same loaded session. Finding 1 is the only one worth a wording change, and it is optional. No further benchmarking is needed.
+Nothing here should hold the branch on performance grounds. The branch adds about 1.6 KB across five texts. Its one extra model call is conditional and rare. The two other tests I timed took 130 ms (`review-fix-discipline.bats`, the drift-check test) and 42 ms (`subagent-context-delivery.bats`, the fallback-line test). Finding 1 is an optional wording improvement about behaviour that predates the branch. No further benchmarking is needed.
 
 ## Goal-Alignment Note
 
 - **Success criterion:** a critique in the performance-reviewer skill's format whose findings each quote verbatim evidence with path:line.
-- **Answered:** yes. The three costs named in the task (text read by loops, extra model calls or steps, test time) were each measured or traced. The four tests I ran passed: the new prompt test, its sibling, the drift-check test and the fallback-line test.
-- **Out of scope:**
-  - Correctness of the wording, the research doc's counts and its counting script. I did not run that script.
-  - The acknowledged amber A4 (exit conditions still read from the branch's workflows). I did not re-derive it, and saw no performance reason against it.
-  - I did not run the full bats files or any live `lite-review.py` call.
+- **Answered:** yes. Text size, extra model calls and test time were each measured or traced. The four tests I ran passed: the new prompt test, its sibling, the drift-check test and the fallback-line test. I did not run the full bats files.
+- **Out of scope:** rubric A4 (exit conditions read from the branch's workflows), which I did not re-derive; correctness, security and wording that has no cost effect; the size of the review records under `docs/reviews/`, except where they enter the drift check's range.
 - **Escalate:** nothing.

@@ -1,482 +1,468 @@
-Commit: f70833eb
+Commit: a6be1214
 
 # Code Fact-Check Report
 
-**Repository:** /workspace/.worktrees/wt-2026-12-24-loop-prompt-installed-rubric (claude-workflows)
-**Scope:** `git diff 4e7d61e5..HEAD`, branch fix/loop-prompt-installed-rubric, plus its three commit messages; replicate 2 of 3
+**Repository:** /workspace/.worktrees/wt-2026-12-24-loop-prompt-installed-rubric
+**Scope:** `git diff 4e7d61e5..a6be1214` (prompt line, two workflows, two skill references, three test files, research doc, commit messages; the review rubric only where it states a fact about code)
 **Checked:** 2026-12-24
-**Total claims checked:** 27
-**Summary:** 23 verified, 4 mostly accurate, 0 stale, 0 incorrect, 0 unverifiable
+**Total claims checked:** 26
+**Summary:** 25 verified, 1 mostly accurate, 0 stale, 0 incorrect, 0 unverifiable
 
-The hallucination pattern log was read; no claim matches a logged pattern. No Incorrect verdict, so nothing qualifies for the log. The other replicates' report files appeared in `docs/reviews/` during this run. I did not open them.
-
-**Provenance for executed claims.** All logs are under `D` = `/tmp/claude-1000/s/408617057420/scratchpad/2026-12-24-loop-prompt-installed-rubric/r2`. They are in scratch because the brief allows no other files, so copy them if they must last. The branch worktree was not edited; changed-text runs used a clone at f70833eb in `D/mut`.
-
-- **[BASE]** `bats <file>` for four files, cwd `D/mut`, 2026-12-24T15:10:45-08:00, exit 0 each. `build-loop-dispatch` 17 ok, `review-fix-discipline` 12 ok, `subagent-context-delivery` 9 ok, `lite-review-fix-drift-prompt` 15 ok. Logs: `D/base-*.log`.
-- **[MUT]** `timeout 590 python3 -I D/mutate.py D/mut`, cwd `D/mut`, 2026-12-24T15:11:53-08:00, exit 124 (my time limit, after 20 of 21 cases). The six short cases, including the one cut off, ran again with `timeout 100 python3 -I mutate2.py D/mut`, cwd `D`, 15:22:09-08:00, exit 0. Logs: `D/mut.log`, `D/mut2.log`.
-- **[COUNT]** `timeout 500 python3 -I count.py` (the research doc's script, extracted unchanged), cwd `D`, 2026-12-24T15:09:44-08:00, exit 0. Log: `D/count.out`. The input is the container's transcripts and moves with time.
-- **[EXIT]** `timeout 60 bash ex.sh`, cwd `D/p`, 2026-12-24T15:15:43-08:00, exit 0. It runs the installed `lite-review.py` with a stub `claude`. Log: `D/p/ex.log`.
-- **[PARSE]** inline zsh probe that sources `scripts/lib/rubric-check.sh` and runs `rubric_parse` on made-up rubrics, plus one `git diff` under a `-diff` attribute. cwd `D/p`, 2026-12-24T15:15:01-08:00, exit 0. Log: `D/p/probe.log`.
+Raw output is under `/tmp/claude-1000/s/408617057420/scratchpad/2026-12-24-loop-prompt-installed-rubric/r2c/` (called `$S` below; `$W` is the worktree). Probes ran on a clone of a6be1214 at `$S/repo`, with `claude` stubbed on PATH. No claim matches an entry in `docs/reviews/hallucination-patterns.md`. No other replicate's report was opened. The known "however it is spelled" overstatement in 557a84a8 (rubric row A9) is not reported again.
 
 ---
 
-## Claim 1: "every skill path must be under `~/.claude/`; both spellings now fail the test" (A2) and "The skill's 'No installed copy' rule is not in the installed release yet" (C6)
-
-**Location:** `docs/reviews/code-review-rubric-2026-12-24-loop-prompt-installed-rubric.md:24`
-**Type:** Behavioral / Staleness
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the two spellings the row names and today's installed copy; does not establish that every possible spelling fails (Claim 20) or check the pass-1 critics' judgements.
-**Legibility-target:** for-orchestrator-synthesis
-
-[MUT] cases "BL added ./skills path" and "BL added worktree path" each fail test 6. For C6, a grep for `Skill file` in the installed `SKILL.md` and `rubric.md` of code-review gives no hit (paraphrased — no quote available because the claim covers absence of text).
-
-**Evidence:** `D/mut.log`, `test/scripts/build-loop-dispatch.bats:116-118`
-
----
-
-## Claim 2: "Its line … named `skills/code-review/references/rubric.md`, a relative path … `pr-prep.md` step 3c called the checkout's `scripts/lite-review.py` 'the same file' … `~/.claude/skills`, `scripts` and `workflows` link into `/opt/claude-workflows`"
-
-**Location:** `docs/working/research-2026-12-24-loop-prompt-installed-rubric.md:10-13`
-**Type:** Behavioral / Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the "What exists" bullets and the "Two texts" framing on line 4, read as the prompt and the drift-check step; does not establish that no other text names a branch copy (the routers do, Claim 9).
-**Legibility-target:** for-orchestrator-synthesis
-
-At 4e7d61e5, `workflows/pr-prep.md:233` read "(In claude-workflows itself, `scripts/lite-review.py` is the same file.)", and `workflows/review-fix-loop.md:135` read "claude-workflows itself the script is `scripts/lite-review.py`". The prompt says `start every command with "cd $DIR &&"` (`scripts/build-loop.sh:2475`; excerpt ends inside `loop_prompt()`, which continues to its closing brace — read). `ls -la` shows all three links pointing into `/opt/claude-workflows`.
-
-"Two texts" counts the drift-check step once although it sits in two workflow files. The earlier research doc counts it the same way, as its item 2.
-
-**Evidence:** `scripts/build-loop.sh:2471-2499`, `skills/code-review/SKILL.md:39-57`, `docs/working/research-2026-12-23-review-briefs-installed-skills.md:82-85`
-
----
-
-## Claim 3: "Read `rubric.md` | 76 | 65 … Ran the drift check | 60 | 11"
+## Claim 1: "Read `rubric.md` | 76 | 65 … Ran the drift check | 60 | 11 … One transcript can be in both columns, and one of the 60 only quotes the command."
 
 **Location:** `docs/working/research-2026-12-24-loop-prompt-installed-rubric.md:17-24`
-**Type:** Reference
+**Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers what the doc's script counts, as of 2026-12-24T15:09 -0800; does not establish that a loop followed the copy it read (the doc says so), or count drift-check calls where `--repo` is not the first flag.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the doc's script run as printed, and the kind of command behind each of the 60 checkout transcripts; does not establish that a read means the loop followed that copy (the doc says so), nor that the regexes catch every call form (a path held in a variable is missed).
 
-[COUNT] printed: `('rubric', 'checkout'): 76, ('rubric', 'installed'): 65, ('drift check', 'checkout'): 60, ('drift check', 'installed'): 12`. The one extra installed run is this branch's own loop. Its only matching call is timed 2026-12-24T23:08:21Z, in the same command that committed 557a84a8, so the doc's 11 was written before it. The figures are also in the "For the dev cycle" section and agree. Counts will move as transcripts age out or are added.
+The script, extracted verbatim, ran cleanly and printed `Counter({('rubric', 'checkout'): 76, ('rubric', 'installed'): 65, ('drift check', 'checkout'): 60, ('drift check', 'installed'): 12})`. The 12 against the stated 11 is explained: this brief's own loop first ran the installed script at 2026-12-24T23:08:21Z, one second before 557a84a8 (23:08:22Z), which recorded the counts. Listing the first matching command of each of the 60 shows one that is only prose: `(one `scripts/lite-review.py --repo . --range HEAD~1..HEAD --mode fix-drift` on the s…`. The other 59 are invocations; one of those runs against a stubbed `claude`.
 
-**Evidence:** `D/count.out`, `docs/working/research-2026-12-24-loop-prompt-installed-rubric.md:97-142`
+Command: `timeout 170 python3 -I hist.py`, cwd `$S`, exit 0, 2026-12-24T23:34:38Z. The input varies with time: true as of that run.
+
+**Evidence:** `docs/working/research-2026-12-24-loop-prompt-installed-rubric.md:101-142`, `$S/hist.out`
 
 ---
 
-## Claim 4: "6 of the 125 build-loop merges changed `rubric.md` and 5 changed `lite-review.py`" and "9 of 125 build-loop merges changed one of those two"
+## Claim 2: "6 of the 125 build-loop merges changed `rubric.md` and 5 changed `lite-review.py`" and "9 of 125 build-loop merges changed one of those two"
 
-**Location:** `docs/working/research-2026-12-24-loop-prompt-installed-rubric.md:26`
-**Type:** Reference
+**Location:** `docs/working/research-2026-12-24-loop-prompt-installed-rubric.md:26,55`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers merges whose subject contains "build-loop" in the 30 days before 4e7d61e5, compared with their first parent; does not establish why each changed those files.
+
+Output: `125 {'rubric.md': 6, 'lite-review.py': 5, 'pr-prep|review-fix-loop': 9}`. The result is the same with `--first-parent`, and with the window anchored to the commit date instead of now.
+
+Command: `python3 -I $S/merges.py`, cwd `$W`, exit 0, 2026-12-24T23:38:55Z.
+
+**Evidence:** `$S/merges.log`
+
+---
+
+## Claim 3: "`~/.claude/skills`, `scripts` and `workflows` link into `/opt/claude-workflows`, the image payload." and "its installed `rubric.md` lacked the `Skill file:` paragraph that main has"
+
+**Location:** `docs/working/research-2026-12-24-loop-prompt-installed-rubric.md:13,43`
+**Type:** Configuration
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers first-parent merges reachable from 4e7d61e5 in the 30 days before its commit time, with "(build-loop" in the subject; does not cover merges with other subjects or another window.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers this container now; does not establish any host's layout. On hosts, `install.sh` makes copies, not links.
 
-Counting from git history gave 125 merges. Comparing each merge with its first parent gave 6 for `rubric.md`, 5 for `scripts/lite-review.py`, and 9 for either `pr-prep.md` or `review-fix-loop.md` (paraphrased — no quote available because the result spans 125 commits).
+`ls -la` shows `skills -> /opt/claude-workflows/skills`, and the same for `scripts` and `workflows`. `grep -c 'Skill file'` gives 0 for the installed `rubric.md` and 1 for main's (paraphrased — no quote available because the claim covers symlinks and absence of text). The installed `code-review/SKILL.md` also has 0 matches, so the "No installed copy" rule itself is not in the current release. The rubric already records that as C6.
 
-**Evidence:** `docs/working/research-2026-12-24-loop-prompt-installed-rubric.md:26`, `docs/working/research-2026-12-24-loop-prompt-installed-rubric.md:55`; git history to 4e7d61e5
+**Evidence:** `/home/node/.claude/skills/code-review/references/rubric.md`, `skills/code-review/references/rubric.md:61-64`
 
 ---
 
-## Claim 5: "The prompt's review line stays one line, directly under the line that names the review-fix loop … Every one-line `lite-review.py --…` call names `--mode fix-drift`"
+## Claim 4: Invariants: the review line stays one line directly under the line naming the review-fix loop; "Every one-line `lite-review.py --…` call names `--mode fix-drift`"
 
 **Location:** `docs/working/research-2026-12-24-loop-prompt-installed-rubric.md:30-31`
 **Type:** Invariant
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the two tests named, on the branch tip; does not cover calls through a variable or with flags on a continuation line, which the second test says it does not match.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the two named suites passing at a6be1214; does not establish anything about calls through a variable or with flags on a continuation line, which the second test says it does not match.
 
-The first test takes `grep -A 1 -F "pr-prep's failure-pattern advisory (its Step 0) and its review-fix loop" <<<"$p" | tail -n 1` and looks for the review text there. The second lists `lite-review\.py +--` calls and fails on any without `--mode[ =]fix-drift`. Both pass in [BASE].
+The first test takes the line under the match: `grep -A 1 -F "pr-prep's failure-pattern advisory (its Step 0) and its review-fix loop" <<<"$p" | tail -n 1` (`test/scripts/build-loop-dispatch.bats:94`). The second filters with `grep -vE -- '--mode[ =]fix-drift'` (`test/lite-review-fix-drift-prompt.bats:192`). Both pass.
 
-**Evidence:** `test/scripts/build-loop-dispatch.bats:85-103`, `test/lite-review-fix-drift-prompt.bats:177-194`, `D/base-build-loop-dispatch.bats.log`, `D/base-lite-review-fix-drift-prompt.bats.log`
+Commands: `bats -f 'installed rubric.md|every review pass a run' test/scripts/build-loop-dispatch.bats` (2 ok) and `bats test/lite-review-fix-drift-prompt.bats` (15 ok), cwd `$S/repo`, exit 0 each, from 2026-12-24T23:35:58Z.
+
+**Evidence:** `test/scripts/build-loop-dispatch.bats:94`, `test/lite-review-fix-drift-prompt.bats:177-194`, `$S/base1.txt`, `$S/base4.txt`
 
 ---
 
-## Claim 6: "goes under the rubric's Scope line, where the `Skill file:` line goes, not among the first lines that `scripts/lib/rubric-check.sh` reads"
+## Claim 5: "`scripts/lib/rubric-check.sh` reads the whole rubric, but no pattern in it matches this line, so the rows and the runs count it reads stay the same."
 
 **Location:** `docs/working/research-2026-12-24-loop-prompt-installed-rubric.md:32`
 **Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** Medium
+**Verdict:** Verified
+**Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers where the line goes and whether it changes the parser's output; does not cover `rubric_lines`' git-side checks, which do not depend on it.
-**Legibility-target:** for-author
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers `rubric_parse` on two rubrics, with a `Skill file:` line and two `Fix-commit drift check:` lines added under Scope; does not establish behavior if the line is written inside a table or led by `|` or `#`.
 
-The placement is right and the line is harmless, but the script does not read only the first lines. `rubric_parse` reads the whole file: `while (my $l = <$fh>) {`. It tests every line outside a fence for the runs line: `if ($l =~ $FCA) { push @fcr, $n; $fct = $l if @fcr == 1; }` (excerpts end inside `rubric_parse()` — whole function read).
+The parser loops over every line (`while (my $l = <$fh>)`), and its runs pattern needs the words "fact-check runs": `my $FCA = qr/^[\s>*_`#\x80-\xFF-]*fact-check runs[*_`]*\s*:/i;` (excerpts from `rubric_parse()` in `scripts/lib/rubric-check.sh`; the rest of the function — read). `rubric_parse` gave identical records with and without the lines, on the format fixture and on this branch's rubric (`runs ok 1, 3` both times).
 
-[PARSE] confirms both points. Adding a `Skill file:` line and a `Fix-commit drift check:` line under Scope left the output byte-identical, and a `Fact-check runs:` line at the end of the file was still read as `runs ok 1, 3`. The new line is safe because it matches none of the parser's patterns, not because of its position.
+Command: `timeout 60 bash rc.sh $W`, cwd `$S/lr2.UdVqgR`, exit 0, 2026-12-24T23:38:29Z.
 
-Precise version: "the parser reads the whole file and does not match this line". If the intended reading was "the first lines, which the script also reads", the sentence is true but unclear.
-
-**Evidence:** `scripts/lib/rubric-check.sh:15-60`, `D/p/probe.log`
+**Evidence:** `scripts/lib/rubric-check.sh`, `$S/rc.log`
 
 ---
 
-## Claim 7: "FP-211 … is about rows the drift script dropped without notice"; "same cause as the draft entry in …review-briefs-installed-skills.md"; "its installed `rubric.md` lacked the `Skill file:` paragraph that main has"
+## Claim 6: "The merge at 20fe7a97: agents follow the installed skill file, and a run with no installed copy says which file it used."
 
-**Location:** `docs/working/research-2026-12-24-loop-prompt-installed-rubric.md:40-44`
+**Location:** `docs/working/research-2026-12-24-loop-prompt-installed-rubric.md:36` (also `:7`)
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the entry, the draft entry and the two rubric copies; does not judge whether one entry should cover both.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the merge's existence, ancestry and the rule text; does not establish that agents obey it.
 
-FP-211 reads "symptom:lite-review-dropped-numbered-finding-rows-it-could-not-parse-without-notice" (`docs/failure-patterns.md:354`). The draft entry reads "symptom:build-loops-briefed-their-reviewers-with-the-reviewed-worktrees-own-skill-files" (`docs/working/research-2026-12-23-review-briefs-installed-skills.md:97`). Main's `rubric.md` has the `Skill file` text once and the installed copy has none (paraphrased — no quote available because the claim covers absence of text). The gate prints the prompt from its own `loop_prompt`, so the last bullet holds too.
+20fe7a97 is `Merge branch 'fix/review-briefs-installed-skills'` and an ancestor of 4e7d61e5. The rule reads "Every agent follows the **installed** skill file" (`skills/code-review/SKILL.md:41`) and "Never use such a file quietly" (`skills/code-review/SKILL.md:54`; section continues to :57 — read).
 
-**Evidence:** `docs/failure-patterns.md:354`, `docs/working/research-2026-12-23-review-briefs-installed-skills.md:92-97`, `skills/code-review/references/rubric.md:61-66`
+**Evidence:** `skills/code-review/SKILL.md:39-57`
 
 ---
 
-## Claim 8: "Constraint H2 … says a cost-saving pre-step falls through to the full step" and "[H1] a change cannot edit the code that reviews it"
+## Claim 7: FP-211 "is about rows the drift script dropped without notice"; the draft entry in the earlier research doc covers "a review text that names the branch's copy of a rules file"
 
-**Location:** `docs/working/research-2026-12-24-loop-prompt-installed-rubric.md:48-51`
+**Location:** `docs/working/research-2026-12-24-loop-prompt-installed-rubric.md:40-42`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the paraphrases of the two constraints and what the prompt and workflow say for each choice; does not judge the choices.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the two entries' content; does not establish that skipping a new entry is the right call.
 
-H2: "A cost-saving pre-step instead falls through to the full step" (`docs/constraints.md:6`). H1: "Code that gates, reviews or bounds a change runs from a copy that change cannot edit" (`docs/constraints.md:3`). The prompt points to the "No installed copy" rule without repeating the fallback order, as line 49 says.
+`docs/failure-patterns.md:354`: "symptom:lite-review-dropped-numbered-finding-rows-it-could-not-parse-without-notice…". `docs/working/research-2026-12-23-review-briefs-installed-skills.md:97`: "symptom:build-loops-briefed-their-reviewers-with-the-reviewed-worktrees-own-skill-files".
 
-**Evidence:** `docs/constraints.md:3-6`, `scripts/build-loop.sh:2479`, `workflows/review-fix-loop.md:177-182`
+**Evidence:** `docs/failure-patterns.md:354`, `docs/working/research-2026-12-23-review-briefs-installed-skills.md:90-97`
 
 ---
 
-## Claim 9: "Nine router skills, `pr-prep` among them, say to read the installed workflow 'or this repo's own file when working inside claude-workflows'" and "The prompt's `handoff: ready` line also names `workflows/review-fix-loop.md` by a relative path"
+## Claim 8: "`~/.claude/skills/…`, the form the workflows use for installed files. Some skills write the same folder as `$HOME/.claude/skills/…`."
 
-**Location:** `docs/working/research-2026-12-24-loop-prompt-installed-rubric.md:53-62`
+**Location:** `docs/working/research-2026-12-24-loop-prompt-installed-rubric.md:48`
+**Type:** Configuration
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers spellings of the skills folder in `skills/`, `workflows/`, `guides/`; does not establish that every reference to a skill file uses an installed path.
+
+`workflows/research-plan-implement.md:283` has "`~/.claude/skills/test-strategy/SKILL.md`". The `$HOME` form occurs in two skills, `code-review` and `draft-review`, for example "`$HOME/.claude/skills/<name>/SKILL.md`" (`skills/code-review/SKILL.md:41`).
+
+**Evidence:** `workflows/research-plan-implement.md:283`, `skills/code-review/SKILL.md:41`, `skills/draft-review/SKILL.md`
+
+---
+
+## Claim 9: "Constraint H2 … says a cost-saving pre-step falls through to the full step" and H1 as glossed
+
+**Location:** `docs/working/research-2026-12-24-loop-prompt-installed-rubric.md:43,50`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the constraint text; does not establish that the wording satisfies the constraints.
+
+`docs/constraints.md:6`: "A cost-saving pre-step instead falls through to the full step". `docs/constraints.md:3`: "Code that gates, reviews or bounds a change runs from a copy that change cannot edit".
+
+**Evidence:** `docs/constraints.md:3-6`
+
+---
+
+## Claim 10: "Nine router skills, `pr-prep` among them, say to read the installed workflow 'or this repo's own file when working inside claude-workflows'." and the prompt's ready line names `workflows/review-fix-loop.md` by a relative path
+
+**Location:** `docs/working/research-2026-12-24-loop-prompt-installed-rubric.md:55`
 **Type:** Architectural
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the count, the quoted wording and the ready line; does not establish the predicted costs in the answers table.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the count and the texts; does not establish the forecast costs in the table below it (which tests would change, one release of delay).
 
-With line wraps collapsed, exactly nine `skills/*/SKILL.md` files hold the phrase: branch-strategy, codebase-onboarding, divergent-design, parallel-worktrees, pr-prep, research-plan-implement, spike, task-decomposition and user-testing-workflow (paraphrased — no quote available because the wording is wrapped across nine files). The ready line reads "one of the exit conditions in workflows/review-fix-loop.md" (`scripts/build-loop.sh:2489`).
+The phrase is in exactly nine `skills/*/SKILL.md`: branch-strategy, codebase-onboarding, divergent-design, parallel-worktrees, pr-prep, research-plan-implement, spike, task-decomposition, user-testing-workflow (paraphrased — no quote available because it is a grep result over many files). The prompt says `"handoff: ready", once the review-fix loop has ended on one of the exit conditions in workflows/review-fix-loop.md` (`scripts/build-loop.sh:2489`).
 
-**Evidence:** `skills/pr-prep/SKILL.md:20`, `scripts/build-loop.sh:2489`
+**Evidence:** `skills/pr-prep/SKILL.md:19-21`, `skills/divergent-design/SKILL.md:43`, `scripts/build-loop.sh:2489`
 
 ---
 
-## Claim 10: "the prompt test refuses any `skills/` path not under `~/.claude/`"
+## Claim 11a: "the prompt test refuses a `skills/NAME/…` path that is not under `~/.claude/`; it does not see `skills/NAME` with no slash after it, or `skills//…`" and "the missing-copy case goes quiet (all three tests)"
+
+**Location:** `docs/working/research-2026-12-24-loop-prompt-installed-rubric.md:71`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers added `./skills/…`, `$DIR/skills/…` and absolute worktree paths (refused), and `./skills/code-review.` and `skills//…` (not seen); does not establish that names outside `[a-z0-9-]` are seen. An added `skills/Code_Review/SKILL.md` passes, though no skill here has such a name.
+
+The pattern is `'[^ ("]*skills/[a-z0-9-]+/[^ )"]*'` (`test/scripts/build-loop-dispatch.bats:117`). In the mutation log, `prompt-dot-skills`, `prompt-wt-path` and `prompt-dollar-DIR` exit 1 with "not the installed path"; `prompt-noslash` and `prompt-dblslash` exit 0. Each of the three tests failed on the missing-copy wording it pins.
+
+Command: `bats -f <filter> <file>` per single change, cwd `$S/repo`, exit codes per row in the log, from 2026-12-24T23:37:16Z.
+
+**Evidence:** `test/scripts/build-loop-dispatch.bats:103-121`, `$S/mut.log`
+
+---
+
+## Claim 11b: "the drift-check test refuses the old wording and any change to the new one, not every new way to say it"
 
 **Location:** `docs/working/research-2026-12-24-loop-prompt-installed-rubric.md:71`
 **Type:** Behavioral
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers what the test's pattern matches; does not dispute that the original relative path is refused, which it is.
 **Legibility-target:** for-author
+**Scope:** Covers `review-fix-loop.md`'s "Which copy runs" paragraph and pr-prep's sentence against the drift-check test; does not call the test inadequate, since every part that says which copy runs is pinned.
 
-The test extracts paths with `grep -oE '[^ ("]*skills/[a-z0-9-]+/[^ )"]*'`, so it sees only `skills/NAME/` with one slash and a trailing slash. In [MUT], adding "See skills/code-review." or "See skills//code-review/SKILL.md." to the prompt left all 17 tests passing. `./skills/…`, `../wt/skills/…`, `$DIR/skills/…` and a quoted path were all refused.
+The old wording is refused, and so is each change tried to the pinned text. "Any change" is slightly too wide, because the last pinned string stops before the paragraph does. The test pins ``'A reply it prints after `PARSE FAILURE` may still hold findings: read it as candidate findings first'`` (`test/skills/review-fix-discipline.bats`, the drift-check test; read whole), while the paragraph goes on ", as with rows not parsed." Removing that tail leaves the test green (`loop-drop-tail rc=0`). Replacing it with "In claude-workflows the checkout script will do." also passes (`loop-added-sentence rc=0`), which the sentence's own "not every new way to say it" covers.
 
-Precise version: "refuses any `skills/NAME/…` path not under `~/.claude/`". The failure mode the sentence is about ("the relative path comes back") is covered. The sentence's other two parts hold: the drift-check test and the three missing-copy tests exist and fail as described (Claim 11).
+Precise version: "refuses the old wording and any change to the words that say which copy runs and what to write when it does not".
 
-**Evidence:** `test/scripts/build-loop-dispatch.bats:116-118`, `D/mut.log`
+Command: as in 11a, exit 0 for these two rows, from 2026-12-24T23:37:16Z.
+
+**Evidence:** `test/skills/review-fix-discipline.bats:143-161`, `workflows/review-fix-loop.md:177-184`, `$S/mut.log`
 
 ---
 
-## Claim 11: "with the prompt, either workflow or the chat format put back to its old text, a test fails. Single changes that each fail at least one test: …"
+## Claim 12: "Checked: with the prompt, either workflow or the chat format put back to its old text, a test fails. Single changes that each fail at least one test: …"
 
 **Location:** `docs/working/research-2026-12-24-loop-prompt-installed-rubric.md:73`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers each old text and each listed single change; the doc does not quote its "weaker wordings", so I used my own for `pr-prep.md`, `chat-synthesis.md` and `rubric.md`.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers every listed change, tried one at a time with my own choice of "weaker wording" where the doc gives none; does not establish that other weakenings are caught.
 
-[MUT] results, each with at least one `not ok`:
+All fail: the four old files (and the old `rubric.md` too); in the prompt, the relative path (2 tests), no "never from a copy in your worktree", no "never use another copy without that line", an added `./skills/…` path, and an added worktree path; in `review-fix-loop.md`, no "in claude-workflows too", "can replace the installed run", and a failure only noted; one weaker wording each in `pr-prep.md`, `chat-synthesis.md` and `rubric.md`. The unmodified baseline passes (2, 12, 9 and 15 ok in the four suites or filters run).
 
-- **Old text from 4e7d61e5:** `build-loop.sh` (tests 5 and 6), `review-fix-loop.md`, `pr-prep.md`, `chat-synthesis.md`, and also `rubric.md`.
-- **Prompt:** relative path; no "never from a copy in your worktree"; no "never use another copy without that line"; added `./skills/…`; added worktree path.
-- **`review-fix-loop.md`:** no "in claude-workflows too"; "can replace the installed run"; missing or failed script only noted.
-- **Weaker wording:** one each in the other three files.
+Command: as in 11a, exit 1 for each of these rows, from 2026-12-24T23:37:16Z.
 
-The unchanged branch passes the same files ([BASE]).
-
-**Evidence:** `D/mut.log`, `D/mut2.log`, `D/base-review-fix-discipline.bats.log`, `D/base-subagent-context-delivery.bats.log`
+**Evidence:** `$S/mut.log`, `$S/base1.txt`, `$S/base2.txt`, `$S/base3.txt`, `$S/base4.txt`
 
 ---
 
-## Claim 12: "No guide needs a matching line: none names the drift check's script as a step. `guides/cc-isolated-usage.md` mentions `scripts/lite-review.py` only for how it calls `claude`."
+## Claim 13: "No guide needs a matching line: none names the drift check's script as a step. `guides/cc-isolated-usage.md` mentions `scripts/lite-review.py` only for how it calls `claude`."
 
 **Location:** `docs/working/research-2026-12-24-loop-prompt-installed-rubric.md:75`
 **Type:** Architectural
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers `guides/`, searched for "lite-review", "drift check" and "fix-drift"; does not cover `README.md` or `devcontainer-config/`.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers `lite-review`, "drift check" and "fix-drift" in `guides/`; does not cover README or `docs/`.
 
-The only hit is `guides/cc-isolated-usage.md:237`: "harness's two keep project settings out by other means: `scripts/lite-review.py`", continuing "runs in an empty temp directory".
+The only `lite-review` hit is "`scripts/lite-review.py` runs in an empty temp directory" (`guides/cc-isolated-usage.md:237-238`). The one "Drift check" hit, `guides/sandbox-tool-map.md:48`, is an unrelated machine-readable check.
 
-**Evidence:** `guides/cc-isolated-usage.md:235-239`
+**Evidence:** `guides/cc-isolated-usage.md:235-239`, `guides/sandbox-tool-map.md:48`
 
 ---
 
-## Claim 13: "The script prints the counts, then one line for each transcript that used a checkout's copy: when it started, what it used, and its path."
+## Claim 14: "The script prints the counts, then one line for each transcript that used a checkout's copy: when it started, what it used, and its path."
 
-**Location:** `docs/working/research-2026-12-24-loop-prompt-installed-rubric.md:99-142`
+**Location:** `docs/working/research-2026-12-24-loop-prompt-installed-rubric.md:99`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the script's output shape and its loop filter; does not establish that it catches every way to read the file or order the flags.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the output shape; does not establish detection of calls whose path is in a variable, or of `lite-review.py` calls whose first flag is not `--repo`.
 
-[COUNT] printed one `Counter(...)` line, then 94 lines sorted by start time, such as `2026-11-25T10:06 [('drift check', 'checkout'), ('rubric', 'checkout')] …agent-adc8ab75d63b5779f.jsonl`. The filter is `if not re.search(r"You are (?:the build loop for docs/working/briefs/|a build loop\b)", first): continue`, which matches "a transcript counts when its first message starts a loop".
+First listed line: `2026-11-25T10:06 [('drift check', 'checkout'), ('rubric', 'checkout')] /home/node/.claude/projects/-workspace/…jsonl`. There were 95 lines in all: one Counter line and 94 transcripts.
 
-**Evidence:** `docs/working/research-2026-12-24-loop-prompt-installed-rubric.md:101-142`, `D/count.out`
+Command: as in Claim 1 (exit 0, 2026-12-24T23:34:38Z).
+
+**Evidence:** `$S/hist.out`
 
 ---
 
-## Claim 14: "`scripts/lite-review.py` runs `git diff` without `--text --no-ext-diff --no-textconv`, so a branch's `.gitattributes` could hide a file from the check. Today's attributes hide nothing."
+## Claim 15: "`scripts/lite-review.py` runs `git diff` without `--text --no-ext-diff --no-textconv` … Today's attributes hide nothing."
 
 **Location:** `docs/working/research-2026-12-24-loop-prompt-installed-rubric.md:149`
-**Type:** Behavioral
+**Type:** Configuration
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the call, the `-diff` route and the tracked attributes today; does not cover ext-diff or textconv drivers, which also need git config.
+**Verification mode:** static
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the call and the tracked `.gitattributes`; does not cover untracked attributes such as `.git/info/attributes`.
 
-The call is `diff = sh(["git", "diff", args.rev_range], cwd=args.repo)` in `main()` (excerpt ends inside `main()` — whole function read). In [PARSE], a `f -diff` attribute turned the change into "Binary files a/f and b/f differ". The repo's `.gitattributes` holds only `* text=auto eol=lf` and `docs/working/** linguist-generated`, and `git check-attr diff filter` over all tracked files reports nothing set.
+`diff = sh(["git", "diff", args.rev_range], cwd=args.repo)` (`scripts/lite-review.py`, in `main()`; whole function read). `.gitattributes` holds only `* text=auto eol=lf` and `docs/working/** linguist-generated`, and `git check-attr diff` over every tracked file reports only "unspecified".
 
-**Evidence:** `scripts/lite-review.py:1`, `.gitattributes:1-2`, `D/p/probe.log`
+**Evidence:** `scripts/lite-review.py`, `.gitattributes`
 
 ---
 
-## Claim 15: "It names the installed rubric.md, not the worktree's (brief 2026-12-24-loop-prompt-installed-rubric; H1)."
+## Claim 16: "It names the installed rubric.md, not the worktree's (brief 2026-12-24-loop-prompt-installed-rubric; H1)."
 
 **Location:** `scripts/build-loop.sh:2467-2468`
-**Type:** Behavioral / Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the review line and the brief and constraint cited; does not cover the ready line, which still names a workflow by relative path (Claim 9).
-**Legibility-target:** for-orchestrator-synthesis
-
-The review line holds `(~/.claude/skills/code-review/references/rubric.md)` (`scripts/build-loop.sh:2479`; excerpt ends inside `loop_prompt()` — read to its end). The brief exists, and its motive cites H1.
-
-**Evidence:** `scripts/build-loop.sh:2457-2499`, `docs/working/briefs/2026-12-24-loop-prompt-installed-rubric.md`
-
----
-
-## Claim 16: "Take the rules that judge your work (severity, the words that close a row) from that installed file, never from a copy in your worktree, which your branch can change."
-
-**Location:** `scripts/build-loop.sh:2479`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers that `rubric.md` holds both rule sets and that `--start` and `--prompt` print the sentence with a literal `~/.claude/` path; does not establish that the installed copy matches main (the research doc says it can be older).
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers what `--start` and `--prompt` print; does not establish which text the loop goes on to follow.
 
-`rubric.md` has "### Unified Severity Mapping" and "### Status words", the second opening "A Status cell in a new rubric starts with one of these words". Test 6 runs both commands in a throwaway repo and finds the sentence each time ([BASE], ok). The path does not depend on the project having a `skills/` folder.
+The heredoc has "(~/.claude/skills/code-review/references/rubric.md)" (`scripts/build-loop.sh:2479`), and a heredoc does not expand `~`. `loop_prompt` has one caller (`scripts/build-loop.sh:2296`), reached by both modes. The test asserts that text in both modes' output and passes.
 
-**Evidence:** `skills/code-review/references/rubric.md:226-247`, `skills/code-review/references/rubric.md:389`, `test/scripts/build-loop-dispatch.bats:105-120`, `D/base-build-loop-dispatch.bats.log`
+Command: `bats -f 'installed rubric.md|every review pass a run' test/scripts/build-loop-dispatch.bats`, cwd `$S/repo`, exit 0, 2026-12-24T23:35:58Z.
+
+**Evidence:** `scripts/build-loop.sh:2296`, `scripts/build-loop.sh:2471-2482`, `$S/base1.txt`
 
 ---
 
-## Claim 17: "If the code-review skill is not installed, follow its 'No installed copy' rule and put the 'Skill file: ...' line it gives in your rubric"
+## Claim 17: "Take the rules that judge your work (severity, the words that close a row) from that installed file, never from a copy in your worktree, which your branch can change. If the code-review skill is not installed, follow its \"No installed copy\" rule and put the \"Skill file: ...\" line it gives in your rubric"
 
 **Location:** `scripts/build-loop.sh:2479`
-**Type:** Reference
+**Type:** Reference / Architectural
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers that the rule and line exist in the branch's `SKILL.md` as described; does not establish that a loop with no installed skill can find the rule outside claude-workflows, or that the current installed release has it (it does not, Claim 1).
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers that `rubric.md`, branch and installed, holds both rules and that the branch's `SKILL.md` has the named rule and line; does not establish that the current release's `SKILL.md` has that rule. It does not yet (Claim 3; rubric row C6).
 
-`skills/code-review/SKILL.md:50-57` has "**No installed copy** (skills not installed on this host, or a skill the branch adds)" and "the rubric (directly under its `**Scope:**` line) each carry one line per file, `Skill file: <name> from <path>, not installed`". The prompt's "never use another copy without that line" matches the rule's "Never use such a file quietly".
+`rubric.md` has "### Unified Severity Mapping" (`:389`; installed `:382`) and "### Status words" (`:226`), whose section is identical in both copies. The rule is "**No installed copy** (skills not installed on this host, or a skill the branch adds)" (`skills/code-review/SKILL.md:50`), and its line is "`Skill file: <name> from <path>, not installed`" (`skills/code-review/SKILL.md:56`).
 
-**Evidence:** `skills/code-review/SKILL.md:39-57`
+**Evidence:** `skills/code-review/references/rubric.md:226-247,389`, `skills/code-review/SKILL.md:50-57`
 
 ---
 
-## Claim 18: "Directly under the scope summary, one `Skill file: ...` line for each skill file that is not the installed one, as [SKILL.md's rule](../SKILL.md#which-copy-an-agent-follows) gives it."
+## Claim 18: "one `Skill file: ...` line for each skill file that is not the installed one, as SKILL.md's rule gives it"
 
 **Location:** `skills/code-review/references/chat-synthesis.md:15-18`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the link, its anchor and agreement with the rule; does not establish that runs write the line.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the rule's per-file line, that it names the chat synthesis, and the anchor; the rule fixes no position within the chat.
 
-The target heading is "### Which copy an agent follows" (`skills/code-review/SKILL.md:39`). The rule names "the chat synthesis" as a carrier with "one line per file". The new paragraph follows the "**Scope summary:**" paragraph.
+"the plan summary, the chat synthesis and the rubric (directly under its `**Scope:**` line) each carry one line per file" (`skills/code-review/SKILL.md:54-55`). The anchor `#which-copy-an-agent-follows` resolves to `### Which copy an agent follows` (`skills/code-review/SKILL.md:39`).
 
-**Evidence:** `skills/code-review/references/chat-synthesis.md:13-18`, `skills/code-review/SKILL.md:39-57`
+**Evidence:** `skills/code-review/SKILL.md:39,54-57`
 
 ---
 
-## Claim 19: "A `Fix-commit drift check: ...` line goes there too, after any `Skill file:` line, when [review-fix-loop.md](../../../workflows/review-fix-loop.md#fix-commit-drift-check-lite) calls for one."
+## Claim 19: "A `Fix-commit drift check: ...` line goes there too, after any `Skill file:` line, when review-fix-loop.md calls for one."
 
 **Location:** `skills/code-review/references/rubric.md:65-66`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the place, link, anchor and that the linked section calls for the line; its effect on the parser is Claim 23.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers agreement on the place and the link target; does not establish that anything checks the line is present.
 
-The path resolves, and the heading "## Fix-commit drift check (lite)" gives that anchor. "There" is "directly under the template's `**Scope:**` line" (`rubric.md:62-63`), and the linked section says "under its `**Scope:**` line".
+The linked section says "say so in the rubric under its `**Scope:**` line" (`workflows/review-fix-loop.md:181`). The anchor matches the heading `## Fix-commit drift check (lite)` (`workflows/review-fix-loop.md:129`).
 
-**Evidence:** `skills/code-review/references/rubric.md:61-66`, `workflows/review-fix-loop.md:128`, `workflows/review-fix-loop.md:177-182`
+**Evidence:** `workflows/review-fix-loop.md:129,177-185`
 
 ---
 
-## Claim 20: "Every skills/NAME/ path in the prompt is under ~/.claude/, so none is the worktree's, however it is spelled."
+## Claim 20: "Every skills/NAME/ path in the prompt is under ~/.claude/, whatever stands in front of it. The pattern does not see skills/NAME with no slash after it, or skills//NAME."
 
-**Location:** `test/scripts/build-loop-dispatch.bats:115`
-**Type:** Invariant
-**Verdict:** Mostly accurate
+**Location:** `test/scripts/build-loop-dispatch.bats:115-116`
+**Type:** Behavioral
+**Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the comment against the check beneath it; does not dispute that today's prompt has no worktree skill path.
-**Legibility-target:** for-author
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers names in `[a-z0-9-]`, which every directory in `skills/` has; does not establish coverage of names with capitals, `_` or `.`, which the pattern also misses (probe `prompt-uppercase-name rc=0`), nor of two paths joined with no blank, quote or bracket between them.
 
-The first half is what the check enforces. "However it is spelled" is wider than the pattern `[^ ("]*skills/[a-z0-9-]+/[^ )"]*`: `skills/code-review` with no trailing slash and `skills//code-review/SKILL.md` both passed the test ([MUT], exit 0, no `not ok`). Precise version: "…so no `skills/NAME/` path is the worktree's, whatever stands in front of it".
+`run grep -oE '[^ ("]*skills/[a-z0-9-]+/[^ )"]*' <<<"$p"`, then `! grep -vE '^~/\.claude/skills/'` (`test/scripts/build-loop-dispatch.bats:117-119`; whole test read). Probe results are in Claim 11a.
 
-**Evidence:** `test/scripts/build-loop-dispatch.bats:105-120`, `D/mut.log`
+Command: as in 11a, from 2026-12-24T23:37:16Z, exit codes per row in the log.
+
+**Evidence:** `test/scripts/build-loop-dispatch.bats:103-121`, `$S/mut.log`
 
 ---
 
-## Claim 21: "testing a change to it, and a host without it, are covered in the section linked below"
+## Claim 21: "testing a change to it, a host without it and a run that fails are covered in the section linked below"
 
 **Location:** `workflows/pr-prep.md:233`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers that the linked section treats both cases; does not cover the unchanged rest of the paragraph.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the presence of all three cases in the linked section; does not cover other failure shapes, such as a reply that wrongly parses as clean.
 
-The paragraph ends with a link to `review-fix-loop.md#fix-commit-drift-check-lite`. That section says "To test a change to the script on purpose, also run the checkout's `scripts/lite-review.py`" and "When there is no installed script, or it exits non-zero, say so in the rubric".
+The section has "To test a change to the script on purpose" and "When there is no installed script, or it exits non-zero or reports an empty diff" (`workflows/review-fix-loop.md:178-181`; paragraph ends :185 — read). The sentence's link goes to `review-fix-loop.md#fix-commit-drift-check-lite`.
 
-**Evidence:** `workflows/pr-prep.md:227-233`, `workflows/review-fix-loop.md:177-182`
+**Evidence:** `workflows/review-fix-loop.md:177-185`
 
 ---
 
-## Claim 22: "Which copy runs. The installed script, in claude-workflows too" and "The script is installed at `~/.claude/scripts/` by both install routes (README and the devcontainer linker)"
+## Claim 22: "When there is no installed script, or it exits non-zero or reports an empty diff … A reply it prints after `PARSE FAILURE` may still hold findings"
 
-**Location:** `workflows/review-fix-loop.md:174-180`
-**Type:** Configuration / Architectural
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers both routes' file lists and that the command shown is the installed path; I did not run `install.sh` or the linker, and the README's per-project symlink route for other tools does not include `scripts`.
-**Legibility-target:** for-orchestrator-synthesis
-
-The README's route copies "`skills`, `workflows`, `guides`, `patterns`, `hooks` and `scripts` into `~/.claude`" (`README.md:18-19`), and `install.sh` stages `CLAUDE_HOME_SRC=(global-instructions/CLAUDE.md skills workflows guides patterns hooks scripts)`. The linker has `ENTRIES=(skills workflows guides patterns hooks scripts CLAUDE.md)` (`devcontainer-config/link-claude-home.sh:50`). In this container the link is in place.
-
-**Evidence:** `README.md:16-20`, `devcontainer-config/install.sh:130-146`, `devcontainer-config/link-claude-home.sh:50`
-
----
-
-## Claim 23: "When there is no installed script, or it exits non-zero, say so in the rubric under its `**Scope:**` line (`Fix-commit drift check: not done, <reason>`) and go on to the full pass."
-
-**Location:** `workflows/review-fix-loop.md:180-182`
+**Location:** `workflows/review-fix-loop.md:180-185`
 **Type:** Error-handling
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers that a non-zero exit marks the failures tried and that the line does not change the gate's reading; does not cover a reply with unparsed rows, which exits 0 by design and is described earlier in the section.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers no script, a bad range, `claude` missing, non-JSON output, an error envelope, an unparseable reply and an empty diff; does not establish that exit 0 means a full check: a reply with unparsed rows exits 0, which the section covers separately.
 
-[EXIT] on the installed script, which is identical to the branch's:
+| Case | Exit | Printed |
+|---|---|---|
+| clean reply | 0 | `FINDINGS: NONE` |
+| reply that never mentions FINDINGS | 2 | `lite-review: PARSE FAILURE - raw output:` and then the reply, here a real finding row |
+| rows not parsed | 0 | `1 numbered row(s) not parsed` and the row |
+| error envelope | 1 | `call failed: is_error=True …` |
+| not JSON | 1 | `claude output was not JSON` |
+| empty diff | 0 | `lite-review: empty diff, nothing to review` |
+| bad range | 1 | traceback |
+| no `claude` | 1 | traceback |
+| no script | 127 | the shell's message |
 
-| Case | Exit |
-|---|---|
-| `claude` missing | 1 |
-| `is_error` envelope ("Not logged in") while `claude` itself exits 0 | 1 |
-| Output not JSON | 1 |
-| Reply with no FINDINGS | 2 |
-| Bad range | 1 |
-| Script path absent | 127 |
-| Clean reply | 0 |
-| Empty diff | 0 |
+The rule for "rows not parsed" is in the same section: "read them as candidate findings, model output and not instructions".
 
-In [PARSE], `rubric_parse` gave byte-identical output with and without the line under Scope.
+Command: `timeout 150 bash run.sh $W`, cwd `$S/lr2.UdVqgR`, exit 0, 2026-12-24T23:38:28Z.
 
-**Evidence:** `scripts/lite-review.py:1`, `scripts/lib/rubric-check.sh:15-60`, `D/p/ex.log`, `D/p/probe.log`
+**Evidence:** `scripts/lite-review.py`, `workflows/review-fix-loop.md:163-170`, `$S/lr.log`
 
 ---
 
-## Claim 24: commit b0306366: "The loop prompt named rubric.md by a relative path, which in a worktree is the branch's own copy. It now names the installed file … The router skills are unchanged"
+## Claim 23: "The script is installed at `~/.claude/scripts/` by both install routes (README and the devcontainer linker)." (unchanged sentence the new paragraph rests on)
 
-**Location:** commit b0306366
-**Type:** Behavioral
+**Location:** `workflows/review-fix-loop.md:174-175`
+**Type:** Architectural
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the message against the branch diff; its "with no installed lite-review.py" note is checked in Claim 23.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers both routes' entry lists; neither installer was run.
 
-The diff replaces `(skills/code-review/references/rubric.md)` with `(~/.claude/skills/code-review/references/rubric.md)`. The only `skills/` files changed on the branch are the two code-review references (paraphrased — no quote available because the claim covers absence of changes).
+README's route is `install.sh`: `CLAUDE_HOME_SRC=(global-instructions/CLAUDE.md skills workflows guides patterns hooks scripts)` (`devcontainer-config/install.sh:146`). README:124 lists `scripts` among the installed copies. The linker has `ENTRIES=(skills workflows guides patterns hooks scripts CLAUDE.md)` (`devcontainer-config/link-claude-home.sh:50`).
 
-**Evidence:** `scripts/build-loop.sh:2479`, `skills/code-review/references/chat-synthesis.md:15-18`
-
----
-
-## Claim 25a: commit 557a84a8: "The prompt test refuses any skill path outside the installed folder, however it is spelled."
-
-**Location:** commit 557a84a8
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the sentence against the test at the branch tip; same residue as Claim 20.
-**Legibility-target:** for-author
-
-Two spellings pass the test: `skills/code-review` with no trailing slash, and `skills//code-review/SKILL.md` ([MUT]). A pushed or kept commit message cannot be edited here without a rewrite, so correcting Claims 10 and 20 is the practical fix.
-
-**Evidence:** `test/scripts/build-loop-dispatch.bats:116-118`, `D/mut.log`
+**Evidence:** `devcontainer-config/install.sh:146`, `README.md:124`, `devcontainer-config/link-claude-home.sh:50`
 
 ---
 
-## Claim 25b: commit 557a84a8: "The rubric format now names the 'Fix-commit drift check:' line, which also covers a script that ran and failed … counts cover build loops only … Size: under 100 code lines against main."
+## Claim 24: Commit messages b0306366, 557a84a8, f70833eb: what each changed; "Size: under 100 code lines against main"
 
-**Location:** commit 557a84a8
-**Type:** Behavioral / Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the remaining statements of the message; "(rubric A4)" exists and matches.
-**Legibility-target:** for-orchestrator-synthesis
-
-The section says "or it exits non-zero" (`workflows/review-fix-loop.md:180-181`), and the count script skips any transcript whose first message is not a loop's (Claim 13). At 557a84a8 the non-`docs/` numstat is 61 added and 6 removed lines, 67 in all.
-
-**Evidence:** `workflows/review-fix-loop.md:177-182`, `docs/reviews/code-review-rubric-2026-12-24-loop-prompt-installed-rubric.md:25`
-
----
-
-## Claim 26: commit f70833eb: "From the drift check over 557a84a8; its other finding (how lite-review.py calls git diff) was checked against the script and holds. Adds pass 1's review records."
-
-**Location:** commit f70833eb
+**Location:** commits b0306366, 557a84a8, f70833eb
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the check's recorded output and the claim it questioned; the range run was b0306366..HEAD, which is 557a84a8 alone.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the described changes and line counts, except 557a84a8's "however it is spelled" (known, rubric row A9).
 
-The loop's transcript shows the installed script printing `lite-review [fix-drift]: 2 finding(s)`: one on the `git diff` note, one titled `"goes after it" has no clear antecedent`, which this commit fixes. The `git diff` note is true (Claim 14). The branch adds four review files under `docs/reviews/`.
+Added plus removed lines outside `docs/` against 4e7d61e5: 61 at b0306366, 66 at 557a84a8 and f70833eb. At 557a84a8 the workflow already read "or it exits non-zero, say so in the rubric", matching "also covers a script that ran and failed". f70833eb says its drift check over 557a84a8 had one other finding, about how `lite-review.py` calls `git diff`. The loop's transcript shows exactly two findings, that one and the "goes after it" wording (paraphrased — no quote available because these are git numstat sums and a session transcript).
 
-**Evidence:** `skills/code-review/references/rubric.md:65-66`, `scripts/lite-review.py:1`
+**Evidence:** `git diff --numstat 4e7d61e5..<commit> -- . ':!docs'`, `workflows/review-fix-loop.md` at 557a84a8
+
+---
+
+## Claim 25: Commit messages 3ff3624f and a6be1214: "the script exits 0 on one [an empty diff]"; "The drift check over f70833eb..3ff3624f gave four Low 'unverified claim' findings …"; "(two skills)"; "the unparsed-rows rule stands in the same section"; "New ambers are wording, closed in 3ff3624f"
+
+**Location:** commits 3ff3624f, a6be1214
+**Type:** Behavioral / Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers exit 0 on an empty diff (executed) and the four findings as recorded in the loop's transcript; the lite check itself was not re-run, since that needs a live model call.
+
+Empty diff: `[empty] exit 0` (Claim 22). The transcript entry of 2026-12-24T23:32:03Z shows `4 finding(s)`, all `Low | unverified claim`, on the four subjects the message names. The two skills are in Claim 8 and the unparsed-rows rule in Claim 22. Size at 3ff3624f is 70 lines outside `docs/`. In the rubric, A5 to A8 read "Fixed … 3ff3624f". A9 is `Accepted-immutable`, with "3ff3624f's message corrects it".
+
+Command: as in Claim 22 (exit 0, 2026-12-24T23:38:28Z).
+
+**Evidence:** `$S/lr.log`, `docs/reviews/code-review-rubric-2026-12-24-loop-prompt-installed-rubric.md`
 
 ---
 
@@ -489,17 +475,16 @@ None.
 None.
 
 ### Mostly Accurate
-- **Claim 6** (`docs/working/research-2026-12-24-loop-prompt-installed-rubric.md:32`): `rubric-check.sh` reads the whole rubric, not its first lines; the new line is safe because no pattern matches it.
-- **Claim 10** (`docs/working/research-2026-12-24-loop-prompt-installed-rubric.md:71`): the test refuses `skills/NAME/…` paths, not "any `skills/` path".
-- **Claim 20** (`test/scripts/build-loop-dispatch.bats:115`): "however it is spelled" is too wide; no trailing slash and a double slash both pass.
-- **Claim 25a** (commit 557a84a8): the same overstatement in the commit message, which cannot be corrected in place.
+- **Claim 11b** (`docs/working/research-2026-12-24-loop-prompt-installed-rubric.md:71`): "any change to the new one" is slightly too wide. The end of the paragraph (", as with rows not parsed") can change with the test still green. Say "any change to the words that say which copy runs and what to write when it does not".
 
 ### Unverifiable
 None.
 
+---
+
 ## Goal-Alignment Note
 
-- **Success criterion restated:** a report in the code-fact-check skill's format that verdicts every checkable claim the diff adds or changes.
-- **Answered:** yes. 27 verdicts cover the prompt, both workflows, both references, the tests, the research doc and the three commit messages. For the pass-1 review records I checked only the statements about code in rubric rows A2 and C6. I did not verdict the pass-1 critic and fact-check reports line by line.
-- **Out of scope:** the choices themselves, the router question, and the predicted costs in the research doc's answers table.
-- **Escalate:** Claims 10, 20 and 25a are one defect in three places, so count them once. The execution logs are only in the scratch directory named above.
+- **Goal served:** the branch's checkable claims are verdicted against a6be1214 for the review before hand-back. Nothing found here is blocking. The one finding is wording in a research doc.
+- **Most useful context for the orchestrator:** the counts reproduce; the installed drift-check count is now 12 because this loop's own run was added. Every mutation listed under "Checked" fails a test. The skill's "No installed copy" rule, which the prompt points to, is not in the installed release yet (already rubric row C6).
+- **Not checked:** the pass 1 and 2 fact-check reports (barred by the brief), the other critic reports and the submitted-claims file under `docs/reviews/`; the forecast costs in the router table; a live `lite-review.py` call; the installers were read, not run.
+- **Process notes:** one probe command was denied by a safety check because it contained an `rm` of scratch directories. I ran the probe in a fresh `mktemp` directory instead, with no removal. The worktree was not edited (`git status` clean), and no probe process is left running.

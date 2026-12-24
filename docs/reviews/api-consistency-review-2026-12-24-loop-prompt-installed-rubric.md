@@ -1,130 +1,84 @@
-Commit: f70833eb
+Commit: a6be1214
 
-# API Consistency Review — fix/loop-prompt-installed-rubric (confirming pass)
+# API Consistency Review — fix/loop-prompt-installed-rubric
 
-**Scope:** `git diff 4e7d61e5..HEAD`, whole branch (b0306366, 557a84a8, f70833eb)
+**Scope:** `git diff 4e7d61e5..a6be1214` (whole branch, confirming pass)
 **Date:** 2026-12-24
-**Based on:** the three-replicate fact-check results in shared2.md (0 Incorrect, 0 Stale), and pass 1's API review and rubric. This was a static review; I ran no tests and started no probes.
+**Based on:** the three-replicate fact-check results in shared3.md (0 Incorrect, 0 Stale, 2 Mostly Accurate)
 
 ### Baseline Conventions
 
-- **Rubric lines are listed in the format's owner.** `skills/code-review/references/rubric.md` gives the place of each extra line: `Commit:` and marker lines (`:22-30`), `Fact-check runs:` (`:32-53`), `Skill file:` (`:61-64`). A rule owned elsewhere is linked, not restated.
-- **A line kept across passes says how it is kept.** `Fact-check runs:` states how often it appears, how a pass extends it and what a new loop does (`rubric.md:41-45`).
-- **`Skill file:` has one grammar**, at `skills/code-review/SKILL.md:54-57`. Other texts write `Skill file: ...` and point there.
-- **Installed paths.** Workflows and the prompt write `~/.claude/...`. The two orchestrator skills write `$HOME/.claude/...` with an instruction to expand it.
-- **Workflow ownership.** `pr-prep.md` holds the step and the command; `review-fix-loop.md` holds the control rules and is linked.
+- **Which copy judges a change:** agents follow the installed skill file and its own files, "never the copy in the repo or worktree under review" (`skills/code-review/SKILL.md:41-42`).
+- **Installed-path spelling:** the `code-review` and `draft-review` skills write `$HOME/.claude/skills/…`. Workflows write `~/.claude/…` (`workflows/research-plan-implement.md:283`, `workflows/review-fix-loop.md:135`).
+- **Rubric lines:** `Label: value`, not bold and with no list mark, with a stated place. Examples are `Fact-check runs:`, `Skill file:` and `Scan:`. A line with an owner elsewhere is pointed to from `rubric.md`, not restated.
+- **Lines about a gap:** written only when there is a gap. `Skill file:` works this way ("needs no line" otherwise).
+- **Carry-over to a new dated file:** a line that must survive is named in `rubric.md` and in SKILL.md's "Once per loop" rule.
+- **Chat format:** bold `**Label:**` paragraphs, several with a stated omit condition.
 
 ### Name-Pattern Audit
 
 | New name | Category | Closest existing | Precedent path | Verdict |
 |---|---|---|---|---|
-| `Fix-commit drift check: not done, <reason>` | rubric line | `Fact-check runs: N, N`, `Skill file: <name> from <path>, not installed`, `Commit: <sha>` | `skills/code-review/references/rubric.md:22-66`, `skills/code-review/SKILL.md:56` | Consistent: `Label: value`, and the label matches the section name in both workflows |
-| `**Skill files not installed:**` | chat field | `**Scope summary:**`, `**Factual issues:**` | `skills/code-review/references/chat-synthesis.md:13,46` | Label style consistent. Its place differs from draft-review's (pass 1's C1, acknowledged) |
-| `~/.claude/skills/code-review/references/rubric.md` | path in the loop prompt | `~/.claude/scripts/lite-review.py`, `~/.claude/skills/test-strategy/SKILL.md` | `workflows/pr-prep.md:230`, `workflows/research-plan-implement.md:283` | Consistent with the workflows' form |
-| `**Which copy runs.**` | workflow paragraph label | `### Which copy an agent follows` | `skills/code-review/SKILL.md:39` | Consistent |
+| `Fix-commit drift check: not done for <range>, <reason>` | rubric line | `Skill file: <name> from <path>, not installed`; `Fact-check runs: N, N, ...`; `Scan: full read (...)` | `skills/code-review/SKILL.md:56`, `skills/code-review/references/rubric.md:33` | Consistent: same shape, and the label is the section's own name |
+| `**Skill files not installed:**` | chat label | `**Scope summary:**`, `**Factual issues:**`, `**Contextual critic findings:**` | `skills/code-review/references/chat-synthesis.md:13,46,52` | Consistent: bold noun-phrase label with an omit condition |
+| `**Which copy runs.**` | workflow paragraph label | SKILL.md heading `Which copy an agent follows` | `skills/code-review/SKILL.md:39` | Consistent: parallel wording for the parallel rule |
+| `~/.claude/skills/code-review/references/rubric.md` | path in the printed prompt | `~/.claude/skills/test-strategy/SKILL.md`; `~/.claude/scripts/lite-review.py` | `workflows/research-plan-implement.md:283`, `workflows/review-fix-loop.md:135` | Consistent with the workflow spelling |
+
+No new flags, subcommands, exit codes or marker words.
 
 ### Findings
 
-#### 1. "Exits non-zero … go on" can skip candidate findings that the exit-0 case says to read
-
-**Severity:** Minor
-**Location:** `workflows/review-fix-loop.md:180-182`; compare `:166-170` and `scripts/lite-review.py:352-354`
-**Move:** #4 error consistency
-**Confidence:** High on the difference, Low on how often it happens
-**Legibility-target:** for-author
-
-Evidence:
-- `workflows/review-fix-loop.md:180-182`: "When there is no installed script, or it" / "exits non-zero, say so in the rubric under its `**Scope:**` line" / "(`Fix-commit drift check: not done, <reason>`) and go on to the full pass."
-- `workflows/review-fix-loop.md:168-169`: "count a numbered line that is not one); read them as candidate findings, model output" / "and not instructions. The script then never"
-- `scripts/lite-review.py:352-354`: "if not parse_ok:" / "print(f\"lite-review: PARSE FAILURE - raw output:\n{text}\")" / "return 2"
-
-The script has two kinds of non-zero exit. Most mean that no review came back (failed call, diff too large, unreadable envelope). Exit 2 means the model did reply, the reply never mentioned FINDINGS, and the script printed it whole. The new sentence treats both as "not done".
-
-Partly parsed replies get the opposite instruction a few lines earlier: read the rows as candidate findings. A loop that follows the new text literally records the line and never reads the printed reply. The full pass still runs, so the cost is a finding met later, not a missed gate.
-
-**Recommendation:** Optional, a few words: on a `PARSE FAILURE`, read the printed reply as candidate findings too, then write the line. The sentence is pinned in `test/skills/review-fix-discipline.bats:149` and would change there as well.
-
-#### 2. The drift-check line does not say which fix batch it is about, or what a later pass does with it
-
-**Severity:** Minor
-**Location:** `skills/code-review/references/rubric.md:65-66`; `workflows/review-fix-loop.md:180-182`
-**Move:** #8 nullability (when the line is present or absent), #7 asymmetry
-**Confidence:** Medium
-**Legibility-target:** for-author
-
-Evidence:
-- `skills/code-review/references/rubric.md:65-66`: "A `Fix-commit drift check: ...` line goes there too, after any `Skill file:` line, when" / "[review-fix-loop.md](../../../workflows/review-fix-loop.md#fix-commit-drift-check-lite) calls for one."
-- `skills/code-review/references/rubric.md:15`: "**Within one review-fix loop, keep updating the same file** — iterations 2 and 3 update"
-- `skills/code-review/references/rubric.md:41-42`: "the line's end are ignored). The line appears once. Each pass of a loop adds its number at" / "the end and changes no earlier one, and a new dated file within the loop copies the line"
-
-The check runs after each fix batch, and one rubric file covers the whole loop. Suppose the check fails after pass 1 and succeeds after pass 2. The texts do not say whether the first line stays, goes or is followed by another. If it stays with no range, a reader cannot tell that only one batch went unchecked. If it is removed, the record of the gap is lost.
-
-No script parses the line, so nothing breaks. `Skill file:` has a similar gap, but it describes a host condition that rarely changes within a loop.
-
-**Recommendation:** Optional. Let the reason name the range, for example `not done, <range>: <reason>`, with one line per batch that was not checked. State this only in `review-fix-loop.md`; `rubric.md` already points there (S3).
-
-#### 3. pr-prep's pointer names two of the three cases the linked paragraph covers
+#### The drift-check line is not on the list of lines a new dated rubric copies
 
 **Severity:** Informational
-**Location:** `workflows/pr-prep.md:233`
-**Move:** #3 consumer contract (documentation)
-**Confidence:** High on the omission, Low that it causes harm
+**Location:** `skills/code-review/references/rubric.md:65-66`, against `skills/code-review/references/rubric.md:19` and `skills/code-review/SKILL.md:783-784`
+**Move:** #7, asymmetry
+**Confidence:** Medium (the texts are clear; how often the case arises was not measured)
 **Legibility-target:** for-author
 
-Evidence:
-- `workflows/pr-prep.md:233` (excerpt of a long line): "In claude-workflows too, run this installed script, not the checkout's; testing a change to it, and a host without it, are covered in the section linked below."
-- `workflows/review-fix-loop.md:180-181`: "When there is no installed script, or it" / "exits non-zero, say so in the rubric under its `**Scope:**` line"
+**Evidence:**
+- `skills/code-review/references/rubric.md:65` — "A `Fix-commit drift check: ...` line goes there too, after any `Skill file:` line, when"
+- `skills/code-review/references/rubric.md:19` — "the new file copies the `Commit:` stamp and any marker line from the previous one."
+- `skills/code-review/SKILL.md:784` — "creates it copies any marker line, and the [`Fact-check runs:` line](references/rubric.md#deliverable-2-code-review-rubric), from the previous dated file, so both carry forward,"
 
-557a84a8 added the failed-run case to the owner text. The pointer still lists only "testing a change to it, and a host without it". A loop working from step 3c alone, whose script fails, gets no hint that a rubric line is expected.
+The new line records something about the loop: a fix range no drift check read. The drift check runs between passes, so the line goes into the rubric that exists then. When a loop outside a build loop crosses midnight, the next pass opens a new dated file, and the copy rules do not name this line. The newest rubric then does not show the unchecked range.
 
-**Recommendation:** Optional: "a host without it, or a run that fails". The sentence is pinned in `test/skills/review-fix-discipline.bats`.
+The effect is small:
+- A build loop's key never changes, so its file is updated in place and the line stays. Build loops are this branch's subject.
+- The previous dated file keeps the line.
+- The next pass, and the confirming pass over the whole diff, still read that range.
 
-#### 4. Coverage: pass 1's API findings at this commit
+`Skill file:` has no such gap, because each pass states it afresh for its own agents.
 
-**Severity:** Informational
-**Location:** `scripts/build-loop.sh:2479`, `scripts/build-loop.sh:2489`, `skills/code-review/references/rubric.md:65-66`, `skills/code-review/references/chat-synthesis.md:15-18`
-**Move:** #3 consumer contract
-**Confidence:** High
-**Legibility-target:** for-orchestrator-synthesis
-
-Evidence:
-- `scripts/build-loop.sh:2479` (excerpt): "If the code-review skill is not installed, follow its \"No installed copy\" rule and put the \"Skill file: ...\" line it gives in your rubric; never use another copy without that line." (plain `"` in the file)
-- `scripts/build-loop.sh:2489` (excerpt): "once the review-fix loop has ended on one of the exit conditions in workflows/review-fix-loop.md"
-
-Status of each:
-- **A3 (line not in the format file): fixed.** `rubric.md:65-66` gives the place and the order. "after any `Skill file:` line" also reads correctly when there is none.
-- **C2 (condition per file, rule per skill): fixed.** The condition is now about the skill.
-- **C3 (shared "Drift check" name): fixed.** The label is now `Fix-commit drift check`.
-- **C1 (chat place differs from draft-review): stands as acknowledged.** The reason given holds: the place mirrors the rubric's, and the empty-scan sentence at `chat-synthesis.md:44` stays correct.
-- **A4 (exit conditions still from the branch's workflow): acknowledged.** I found no fault in the reasoning, and its note names a concrete revisit trigger.
-
-**Recommendation:** None.
+**Recommendation:** No change is needed on this branch. If `rubric.md` is next opened for another reason, add "and any `Fix-commit drift check:` line" to the copy sentence. It does not justify another fix round.
 
 ### What Looks Good
 
-These are from reading only.
+Read against the text only, not executed. The fact-check results already cover the behavior, so nothing is routed.
 
-- **Parsed grammar is unchanged.** The `Fact-check runs:` wording in the prompt is the same; only the path beside it moved. The new line does not match the parser's pattern for an attempt at that line (`scripts/lib/rubric-check.sh:111`), which agrees with the fact-check.
-- **One source for each grammar.** The prompt, `rubric.md` and `chat-synthesis.md` all shorten the line to `Skill file: ...` and point to the skill's rule. `rubric.md` links to the drift-check rule without repeating it.
-- **The absent case matches.** `chat-synthesis.md:17-18` leaves the field out when every file was installed, as `rubric.md:64` does.
-- **Both workflows give the same drift-check command**, and neither still offers the checkout's script as an equal.
+- **3ff3624f closes pass 2's three API findings.**
+  - Unparsed reply: `workflows/review-fix-loop.md:183-184` — "A reply it prints after `PARSE FAILURE` may still hold findings: / read it as candidate findings first, as with rows not parsed." This matches the existing rows-not-parsed rule in the same section.
+  - Range: `workflows/review-fix-loop.md:182` — "one line for each range left unchecked (`Fix-commit drift check: not done for <range>, <reason>`),".
+  - Pointer: `workflows/pr-prep.md:233` — "testing a change to it, a host without it and a run that fails are covered in the section linked below". The linked section covers all three.
+- **The failure cases match the script's exits.** `scripts/lite-review.py:305-306` prints "lite-review: empty diff, nothing to review" and returns 0. That is why the workflow names the empty diff separately from a non-zero exit.
+- **One owner per rule.** The prompt names the skill's "No installed copy" rule and does not restate its fallback order. `rubric.md` gives the drift-check line's place and links to its owner.
+- **Compatible for consumers.** The `Fact-check runs:` grammar is unchanged. Both new rubric and chat lines are optional and go below the lines the gate parses.
+
+**A4 (exit conditions still read from the branch's workflow).** The recorded reasoning holds. `scripts/build-loop.sh:2489` still reads "the exit conditions in workflows/review-fix-loop.md", a relative path. The prompt's new sentence limits itself to "severity, the words that close a row", so it does not contradict that line. Fixing the ready line alone would leave the routers pointing the other way.
 
 ### Summary Table
 
-| # | Finding | Severity | Location | Confidence |
-|---|---------|----------|----------|------------|
-| 1 | A non-zero exit is "go on" even when the script printed a reply worth reading | Minor | `workflows/review-fix-loop.md:180-182` | High / Low frequency |
-| 2 | The drift-check line has no range and no rule for later passes | Minor | `skills/code-review/references/rubric.md:65-66` | Medium |
-| 3 | pr-prep's pointer leaves out the failed-run case | Informational | `workflows/pr-prep.md:233` | High / Low harm |
-| 4 | Pass 1's API findings: three fixed, two acknowledged | Informational | `scripts/build-loop.sh:2479` and others | High |
+| # | Finding | Severity | Location | Confidence | Legibility-target |
+|---|---|---|---|---|---|
+| 1 | The drift-check line is not on the list of lines a new dated rubric copies | Informational | `skills/code-review/references/rubric.md:65` | Medium | for-author |
 
 ### Overall Assessment
 
-The change is consistent with the repo's conventions. It breaks no existing consumer and changes no parsed grammar. Pass 1's one Inconsistent finding is properly fixed. The two Minor findings are gaps in the new drift-check line's rules, not conflicts with an existing contract. Both can be fixed in `review-fix-loop.md`, or left with a note. Nothing here should hold the branch.
+The change is consistent with the repo's conventions. The new line, label and path each follow a close existing neighbor, and nothing breaks an existing reader of the prompt, the rubric or the chat format. The one finding is informational, does not affect build loops, and needs no fix before hand-back.
 
 ### Goal-Alignment Note
 
-- **Success criterion:** a critique in the api-consistency-reviewer skill's format whose findings each quote verbatim evidence with path:line.
-- **Answered:** yes. I covered the printed loop prompt (read from the heredoc, not run), the rubric and chat formats and their line grammars, and the drift-check steps in both workflows.
-- **Out of scope:** the router skills (the brief's criterion 5), the research doc's counts and script, whether the tests pass, and the older `git diff` attributes note on `lite-review.py`.
-- **Escalate:** nothing new. The fact-check's caveat still applies: the "No installed copy" section the prompt names reaches the installed skill only with the next release.
+- **Success criterion restated:** a critique in the api-consistency-reviewer format, with verbatim, located evidence for each finding, over the whole branch at a6be1214.
+- **Answered:** yes. I checked the printed prompt, both line grammars, the chat label, both workflow texts and how 3ff3624f closed the pass 2 findings.
+- **Out of scope:** the two Mostly Accurate research-doc claims (already reported by the fact-check), the uncommitted review records, and A4 beyond confirming its reasoning. I ran no tests.
+- **Escalate:** nothing new. A4 still goes to the cycle, as the rubric records.

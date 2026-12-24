@@ -1,9 +1,11 @@
-Commit: f70833eb
-Fact-check runs: 1, 3
+Commit: a6be1214
+Fact-check runs: 1, 3, 3
 
 # Code Review Rubric
 
-**Scope:** fix/loop-prompt-installed-rubric, 4e7d61e5..f70833eb (the whole branch) | **Reviewed:** 2026-12-24 | **Status: 🟡 CONDITIONAL PASS** — 0 red; pass 2 (a confirming pass) raised new ambers, all closed in 3ff3624f, so the third and last pass follows
+**Scope:** fix/loop-prompt-installed-rubric, 4e7d61e5..a6be1214 (the whole branch) | **Reviewed:** 2026-12-24 | **Status: ✅ PASSES REVIEW** — single-sample review; absence of findings is not an attestation
+
+The loop ended on pass 3 of 3 by exit 3 (the last pass's findings are fixed). Its two findings were wording in the research doc, fixed in e5d3a0f7, which no pass read; the drift check over that commit gave two Low "unverified claim" notes, both already settled by pass 3's executed checks (fact-check 1 and 16). A4 is acknowledged, not fixed. Rows from passes 1 and 2 cite those passes' reports, which are in git history at f70833eb and a6be1214.
 
 Every review agent was given its installed skill file under `/home/node/.claude/skills/`. The severity and closing rules used here are the installed `rubric.md`'s.
 
@@ -28,6 +30,8 @@ None.
 | A7 | The installed path is said to be written the same way in skills and workflows (`docs/working/research-2026-12-24-loop-prompt-installed-rubric.md:48`) | Accuracy | Mostly Accurate | Fact-check 13 (1 of 3) | for-author | — | Fixed | 3ff3624f |
 | A8 | One of the 60 drift-check transcripts only quotes the command (`docs/working/research-2026-12-24-loop-prompt-installed-rubric.md:22`) | Accuracy | Mostly Accurate | Fact-check 7 (1 of 3) | for-author | — | Fixed | 3ff3624f |
 | A9 | "However it is spelled" in a commit message | Accuracy | Mostly Accurate | Fact-check 32 (2 of 3) | for-author | — | Accepted-immutable | Commit 557a84a8's message; 3ff3624f's message corrects it |
+| A10 | The drift-check test is said to refuse "any change" to the new paragraph; its last clause is not pinned (`docs/working/research-2026-12-24-loop-prompt-installed-rubric.md:71`) | Accuracy | Mostly Accurate | Fact-check 16 (pass 3, 3 of 3) | for-author | — | Fixed | e5d3a0f7 |
+| A11 | "Two texts" hand a loop its branch's copy; there are three (`docs/working/research-2026-12-24-loop-prompt-installed-rubric.md:4`) | Accuracy | Mostly Accurate | Fact-check 1 (pass 3, 1 of 3) | for-author | — | Fixed | e5d3a0f7 |
 
 ---
 
@@ -47,7 +51,9 @@ None.
 | C10 | pr-prep's pointer leaves out the failed run | api-consistency-reviewer 3 (pass 2) | Informational | for-author | — | Fixed (3ff3624f) |
 | C11 | A drift check over an empty range exits 0 and gets no line | security-reviewer 1 (pass 2) | Informational | for-author | — | Fixed (3ff3624f) |
 | C12 | The new prompt test repeats its neighbour's fixture | performance-reviewer 2 (pass 2) | Informational | for-author | — | Acknowledged: under 2 s, and a test of its own names its failure |
-| C13 | `lite-review.py` prints `FINDINGS: NONE` for a refusal that contains the word "FINDINGS" | Fact-check 35 (pass 2) | Informational | for-orchestrator-synthesis | — | Acknowledged: older than this branch; goes to the cycle with C4 |
+| C13 | `lite-review.py` prints `FINDINGS: NONE` for a refusal that contains the word "FINDINGS" | Submitted claim 35 (pass 2) | Informational | for-orchestrator-synthesis | — | Acknowledged: older than this branch; goes to the cycle with C4 |
+| C14 | A new dated rubric copies the runs line and the marker lines, not a drift-check line | api-consistency-reviewer 1 (pass 3) | Informational | for-author | — | Acknowledged: a build loop's rubric keeps its name, and the older file keeps the line. Add it when `rubric.md` is next opened |
+| C15 | A fix range refused for size skips the drift check, though the fix commits alone would fit | performance-reviewer 1 (pass 3) | Informational | for-author | — | Acknowledged: older than this branch, and the full pass still runs. Goes to the cycle with C4 |
 
 ---
 
@@ -66,9 +72,9 @@ Scan: pre-filter, 321 of 1165 rows
 
 | Item | Verdict | Evidence | Source | Legibility-target |
 |---|---|---|---|---|
-| `--start` and `--prompt` both print the installed-rubric rule, and the new test fails on the old prompt | ✅ Confirmed | `scripts/build-loop.sh:2479` — "Take the rules that judge your work"; FC claim 37 (executed) | Fact-check | for-orchestrator-synthesis |
+| `--start` and `--prompt` both print the installed-rubric rule, and the new test fails on the old prompt | ✅ Confirmed | `scripts/build-loop.sh:2479` — "Take the rules that judge your work"; FC claims 17, 21 and 22 (executed) | Fact-check | for-orchestrator-synthesis |
 | Putting back the old text of the prompt, either workflow or the chat format fails a test | ✅ Confirmed | FC claim 17 (executed) | Fact-check | for-orchestrator-synthesis |
-| A failed `lite-review.py` call exits non-zero (stub `claude`; a clean exit does not prove a full check) | ✅ Confirmed | `scripts/lite-review.py:317` — "if env.get(\"is_error\") or env.get(\"subtype\") != \"success\":"; FC claim 35 (executed) | Fact-check | for-orchestrator-synthesis |
+| A failed `lite-review.py` call exits non-zero (stub `claude`; a clean exit does not prove a full check) | ✅ Confirmed | `scripts/lite-review.py:317` — "if env.get(\"is_error\") or env.get(\"subtype\") != \"success\":"; FC claim 28 (executed) | Fact-check | for-orchestrator-synthesis |
 
 ---
 
@@ -80,7 +86,7 @@ All findings' evidence resolved.
 
 ## ⏭️ Skipped Core Critics
 
-All core critics ran on pass 2; no skips applied. Pass 1 skipped performance-reviewer (no content in its domain).
+All core critics ran; no skips applied on passes 2 and 3. Pass 1 skipped performance-reviewer (no content in its domain).
 
 ---
 
@@ -90,7 +96,7 @@ All core critics ran on pass 2; no skips applied. Pass 1 skipped performance-rev
 |---|---|---|---|
 | 1 | `test/scripts/build-loop-dispatch.bats:115-117` | A2 (fact-check, security) | distinct defects: one defect, already stated whole |
 | 2 | `scripts/build-loop.sh:2479-2489` | A4, C2, C6 | distinct defects: each names its own text and fix |
-| 3 | `workflows/review-fix-loop.md:177-182` | A3, C3, C5, C8, C9, C11 | distinct defects: place, name, range and the runs one line covers |
+| 3 | `workflows/review-fix-loop.md:177-182` | A3, C3, C5, C8, C9, C11, C15 | distinct defects: place, name, range and the runs one line covers |
 
 ---
 
