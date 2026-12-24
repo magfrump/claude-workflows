@@ -600,7 +600,7 @@ All five are refused in about 0.1 s on the narrowed guard and time out at 5 s on
 
 Both versions pass all 138 cases.
 
-**Replicate verdicts:** r1=— · r2=Verified · r3=Mostly accurate (compound)
+**Replicate verdicts:** r1=— · r2=Verified · r3=Verified (the test half of its claim 23)
 **Replicate annotations:** none
 
 **Evidence:** `bats-combined.txt`, `bats-skipline.txt`
@@ -737,11 +737,10 @@ None.
 
 ## Verdict stability
 
-37 clusters, 34 with all reporting replicates in agreement (91%). Disagreements:
+37 clusters, 35 with all reporting replicates in agreement (94%). Disagreements:
 
 - Claim 6: r1=Verified (compound) · r2=Mostly accurate · r3=Verified (compound)
 - Claim 28: r1=Verified (compound) · r2=Mostly accurate · r3=Verified (compound)
-- Claim 32: r1=— · r2=Verified · r3=Mostly accurate (compound)
 
 ## Goal-Alignment Note
 
