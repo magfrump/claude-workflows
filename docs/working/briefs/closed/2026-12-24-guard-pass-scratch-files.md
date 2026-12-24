@@ -44,3 +44,4 @@ Policy: review
 - Fetching or searching the web, by you or any agent you start: one fetch marks the whole session, and other builds beside you edit instruction files.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`.
 Dispatched: 1
+Applied: Q-533=merged

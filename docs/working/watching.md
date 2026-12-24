@@ -17,7 +17,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | ID | Needs | Question | Opened |
 |---|---|---|---|
 | [Q-067](#q-067--regenerate-skill-eval-reports) | deferred | Q-067: met — the A8 measurement it waited on ran and merged (eddcaf16, Q-320 [1]); the regeneration quest... | 2026-09-26 |
-| [Q-098](#q-098--global-allowlist-after-sandbox) | deferred | Ship a global `permissions.allow` in `hooks/wiring.json` once cc-isolated has a Bash sandbox (Q-088). Branc... | 2026-09-28 |
+| [Q-098](#q-098--global-allowlist-after-sandbox) | deferred | Q-098: met — closed without the list: the auto-approve hook it was built for is gone (Q-475 [1], merged 0... | 2026-09-28 |
 | [Q-167](#q-167--post-install-host-probes) | deferred | At the next release whose install re-blesses, ask the owner for the hint text that the fresh bless prints b... | 2026-10-15 |
 | [Q-276](#q-276--q272-return-with-data) | deferred | Return the run-or-refuse question (Q-272: what the test-confinement script does when it has only its weak t... | 2026-11-11 |
 | [Q-322](#q-322--quarterly-threat-model-walkthrough-due) | deferred | Q-322: met — the owner's T12 verdict came first (Q-327 [2], `docs/human-author/answers-11-20-26.txt` line... | 2026-11-19 |
@@ -31,6 +31,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-529](#q-529--guard-no-space-after-release) | deferred | Does the write guard in the installed image ask about `echo x >CLAUDE.md` (no space after the `>`) in a ses... | 2026-12-24 |
 | [Q-530](#q-530--dev-cycle-read-back-works) | deferred | Did the read-back rule work: after a summary cuts the dev-cycle skill, does the session read the missing pa... | 2026-12-24 |
 | [Q-531](#q-531--review-briefs-recount) | deferred | A month after the release, do review agents still get pointed at the reviewed branch's own skill files? | 2026-12-24 |
+| [Q-535](#q-535--scratch-pass-and-hook-removal-after-release) | deferred | In a container started from the next release, do scratch files pass the write guard, and is the auto-approv... | 2026-12-24 |
 | [Q-161](#q-161--revive-hermeticity-layer2-after-q125) | trigger | When Q-125's sandbox merges (bwrap in the cc-isolated image), decision 017's T2 fires: revive hermeticity l... | 2026-10-14 |
 | [Q-262](#q-262--merge-approval-revisit) | trigger | Q-262: met — merge entries exceeded 11 a week in 3 of the 4 weekly digests after 2026-11-06: 8 (2026-11-1... | 2026-11-06 |
 | [Q-264](#q-264--gloss-rule-falsifier) | trigger | Q-264: met — counted on 2026-11-11 at five entries opened since the install (Q-269 to Q-273): the falsifi... | 2026-11-06 |
@@ -57,6 +58,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-499](#q-499--merge-entries-nothing-forced) | trigger | Does the owner still get a merge entry for a branch that could have merged itself, with no reason that the ... | 2026-12-22 |
 | [Q-509](#q-509--dispatch-before-check-ends-works) | trigger | Does the dev cycle now start builds before its health check ends? | 2026-12-23 |
 | [Q-519](#q-519--open-points-line-falsifier) | trigger | Does the `**Open points:**` line on merge entries tell the owner the truth, and is it of any use? | 2026-12-23 |
+| [Q-536](#q-536--decision-block-after-trim) | trigger | Was it a mistake to shorten how the divergent-design workflow shows a decision (Q-532 [1], merged 470a7441)? | 2026-12-24 |
 <!-- index:end -->
 
 ## Open
@@ -79,26 +81,6 @@ When Q-125's sandbox merges (bwrap in the cc-isolated image), decision 017's T2 
 - **2026-11-11:** Q-125 merged at 3cd6d9bb (Q-267 [1]). The image a session runs is still the old one, so the condition waits on the release (Q-273) and a new sandbox launch.
 - **2026-11-12, later:** the owner chose to keep no sandbox (decision-log row 88). This watch is dormant unless `bwrap` returns to the image some other way.
 - **2026-11-12:** the sandbox was rolled back (7caea26d, Q-277 [3]), and the revert took `bwrap` out of the image, so the condition cannot be met until the sandbox returns. The image sessions run (80b7dabe) has no `bwrap`.
-
-### Q-098 · global-allowlist-after-sandbox
-**Needs:** deferred · **Opened:** 2026-09-28 · **Status:** OPEN
-
-Ship a global `permissions.allow` in `hooks/wiring.json` once cc-isolated has a Bash sandbox (Q-088). Branch `feat/wiring-allowlist-b` holds the 778-rule list, its tests and two review passes. It stays unmerged: without a sandbox, allowed tools leak through their own flags. The hook's shape check (decision log 64) cannot see that.
-
-- **Read:** `docs/reviews/code-fact-check-report-wiring-pass1-5094b99.md` (on that branch) · `docs/reviews/code-fact-check-report-wiring-pass2-e511a14.md` (on that branch; the leak list's source) · decision log 64 · Q-088
-- **Leak list, to use as the sandbox spike's test set.** Each item was approved with no prompt by the 778-rule list and the shape-checked hook, or was run in a scratch repo:
-  - `git diff --no-index /dev/null ~/.claude/.c*` reads the credentials file;
-  - `git log -1 --format=%B --output=/home/node/.claude/settings.json` writes the config volume (`guard-trusted-writes.py` does not catch `--output`);
-  - `git status`, `git diff`, `git log -p` and `git show` run `core.fsmonitor`, `diff.external` and textconv drivers from repo config the agent can edit;
-  - `man -l <file>` and `date -f <file>` read a file (both reproduced by the unit-A pass-2 fact-check).
-  - Not on this list because the hook now refuses them whatever the rules say: bash builtins that evaluate their arguments (`read 'a[$(cmd)]'`, `test -v`, `printf -v`, `mapfile -C`, `hash -p`) and the shell constructs in decision log 64.
-- **Trigger:** Q-125 lands (Q-124 answered [1], build the sandbox) and the sandbox denies reads of `~/.claude/.credentials.json` and writes to `~/.claude/settings*.json`. Then re-run the leak list inside it before merging any list.
-- **Interim:** no global allow list. cc-isolated sessions prompt for commands not in their project's `.claude/settings.json`.
-- **2026-11-11:** Q-125 landed at 3cd6d9bb (Q-267 [1]), with no live run on record. The second half of the trigger, the sandbox denying those reads and writes, is what the live check in Q-273 shows; the leak list waits for it.
-- **2026-11-11, later:** the live check ran on the owner's host and failed (Q-273). The trigger's second half is not met: a sandboxed command still running when the credential is replaced by rename, as a token refresh does, read the new file (`X4-cred-across-rename FAIL`). Reads before a rename and writes to the user settings files were refused, by the verdict's count. No list ships until the roadmap item "a sandboxed command can read the credential after a token refresh" is closed and the check passes, whatever the owner answers to Q-277 (install with the gaps, or hold).
-- **2026-11-12, later:** the owner chose to keep no sandbox (decision-log row 88: "worktree usage is too important"). This watch is dormant: nothing is expected to meet it unless a sandbox is proposed again.
-- **2026-11-12:** Q-277 was answered [3] and main rolled the sandbox back (7caea26d), so no sandbox exists to meet the trigger. It now waits for the sandbox's return, which needs worktree creation under it as well as the two gaps closed (research brief `docs/working/briefs/2026-11-12-sandbox-return-research.md`).
-- **2026-12-23 (iteration 2026-12-23-2234 UTC):** the research merged at 215145a9 (`docs/working/research-2026-12-23-auto-approve-widening.md`, section 3) found that Claude Code runs `git status`, `git diff`, `git log -p` and `git show` with no rule at all, so the third leak above is not one a list would add. Of the list's 778 rules, 8 give nearly all the gain, and only with the auto-approve hook. If Q-475 (whether to remove that hook) is answered [1], this watch closes.
 
 ### Q-301 · test-confinement-fallback-reachable
 **Needs:** trigger · **Opened:** 2026-11-18 · **Status:** OPEN
@@ -358,6 +340,7 @@ Has the container's Claude Code moved past the version the 2026-12-22 probe re-r
 - **2026-12-23 (iteration 2026-12-24-0344 UTC):** the container still prints 2.1.357. Not met.
 - **2026-12-24 (iteration 2026-12-24-0835 UTC):** the container now prints 2.1.358. Its changelog has not been read: a web fetch would mark this session, and skill edits by its builds would then wait on prompts. To read in a session that runs no builds.
 - **2026-12-24 (iteration 2026-12-24-2227 UTC):** the container still prints 2.1.358. **Added to what a version change re-checks,** once Q-533 (scratch files pass the write guard) has merged: work out a running session's scratch folder as `_scratch_roots` in `hooks/guard-trusted-writes.py` does, and see that it exists. If it does not, the prompts on scratch files are back. Measured today for this session: they agree.
+- **2026-12-24 (iteration 2026-12-24-2314 UTC):** the auto-approve hook is gone (07b3aea5), so its two trust probes, asked for in the 2026-12-22-0252 line, are no longer part of a re-run. The scratch-folder check of the line above applies from now on: Q-533 merged at 27d3f489.
 
 ### Q-496 · git-exec-state-release-checks
 **Needs:** deferred · **Opened:** 2026-12-22 · **Status:** OPEN
@@ -507,7 +490,49 @@ A month after the release, do review agents still get pointed at the reviewed br
 - **Wrong:** one that does: agent work, naming the transcript.
 - **Interim:** nothing waits on it.
 
+### Q-535 · scratch-pass-and-hook-removal-after-release
+**Needs:** deferred · **Opened:** 2026-12-24 · **Status:** OPEN
+
+In a container started from the next release, do scratch files pass the write guard, and is the auto-approve hook really gone?
+
+- **Read:** the last sections of `docs/working/research-2026-12-24-guard-pass-scratch-files.md` and `docs/working/research-2026-12-24-retire-auto-approve-hook.md`.
+- **Condition:** the image's `commit=` line is 07b3aea5 or later (release entry Q-528). The cycle checks it itself, in the sandbox.
+- **Met,** both: (1) fed a Write of `AGENTS.md` in a session's own scratch folder, with that session marked as web-tainted, the image's guard says nothing, and for the same name in another folder it asks; (2) `jq '[.hooks[][]?.hooks[]? | .command // "" | select(contains("auto-approve"))] | length'` on the user settings file prints 0, and `command -v shfmt` finds nothing. An entry that stayed: the guide's last bullet (`guides/bare-host-hook-wiring.md`) says why, and the owner deletes it by hand.
+- **Interim:** nothing waits on it.
+
+### Q-536 · decision-block-after-trim
+**Needs:** trigger · **Opened:** 2026-12-24 · **Status:** OPEN
+
+Was it a mistake to shorten how the divergent-design workflow shows a decision (Q-532 [1], merged 470a7441)?
+
+- **Read:** `docs/working/research-2026-12-23-dd-trim-display-template.md`, "For the dev cycle".
+- **Condition,** any one, in a real run or a fixture run on the new text: a decision shown without its comparison or its `▶ recommend [ID]` line; a hypothesis for the recommended option only; a close choice the owner says the block did not help with; a clear decision that names a runner-up the owner finds pointless.
+- **When it fires:** first try the build's own next step, a line in step 4 saying the block is always shown.
+- **Closes unmet:** after ten real decisions made by that workflow in build loops' research docs dated after the release (Q-528), read by the cycle, with none of these.
+- **Interim:** the short list stays.
+
 ## Closed
+
+### Q-098 · global-allowlist-after-sandbox
+**Needs:** deferred · **Opened:** 2026-09-28 · **Status:** ANSWERED
+Q-098: met — closed without the list: the auto-approve hook it was built for is gone (Q-475 [1], merged 07b3aea5 on Q-534 [1]), as the 2026-12-23 line below said it would
+
+Ship a global `permissions.allow` in `hooks/wiring.json` once cc-isolated has a Bash sandbox (Q-088). Branch `feat/wiring-allowlist-b` holds the 778-rule list, its tests and two review passes. It stays unmerged: without a sandbox, allowed tools leak through their own flags. The hook's shape check (decision log 64) cannot see that.
+
+- **Read:** `docs/reviews/code-fact-check-report-wiring-pass1-5094b99.md` (on that branch) · `docs/reviews/code-fact-check-report-wiring-pass2-e511a14.md` (on that branch; the leak list's source) · decision log 64 · Q-088
+- **Leak list, to use as the sandbox spike's test set.** Each item was approved with no prompt by the 778-rule list and the shape-checked hook, or was run in a scratch repo:
+  - `git diff --no-index /dev/null ~/.claude/.c*` reads the credentials file;
+  - `git log -1 --format=%B --output=/home/node/.claude/settings.json` writes the config volume (`guard-trusted-writes.py` does not catch `--output`);
+  - `git status`, `git diff`, `git log -p` and `git show` run `core.fsmonitor`, `diff.external` and textconv drivers from repo config the agent can edit;
+  - `man -l <file>` and `date -f <file>` read a file (both reproduced by the unit-A pass-2 fact-check).
+  - Not on this list because the hook now refuses them whatever the rules say: bash builtins that evaluate their arguments (`read 'a[$(cmd)]'`, `test -v`, `printf -v`, `mapfile -C`, `hash -p`) and the shell constructs in decision log 64.
+- **Trigger:** Q-125 lands (Q-124 answered [1], build the sandbox) and the sandbox denies reads of `~/.claude/.credentials.json` and writes to `~/.claude/settings*.json`. Then re-run the leak list inside it before merging any list.
+- **Interim:** no global allow list. cc-isolated sessions prompt for commands not in their project's `.claude/settings.json`.
+- **2026-11-11:** Q-125 landed at 3cd6d9bb (Q-267 [1]), with no live run on record. The second half of the trigger, the sandbox denying those reads and writes, is what the live check in Q-273 shows; the leak list waits for it.
+- **2026-11-11, later:** the live check ran on the owner's host and failed (Q-273). The trigger's second half is not met: a sandboxed command still running when the credential is replaced by rename, as a token refresh does, read the new file (`X4-cred-across-rename FAIL`). Reads before a rename and writes to the user settings files were refused, by the verdict's count. No list ships until the roadmap item "a sandboxed command can read the credential after a token refresh" is closed and the check passes, whatever the owner answers to Q-277 (install with the gaps, or hold).
+- **2026-11-12, later:** the owner chose to keep no sandbox (decision-log row 88: "worktree usage is too important"). This watch is dormant: nothing is expected to meet it unless a sandbox is proposed again.
+- **2026-11-12:** Q-277 was answered [3] and main rolled the sandbox back (7caea26d), so no sandbox exists to meet the trigger. It now waits for the sandbox's return, which needs worktree creation under it as well as the two gaps closed (research brief `docs/working/briefs/2026-11-12-sandbox-return-research.md`).
+- **2026-12-23 (iteration 2026-12-23-2234 UTC):** the research merged at 215145a9 (`docs/working/research-2026-12-23-auto-approve-widening.md`, section 3) found that Claude Code runs `git status`, `git diff`, `git log -p` and `git show` with no rule at all, so the third leak above is not one a list would add. Of the list's 778 rules, 8 give nearly all the gain, and only with the auto-approve hook. If Q-475 (whether to remove that hook) is answered [1], this watch closes.
 
 ### Q-494 · managed-mods-file-seen-working
 **Needs:** trigger · **Opened:** 2026-12-21 · **Status:** ANSWERED
