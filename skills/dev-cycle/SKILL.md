@@ -1015,14 +1015,15 @@ Never say that there is nothing to decide, or that the change is safe.
 The [3] row says what a bare [3] asks for: every point marked [3], if it says nothing else; with
 no such point, that [3] needs a note. When the brief has used its last dispatch, the line says
 that [3] and [4] start no new loop run.
-REASON is the first of these that applies: the gate refused PATH (its `deny` lines stay with
-the quoted lines at the end); the approved tip changed, for a re-asked entry; the change edits
-gate code (PATH), for a `merge-gate-` heading; this repo's `Build-loop policy:` is review or
-unset; the brief's stated reason ("its brief says ..."); the reason on the `8.` line of the
-record that wrote the brief ("the cycle record says ..."); else "its brief says review, without
-giving a reason". This line never says that the floor or a gate rule holds a path unless a gate
-line for TIP shows it; where a stated reason claims that, give only the kind of file it names.
-The line is the cycle's reading: it changes no verdict and removes no option.
+REASON is the first of these that applies: the gate refused PATH (its `deny` lines stay with the
+quoted lines at the end); the approved tip changed, for a re-asked entry; the change edits gate
+code (PATH), for a `merge-gate-` heading; this repo's `Build-loop policy:` is review or unset;
+the brief's stated reason ("its brief says ..."); the reason on the `8.` line (for a failed
+check's fix brief, the `10.` line) of the record that wrote the brief ("the cycle record says
+..."); else "its brief says review, without giving a reason". This line never says that the
+floor or a gate rule holds a path unless a gate line for TIP shows it; where a stated reason
+claims that, give only the kind of file it names. The line is the cycle's reading: it changes no
+verdict and removes no option.
 
 **A merge refused for files in the main checkout.** When `--merge`, with or without
 `--approved`, refuses with `holds an untracked or ignored PATH, a path the merge adds` or

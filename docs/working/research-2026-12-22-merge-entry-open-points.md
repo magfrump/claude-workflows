@@ -48,7 +48,7 @@ Path A: b is shorter and never worse on the evidence below.
 | Option | Every rule holds | Size | Kept? |
 |---|---|---|---|
 | a. The draft word for word | yes | 46 lines, 3,925 bytes | no |
-| b. The draft's rules, reworded, with choice 1's command | yes | 42 lines, 3,565 bytes before review, 44 and 3,875 after | **yes** |
+| b. The draft's rules, reworded, with choice 1's command | yes | 42 lines, 3,565 bytes before review, 45 and 3,924 after | **yes** |
 | c. b without the points few entries had | no | about 3 lines less | no |
 | d. A reference file read only when an entry is filed | yes | one pointer line | no: the brief puts the paragraph in step 7 |
 
@@ -71,6 +71,7 @@ One-line choices: the specimens of the three forms live in the test, not the ski
   - A commit is named once with every point it meets, so "not reviewed" is not lost under another point.
   - Step 10 gives the loop the entry's ID for every [3], as step 7 already says, and the [3] row asks for a note when no point names [3].
   - The line is in the cycle's own words, since the Rules ban quoted text at column 0.
+- **After the merge of main at ecc696df**: a fix brief for a failed health check is now written in step 10, and its review reason goes on the record's `10.` line, not the `8.` line. The reasons name both.
 - **Known limits.** A commit after the stamp that edits only `docs/working/` or `docs/reviews/`, another brief included, is not listed (the loop prompt forbids that edit). A `Commit:` stamp that is valid but wrong goes unseen.
 - **Smaller changes**: a git call that warned is "not checked" too; at the last dispatch [4] is named beside [3]; the cycle record is the one that wrote the brief; the docs-only words add that no review was required.
 - **Wording only**: "a commit named under one point is not named again" is now "a commit is named once"; "In this line, never state ..." is now "This line never says ...".
@@ -96,11 +97,11 @@ The first five rows and the last were run again with the command and filter the 
 
 **The test fails on the old text.** With the skill of 782b3b75, the new case fails at "no single Open points paragraph", and the two updated cases fail at their changed phrase. With `--sparse`, `--remerge-diff` or `--not refs/heads/main` taken out of the command, the new case fails on the hashes.
 
-**Size.** `skills/dev-cycle/SKILL.md` gains 46 lines and 4,097 bytes (51 lines added, 5 removed; 124,407 to 128,504 bytes). The paragraph is 44 lines and 3,875 bytes of that, against the draft's 46 and 3,925.
+**Size.** Against main at ecc696df, `skills/dev-cycle/SKILL.md` gains 47 lines and 4,146 bytes (52 lines added, 5 removed; 129,448 to 133,594 bytes). The paragraph is 45 lines and 3,924 bytes of that, against the draft's 46 and 3,925.
 
 ## Where the review stands
 
-Pass 1 of at most 3 finished, and its fixes are in. Pass 2 (the final confirming pass, full branch at 7c56d451) did not finish: two of its three fact-check runs reported, the third hung on a probe and was stopped after 32 minutes, and no critic ran. The build loop's rule is to stop when one subagent takes over 30 minutes, so this dispatch ended there. Both reports found the same defect, the missing `--sparse`; it is fixed and tested, and no review has read that fix. The next dispatch runs one full `/code-review` pass, then sets the brief to done. No self-eval was run: one paragraph changes none of its five scores.
+Pass 1 of at most 3 finished, and its fixes are in. Pass 2 (full branch at 7c56d451) did not finish: two of its three fact-check runs reported, the third hung and was stopped after 32 minutes, and no critic ran. Its one behavioural defect, the missing `--sparse`, is fixed and tested. It counts as a pass. The second dispatch merged main in and ran pass 3, the confirming one; the rubric (`docs/reviews/code-review-rubric-2026-12-22-merge-entry-open-points.md`) holds its result. No self-eval was run: one paragraph changes none of its five scores.
 
 ## Gotchas
 

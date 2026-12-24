@@ -1782,7 +1782,7 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
         "Never say that there is nothing to decide, or that the change is safe." "The [3] row says what a bare [3] asks for" "with no such point, that [3] needs a note." "[3] and [4] start no new loop run" || return 1
     # Why the owner is asked: the first reason that applies, so the order is the rule.
     in_order "$o" "REASON is the first of these that applies: the gate refused PATH" "the approved tip changed" "the change edits gate code (PATH), for a ${q}merge-gate-$q heading" \
-        "${q}Build-loop policy:$q is review or unset" "\"its brief says ...\"" "\"the cycle record says ...\"" "else \"its brief says review, without giving a reason\"" \
+        "${q}Build-loop policy:$q is review or unset" "\"its brief says ...\"" "(for a failed check's fix brief, the ${q}10.$q line) of the record that wrote the brief (\"the cycle record says ...\")" "else \"its brief says review, without giving a reason\"" \
         "This line never says that the floor or a gate rule holds a path unless a gate line for TIP shows it; where a stated reason claims that, give only the kind of file it names." \
         "it changes no verdict and removes no option." || return 1
     want "$(sect '### 7. Collect')" "(rows 680, 683; being an enforcement file alone does not put a path there)" || return 1
