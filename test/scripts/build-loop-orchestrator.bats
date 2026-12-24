@@ -636,8 +636,8 @@ shim() {
 
 @test "SKILL.md step 0.1's image-lag paths are GATE_CODE's, on one line of their own: a GATE_CODE change fails here until this test's literal is updated, and a listed path that is not gate code fails (U4c i2 architecture 1)" {
     g="$(bash -c 'source "$1"; printf %s "$GATE_CODE"' _ "$REPO_ROOT/scripts/lib/dev-cycle-read.sh")"
-    P="scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh"
-    [ "$g" = '^scripts/(build-loop|d6|dev-cycle|questions)\.sh$|^scripts/lib/|^skills/dev-cycle/|^devcontainer-config/cc-(exit-scan|gitdir)\.sh$' ] || { echo "GATE_CODE changed: update step 0.1's PATHS line and this test: $g"; return 1; }
+    P="scripts/build-loop.sh scripts/cc-mod-check.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh"
+    [ "$g" = '^scripts/(build-loop|cc-mod-check|d6|dev-cycle|questions)\.sh$|^scripts/lib/|^skills/dev-cycle/|^devcontainer-config/cc-(exit-scan|gitdir)\.sh$' ] || { echo "GATE_CODE changed: update step 0.1's PATHS line and this test: $g"; return 1; }
     q=$'\x60'
     [ "$(grep -cxF "   $q$P$q" "$REPO_ROOT/skills/dev-cycle/SKILL.md")" -eq 1 ] || { grep -n 'scripts/build-loop.sh scripts/' "$REPO_ROOT/skills/dev-cycle/SKILL.md"; return 1; }
     for p in $P; do [[ "$p" =~ $g || "${p}x" =~ $g ]] || { echo "not GATE_CODE: $p"; return 1; }; done
@@ -783,7 +783,7 @@ shim() {
     a="$(sect '### 0. Start and digest')"
     for f in "which refuses until the host checkout is at main's tip" "and the one paste, alone on one line of a fenced block," "The paste runs from a checkout at main's tip" \
         "It refuses, saying which, a checkout that is not at main's tip, and gate code or an installer that is not M's" \
-        "with A, M (all 40 hex digits) and PATHS written out" "Keep its shape: the installer runs only after all eleven checks counted" \
+        "with A, M (all 40 hex digits) and PATHS written out" "Keep its shape: the installer runs only after all twelve checks counted (the ${q}cd$q, the tip, PATHS' nine and the installer)" \
         "each count and the installer sit inside an ${q}if$q or the ${q}case$q, never after a bare ${q}&&$q or an ${q}exit$q" "the whole of it is one quoted word" \
         "Every iteration writes the paste again from its M, in the ${q}image-lag$q entry and in an open ${q}image-off-main$q entry (a stop repeats it in its final message)" "step 7 runs this image check again after a merge" \
         "is installed without being listed in the entry" "is ${q}rev-parse$q inside ${q}\$( )$q, which runs no hook, fsmonitor or pager" "a checkout to reach main's tip included"; do
@@ -1826,4 +1826,33 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
     git checkout -q -b three "$S"; echo t > t.txt; commit_all t; git merge -q --no-edit a b; echo hand > t.txt; git commit -qa --amend --no-edit
     bash -c "$g" _ "$R" "$S" three > "$BATS_TEST_TMPDIR/log" || return 1
     run bash -c "${f/ FILE/ \"\$1\"}" _ "$BATS_TEST_TMPDIR/log"; [[ "$output" == *"diff: warning"* ]] || { echo "the octopus warning was dropped"; show; return 1; }
+}
+
+@test "SKILL.md says how to notice that a summary cut it, where a cut copy still holds the rule, and what to read back (brief 2026-12-23-dev-cycle-skill-read-back)" {
+    K="$REPO_ROOT/skills/dev-cycle/SKILL.md"; q=$'\x60'; last="Never poll for an answer."
+    want() { [[ "$1" == *"$2"* ]] || { echo "missing: $2"; return 1; }; }
+    # r: the rule's paragraph, read from the first 20,000 bytes alone (never more than 20,000 characters), the
+    # smallest copy a summary has left. The blank line after it must be there too, so the rule is not cut itself.
+    r="$(head -c 20000 "$K" | awk '/^\*\*Is this text whole\?\*\*/ { on = 1 } on && /^$/ { print "END"; exit } on' | tr '\n' ' ' | tr -s ' ')"
+    [[ "$r" == *" END " ]] || { echo "the rule is not whole in the first 20,000 bytes: $r"; return 1; }
+    # What whole means (a tail with a hole before it is not), when to check, what to read, and a stop when that fails (H2).
+    for f in "whole only when the newest copy in the conversation, with what you have Read of the file since the last summary and can still see, runs without a gap to this skill's last sentence, the end of its Wait paragraph; a summary's own mention of that sentence does not count" \
+        "before your first action after any summary, and also at the start of every iteration, before step 7, before step 9's land, before step 10 and after step 10's wait for the health check" \
+        "Read ${q}/opt/claude-workflows/skills/dev-cycle/SKILL.md${q} now, from the last heading you can see in the copy to the end of the file, as line ranges with no gap between them" \
+        "A range that failed or came back short is a gap: Read it again." \
+        "Only that file counts: never a worktree's copy, a diff or ${q}git show${q}." \
+        "If the file cannot be read, or a gap stays, that is a stop (the Rules), and the final message says that the skill's text was cut."; do want "$r" "$f" || return 1; done
+    # What the rule names is where it says: the steps, step 9's land, step 10's wait, and the last sentence at the end of the Wait
+    # paragraph and nowhere else, so neither the rule nor any other text in a cut copy can pass for it.
+    for h in '### 7. Collect' '### 9. Record and land' '### 10. Dispatch'; do grep -qxF "$h" "$K" || { echo "no heading: $h"; return 1; }; done
+    want "$(awk '/^### 9\. / { on = 1 } /^### 10\. / { exit } on' "$K")" "Then land WT's branch" || return 1  # sect stops before it
+    want "$(sect '### 10. Dispatch')" "now wait for the check inside this iteration" || return 1
+    w="$(awk '/^Wait \(/ { on = 1 } on' "$K")"
+    [[ "$w" == *"$last" && "$w" != *$'\n\n'* ]] || { echo "the file does not end with the Wait paragraph and its last sentence: $w"; return 1; }
+    n="$(tr '\n' ' ' < "$K" | tr -s ' ' | grep -oF "$last" | wc -l)"; [ "$n" -eq 1 ] || { echo "the last sentence is in the skill $n times"; return 1; }
+}
+
+@test "SKILL.md's Wait paragraph gives every wakeup the prompt /loop /dev-cycle, never bare /dev-cycle (brief 2026-12-23-dev-cycle-skill-read-back)" {
+    w="$(awk '/^Wait \(/ { on = 1 } on' "$REPO_ROOT/skills/dev-cycle/SKILL.md" | tr '\n' ' ' | tr -s ' ')"; q=$'\x60'
+    [[ "$w" == *"Every wakeup's prompt is ${q}/loop /dev-cycle${q}, never bare ${q}/dev-cycle${q}"* ]] || { echo "missing in: $w"; return 1; }
 }

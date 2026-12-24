@@ -58,6 +58,11 @@ substrate for calibrating critic precision, and for noticing that a finding was 
 rather than fixed — survives only in `git log -p`. Every other report this skill produces
 is named per review the same way.
 
+When an agent followed a skill file that is not the installed one, the line
+[SKILL.md's rule](../SKILL.md#which-copy-an-agent-follows) gives (`Skill file: ...`) goes directly
+under the template's `**Scope:**` line, above any Carried forward table.
+A review whose agents all followed installed files needs no line.
+
 **Use this exact format.** A worked example of the format below, kept in sync with it, is
 `test/skills/code-review/rubric-current-format.md`; it is what
 `test/skills/code-review-format-contract.bats` asserts against, so changes to the template

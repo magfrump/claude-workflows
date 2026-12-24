@@ -572,7 +572,7 @@
 #                 "### Q-NNN · merge-STEM-SHA12" (SHA12: TIP's first 12 hex
 #                 digits), or "merge-gate-STEM-SHA12" when a changed path,
 #                 lower-cased, is the gate's own code (the lib's GATE_CODE:
-#                 scripts/build-loop.sh, d6.sh, dev-cycle.sh, questions.sh, anything
+#                 scripts/build-loop.sh, cc-mod-check.sh, d6.sh, dev-cycle.sh, questions.sh, anything
 #                 under scripts/lib/ or skills/dev-cycle/, and
 #                 devcontainer-config/cc-exit-scan.sh and cc-gitdir.sh); then the message
 #                 reads "(build-loop approved merge)" with a second trailer
@@ -2485,7 +2485,7 @@ Run divergent design, seeded with these constraints and your brief's own, for ea
 The owner reads a marker's body without your research doc, so it follows the global instructions' "Gloss every reference" rule: say in plain words what each internal reference is and why it matters here (a Q-ID, a trial or constraint number, a rubric row, a route name, a residual risk's name), and link the doc behind a numbered label other than a Q-ID. A line over $BODY_BYTES bytes is cut, so keep a long gloss or link out of an options table, in a short line of prose above it.
 Force-add your research doc (git add -f docs/working/research-$s.md), so your design records land with your work. Only add commits: never reset, rebase or otherwise move your branch below $5, the commit you were dispatched at.
 End with one marker, an empty commit at your branch tip whose first line is exactly one of:
-- "handoff: ready", once the review-fix loop is clean and your final change sets your brief's Status line from open to done; a tentative pick's question goes after a blank line, under the blocked body's rules;
+- "handoff: ready", once the review-fix loop has ended on one of the exit conditions in workflows/review-fix-loop.md and your final change sets your brief's Status line from open to done; a tentative pick's question goes after a blank line, under the blocked body's rules;
 - "handoff: blocked", with the question after a blank line as plain prose and an options table, at most $BODY_LINES lines of $BODY_BYTES bytes (longer is cut; a commit over $MARKER_MAX bytes is skipped): $BODY_RULE;
 - "handoff: stopped: REASON" (1 to 120 printable ASCII characters, no blank at either end), on a stop condition: adding a dependency, a symlink on a self-merge brief, an edit these rules forbid, or a --check refusal you cannot fix within Paths:.
 Start subagents only for research and review, each with its own scratch directory under $s/ in your scratchpad directory for its working files; each returns its report in its final message, not as a file (Claude Code has refused subagents' report files), and you save what you need. Never start build loops, schedules or agents that outlive your run; never send your branch to a remote, merge into any branch but your own, open a pull request or publish. You may merge the default branch, and no other branch, into your own branch (for example when --check says your branch conflicts with the default branch): "git merge --no-edit refs/heads/$MAIN", with git's default strategy (no -s or -X); resolve any conflict within your brief's scope, then re-run pr-prep's review-fix loop and the tests your brief names. When a conflict cannot be resolved without discarding a change from either side, or needs a path outside your brief's Paths: on a self-merge brief, run "git merge --abort" and end with "handoff: stopped: REASON".

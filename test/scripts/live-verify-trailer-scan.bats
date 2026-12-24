@@ -72,6 +72,12 @@ refused() {
     scan; found "missing $SHA Live-verified,Host-tool-tested devcontainer-config/install.sh $T" "missing $a Live-verified $E"; summary 2 2
 }
 
+@test "the mod check, gated outside devcontainer-config/, is judged as an enforcement file" {
+    change $'x\n\nLive-verified: no' scripts/cc-mod-check.sh
+    change $'x\n\nHost-tool-tested: no' scripts/cc-mod-check.sh
+    scan; found "missing $SHA Live-verified scripts/cc-mod-check.sh"; summary 2 1
+}
+
 @test "each kind needs its own trailer: the other kind's does not count" {
     change $'x\n\nHost-tool-tested: no' "$E"; local a="$SHA" b c d
     change $'x\n\nLive-verified: no' "$T"; b="$SHA"

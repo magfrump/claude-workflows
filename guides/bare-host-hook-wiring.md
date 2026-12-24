@@ -201,7 +201,8 @@ The hook test suites cover the same ground offline: `bats test/hooks/` and
   round in the message, because a background agent's prompt can wait unseen. Its `Edit`
   or `Write` to a soft policy file still asks, and can still wait.
 - The guard's Bash write detection is regex heuristics, not a shell parse, so an
-  obfuscated write can get past it. The backstop is sandbox `denyWrite ~/.claude`, and
+  obfuscated write can get past it, and so can some ordinary ones (`patch`, a Python
+  heredoc; the guard's `TODO(A8)` lists them). The backstop is sandbox `denyWrite ~/.claude`, and
   only where a sandbox is actually configured. The PostToolUse config audit is wired
   for `Edit|Write|MultiEdit` only and exits early for Bash, so it does not cover this
   path. It also reports to the model, not to you.

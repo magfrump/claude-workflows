@@ -11,7 +11,7 @@ when: User requests a full code review or PR review
 
 ## Dependencies
 
-Orchestrates the sub-skills below. Each entry `<name>.md` refers to the skill at `skills/<name>/SKILL.md` (a sibling of this skill's own directory: `~/.claude/skills/` when installed, the repo's `skills/` inside claude-workflows); ensure they exist before use.
+Orchestrates the sub-skills below. Each entry `<name>.md` refers to the skill at `skills/<name>/SKILL.md` in the copy [Which copy an agent follows](#which-copy-an-agent-follows) names; ensure they exist before use.
 
 **Required (always run):**
 - `code-fact-check.md` — verifies factual claims in code comments, docs, and commit messages,
@@ -35,6 +35,26 @@ Orchestrates the sub-skills below. Each entry `<name>.md` refers to the skill at
 - `tech-debt-triage.md` — triggered on large diffs (>10 files or >500 lines)
 - `dependency-upgrade.md` — triggered when dependency manifests change
 - `ui-visual-review.md` — triggered when diff touches UI rendering code
+
+### Which copy an agent follows
+
+Every agent follows the **installed** skill file, `$HOME/.claude/skills/<name>/SKILL.md` with
+`$HOME` expanded, never the copy in the repo or worktree under review: a branch must not change
+the rules of its own review. This holds in claude-workflows itself, where both copies exist, and
+when the branch edits that same skill; its copy is then what the agent reviews, not what it follows.
+A skill's own files (`references/`, `personas.md`, `patterns/`, `guides/`, `workflows/`), linked or
+only named, come from the same copy as its skill file: the installed ones, under `$HOME/.claude/`.
+The `docs/` files a skill names are the project's, not the skill's. Tell each agent both in its
+prompt, and open your own files there.
+
+**No installed copy** (skills not installed on this host, or a skill the branch adds): take the
+first that exists of the path the user or this session gives for that skill, the file beside the
+copy of this skill that this session loaded, and, in claude-workflows only, the checkout's. If
+none does, skip that skill and name the gap. Its own files then come from that same copy, and its
+line covers them. Never use such a file quietly: the plan summary, the chat
+synthesis and the rubric (directly under its `**Scope:**` line) each carry one line per file,
+`Skill file: <name> from <path>, not installed`, ending `; the branch could have edited it` when
+the path is in the repo under review.
 
 > On bad output, see guides/skill-recovery.md
 
@@ -186,7 +206,7 @@ This step is **read-only with respect to the log** during the run, with one exce
 
 ### Step 4: Known critic roles
 
-The orchestrator uses a fixed taxonomy of skills. Do not scan `skills/*.md` at runtime — use the lists below. Each entry `<name>.md` refers to the skill at `skills/<name>/SKILL.md`. (If a listed skill's `SKILL.md` doesn't exist, skip it and note the gap in your plan summary. If the user references a skill not listed here, they can include it via `--include`.)
+The orchestrator uses a fixed taxonomy of skills. Do not scan `skills/*.md` at runtime — use the lists below. Each entry `<name>.md` refers to the skill at `skills/<name>/SKILL.md`. (If [Which copy an agent follows](#which-copy-an-agent-follows) finds no file for a listed skill, skip it and note the gap in your plan summary. If the user references a skill not listed here, they can include it via `--include`.)
 
 **Orchestrators (skip — not reviewers):**
 - `code-review.md` — that's you
@@ -255,6 +275,7 @@ The user can include or exclude any critic:
 Before launching any agents, tell the user:
 - The scope being reviewed
 - Which core critics will run
+- Any agent whose skill file is not the installed one (the line [Which copy an agent follows](#which-copy-an-agent-follows) gives)
 - Which contextual critics were auto-selected (and why)
 - Total agent count (3 fact-check replicates, or 1 on a `--loop-pass`, + N critics, plus one Stage-2.5
   submitted-claims fact-check pass if critics route endorsement claims)
@@ -463,14 +484,16 @@ redundancy on that code (decision log 63, Q-087 [2], amending decision 031's k=1
 
 For each of the three replicate agents:
 
-1. Give the agent the absolute path of the `code-fact-check` skill file this session loaded
-   (e.g. `$HOME/.claude/skills/code-fact-check/SKILL.md` when installed, with `$HOME` expanded)
-   as its instructions.
+1. Give the agent the absolute path of the installed `code-fact-check` skill file
+   (`$HOME/.claude/skills/code-fact-check/SKILL.md`, with `$HOME` expanded; see
+   [Which copy an agent follows](#which-copy-an-agent-follows)) as its instructions.
 2. Tell it to read that whole file with the Read tool, not `cat` (the Bash output cap cuts a
    skill-sized file to a preview), before anything else, and follow it. Sub-agents share your
    filesystem: all 9 agents of the 2026-11-19 A8 pass read their whole skill file by path
-   (`docs/working/research-2026-11-19-code-review-lever3-correction.md`). Paste the contents
-   instead only when the agent cannot reach the path (no file tools, or outside its sandbox).
+   (`docs/working/research-2026-11-19-code-review-lever3-correction.md`). Tell it that its own files (`references/`,
+   `personas.md`, `patterns/`, `guides/`, `workflows/`) come from that same copy and `docs/` files
+   are the project's.
+   Paste the contents instead only when the agent cannot reach the path (no file tools, or outside its sandbox).
 3. Deliver the review material per Step 1's conditional diff-delivery rule (see
    [Inline shared-context prefix](#inline-shared-context-prefix-decision-032-3)): within the
    25k-token budget → the shared block (diff + enclosing-file context, inlined) opens the
@@ -763,7 +786,7 @@ failure).
 7. **Security on enforcement files.** If the reviewed diff touches an enforcement file (a path
    matched by the `enforcement` or the `host_tools` regex in `hooks/live-verify-gate.sh`, which
    mirror `devcontainer-config/cc-isolated.sh`'s `enforcement_files()` and `host_tool_files()`,
-   the owners of the lists, plus `install.sh`; host tools carry their own trailer but are
+   the owners of the lists, plus `install.sh` and `scripts/cc-mod-check.sh`; host tools carry their own trailer but are
    still enforcement files here, decision log row 71),
    run the security critic even on a pass that short-circuits, whatever Stage 1.5 would decide.
    Its findings enter the rubric at their mapped tier, amber included. Only the other critics
@@ -891,9 +914,13 @@ Dispatch each critique to a sub-agent via the Agent tool.
 
 For each critic agent, you MUST:
 
-1. Give the critic the absolute path of its skill file as this session loaded it (e.g.,
-   `$HOME/.claude/skills/security-reviewer/SKILL.md` when installed, expanded) as its instructions
-2. Tell it to read that whole file with the Read tool before anything else and follow it; paste
+1. Give the critic the absolute path of its installed skill file (e.g.,
+   `$HOME/.claude/skills/security-reviewer/SKILL.md`, expanded; see
+   [Which copy an agent follows](#which-copy-an-agent-follows)) as its instructions
+2. Tell it to read that whole file with the Read tool before anything else and follow it, and that
+   its own files (`references/`,
+   `personas.md`, `patterns/`, `guides/`, `workflows/`) come from that same copy and `docs/` files
+   are the project's; paste
    the contents instead only when the agent cannot reach the path (same rule as Stage 1 step 2)
 3. Deliver the review material per Step 1's conditional diff-delivery rule (see
    [Inline shared-context prefix](#inline-shared-context-prefix-decision-032-3)): within the
@@ -1047,7 +1074,7 @@ verdicts into synthesis.
    routed claims stay *pending execution verification* (✅ rows are terminal-pass output,
    and the decision-032 pass economics apply); the terminal pass runs the stage in full.
 3. **Dispatch one fact-check agent** — same mechanics as a Stage-1 replicate: give it
-   the `code-fact-check` skill file by path, deliver the review material per Step 1's conditional
+   the installed `code-fact-check` skill file by path, deliver the review material per Step 1's conditional
    diff-delivery rule, launch with `subagent_type: "general-purpose"` and the **model
    pinned `opus`** exactly as Stage 1 pins it (submitted-claim verdicts feed ✅ rows, so
    this dispatch must not silently degrade either). Supply the collected list under a
@@ -1351,7 +1378,7 @@ capture format, the append procedure, and why the log is not write-only are in
   prompts, merged most-severe-wins, per-claim replicate verdicts recorded, disagreement rate
   reported. Rationale and mechanics live in Stage 1's **Why three**, its loop-aware
   replication paragraph, and the merge steps — the single canonical statement.
-- **Give each agent its skill file by path; it reads the file itself.** Sub-agents share your
+- **Give each agent its installed skill file by path; it reads the file itself.** Sub-agents share your
   filesystem (Stage 1 step 2 has the evidence); paste a skill's contents only when an agent
   cannot reach the path.
 - **Co-located fragments get one composition question, at unchanged severity.** The

@@ -209,6 +209,10 @@ own refusal (`allowManagedModsOnly`).
   four harmless mods and reads what Claude Code did with each. They must load before the
   file exists and be refused after it, or the build stops. The launcher runs the second
   check again before each session, because Claude Code can update itself after the build.
+- **Seen to pass:** on 2026-12-23, in the image built from 09bb6e06 with Claude Code
+  2.1.357, the script printed "refused all four planted mods". A logged-in session there
+  logged a planted mod as left out and did not run it (watch Q-494 in
+  `docs/working/watching.md`).
 - **What the check does not cover:** a logged-in session, where the server can send
   feature flags, and a Claude Code that updates itself during a session, until the next
   launch.
@@ -282,7 +286,9 @@ for six days while every root-run probe reported a healthy boundary (#43 refuted
   `cc-isolated --list` shows the blessed hash and whether it has ever passed.
 - **Repo half — the trailer.** `hooks/live-verify-gate.sh` (PreToolUse on Bash)
   blocks a `git commit` that includes any manifest-hashed file under
-  `devcontainer-config/` unless the message carries a `Live-verified:` trailer.
+  `devcontainer-config/`, `install.sh` there, or `scripts/cc-mod-check.sh`, unless the
+  message carries a `Live-verified:` trailer (a change to comments or blank lines only
+  passes without one).
   Either the hash `--list` shows after a passing probe, or `Live-verified: no — <why,
   and what will run it>`. The gate does not judge the answer; it refuses to let the
   question go unasked. `git log --grep 'Live-verified: no'` lists the outstanding debt.
@@ -318,7 +324,8 @@ Enforcement files are what `enforcement_files()` in `cc-isolated.sh` hashes:
 `Dockerfile`, `devcontainer.json`, `init-firewall.sh`, `cc-sni-proxy.py`,
 `link-claude-home.sh`, `cc-isolated.sh`, the `egress/*.txt` lists, every registered
 `projects/*.profile`, and the staged
-`claude-home/`.
+`claude-home/`. The install stages `scripts/cc-mod-check.sh` under `claude-home/`, so a
+change to that script follows this sequence too.
 
 **Host-only tools are not enforcement files for this sequence** (decision log row 71;
 they still count as enforcement files for code-review's mechanic 7 and RPI's
@@ -342,7 +349,8 @@ accepting it. Their commits carry
 `Host-tool-tested:` (what ran on a host, or `no — <reason>`), not `Live-verified:`.
 
 1. **Unit layer, in the editing session.** `bats test/init-firewall-rules.bats
-   test/cc-isolated-functions.bats test/hooks/live-verify-gate.bats`, `shellcheck
+   test/cc-isolated-functions.bats test/hooks/live-verify-gate.bats`,
+   `bats test/scripts/cc-mod-check.bats` if the mod check changed, `shellcheck
    -S warning` on every touched script, `python3 test/test_cc_sni_proxy.py`
    if the proxy changed (`-m unittest` fails: the stdlib `test` package shadows the
    directory; `test/cc-sni-proxy-unittest.bats` runs it in the full suite). Green
@@ -443,6 +451,7 @@ refresh date, and once that build passes both check steps, drop `DISABLE_AUTOUPD
 
 If exit 4 persists, no mod was admitted, and the log wording has changed, the fix is in
 `judge()` in the script, and in the stub in `test/scripts/cc-mod-check.bats`.
+That commit needs a `Live-verified:` trailer too.
 
 ### Refreshing the image's Claude Code
 

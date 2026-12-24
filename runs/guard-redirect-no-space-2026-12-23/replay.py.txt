@@ -1,0 +1,38 @@
+"""Old and new guard over every recorded Bash command: which answers change?
+
+usage: replay.py OLD_GUARD NEW_GUARD PROJECTS_DIR
+Reads only, and prints counts only: a transcript's text never reaches the output.
+"""
+import collections
+import importlib.util
+import json
+import pathlib
+import sys
+
+
+def load(path, name):
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+old, new = load(sys.argv[1], "old"), load(sys.argv[2], "new")
+sys.excepthook = sys.__excepthook__  # the guard installs its own
+cmds = set()
+for p in pathlib.Path(sys.argv[3]).rglob("*.jsonl"):
+    for line in p.open(encoding="utf-8", errors="replace"):
+        if '"Bash"' not in line:
+            continue
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        content = (row.get("message") or {}).get("content") if isinstance(row, dict) else None
+        for b in content if isinstance(content, list) else []:
+            if isinstance(b, dict) and b.get("type") == "tool_use" and b.get("name") == "Bash":
+                cmds.add(str(b["input"].get("command", "")))
+pairs = collections.Counter((old.bash_targets(c), new.bash_targets(c)) for c in cmds)
+print("distinct commands:", len(cmds))
+for (a, b), n in sorted(pairs.items(), key=str):
+    print(f"{a or 'no opinion'} -> {b or 'no opinion'}: {n}{'' if a == b else '  CHANGED'}")

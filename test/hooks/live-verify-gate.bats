@@ -192,6 +192,43 @@ Live-verified: no — sandbox has no Docker; run cc-isolated --probe-only after 
   [ "$status" -eq 0 ]
 }
 
+@test "scripts/cc-mod-check.sh is gated by Live-verified, though the manifest hashes only its installed copy" {
+  mkdir -p scripts
+  printf '#!/bin/bash\nexit 3\n' > scripts/cc-mod-check.sh
+  git add scripts/cc-mod-check.sh
+  run bash "$HOOK" <<< "$(payload 'git commit -m "x"')"
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"live verification"*"  scripts/cc-mod-check.sh"* ]]
+  [[ "$output" != *"changes a host tool"* ]]
+  run bash "$HOOK" <<< "$(payload 'git commit -m "x" -m "Host-tool-tested: no — n/a"')"
+  [ "$status" -eq 2 ]
+  run bash "$HOOK" <<< "$(payload 'git commit -m "x" -m "Live-verified: no — n/a"')"
+  [ "$status" -eq 0 ]
+  git -c commit.gpgsign=false commit -qm base
+  # A comment-only edit needs no trailer; a changed exit status does.
+  echo '# a note' >> scripts/cc-mod-check.sh
+  git add scripts/cc-mod-check.sh
+  run bash "$HOOK" <<< "$(payload 'git commit -m "x"')"
+  [ "$status" -eq 0 ]
+  sed -i 's/^exit 3$/exit 0/' scripts/cc-mod-check.sh
+  git add scripts/cc-mod-check.sh
+  run bash "$HOOK" <<< "$(payload 'git commit -m "x"')"
+  [ "$status" -eq 2 ]
+  # Moved to an ungated name, it is still gated.
+  git reset -q --hard
+  git mv scripts/cc-mod-check.sh scripts/mods.sh
+  run bash "$HOOK" <<< "$(payload 'git commit -m "x"')"
+  [ "$status" -eq 2 ]
+}
+
+@test "neighbours of scripts/cc-mod-check.sh are not gated" {
+  mkdir -p scripts test/scripts
+  echo x | tee scripts/cc-mod-check.sh.orig scripts/other.sh test/scripts/cc-mod-check.bats > /dev/null
+  git add scripts test
+  run bash "$HOOK" <<< "$(payload 'git commit -m "x"')"
+  [ "$status" -eq 0 ]
+}
+
 @test "ignores non-commit git commands and non-git commands" {
   stage_enforcement
   run bash "$HOOK" <<< "$(payload 'git status')"

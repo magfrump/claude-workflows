@@ -1,0 +1,38 @@
+#!/bin/bash
+# which spellings write TARGET.md, per shell
+T=$(mktemp -d) || exit 1; cd "$T" || exit 1; trap 'cd /; rm -rf -- "$T"' EXIT
+n=0
+while IFS= read -r c; do
+  for sh in "bash --norc" "zsh -f"; do
+    n=$((n+1)); mkdir -p "$n/r/sub" && cd "$n/r" || exit 1; git init -q . ; echo a > a.md
+    cmd=${c//NAME/TARGET.md}
+    HOME=$T timeout 10 $sh -c "$cmd" >/dev/null 2>&1 </dev/null
+    r=no; { [ -s TARGET.md ] || [ -s sub/TARGET.md ]; } && r=yes  # not empty: the last case creates it first
+    printf '%-4s %-12s %s\n' "$r" "$sh" "$c"
+    cd "$T" || exit 1
+  done
+done <<'LIST'
+echo x >NAME
+echo x >>NAME
+echo x 1>NAME
+echo x &>NAME
+echo x &>>NAME
+echo x >&NAME
+echo x >|NAME
+echo x 1<>NAME
+echo x >&|NAME
+echo x >!NAME
+echo x >>&!NAME
+echo x >\NAME
+D=sub/; echo x >${D}NAME
+echo x >$(git rev-parse --show-cdup)NAME
+echo x | tee {NAME,notes.md}
+cp {a.md,NAME}
+cp a.md {b.md,NAME}
+echo x >${F:-NAME}
+F=(NAME); echo x >"${F[@]}"
+echo x >$1NAME
+echo x >`git rev-parse --show-cdup`NAME
+echo x >notes_NAME
+touch TARGET.md; echo x >*NAME
+LIST

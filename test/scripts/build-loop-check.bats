@@ -271,7 +271,7 @@ tree still failed" ] || { echo "$output $stderr"; return 1; }
     refuse=(CLAUDE.md "$INSTR" docs/sub/SKILL.md "$INSTR" Agents.MD "$INSTR" docs/working/CLAUDE.md "$INSTR"
         .claude/rules/x.md "$INSTR" .claude/commands/c.md "$INSTR" scripts/lib/CLAUDE.md "$INSTR"
         .claude/settings.json "$DOT" .envrc "$DOT" .gitattributes "$DOT" docs/x/.y "$DOT" .github/x.yml "$DOT"
-        scripts/build-loop.sh "$GATE" scripts/d6.sh "$GATE" scripts/dev-cycle.sh "$GATE" scripts/questions.sh "$GATE"
+        scripts/build-loop.sh "$GATE" scripts/cc-mod-check.sh "$GATE" scripts/d6.sh "$GATE" scripts/dev-cycle.sh "$GATE" scripts/questions.sh "$GATE"
         scripts/lib/dev-cycle-read.sh "$GATE" scripts/lib/new.sh "$GATE" Scripts/Build-Loop.sh "$GATE"
         skills/dev-cycle/references/x.md "$GATE" Skills/Dev-Cycle/x.sh "$GATE" skills/dev-cycle/SKILL.md "$INSTR"
         docs/imported.md "$IMP" Docs/Imported.md "$IMP" docs/deep.md "$IMP" skills/x/ref.md "$IMP" docs/new.md "$IMP" docs/private.md "$IMP"
@@ -281,7 +281,7 @@ tree still failed" ] || { echo "$output $stderr"; return 1; }
         docs/working/checkpoint-2026-10-02-y.md "$WORK" docs/working/plan-x.md "$WORK" docs/working/notes.md "$WORK"
         docs/working/plan-2026-10-01-xy.md "$WORK" docs/working/scratch/plan-2026-10-01-x.md "$WORK"
         docs/reviews/r-2026-10-01-x.md "$REV")
-    pass=(scripts/other.sh skills/x/helper.md skills/dev-cycle-x/a.md hooks/x.sh install.sh test/x.bats docs/guide.md docs/wt-only.md docs/thoughts/x.md
+    pass=(scripts/other.sh scripts/cc-mod-check.sh.orig test/scripts/cc-mod-check.bats skills/x/helper.md skills/dev-cycle-x/a.md hooks/x.sh install.sh test/x.bats docs/guide.md docs/wt-only.md docs/thoughts/x.md
         workflows/x.md docs/working/plan-2026-10-01-x.md docs/working/Research-2026-10-01-x.md docs/working/test-strategy-2026-10-01-x.md)
     paths=(); for ((i = 0; i < ${#refuse[@]}; i += 2)); do paths+=("${refuse[i]}"); done
     floors "$s" M "${paths[@]}" "${pass[@]}"
