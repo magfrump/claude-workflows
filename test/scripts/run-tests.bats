@@ -97,12 +97,21 @@ wait_for() {
   return 1
 }
 
-# sleeper_fixture <path>: a fast suite whose second test parks in a sleep
-# (pid in $T/sleep.pid) and whose third fails.
+# PARK: the line a fixture test parks with (pid in $T/sleep.pid). The test's
+# process execs into the sleep, so a TERM to the run always leaves the test
+# without a result. Left as a bash waiting for a background sleep, it would run
+# bats' EXIT trap on the TERM, which may record the test as failed: in a serial
+# run, whenever the process reading bats' output outlives the trap's write to
+# it. The pid is written after the first exec, when that trap is already gone,
+# so once the file exists a TERM is safe.
+PARK='exec bash -c '\''echo $$ > "$1"; exec sleep 20'\'' _ "$BATS_TEST_DIRNAME/../sleep.pid"'
+
+# sleeper_fixture <path>: a fast suite whose second test parks and whose third
+# fails.
 sleeper_fixture() {
   fixture "$1" fast \
     '@test "s1" { true; }' \
-    '@test "s2" { sleep 20 & echo $! > "$BATS_TEST_DIRNAME/../sleep.pid"; wait; }' \
+    "@test \"s2\" { $PARK; }" \
     '@test "s3" { false; }'
 }
 
@@ -175,6 +184,20 @@ age_logs() {
   [[ "$output" == *'no "# @category fast|slow" tag in'*untagged.bats* ]]
 }
 
+@test "a category that is neither fast nor slow fails the run and names the file and the tag" {
+  fixture typo.bats fsat '@test "t" { true; }'
+  fixture blank.bats 'fast ' '@test "b" { true; }'
+  local flag
+  for flag in --fast --slow --all; do
+    runner "$flag"
+    echo "$output"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"category fsat is neither fast nor slow"*"in $T/test/typo.bats"* ]]
+    [[ "$output" == *'category fast\  is neither fast nor slow'*"in $T/test/blank.bats"* ]]
+    [[ "$output" != *"alpha.bats"* && "$output" != *"1.."* ]]
+  done
+}
+
 @test "category + FILE: the category flag filters the named files" {
   runner --slow test/alpha.bats test/sub/beta.bats
   [ "$status" -eq 0 ]
@@ -211,6 +234,64 @@ age_logs() {
   runner "test/sub dir/x y.bats"
   [ "$status" -eq 0 ]
   [[ "$output" == *"ok 1 spaced ok"* ]]
+}
+
+# The locked directory is empty, so rm -rf can remove it though nothing unlocks it.
+@test "a directory under test/ the listing cannot read stops the run and is named; naming a FILE still works" {
+  [ "$(id -u)" -ne 0 ] || skip "root reads every directory"
+  mkdir "$T/test/locked"; chmod 000 "$T/test/locked"
+  runner
+  echo "$output"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"ERROR: could not list every test file under test/ in three tries, so no test was run"* ]]
+  [[ "$output" == *"$T/test/locked"*": Permission denied"* ]]
+  [[ "$output" != *"gamma clean output"* ]]
+  [ -z "$(find "$BATS_TEST_TMPDIR" -maxdepth 1 -name 'tmp.*')" ]   # its temp file is gone
+
+  runner test/gamma.bats
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"ok 1 gamma clean output"* ]]
+}
+
+@test "a directory or a file deleted while the listing runs does not fail the run" {
+  local bin="$BATS_TEST_TMPDIR/find-bin" real; real="$(command -v find)"
+  mkdir "$bin" "$T/test/doomed"
+  fixture doomed/z.bats fast '@test "doomed" { true; }'
+  fixture gone.bats fast '@test "gone" { true; }'
+  # The real find. The first call deletes doomed/ after reading its name and before
+  # entering it; the second deletes a file it has listed.
+  cat > "$bin/find" <<EOF
+#!/bin/bash
+"$real" "\$1" '(' -name doomed -exec rm -r {} ';' -false ')' -o '(' "\${@:2}" ')'
+rc=\$?; echo "\$rc" >> "$BATS_TEST_TMPDIR/find.log"
+[ "\$(wc -l < "$BATS_TEST_TMPDIR/find.log")" -ne 2 ] || rm "$T/test/gone.bats"
+exit "\$rc"
+EOF
+  chmod +x "$bin/find"
+  touch "$T/fixed"   # alpha passes
+  PATH="$bin:$PATH" runner
+  echo "$output"
+  [ "$status" -eq 0 ]
+  # The deleted directory failed the first try, the deleted file the second.
+  [ "$(head -3 "$BATS_TEST_TMPDIR/find.log" | tr '\n' ' ')" = "1 0 0 " ]
+  [[ "$output" == *"1..4"* && "$output" != *"doomed"* && "$output" != *"gone"* ]]
+}
+
+@test "a sort that fails partway through the listing stops the run" {
+  local bin="$BATS_TEST_TMPDIR/sort-bin" real; real="$(command -v sort)"
+  mkdir "$bin"
+  # Fails only the listing's call (sort -z), after keeping one file of the list.
+  cat > "$bin/sort" <<EOF
+#!/bin/bash
+[ "\$1" = -z ] || exec "$real" "\$@"
+if [ "\$2" = -o ]; then head -z -n 1 -- "\$3" > "\$3.cut"; mv "\$3.cut" "\$3"; else head -z -n 1; fi
+exit 2
+EOF
+  chmod +x "$bin/sort"
+  PATH="$bin:$PATH" runner
+  echo "$output"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"ERROR: could not list every test file"*"sort failed"* && "$output" != *"1.."* ]]
 }
 
 @test "a run whose first file is in a subdirectory still records its log under .bats/" {
@@ -296,9 +377,7 @@ age_logs() {
 
   runner --failed
   [ "$status" -eq 1 ]
-  # 2 of 3 when s2's own failure line reaches the log before the TERM ends
-  # bats' output reader, which a loaded machine allows.
-  [[ "$output" == *"--failed: the last run ("*") recorded "[12]" of 3 tests: it did not complete"* ]]
+  [[ "$output" == *"--failed: the last run ("*") recorded 1 of 3 tests: it did not complete"* ]]
 }
 
 @test "--failed refuses the log of a run whose setup_file failed" {
@@ -514,13 +593,12 @@ parallel_shim() {
 
 # --- --resume and test-run-report.sh ----------------------------------------
 
-# hang_fixture <path>: a fast suite whose second test parks in a sleep (pid in
-# $T/sleep.pid) while $T/hang exists and passes otherwise, and whose third
-# fails.
+# hang_fixture <path>: a fast suite whose second test parks (see PARK) while
+# $T/hang exists and passes otherwise, and whose third fails.
 hang_fixture() {
   fixture "$1" fast \
     '@test "h1" { true; }' \
-    '@test "h2" { if [ -f "$BATS_TEST_DIRNAME/../hang" ]; then sleep 20 & echo $! > "$BATS_TEST_DIRNAME/../sleep.pid"; wait; fi; }' \
+    "@test \"h2\" { if [ -f \"\$BATS_TEST_DIRNAME/../hang\" ]; then $PARK; fi; }" \
     '@test "h3" { false; }'
 }
 
@@ -567,7 +645,7 @@ kill_hung_run() {
   [[ "$output" == *"Files: 2 selected, 1 complete, 1 partway, 0 not started"* ]]
   [[ "$output" == *"test/hang.bats (1 of 3)"* ]]
   [[ "$output" == *"test/alpha.bats: alpha flaky"* ]]
-  [[ "$output" == *"Next: scripts/run-tests.sh --resume"* ]]
+  [[ "$output" == *"Next: scripts/run-tests.sh --resume"*"A test killed with the run can be listed as failed; --failed re-runs it once the run is complete."* ]]
 
   # --failed refuses the incomplete log and points to --resume.
   runner --failed

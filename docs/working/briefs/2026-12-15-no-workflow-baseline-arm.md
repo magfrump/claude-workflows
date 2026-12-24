@@ -33,6 +33,6 @@ Policy: review
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
 
 review by choice: the run spends the owner's model quota, so the owner reads its harness change before it lands.
-Dispatched: 2
-Applied: Q-464=redispatch
+Dispatched: 3
+Applied: Q-464=redispatch, Q-479=redispatch
 Asked: Q-479@11041282a9c1c5d27b37a1020eb0e3120100ffd9

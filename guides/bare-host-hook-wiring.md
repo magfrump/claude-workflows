@@ -214,9 +214,15 @@ The hook test suites cover the same ground offline: `bats test/hooks/` and
   `env`, `xargs`, ...) or bash builtins other than `cd`, `pwd`, `echo`, `true`,
   `false` and `type`, whatever the allow rules say. Those, and commands it cannot
   parse, fall through to the normal prompt.
-  It emits only `allow` or nothing, and it does not read deny rules: Claude Code
+  It emits only `allow` or nothing, and it leaves deny rules to Claude Code, which
   applies `permissions.deny` even after a hook `allow` (host test Q-082), so the
   credentials backstop is the `Bash(*.credentials.json*)` deny rule alone where no
   sandbox runs (cc-isolated has none). That rule is a string match, so a spelling
-  without the literal name (a glob such as `~/.claude/.c*`) gets past it. The hook
-  header's DENY RULES ARE CLAUDE CODE'S and FAILS CLOSED sections say what is left.
+  without the literal name (a glob such as `~/.claude/.c*`) gets past it.
+  The hook does read whether an `Edit` deny rule exists, only to approve less: with
+  one, it does not approve a write by the commands it knows as writers (`cp`, `mv`,
+  `sed -i` and a few more) when it cannot be sure of the target. The WRITE TARGETS
+  section of the hook's header has the exact rule and the writes that an `Edit` deny
+  may still not stop. The hook also does not approve from a project's allow rules in
+  a workspace you have not trusted in Claude Code (PROJECT RULES NEED TRUST). What is
+  left on deny rules is in DENY RULES ARE CLAUDE CODE'S and FAILS CLOSED.

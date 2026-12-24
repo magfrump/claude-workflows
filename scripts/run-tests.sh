@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Test runner that selectively executes BATS tests by category.
-# Each .bats file must contain a "# @category fast|slow" tag comment.
+# Each .bats file must contain a "# @category fast|slow" tag comment; one with no
+# tag, or with any other category, fails the run before a test starts.
 #
 # Hermeticity convention (enforced by test/fixture-hermeticity.bats):
 # a suite whose code — including sourced/executed repo scripts — can invoke
@@ -56,6 +57,9 @@
 #             resolved). A file named twice runs once. The category flags
 #             filter them; the tag check and report gating apply as in a full
 #             run.
+#
+# Without FILE or --resume, the runner lists the .bats files under test/. When
+# it cannot read a directory there it names it, runs no test and exits 1.
 #
 # Run logs: every run records per-test results in .bats/ at the repo root
 # (gitignored), which is what --failed reads. bats 1.8.2 puts its run-log
@@ -253,9 +257,31 @@ if [[ ${#requested[@]} -gt 0 ]]; then
 elif [[ "$resume" == true ]]; then
   : # filled from .bats/last-run once the lock is held, below
 else
-  while IFS= read -r -d '' file; do
-    candidates+=("$file")
-  done < <(find "$TEST_DIR" -name '*.bats' -print0 | sort -z)
+  # As check 6 of health-check.sh does (_list_shell_files): another session can
+  # delete things during the walk, so a listing counts only when find reported no
+  # error and every listed file is still there; otherwise wait and list again. A
+  # directory find cannot read fails all three tries. A file moved during the walk
+  # to where find has already looked is missed, there and here.
+  listing="$(mktemp)"
+  trap 'rm -f -- "$listing"' EXIT
+  for try in 1 2 3; do
+    (( try == 1 )) || sleep 1
+    listed=true
+    errors="$(find "$TEST_DIR" -name '*.bats' -print0 2>&1 > "$listing")" || listed=false
+    sort -z -o "$listing" -- "$listing" || { errors+=$'\n'"sort failed"; listed=false; }
+    mapfile -d '' -t candidates < "$listing"
+    for file in "${candidates[@]}"; do
+      [[ -e "$file" ]] || { errors+=$'\n'"listed, but gone or out of reach: $file"; listed=false; }
+    done
+    [[ "$listed" == false ]] || break
+  done
+  rm -f -- "$listing"
+  trap - EXIT
+  if [[ "$listed" == false ]]; then
+    echo "ERROR: could not list every test file under test/ in three tries, so no test was run. Make each path below, and the directory it is in, readable, or remove it (if it is gone by now, just rerun):" >&2
+    printf '%s\n' "${errors#$'\n'}" >&2
+    exit 1
+  fi
 fi
 
 # shellcheck source=lib/run-log.sh
@@ -356,7 +382,7 @@ fi
 # Keep the candidates matching the requested category.
 collect_tests() {
   local wanted="$1"
-  local files=() untagged=() file
+  local files=() untagged=() mistagged=() file
 
   for file in "${candidates[@]}"; do
     # Extract the @category tag from the file (first match only)
@@ -369,6 +395,11 @@ collect_tests() {
       untagged+=("$file")
       continue
     fi
+    # Any other category would run under neither --fast nor --slow.
+    if [[ "$tag" != fast && "$tag" != slow ]]; then
+      mistagged+=("$tag" "$file")
+      continue
+    fi
 
     if [[ "$wanted" == "all" || "$tag" == "$wanted" ]]; then
       files+=("$file")
@@ -377,8 +408,11 @@ collect_tests() {
 
   if [[ ${#untagged[@]} -gt 0 ]]; then
     printf 'ERROR: no "# @category fast|slow" tag in %s\n' "${untagged[@]}" >&2
-    return 1
   fi
+  if [[ ${#mistagged[@]} -gt 0 ]]; then
+    printf 'ERROR: category %q is neither fast nor slow ("# @category" tag) in %s\n' "${mistagged[@]}" >&2
+  fi
+  [[ $(( ${#untagged[@]} + ${#mistagged[@]} )) -eq 0 ]] || return 1
 
   [[ ${#files[@]} -eq 0 ]] || printf '%s\n' "${files[@]}"
 }
