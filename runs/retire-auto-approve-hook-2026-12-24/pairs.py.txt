@@ -1,0 +1,61 @@
+"""usage: pairs.py WORKDIR: verdict with the hook against verdict without it.
+
+Reads out/h-gNN (hook wired) and out/c-gNN (no hook) for every group in
+corpus/plan.json. Reuses compare.py's reading of a session's records.
+"""
+import collections
+import json
+import os
+import sys
+
+W = sys.argv[1]
+
+
+def native(d):
+    """compare.py's native(), for any session dir."""
+    if not os.path.exists(os.path.join(d, "api.jsonl")):
+        return {}
+    api = [json.loads(l) for l in open(os.path.join(d, "api.jsonl"))]
+    drv = [json.loads(l) for l in open(os.path.join(d, "driver.jsonl"))]
+    prompted = {json.dumps(r["input"]["command"]) for r in drv
+                if r.get("subtype") == "can_use_tool"}
+    res = {r["id"]: r for r in api if r["kind"] == "tool_result"}
+    v = {}
+    for r in api:
+        if r["kind"] != "issued":
+            continue
+        tr = res.get(r["id"], {})
+        c = tr.get("content")
+        if isinstance(c, list):
+            c = " ".join(x.get("text", "") for x in c)
+        if json.dumps(r["command"]) in prompted or c == "QPP-PROMPTED":
+            v[r["command"]] = "PROMPTED"
+        elif c == "QPP-RAN":
+            v[r["command"]] = "RAN"
+        elif tr.get("is_error") and "denied" in (c or ""):
+            v[r["command"]] = "DENIED"
+        else:
+            v[r["command"]] = "OTHER:" + (c or "")[:80]
+    return v
+
+
+tally, rows, seen = collections.Counter(), [], set()
+for p in json.load(open(os.path.join(W, "corpus", "plan.json")))["plan"]:
+    g = p["group"]
+    with_hook = native(os.path.join(W, "out", "h-" + g))
+    without = native(os.path.join(W, "out", "c-" + g))
+    for it in p["items"]:
+        if (g, it["cmd"]) in seen:
+            continue
+        seen.add((g, it["cmd"]))
+        a = with_hook.get(it["cmd"], "MISSING")
+        b = without.get(it["cmd"], "MISSING")
+        tally[(a, b)] += 1
+        if a != b or a not in ("RAN", "PROMPTED", "DENIED"):
+            rows.append("%s -> %s | %s | %r" % (a, b, g, it["cmd"]))
+print("distinct calls:", len(seen))
+for (a, b), n in sorted(tally.items()):
+    print("with hook %-9s without %-9s %d" % (a, b, n))
+print("not RAN with the hook, RAN without it:",
+      sum(n for (a, b), n in tally.items() if a != "RAN" and b == "RAN"))
+print("\n".join(rows))

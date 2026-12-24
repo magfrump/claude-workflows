@@ -187,8 +187,7 @@ printf '{"tool_name":"Edit","tool_input":{"file_path":"%s/settings.json"}}' "$T"
 rm "$T/settings.json"
 ```
 
-The hook test suites cover the same ground offline: `bats test/hooks/` and
-`bats test/auto-approve-allowed-commands.bats`.
+The hook test suites cover the same ground offline: `bats test/hooks/`.
 
 ## Known accepted gaps
 
@@ -210,23 +209,15 @@ The hook test suites cover the same ground offline: `bats test/hooks/` and
   heredoc commit message that names a hard policy path is denied, because the
   `Co-Authored-By: ... <noreply@anthropic.com>` trailer's closing `>` matches the
   redirect regex. Write the message to a file and use `git commit -F <file>`.
-- `auto-approve-allowed-commands.sh` approves only an allowlist of command shapes
-  (decision log row 64, which closed the filter-coverage gaps row 53 had accepted):
-  literal words, plain `$NAME`, pipes and `&&`/`||`/`;`, and redirects that neither
-  write nor read a path. It never approves substitutions, arithmetic, `[[ ]]`,
-  `VAR=` assignments, `export`, compound commands, interpreters and wrappers (`bash`,
-  `env`, `xargs`, ...) or bash builtins other than `cd`, `pwd`, `echo`, `true`,
-  `false` and `type`, whatever the allow rules say. Those, and commands it cannot
-  parse, fall through to the normal prompt.
-  It emits only `allow` or nothing, and it leaves deny rules to Claude Code, which
-  applies `permissions.deny` even after a hook `allow` (host test Q-082), so the
-  credentials backstop is the `Bash(*.credentials.json*)` deny rule alone where no
-  sandbox runs (cc-isolated has none). That rule is a string match, so a spelling
-  without the literal name (a glob such as `~/.claude/.c*`) gets past it.
-  The hook does read whether an `Edit` deny rule exists, only to approve less: with
-  one, it does not approve a write by the commands it knows as writers (`cp`, `mv`,
-  `sed -i` and a few more) when it cannot be sure of the target. The WRITE TARGETS
-  section of the hook's header has the exact rule and the writes that an `Edit` deny
-  may still not stop. The hook also does not approve from a project's allow rules in
-  a workspace you have not trusted in Claude Code (PROJECT RULES NEED TRUST). What is
-  left on deny rules is in DENY RULES ARE CLAUDE CODE'S and FAILS CLOSED.
+- Where no sandbox runs (cc-isolated has none), the shell backstop for the credentials
+  file is the `Bash(*.credentials.json*)` deny rule alone. Claude Code applies it even
+  after a hook `allow` (host test Q-082). It is a string match, so a spelling without
+  the literal name (a glob such as `~/.claude/.c*`) gets past it.
+- **No hook here approves a command.** `auto-approve-allowed-commands.sh` did, and was
+  removed on 2026-12-24 (decision log row 97): Claude Code now matches piped and compound
+  commands against your allow rules itself. In `auto` mode nothing changes that anyone has
+  seen. In other modes a few one-liners the hook approved ask again, such as
+  `cd DIR && git log` or `cd /tmp; ls` where the project allows `cd`, `git` and `ls`.
+  `install.sh` unwires it (its review shows an `UNWIRE hook:` line). It stays wired only if
+  you put a hook of your own inside the same group, or merge by hand: then each shell
+  command shows a non-blocking error for the missing file until you delete the entry.

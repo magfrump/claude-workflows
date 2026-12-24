@@ -22,18 +22,18 @@
     "rule never matches (Q-049 run 2 saw one fail to block). The linker prunes the",
     "Write twins this file used to emit.",
     "",
-    "Merging is by exact match on each entry, so re-running the linker is idempotent and",
-    "never touches entries this file did not put there. That also means any edit to an",
-    "entry below strands the previous version in an already-merged settings.json: bump it",
-    "in the same commit as a linker run, or prune by hand.",
+    "Re-running the linker is idempotent and keeps entries this file did not put there.",
+    "Hook groups are matched by where their commands live, so a hook edited or removed",
+    "below leaves an already-merged settings.json at the next run. Permission rules are",
+    "matched by their text, so one edited or removed below stays there until pruned by",
+    "hand. hooks/lib/wiring-merge.jq has the exact rules.",
     "",
     "Every hook here is non-blocking EXCEPT guard-trusted-writes.py (denies writes to",
-    "trusted-policy paths), auto-approve-allowed-commands.sh (grants permission) and",
-    "live-verify-gate.sh (blocks a `git commit` of a cc-isolated enforcement file whose",
-    "message has no Live-verified: trailer, or of a host tool with no Host-tool-tested:",
-    "trailer — decision log #45, #71).",
-    "Those three sit on the permission path — see decision 023 for why they are on by",
-    "default and how to opt out (CC_SKIP_HOOK_WIRING=1).",
+    "trusted-policy paths) and live-verify-gate.sh (blocks a `git commit` of a",
+    "cc-isolated enforcement file whose message has no Live-verified: trailer, or of a",
+    "host tool with no Host-tool-tested: trailer — decision log #45, #71).",
+    "Those two sit on the permission path. Decision 023 says how to opt out",
+    "(CC_SKIP_HOOK_WIRING=1).",
     "",
     "The permissions.deny block is not decoration: guard-trusted-writes.py DEFERS on its",
     "HARD tier for the file tools rather than returning 'ask', because a hook 'ask' would",
@@ -42,13 +42,11 @@
     "the HARD tier a no-op for Edit/Write — decision 023 amendment B.",
     "",
     "Bash(*.credentials.json*) is the Bash backstop for the credentials file (Q-070/Q-077).",
-    "Read() rules do not cover Bash, and cc-isolated has no sandbox to deny the read, so",
-    "without it `curl -d @$HOME/.claude/.credentials.json` nested where the auto-approve hook",
-    "does not look (e.g. inside $(( ))) ran with no prompt. Claude Code applies it even",
-    "after auto-approve-allowed-commands.sh says allow (host test Q-082), so that hook does",
-    "not apply Bash deny rules (Q-092). This rule is a string match: a spelling without the",
-    "literal name (a glob such as ~/.claude/.c*) gets past it; see that hook's header, DENY",
-    "RULES ARE CLAUDE CODE'S."
+    "A Read() rule is not made to cover every shell read of the file, and cc-isolated has",
+    "no sandbox to deny the rest, so this rule refuses any command that names it, such as",
+    "`curl -d @$HOME/.claude/.credentials.json`. It holds even when a hook says allow (host",
+    "test Q-082). It is a string match: a spelling without the literal name (a glob such as",
+    "~/.claude/.c*) gets past it."
   ],
 
   "hooks": {
@@ -80,10 +78,6 @@
       {
         "matcher": "Bash",
         "hooks": [
-          {
-            "type": "command",
-            "command": "bash {{CLAUDE_DIR}}/hooks/auto-approve-allowed-commands.sh"
-          },
           {
             "type": "command",
             "command": "bash {{CLAUDE_DIR}}/hooks/live-verify-gate.sh"
