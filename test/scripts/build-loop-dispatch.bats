@@ -112,7 +112,8 @@ lock() { git worktree unlock "$1" 2>/dev/null; git worktree lock --reason "$2" "
         "If the code-review skill is not installed, follow its \"No installed copy\" rule and put the \"Skill file: ...\" line it gives in your rubric; never use another copy without that line."; do
         [[ "$p" == *"$w"* ]] || { echo "missing: $w"; show; return 1; }
     done
-    # Every skills/NAME/ path in the prompt is under ~/.claude/, so none is the worktree's, however it is spelled.
+    # Every skills/NAME/ path in the prompt is under ~/.claude/, whatever stands in front of it. The pattern
+    # does not see skills/NAME with no slash after it, or skills//NAME.
     run grep -oE '[^ ("]*skills/[a-z0-9-]+/[^ )"]*' <<<"$p"
     [ "$status" -eq 0 ] || { echo "no skill path found"; show; return 1; }
     ! grep -vE '^~/\.claude/skills/' <<<"$output" || { echo "not the installed path"; return 1; }

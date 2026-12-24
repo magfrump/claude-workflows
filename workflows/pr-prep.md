@@ -230,7 +230,7 @@ either fixed something silently or waived something silently.
 ~/.claude/scripts/lite-review.py --repo . --range <last-review-commit>..HEAD --mode fix-drift
 ```
 
-In claude-workflows too, run this installed script, not the checkout's; testing a change to it, and a host without it, are covered in the section linked below. Besides comment/doc drift, the check fact-checks prose the fix commits add or change, in the same lite call. Fix any finding immediately as part of the fix batch, including an `unverified claim` (check it, then correct the prose if it is wrong); do not triage it through the tier table. What the check reports, why it is this narrow, and how the call is made are in [review-fix-loop.md § Fix-commit drift check](review-fix-loop.md#fix-commit-drift-check-lite).
+In claude-workflows too, run this installed script, not the checkout's; testing a change to it, a host without it and a run that fails are covered in the section linked below. Besides comment/doc drift, the check fact-checks prose the fix commits add or change, in the same lite call. Fix any finding immediately as part of the fix batch, including an `unverified claim` (check it, then correct the prose if it is wrong); do not triage it through the tier table. What the check reports, why it is this narrow, and how the call is made are in [review-fix-loop.md § Fix-commit drift check](review-fix-loop.md#fix-commit-drift-check-lite).
 
 **d. Re-review.** On the first iteration, run full review skills against the complete diff vs main (a loop that a later session continues takes the range the skill's Step 1 gives). On iterations 2+, scope the re-review to reduce redundant work:
 

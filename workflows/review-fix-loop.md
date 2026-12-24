@@ -178,8 +178,10 @@ at `~/.claude/scripts/` by both install routes (README and the devcontainer link
 the check that reads its own fixes. To test a change to the script on purpose, also run the
 checkout's `scripts/lite-review.py` with the same arguments and record that run as a test of
 the script; it never replaces the installed run. When there is no installed script, or it
-exits non-zero, say so in the rubric under its `**Scope:**` line
-(`Fix-commit drift check: not done, <reason>`) and go on to the full pass.
+exits non-zero or reports an empty diff, say so in the rubric under its `**Scope:**` line,
+one line for each range left unchecked (`Fix-commit drift check: not done for <range>, <reason>`),
+and go on to the full pass. A reply it prints after `PARSE FAILURE` may still hold findings:
+read it as candidate findings first, as with rows not parsed.
 
 ## Divergence detection (stuck-loop signal)
 

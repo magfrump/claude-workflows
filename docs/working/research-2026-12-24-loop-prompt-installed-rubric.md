@@ -21,7 +21,7 @@ Counted with the script under "For the dev cycle", over 30 days of build-loop tr
 | Read `rubric.md` | 76 | 65 |
 | Ran the drift check | 60 | 11 |
 
-One transcript can be in both columns. A read is not proof that the loop followed that copy: a loop that changes `rubric.md` reads it as its own work. [observed, with that limit]
+One transcript can be in both columns, and one of the 60 only quotes the command. A read is not proof that the loop followed that copy: a loop that changes `rubric.md` reads it as its own work. [observed, with that limit]
 
 In the same 30 days, 6 of the 125 build-loop merges changed `rubric.md` and 5 changed `lite-review.py`. Those are the branches where the two copies differ because of the loop's own work. [observed]
 
@@ -29,7 +29,7 @@ In the same 30 days, 6 of the 125 build-loop merges changed `rubric.md` and 5 ch
 
 - The prompt's review line stays one line, directly under the line that names the review-fix loop (`test/scripts/build-loop-dispatch.bats`). [observed]
 - Every one-line `lite-review.py --…` call names `--mode fix-drift` (`test/lite-review-fix-drift-prompt.bats`). [observed]
-- The new `Fix-commit drift check:` line goes under the rubric's Scope line, where the `Skill file:` line goes, not among the first lines that `scripts/lib/rubric-check.sh` reads. [observed]
+- The new `Fix-commit drift check:` line goes under the rubric's Scope line, where the `Skill file:` line goes. `scripts/lib/rubric-check.sh` reads the whole rubric, but no pattern in it matches this line, so the rows and the runs count it reads stay the same. [observed]
 
 ## Prior art
 
@@ -45,9 +45,9 @@ The merge at 20fe7a97: agents follow the installed skill file, and a run with no
 
 ## Choices
 
-- **Which path the prompt names:** `~/.claude/skills/…`, as the skills and workflows do. `/opt/claude-workflows/…` exists only in the container. A `git show` of main's copy works only in this repo. One viable option.
+- **Which path the prompt names:** `~/.claude/skills/…`, the form the workflows use for installed files. Some skills write the same folder as `$HOME/.claude/skills/…`. `/opt/claude-workflows/…` exists only in the container. A `git show` of main's copy works only in this repo. One viable option.
 - **No installed rubric reference:** the prompt points to the skill's "No installed copy" rule and asks for its line. It does not repeat the order of fallbacks.
-- **No installed `lite-review.py`:** go on to the full pass and write that in the rubric. The same holds when the script fails. Constraint H2 (gates fail closed and say what was not enforced) says a cost-saving pre-step falls through to the full step. Running the checkout's script instead would bring back the fault.
+- **No installed `lite-review.py`:** go on to the full pass and write that in the rubric. The same holds when the script fails or reports an empty diff. Constraint H2 (gates fail closed and say what was not enforced) says a cost-saving pre-step falls through to the full step. Running the checkout's script instead would bring back the fault.
 - **Testing a change to the script:** also run the checkout's script and record that run as a test. The installed run stays the check.
 
 ## The router skills (not changed)
@@ -68,7 +68,7 @@ Nine router skills, `pr-prep` among them, say to read the installed workflow "or
 3. Add the `Skill file:` line's place to `chat-synthesis.md`, and the drift-check line's place to `rubric.md`.
 4. Review, then close the brief.
 
-Failure modes considered: the relative path comes back (the prompt test refuses any `skills/` path not under `~/.claude/`); a workflow offers the checkout's script again (the drift-check test); the missing-copy case goes quiet (all three tests). **Rollback:** `git revert` of the merge, then a release.
+Failure modes considered: the relative path comes back (the prompt test refuses a `skills/NAME/…` path that is not under `~/.claude/`; it does not see `skills/NAME` with no slash after it, or `skills//…`); a workflow offers the checkout's script again (the drift-check test refuses the old wording and any change to the new one, not every new way to say it); the missing-copy case goes quiet (all three tests). **Rollback:** `git revert` of the merge, then a release.
 
 **Checked:** with the prompt, either workflow or the chat format put back to its old text, a test fails. Single changes that each fail at least one test: in the prompt, the relative path, no "never from a copy in your worktree", no "never use another copy without that line", an added `./skills/…` path and an added worktree path; in `review-fix-loop.md`, no "in claude-workflows too", "can replace the installed run", and a missing or failed script only noted; one weaker wording each in `pr-prep.md`, `chat-synthesis.md` and `rubric.md`. [observed]
 
