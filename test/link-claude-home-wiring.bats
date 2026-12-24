@@ -230,7 +230,7 @@ EOF
 EOF
   run bash "$LINKER"
   [ "$status" -eq 0 ]
-  run grep -c 'auto-approve' "$DEST/settings.json"
+  run grep -c 'auto-approve-allowed-commands' "$DEST/settings.json"
   [ "$status" -eq 1 ]
   [ "$output" -eq 0 ]
   local name

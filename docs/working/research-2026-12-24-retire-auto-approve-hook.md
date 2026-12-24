@@ -24,7 +24,7 @@ Evidence for the decision itself is in `docs/working/research-2026-12-23-auto-ap
 
 By design it cannot: the hook could only turn a prompt into a run. Checked two ways:
 
-**The corpus, live.** The hook's own test file was recorded, as in the 2.1.354 re-run, and every command issued twice to the real `claude` 2.1.358 in its default mode: once with the hook wired, once without. A fake API and a stub shell, so no model and nothing under test ran (`rerun.out.txt`; the test file has grown, so 223 distinct calls where the earlier runs had 168). [observed]
+**The corpus, live.** The hook's own test file was recorded, as in the 2.1.354 re-run, and every command (all but 15 records with no command, or with settings a test broke on purpose) issued twice to the real `claude` 2.1.358 in its default mode: once with the hook wired, once without. A fake API and a stub shell, so no model and nothing under test ran (`rerun.out.txt`; the test file has grown, so 223 distinct calls where the earlier runs had 168). [observed]
 
 | With the hook | Without it | Calls |
 |---|---|---|
@@ -35,13 +35,13 @@ By design it cannot: the hook could only turn a prompt into a run. Checked two w
 | Asks or denied | **Runs** | **0** |
 | Not issued | Not issued | 2 (their rule set removes the Bash tool) |
 
-The 16 are: a path outside the project, alone or after `cd` (`ls /tmp`, `cd /tmp; ls`), a folder change before a command that writes (`cd sub && mv a b`; before `git` too, by the fact-check's probe), a variable Claude Code cannot check (`cat $HOME/x`), `$'…'` quoting, a closed descriptor (`ls 1>&-`), a heredoc holding a variable.
+`rerun.out.txt` lists the 16. They include `cd /tmp; ls`, `cd sub && mv a b`, `cat $HOME/x`, `echo $'a\tb\n'`, `ls 1>&-` and a heredoc holding `$HOME`. The corpus samples what asks; it gives no rule for it. The review's live probes on the same version found more, every part allowed: `ls /tmp`, `cd sub && ls` and `cd sub && git log` ask, while `cd ./sub && ls` runs.
 
 **The stored verdicts of the 2.1.354 re-run** (`runs/probe-rerun-2-1-354-2026-12-22/expected/retest-verdicts.tsv`): each probe with the real hook against its twin with none, 129 pairs over seven probes. 53 go from running to asking, 0 the other way. That run used the hook from before its narrowing. [observed]
 
 ## What changes for a session outside `auto` mode
 
-Where a project's rules allow the parts, the shapes above ask again, `cd DIR && git log` among them if the project allows `cd` and `git`. With this project's own rules, the hook saved no prompt in 600 real commands (the 2026-12-23 research, section 3). In `auto` mode the 8 commands the hook approved in 30 days run without it. The guide (`guides/bare-host-hook-wiring.md`, last section) says the same.
+Where a project's rules allow the parts, commands like those above ask again, `cd DIR && git log` among them if the project allows `cd` and `git`. With this project's own rules, the hook saved no prompt in 600 real commands (the 2026-12-23 research, section 3). In `auto` mode the 8 commands the hook approved in 30 days run without it. The guide (`guides/bare-host-hook-wiring.md`, last section) says the same.
 
 ## Design choices (one line each; none had 3 viable options)
 
@@ -59,12 +59,12 @@ It shipped, and something was less protected than before. How:
 |---|---|---|
 | 1. A deny lived in the hook | A command the hook refused now runs | It never refused; it only stayed silent. Corpus: 0 calls |
 | 2. The commit gate shared its group | Removing the entry unwires `live-verify-gate.sh` too | A bats case asserts that the gate and the guard are each wired exactly once after the merge |
-| 3. The entry stays behind, pointing at a missing file | `bash MISSING` exits 127. Claude Code treats that as a non-blocking error: an error line on each shell command, no approval, no block | Happens where the user put their own hook into our group, or the merge did not run (`CC_SKIP_HOOK_WIRING=1`, no `jq`, unparseable settings, a hand merge). The guide says so |
+| 3. The entry stays behind, pointing at a missing file | `bash MISSING` exits 127. Claude Code treats that as a non-blocking error: an error line on each shell command, no approval, no block | Happens where the user put their own hook into our group, or the merge did not run (`CC_SKIP_HOOK_WIRING=1`, no `jq`, unparseable settings, a hand merge), or the entry spells the path another way (`$HOME/...`). The guide says so |
 | 4. The credentials rule went with it | The login file becomes readable by a shell command that names it | The rule stays in `hooks/wiring.json`; its bats case stays |
 | 5. More prompts push someone to a wider mode or broader rules | A person tired of prompts allows more than the hook did | Real, and outside this change. The decision-log row names the sign that would bring the hook back |
 | 6. The Dockerfile edit breaks the build or drops a check | The image does not build, or another download loses its hash check | The cut is one whole layer; nothing below uses its variables; elan's hash check is untouched. The image was not built here |
 | 7. A later plugin or hook that says `allow` goes unnoticed | An approval nobody reviewed | Not new: this hook never prevented it |
-| 8. The entry and the old file both stay | The hook goes on approving, with nobody maintaining it | Only for an entry under a former config dir or spelled another way (`$HOME/...`), which the merge takes for the user's own; or a bare host where `install.sh` was not rerun. Today's behaviour, not a new permission. In the new image a leftover copy finds no `shfmt` and says nothing. The guide says to delete the entry |
+| 8. The entry and the old file both stay | The hook goes on approving, with nobody maintaining it | Only for an entry under a former config dir, which the merge takes for the user's own; or a bare host where `install.sh` was not rerun. Today's behaviour, not a new permission. In the new image a leftover copy finds no `shfmt` and gives no answer. The guide says to delete the entry |
 | 9. The way back | A revert months from now restores a copy of an old Claude Code's rule matching, and it approves what the new one would ask about | Decision-log row 97 asks for its tests and trust probes first |
 
 ## Prior art
@@ -86,7 +86,7 @@ Command: `grep -inE 'auto-approve|shfmt|wiring|permission|dockerfile|allow.?rule
 
 ## Plan (as carried out)
 
-1. Wiring entry and comment. 2. Hook and test file deleted. 3. Wiring tests. 4. `shfmt` layer and the elan comment that leaned on it. 5. README and guide. 6. Decision log row 97, decision 023 amendment C. Order: `[1, 2] → 3`, then `[4, 5, 6]` in any order. Size: about 170 changed code lines, plus the 1,832 deleted with the two files.
+1. Wiring entry and comment. 2. Hook and test file deleted. 3. Wiring tests. 4. `shfmt` layer and the elan comment that leaned on it. 5. README and guide. 6. Decision log row 97, decision 023 amendment C. Order: `[1, 2] → 3`, then `[4, 5, 6]` in any order. Size: about 190 changed code lines, plus the 1,832 deleted with the two files.
 
 **Size cap.** The unit is far over the 400-line cap on a review unit (`workflows/pr-prep.md`, step 1a). It cannot be split under it: the two deleted files alone are 1,832 lines. Only the owner can waive the cap. Q-475 [1], the option they chose, reads "The hook, its tests and its wiring go: about 1,800 lines" at the cost of "Reading one merge entry", but it does not use the word waiver. So the work went ahead as one unit on that reading, and the ready marker tells the owner.
 
@@ -102,7 +102,7 @@ With the old `hooks/wiring.json` the first case fails, as does the existing case
 **After the release, in a container started from the new image:**
 
 ```sh
-jq '[.hooks[][]?.hooks[]?.command | select(contains("auto-approve"))] | length' ~/.claude/settings.json
+jq '[.hooks[][]?.hooks[]? | .command // "" | select(contains("auto-approve"))] | length' ~/.claude/settings.json
 ```
 
 - `0` means the entry is gone. Before the release the same command prints `1`.
@@ -115,7 +115,7 @@ Also:
 - The next image build redoes every layer below the removed one. It is slower once, and it installs that day's Claude Code even though `CLAUDE_CODE_REFRESH` did not move, so a failure of the mod check there need not come from this change.
 - Watch Q-492 (re-run the permission probes when Claude Code moves on) also asks for the hook's two trust probes, and three roadmap ideas build on the hook: the version re-probe script (its corpus is the deleted test file, so it must take that from 105c7dc8), "Claude Code can drop a whole settings file the hook accepts", and "The hook reads project settings from its working directory's git root". The last two can close.
 - Decision-log row 53 (the hook's accepted gaps, retired by row 97) still says "Revisit if", so the digest prints it each cycle. Earlier rows are out of this unit's scope; the cycle can close that trigger.
-- `hooks/guard-trusted-writes.py`, `test/hooks/guard-trusted-writes.bats` and one comment in `test/link-claude-home-wiring.bats` still state issue #39344 ("a hook ask overrides a deny") as fact, which the re-tests did not find. `hooks/wiring.json` is corrected here; the rest waits for the build that is changing the guard.
+- `hooks/guard-trusted-writes.py`, `test/hooks/guard-trusted-writes.bats` and one comment in `test/link-claude-home-wiring.bats` still state issue #39344 ("a hook ask overrides a deny") as fact, which the re-tests did not find. `hooks/wiring.json` is corrected here. The rest needs an item of its own once the build that is changing the guard has merged: that build does not plan it.
 
 ## Files read
 

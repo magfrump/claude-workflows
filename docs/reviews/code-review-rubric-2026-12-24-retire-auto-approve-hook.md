@@ -1,8 +1,8 @@
-Commit: 71f3b57f
-Fact-check runs: 1
+Commit: 5e026a41
+Fact-check runs: 1, 3
 # Code Review Rubric
 
-**Scope:** chore/retire-auto-approve-hook, `main...HEAD`; pass 1 at 71f3b57f (full branch, `--loop-pass`, k=1) | **Reviewed:** 2026-12-24 | **Status: ✅ PASSES REVIEW** — every row closed; a confirming pass follows
+**Scope:** chore/retire-auto-approve-hook, `main...HEAD`; pass 1 at 71f3b57f (`--loop-pass`, k=1), pass 2 at 5e026a41 (confirming, k=3), both on the full branch | **Reviewed:** 2026-12-24 | **Status: ✅ PASSES REVIEW** — every row closed; pass 2 raised new ambers, so a third, confirming pass follows
 
 Delivery mode: the shared block (diff without the deleted files' old lines) was given to every agent as one file to read whole, instead of pasted into each prompt.
 
@@ -21,15 +21,19 @@ None.
 
 | # | Finding | Domain | Severity | Source | Legibility-target | Considered overrides | Status | Author note |
 |---|---|---|---|---|---|---|---|---|
-| A1 | Decision 023 amendment C says "the rest stands", but the record's "deep equality" and "strands the old entry" have been false since FP-161 (`docs/decisions/023-wire-hooks-from-the-image.md:179-180`) | Docs | Incorrect (doc-only) / Inconsistent | Fact-check claim 3, api-consistency 1, tech-debt D1 | for-author | — | ✅ Fixed in the pass 1 fix commit | The amendment names both |
-| A2 | "two commands on two lines" is not why a command asks; a path outside the project is (research doc `:38`) | Docs | Incorrect (doc-only) | Fact-check claim 10 (executed) | for-author | — | ✅ Fixed in the pass 1 fix commit | |
-| A3 | The guide calls the `Bash(*.credentials.json*)` rule the shell backstop "alone", against the wiring comment (`guides/bare-host-hook-wiring.md:212-213`) | Docs | Incorrect (doc-only) / Inconsistent | Fact-check claim 16, api-consistency 2 | for-author | — | ✅ Fixed in the pass 1 fix commit | |
-| A4 | The wiring comment states issue #39344 as fact (`hooks/wiring.json:39-40`) | Docs | Stale | Fact-check claim 23 | for-author | — | ✅ Fixed in the pass 1 fix commit | The guard and two test files keep the wording; named under "For the dev cycle" |
-| A5 | Research doc: `shfmt` was named in the README, not in the hook's tests | Docs | Mostly accurate | Fact-check claim 7 | for-author | — | ✅ Fixed in the pass 1 fix commit | |
-| A6 | The merge drops our groups only under events the wiring carries, and drops a user's group that runs only files under the config dir's `hooks/` (research doc `:14`, `hooks/wiring.json:25-29`) | Docs | Mostly accurate / Minor | Fact-check claims 8 and 21, api-consistency 3 | for-author | — | ✅ Fixed in the pass 1 fix commit | |
-| A7 | The old entry also stays when the merge could not run (research doc, guide `:221-223`) | Docs | Mostly accurate / Minor | Fact-check claim 13, api-consistency 4 | for-author | — | ✅ Fixed in the pass 1 fix commit | |
-| A8 | What asks again includes an allowed command on a path outside the project (`guides/bare-host-hook-wiring.md:219-220`) | Docs | Mostly accurate | Fact-check claim 18 (executed) | for-author | — | ✅ Fixed in the pass 1 fix commit | |
-| A9 | The bats comment says the fixture holds "the PreToolUse groups"; one of three is missing (`test/link-claude-home-wiring.bats:214`) | Tests | Mostly accurate | Fact-check claim 27 | for-author | — | ✅ Fixed in the pass 1 fix commit | |
+| A1 | Decision 023 amendment C says "the rest stands", but the record's "deep equality" and "strands the old entry" have been false since FP-161 (`docs/decisions/023-wire-hooks-from-the-image.md:179-180`) | Docs | Incorrect (doc-only) / Inconsistent | Fact-check claim 3, api-consistency 1, tech-debt D1 | for-author | — | ✅ Fixed in 5e026a41 | The amendment names both |
+| A2 (re-fired as A10) | "two commands on two lines" is not why a command asks; a path outside the project is (research doc `:38`) | Docs | Incorrect (doc-only) | Fact-check claim 10 (executed) | for-author | — | ✅ Fixed in 5e026a41 | |
+| A3 | The guide calls the `Bash(*.credentials.json*)` rule the shell backstop "alone", against the wiring comment (`guides/bare-host-hook-wiring.md:212-213`) | Docs | Incorrect (doc-only) / Inconsistent | Fact-check claim 16, api-consistency 2 | for-author | — | ✅ Fixed in 5e026a41 | |
+| A4 | The wiring comment states issue #39344 as fact (`hooks/wiring.json:39-40`) | Docs | Stale | Fact-check claim 23 | for-author | — | ✅ Fixed in 5e026a41 | The guard and two test files keep the wording; named under "For the dev cycle" |
+| A5 | Research doc: `shfmt` was named in the README, not in the hook's tests | Docs | Mostly accurate | Fact-check claim 7 | for-author | — | ✅ Fixed in 5e026a41 | |
+| A6 | The merge drops our groups only under events the wiring carries, and drops a user's group that runs only files under the config dir's `hooks/` (research doc `:14`, `hooks/wiring.json:25-29`) | Docs | Mostly accurate / Minor | Fact-check claims 8 and 21, api-consistency 3 | for-author | — | ✅ Fixed in 5e026a41 | |
+| A7 | The old entry also stays when the merge could not run (research doc, guide `:221-223`) | Docs | Mostly accurate / Minor | Fact-check claim 13, api-consistency 4 | for-author | — | ✅ Fixed in 5e026a41 | |
+| A8 | What asks again includes an allowed command on a path outside the project (`guides/bare-host-hook-wiring.md:219-220`) | Docs | Mostly accurate | Fact-check claim 18 (executed) | for-author | — | ✅ Fixed in 5e026a41 | |
+| A9 | The bats comment says the fixture holds "the PreToolUse groups"; one of three is missing (`test/link-claude-home-wiring.bats:214`) | Tests | Mostly accurate | Fact-check claim 27 | for-author | — | ✅ Fixed in 5e026a41 | |
+| A10 | Pass 2: the write is not what makes `cd sub && mv a b` ask; `cd sub && ls` asks too and `cd ./sub && ls` runs (research doc `:38`, relied on at `:44`) | Docs | Incorrect (doc-only) | Fact-check claim 10b (executed; r1 only) | for-author | — | ✅ Fixed in the pass 2 fix commit | Re-fire of A2. The deeper cause: the text inferred a rule from a sample. It now gives recorded commands and claims no rule |
+| A11 | Pass 2: 15 recorded calls were skipped; `ls /tmp` is not one of the 16 (research doc `:27`, `:38`) | Docs | Mostly accurate | Fact-check claims 9, 10a | for-author | — | ✅ Fixed in the pass 2 fix commit | |
+| A12 | Pass 2: pre-mortem rows 3 and 8: a `$HOME/...` entry gives the error line, not continued approval; a leftover copy without `shfmt` writes to stderr (research doc `:62`, `:67`) | Docs | Mostly accurate | Fact-check claims 13a, 13b | for-author | — | ✅ Fixed in the pass 2 fix commit | |
+| A13 | Pass 2: the unit is 192 changed lines beside the deleted files, not about 170 (research doc `:89`); 5e026a41's message says 2,010 where the count is 2,024 | Docs | Mostly accurate | Fact-check claims 14, 35 | for-author | — | ✅ Fixed in the pass 2 fix commit | The commit message cannot be edited; the later commits carry the right count |
 
 ---
 
@@ -47,6 +51,11 @@ None.
 | C8 | The removal notice sits under "Known accepted gaps" (`guides/bare-host-hook-wiring.md:216-223`) | api-consistency 6 | Informational | for-author | — | Won't-Fix: override-log row |
 | C9 | Row 53 still says "Revisit if"; Q-492 and roadmap ideas rest on the hook; the re-probe harness reads the deleted test file; #39344 in two test files (D2 to D5) | tech-debt | Informational | for-orchestrator-synthesis | — | Deferred: out of the brief's scope; listed under "For the dev cycle"; override-log row |
 | C10 | Row 97's way-back condition is not printed by the digest (D6); the unmerged `feat/wiring-allowlist-b` loses its reason (D7) | tech-debt | Informational | for-author | — | Won't-Fix: override-log row |
+| C11 | Pass 2: the after-release check fails on a hook with no `command` (research doc `:105`) | api-consistency 1, tech-debt T2, fact-check escalation | Minor | for-author | — | Fixed |
+| C12 | Pass 2: the retirement test fails falsely when the temp path contains `auto-approve` (`test/link-claude-home-wiring.bats:233`) | security 1 (executed) | Informational | for-author | — | Fixed |
+| C13 | Pass 2: the leftover #39344 comments were assigned to a build that does not plan them (research doc `:118`) | tech-debt T1 | Low | for-orchestrator-synthesis | — | Fixed: named as an item of its own |
+| C14 | Pass 2: guide §2 gives #39344's check as 2.1.347 only, the wiring comment 2.1.347 to 2.1.354 (`guides/bare-host-hook-wiring.md:94`) | api-consistency 2 | Informational | for-author | — | Won't-Fix: both true; override-log row |
+| C15 | Pass 2: the merge cannot retire the last hook of an event (`hooks/lib/wiring-merge.jq:38`); the retirement test names a file that is gone | tech-debt T3, T4 | Low | for-orchestrator-synthesis | — | Won't-Fix: older than the branch, this removal is not affected; override-log row |
 
 ---
 
@@ -63,7 +72,11 @@ Scan: pre-filter, 176 of 1165 rows
 
 ## ✅ Confirmed Good
 
-Written on the confirming pass.
+| Item | Verdict | Evidence | Source | Legibility-target |
+|---|---|---|---|---|
+| Merging this branch's wiring into settings main's wiring made drops the auto-approve entry, and leaves the guard, the commit gate and the credentials deny once each | ✅ Confirmed | executed: linker run with both wirings, counts 1 to 0 and 1 to 1 | security-reviewer, submitted claim 36 | for-orchestrator-synthesis |
+| The guard, the commit gate, the merge program, `scripts/`, `install.sh`, `link-claude-home.sh` and `docs/constraints.md` are unchanged | ✅ Confirmed | `git diff --stat main...HEAD` on those paths: empty | security-reviewer, submitted claim 37 | for-orchestrator-synthesis |
+| The deleted hook's one decision output was `allow` | ✅ Confirmed | all 1,073 lines read; line 504 is the only emitter; 11 runs | security-reviewer, submitted claim 38 | for-orchestrator-synthesis |
 
 ---
 
