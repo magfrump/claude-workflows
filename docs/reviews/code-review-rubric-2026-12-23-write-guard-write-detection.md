@@ -1,0 +1,97 @@
+Commit: bc0b1a20
+Fact-check runs: 1
+
+# Code Review Rubric
+
+**Scope:** docs/write-guard-write-detection (`main...HEAD`, one document) | **Reviewed:** 2026-12-23 | **Status: ✅ PASSES REVIEW** — single-sample review; absence of findings is not an attestation
+
+Pass 1 of the loop (`--loop-pass`). Line numbers are the document's at `bc0b1a20`. "The document" is `docs/working/research-2026-12-23-write-guard-write-detection.md`. The fixes are in the commit that adds this file and are read by the confirming pass.
+
+---
+
+## 🔴 Must Fix
+
+None. The two high-confidence Incorrect verdicts on the search (A1) concern a design in a document, not code that runs, so they map to 🟡.
+
+| # | Finding | Domain | Severity | Source | Location | Legibility-target | Considered overrides | Status |
+|---|---|---|---|---|---|---|---|---|
+
+---
+
+## 🟡 Must Address
+
+| # | Finding | Domain | Severity | Source | Legibility-target | Considered overrides | Status | Author note |
+|---|---|---|---|---|---|---|---|---|
+| A1 | The line-by-line search loses a flag at the start of a backslash-continued line, once from the hard rules; C1 is not met (`:14`, `:97`) | Correctness | High | Fact-check 5b, 16a | for-author | L121 (A8, unseen writes): a new loss, not a settled one | ✅ Fixed | New search shape that does not cut the text: equal to today's on 57,467 recorded commands and 300,000 random strings, 138 suite cases pass; the case is now a criterion |
+| A2 | "Stopped" is written where "matches a rule" is meant: 55 (32 stop) and 1,094 (194 stop) (`:10`, `:13`) | Accuracy | Medium | Fact-check 1a, 4 | for-author | — | ✅ Fixed | |
+| A3 | `>=x` can reach a protected name through zsh's `=name` or a folder named `=` (`:123`, `:168`) | Correctness | Low | Fact-check 21b | for-author | L1225 (A18, no-space redirect): other form | ✅ Fixed | The pick now needs a space or digit after `>=`; counts redone (98 freed, 53 firing) |
+| A4 | The narrowing frees writes of unseen kinds that a misread word stops today, hard refusals included; C1 and "gives nothing up" deny it (`:16`, `:122`, `:230`) | Security | Medium | security-reviewer 1 | for-author | L121 | ✅ Fixed | C1 reworded, the loss stated in the Summary and first in the bypass table, a replay check added to criterion 4 |
+| A5 | "Steers nobody until it is merged and released" is false for the eval runner and linked projects; candidate 4's exception misses a project's own link (`:192`, `:198`, `:271`) | Security | Medium | security-reviewer 2 | for-author | — | ✅ Fixed | |
+| A6 | Criterion 2 can pass on the unfixed guard, because the suite's helper cannot pass 128 KiB (`:218`) | Test validity | Medium | performance-reviewer 1 | for-author | — | ✅ Fixed | 120 KiB plus a line that must be stopped; run on both guards: 0.1 s and refused on the new one, over 5 s on the old one |
+| A7 | `head -c 100 PATH` already gets no opinion, so that case would pin nothing (`:219`) | Test validity | Medium | Fact-check 25 | for-author | — | ✅ Fixed | |
+| A8 | The bypass table lacks the continued-line family (`:228`) | Completeness | Medium | Fact-check 26 | for-author | — | ✅ Fixed | |
+| A9 | "A self-merged build cannot change one" holds for `SKILL.md` only (`:198`) | Accuracy | Medium | Fact-check 23b | for-author | — | ✅ Fixed | |
+| A10 | "Really fire" is a replay; 442 of 446 hard matches are refusals on record (`:55`) | Accuracy | Low | Fact-check 3b | for-author | — | ✅ Fixed | |
+| A11 | The hold on skill builds dates from 2026-12-23, after most marked sessions (`:77`) | Accuracy | Low | Fact-check 14b | for-author | — | ✅ Fixed | |
+
+---
+
+## 🟢 Consider
+
+| # | Finding | Source | Severity | Legibility-target | Considered overrides | Status |
+|---|---|---|---|---|---|---|
+| C1 | Nothing performs the watch that would reopen decision 1 | security-reviewer 3 | Low | for-author | — | Fixed: a single dated look back, with its method |
+| C2 | The must-stay-stopped cases tested only the soft rule | security-reviewer 4 | Low | for-author | — | Fixed: six hard-rule cases |
+| C3 | The interpreter lookahead is slow on `python3.3.3.../` | performance-reviewer 2 | Low | for-author | — | Fixed: the lookahead stands before the digits |
+| C4 | `SETTINGS_OR_HOOKS` has the same growth and was not named | performance-reviewer 3 | Low | for-author | — | Fixed: one line |
+| C5 | Timings are single wall-clock runs; one second is a tight limit | performance-reviewer 4 | Informational | for-orchestrator-synthesis | — | Fixed: said so; limit is 5 s |
+| C6 | The hand reading of the 55 and the random 60 left no record | Fact-check 9 | Unverifiable | for-orchestrator-synthesis | — | Won't-Fix: a record would hold private transcript text |
+
+---
+
+## ↩️ Considered Overrides
+
+Scan: pre-filter, 121 of 1150 rows
+
+| Override (PR ref / Date) | Prior finding | Original → Override | Reason | This run's treatment |
+|---|---|---|---|---|
+| L121 / 2026-09-21 (A8) | The guard's list of write primitives misses several forms | Deferred until the next change to `WRITE_PRIMITIVE` or a live bypass | Listed in `TODO(A8)` | Inherited: the document measures those forms and gives the answer to cite |
+| L116, L928 (N2) | Pins on the guard's write forms | Deferred, later corrected | Same trigger | Inherited, not re-flagged |
+| L1225 / 2026-12-23 (A18) | A redirect with no space before the name | Moved to its own unit | Built on `fix/guard-redirect-no-space` | Inherited: the document counts on that branch |
+
+---
+
+## ✅ Confirmed Good
+
+| Item | Verdict | Evidence | Source | Legibility-target |
+|---|---|---|---|---|
+| The counts in the tables | ✅ Confirmed | Every table recomputed from the scratch records (25 claims Verified) | Fact-check | for-orchestrator-synthesis |
+| None of the 31 newly refused commands writes what the hard rules protect | ✅ Confirmed | Own query over the 55 newly matched commands | Fact-check 1b | for-orchestrator-synthesis |
+
+---
+
+## ⚠️ Unverified Findings
+
+All findings' evidence resolved.
+
+---
+
+## ⏭️ Skipped Core Critics
+
+| Critic | Reason | Signal |
+|---|---|---|
+| api-consistency-reviewer | No public surface: one research document | `git diff --stat main...HEAD` shows one file under `docs/working/` |
+
+---
+
+## 🧩 Composition check
+
+| Cluster | File / lines | Fragments | Disposition |
+|---|---|---|---|
+| 1 | the document, `:97`, `:122`, `:230` | Fact-check 16a, security 1 | Two separate losses against the same constraint; both fixed (A1, A4) |
+
+---
+
+To pass review: all 🔴 items must be resolved. All 🟡 items must be either fixed or
+carry a qualifying author note (a discoverable TODO or a concrete revisit trigger; see
+"Qualifying author note" in `skills/code-review/references/rubric.md`). 🟢 items are optional.
