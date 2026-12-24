@@ -209,6 +209,10 @@ own refusal (`allowManagedModsOnly`).
   four harmless mods and reads what Claude Code did with each. They must load before the
   file exists and be refused after it, or the build stops. The launcher runs the second
   check again before each session, because Claude Code can update itself after the build.
+- **Seen to pass:** on 2026-12-23, in the image built from 09bb6e06 with Claude Code
+  2.1.357, the script printed "refused all four planted mods". A logged-in session there
+  logged a planted mod as left out and did not run it (watch Q-494 in
+  `docs/working/watching.md`).
 - **What the check does not cover:** a logged-in session, where the server can send
   feature flags, and a Claude Code that updates itself during a session, until the next
   launch.
@@ -282,7 +286,8 @@ for six days while every root-run probe reported a healthy boundary (#43 refuted
   `cc-isolated --list` shows the blessed hash and whether it has ever passed.
 - **Repo half — the trailer.** `hooks/live-verify-gate.sh` (PreToolUse on Bash)
   blocks a `git commit` that includes any manifest-hashed file under
-  `devcontainer-config/` unless the message carries a `Live-verified:` trailer.
+  `devcontainer-config/`, `install.sh` there, or `scripts/cc-mod-check.sh`, unless the
+  message carries a `Live-verified:` trailer.
   Either the hash `--list` shows after a passing probe, or `Live-verified: no — <why,
   and what will run it>`. The gate does not judge the answer; it refuses to let the
   question go unasked. `git log --grep 'Live-verified: no'` lists the outstanding debt.

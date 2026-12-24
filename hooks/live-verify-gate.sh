@@ -11,9 +11,9 @@
 # verified-live receipt (cc-isolated.sh, `--probe-only`).
 #
 # WHAT IT ENFORCES. If the files about to be committed include any enforcement
-# file under devcontainer-config/ (the ones the trust manifest hashes, plus
-# install.sh per decision 035), the commit
-# message must carry a `Live-verified:` trailer. The value is free text on
+# file (the ones under devcontainer-config/ that the trust manifest hashes, plus
+# install.sh per decision 035, plus scripts/cc-mod-check.sh, see `enforcement`
+# below), the commit message must carry a `Live-verified:` trailer. The value is free text on
 # purpose — `Live-verified: 3f2a9c0e1b7d4a6f` (the blessed hash `cc-isolated --list`
 # shows after a passing probe) or `Live-verified: no — <why, and what will run it>`.
 # The gate does not judge the answer; it refuses a commit that leaves the question
@@ -112,8 +112,11 @@ fi
 
 # The enforcement set: what cc-isolated.sh's enforcement_files() hashes, as repo
 # paths. Keep in step with that function. Plus install.sh, which is not hashed but
-# runs on the host and chooses the diff the human reviews (decision 035).
-enforcement='^devcontainer-config/(Dockerfile|devcontainer\.json|init-firewall\.sh|cc-sni-proxy\.py|link-claude-home\.sh|cc-isolated\.sh|install\.sh$|egress/)'
+# runs on the host and chooses the diff the human reviews (decision 035). Plus
+# scripts/cc-mod-check.sh, which that function lists only as an installed copy under
+# claude-home/. It carries `Live-verified:`, not the host-tool trailer, because
+# `cc-isolated --probe-only` runs it in the container.
+enforcement='^devcontainer-config/(Dockerfile|devcontainer\.json|init-firewall\.sh|cc-sni-proxy\.py|link-claude-home\.sh|cc-isolated\.sh|install\.sh$|egress/)|^scripts/cc-mod-check\.sh$'
 # Host-only tools: cc-isolated.sh's host_tool_files() (decision log row 71); keep in
 # step with that function too (a bats test pins both lists in both directions). No
 # live probe can exercise them, so they carry their own trailer, `Host-tool-tested:`
