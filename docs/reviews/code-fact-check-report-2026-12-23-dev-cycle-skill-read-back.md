@@ -1,588 +1,514 @@
-**Commit:** 26e12c37
-
 # Code Fact-Check Report
 
+**Commit:** 91bab84c
+**Replication:** k=3
 **Repository:** /workspace/.worktrees/wt-2026-12-23-dev-cycle-skill-read-back
-**Scope:** branch diff main...HEAD (025837a9..26e12c37, 3 files, 158 insertions) and the commit message
-**Replication:** k=1 (loop pass, decision 031)
-**Checked:** 2026-12-23 (runs at 2026-12-24T03:59Z to 04:03Z)
-**Total claims checked:** 32
-**Summary:** 25 verified, 6 mostly accurate, 0 stale, 1 incorrect, 0 unverifiable
+**Scope:** whole branch, `main...HEAD` (`docs/reviews/` left out), plus its two commit messages
+**Checked:** 2026-12-23
+**Total claims checked:** 27
+**Summary:** 21 verified, 4 mostly accurate, 0 stale, 1 incorrect, 1 unverifiable
 
-Abbreviations:
-- `RD` = `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md`
-- `DS` = `docs/working/research-2026-12-22-dev-cycle-skill-split-design.md`
-- `SK` = `skills/dev-cycle/SKILL.md`
-- `BT` = `test/scripts/build-loop-orchestrator.bats`
-- `W` = the worktree
-- `F` = `/tmp/claude-1000/s/197459234517/scratchpad/2026-12-23-dev-cycle-skill-read-back/fc1` (raw output)
-
-The three design scripts one level above `F` are byte-identical to the design's appendix blocks (compared by script). No claim matches a pattern in `docs/reviews/hallucination-patterns.md`, and none qualifies for a new entry there.
+Merged from the three replicate reports beside this file, most severe verdict first. Each claim's text is the winning replicate's; "Claim N" inside a claim's text, and the logs named R1, R2, R3 or E1 to E8, are that replicate's own. Pass 1's report (26e12c37) was in this file before and is replaced.
 
 ---
 
-## Claim 1: "`skills/dev-cycle/SKILL.md` is 133,843 bytes (133,767 characters) at 025837a9, and the image's copy ... has the same size"
-
-**Location:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:12`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the size and byte identity of the two files; does not mean the image holds the new rule (it does not until a release).
-**Legibility-target:** the cycle filing the watch
-
-`wc` gives 133767 characters and 133843 bytes for both, and `cmp` finds them identical (paraphrased — no quote available because the claim is about file size, not a snippet).
-
-**Evidence:** `skills/dev-cycle/SKILL.md:1`, `/opt/claude-workflows/skills/dev-cycle/SKILL.md:1`
-
----
-
-## Claim 2: "A summary puts back its first 60,000 characters, which now end inside step 4 ... On older Claude Code versions it was 20,000."
-
-**Location:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:12`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers cuts seen in transcripts from 2026-12-02 on and the current file's offsets; does not establish where a future version cuts.
-**Legibility-target:** the cycle filing the watch
-
-Cuts were 20000 on 2.1.334 to 2.1.337 and 60000 on 2.1.347 to 2.1.357. At 025837a9, `### 4. Claim spot-check` starts at character 57,986 and `### 4b.` at 60,513. At HEAD they start at 58,981 and 61,508, so the cut is still in step 4 (paraphrased — no quote available because these are computed offsets). The day's logged cuts show `## Done` as the last heading, because those sessions held an older, shorter copy.
-
-**Evidence:** `skills/dev-cycle/SKILL.md:685-719`; `python3 -I ctx2.py W 2026-11-20`, cwd `F`, exit 0, 2026-12-24T04:02Z, `F/ctx2-all.log`, `F/more.log`
-
----
-
-## Claim 3: "The Rules ... start at character 1,323. The Wait paragraph is the file's last, and its last sentence occurs once"
-
-**Location:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:13` (also `:20`)
-**Type:** Invariant
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** 1,323 is the offset before this branch (HEAD: 2,318); covers exact-text occurrences, not paraphrases of the sentence.
-**Legibility-target:** reviewers
-
-The file ends ``"Answer, then start `/loop /dev-cycle` again." Never poll for an answer.`` (`skills/dev-cycle/SKILL.md:1603`). A whitespace-normalised search finds that sentence once, before and after the change.
-
-**Evidence:** `skills/dev-cycle/SKILL.md:32`, `skills/dev-cycle/SKILL.md:1589-1603`
-
----
-
-## Claim 4: the suite pins the skill by section through `sect`; `ctx2.py`'s marker words are unchanged; no record field and no reference file is added
-
-**Location:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:14,21-22`
-**Type:** Architectural / Invariant
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers this diff only; not every pinned sentence goes through `sect` (the new Wait checks use `awk`).
-**Legibility-target:** reviewers
-
-`sect() { awk -v h="$1" '$0 == h { on = 1; next } ...` is at `BT:24`. `SK:11` still reads "The outer loop. The inner loop". The diff touches three files, with no `references/` path and no record-template line (paraphrased — no quote available because it concerns absence).
-
-**Evidence:** `test/scripts/build-loop-orchestrator.bats:24`, `skills/dev-cycle/SKILL.md:11`
-
----
-
-## Claim 5: "run over 2026-12-23 alone, found 8 summaries that cut the skill and were followed by an iteration on the cut copy. Part of the file was read back after 2 of them."
-
-**Location:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:16`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the local-date record day 2026-12-23 as of 03:59Z (the eighth summary is stamped 2026-12-24T02:45 UTC); does not establish that either read-back was complete.
-**Legibility-target:** the cycle filing the watch
-
-Output: `compactions that cut the skill: 14 ; with an iteration starting on the cut copy: 8 ; of those, part of the file read back: 2` (`F/ctx2-2026-12-23.log`). The two first reads came at 0.0 and 26.9 minutes.
-
-**Evidence:** `python3 -I ctx2.py W 2026-12-23`, cwd `F`, exit 0, 2026-12-24T03:59Z, `F/ctx2-2026-12-23.log`
-
----
-
-## Claim 6: "The commits since the design's last reading (ecc696df) changed only the merge entry's "Open points" line and its neighbours in step 7."
-
-**Location:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:26`
-**Type:** Staleness / Reference
-**Verdict:** Incorrect
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the "changed only ... in step 7" half; the sentence before it ("Yes, all of them" still exist) is Verified in Claim 7.
-**Legibility-target:** the author
-
-`git diff ecc696df 025837a9 -- skills/dev-cycle/SKILL.md` has four hunks, and two are outside step 7:
-- **Step 10's dispatch bullet**, which now reads "whose answer carries a note for the loop or is a merge entry's [3]" and "a bare [3] asks for what its row says".
-- **The Final message paragraph**, which now reads "entries marked, with their open points and anything not checked, if any".
-
-Step 10 is one of the steps the rule names. Neither change moves an occasion, so the conclusion holds. Precise version: "changed step 7's merge entry (the Open points line and its neighbours), one dispatch bullet in step 10 and the final message's list; no step the rule names moved."
-
-**Evidence:** commits cbab1902d..eaa51de48; `skills/dev-cycle/SKILL.md:1521-1522`, `skills/dev-cycle/SKILL.md:1580`
-
----
-
-## Claim 7: the table of steps, and "the rule sits between the intro and `## Rules`, and ends at character 2,316"
-
-**Location:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:26-36`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers existence and order; the step 10 wait happens only when the `1.` line reads `running at`.
-**Legibility-target:** reviewers
-
-- **Headings:** they stand at `SK:866`, `:1223` and `:1488`.
-- **Step 9:** "A run still going 2700 s (45 minutes)" (`SK:1301`) comes before "Then land WT's branch" (`SK:1421`).
-- **Step 10:** "now wait for the check inside this iteration" (`SK:1547`) and "Land as step 9 does (1 to 4), always".
-- **The rule:** it spans characters 1,323 to 2,316.
-
-**Evidence:** `skills/dev-cycle/SKILL.md:20-32`, `:1301`, `:1421`, `:1546-1575`
-
----
-
-## Claim 8: the list of changes from the design's text (failed read-back is a stop; the stop points to the Rules; "a summary's own mention" is new; the wakeup sentence gives its reason), with the reasons citing H2 and S3
-
-**Location:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:38-44`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers completeness against section 6's quoted rule and wakeup bullet; two details of the list are Claims 9 and 10.
-**Legibility-target:** the owner reading the merge entry
-
-A phrase-by-phrase comparison finds no unlisted change to the rule or the wakeup sentence. The design ends "If the file cannot be read, stop." (`DS`, section 6). The skill adds "or the last sentence did not come", "(the Rules)" and "the final message says that the skill's text was cut" (`SK:29-30`). H2 reads "fails closed and loudly" (`docs/constraints.md:6`), and S3 reads "one source of truth per rule ... never restated" (`:17`).
-
-**Evidence:** `docs/working/research-2026-12-22-dev-cycle-skill-split-design.md` section 6 (from line 285), `skills/dev-cycle/SKILL.md:20-30`, `docs/constraints.md:6,17`
-
----
-
-## Claim 9: "The design had them in one of about 75 words. The occasions are the same."
-
-**Location:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:43`
-**Type:** Reference
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the word count of the design's sentence; the six occasions are indeed identical.
-**Legibility-target:** the author
-
-The design's sentence "Before your first action after any summary, ... since the last summary." is 63 words by a whitespace split (paraphrased — no quote available because it is a computed count). Precise version: "about 60 words".
-
-**Evidence:** `docs/working/research-2026-12-22-dev-cycle-skill-split-design.md` section 6, `F/more.log`
-
----
-
-## Claim 10: "The rule says "as line ranges" and gives no size", listed under "What I changed from the design's text"
-
-**Location:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:45`
-**Type:** Reference
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers whether this is a change; the bullet's statements about the rule and the design's expectation are true.
-**Legibility-target:** the owner reading the merge entry
-
-It is not a change. The design's rule already reads "as line ranges with no gap between them, all in one message", also with no size, and the skill keeps those words (`SK:26`). What differs is the design's stated reason: "about 26,000 tokens, over what one Read returns". Precise version: "Kept from the design: ...; its reason did not hold here."
-
-**Evidence:** `docs/working/research-2026-12-22-dev-cycle-skill-split-design.md` section 6, `skills/dev-cycle/SKILL.md:26`
-
----
-
-## Claim 11: "29 of 29 in the design"; "no such wakeup has been seen after 2.1.337"; "`wake.py` ... still shows none since 2026-12-10"
-
-**Location:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:44`
-**Type:** Reference / Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers transcripts on this machine as of 03:59Z; does not establish what `/loop /dev-cycle` adds on the current version.
-**Legibility-target:** the cycle filing the watch
-
-At the design's cutoff: 6 + 7 scheduled + 16 typed = 29, all `FULL dev-cycle`. Now it is 46 of 46. `scheduled /loop ('2026-11-25', '2.1.332') ('2026-12-10', '2.1.337')` is the last-seen line.
-
-**Evidence:** `python3 -I wake.py` (`F/wake.log`) and `python3 -I wake.py 2026-12-23T08:00:00` (`F/more.log`), cwd `F`, exit 0, 03:59Z and 04:02Z; `DS:35`
-
----
-
-## Claim 12: "one Read of the installed copy from step 4b's heading (line 707) returned everything to the last sentence"
-
-**Location:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:45`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** executed
-**Scope:** Reproduced in this reviewer's session, not observed in the author's; other models, versions or a longer file may page.
-**Legibility-target:** reviewers
-
-`### 4b.` is line 707 of the installed file. My single Read from offset 707 with no limit returned lines 707 to the end, "Never poll for an answer." included. Medium only because the author's own Read was not seen.
-
-**Evidence:** Read tool, `/opt/claude-workflows/skills/dev-cycle/SKILL.md:707-1589`, 2026-12-24T04:00Z (tool call with no exit code; output not saved to a file)
-
----
-
-## Claim 13a: the searches and "Nothing gives bare `/dev-cycle` as a wakeup's prompt ... decision log row 72 already say `/loop /dev-cycle`"; the skill's other "wakeup" uses name no prompt
-
-**Location:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:51-54`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the repeated `git grep` with the stated exclusions; the excluded directories were not searched. "Other uses" means those outside the Wait paragraph.
-**Legibility-target:** reviewers
-
-No instruction gives the bare form. The design and its brief mention it only as an observed fact, and `docs/roadmap.md:139` proposes `claude -p "/dev-cycle"` from host cron, which is not a wakeup. Row 72 has "one full cycle per iteration under `/loop /dev-cycle`" (`docs/decisions/log.md:95`). `SK:1295` and `SK:1547` both say "never by a wakeup".
-
-**Evidence:** `docs/decisions/log.md:95`, `skills/dev-cycle/SKILL.md:4`, `:1295`, `:1547`, `:1602-1603`
-
----
-
-## Claim 13b: "The skill is the only place that describes this behaviour"
-
-**Location:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:55`
-**Type:** Architectural
-**Verdict:** Mostly accurate
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** Covers descriptions of wakeup loading and the cut; the skill is the only place that *instructs* the prompt.
-**Legibility-target:** the author
-
-The roadmap's Done line also describes it: "a `/loop` wakeup adds no copy, and after a summary only its first 60,000 characters return" (`docs/roadmap.md:532`). It agrees with the new form, so "nothing else changed" stands. Precise version: "the only place that tells a session what to do".
-
-**Evidence:** `docs/roadmap.md:532`, `docs/working/idea-log.md:549`
-
----
-
-## Claim 14: the FP-082, FP-106, FP-152, FP-156 and FP-163 descriptions; "whether the image holds the file is the installer's own test"
-
-**Location:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:59-62`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** The installer tests cover the `skills` directory and the image copy with stubs; none names `skills/dev-cycle/SKILL.md`.
-**Legibility-target:** reviewers
-
-FP-082, FP-106 and FP-156 carry `cause:vacuous-assertion`. FP-152 is `sed-range-runs-past-file-into-concatenated-siblings-heading`, and FP-163 is `all-tests-relocate-the-subject-so-real-default-is-untested`. The installer side is `[ -d "$root/devcontainer-config/claude-home/skills" ]` (`test/cc-isolated-functions.bats:940`).
-
-**Evidence:** `docs/failure-patterns.md:225,249,295,299,306`, `test/cc-isolated-functions.bats:826-840,939-962`
-
----
-
-## Claim 15: "`scripts/confine-tests.sh --probe` exits 3 here. Its first line: ..."
-
-**Location:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:64`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the probe and the hermeticity lint (exit 0, "146 test file(s) checked, no unstubbed network spawns"); I did not rerun the full `scripts/run-tests.sh`.
-**Legibility-target:** reviewers
-
-Exit 3; the first line is word for word as quoted.
-
-**Evidence:** `scripts/confine-tests.sh --probe` and `scripts/hermeticity-lint --root .`, cwd `W`, exits 3 and 0, 2026-12-24T04:01Z (about), `F/probe.log`, `F/lint.log`
-
----
-
-## Claim 16: "about 40 lines. The skill is not an enforcement file by `hooks/live-verify-gate.sh`'s patterns"
-
-**Location:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:68`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers this hook's two patterns; the skill is still gate code for the merge gate.
-**Legibility-target:** reviewers
-
-14 + 27 = 41 lines outside the research doc. The patterns begin `enforcement='^devcontainer-config/(` (`hooks/live-verify-gate.sh:116`) and `host_tools='^devcontainer-config/(`.
-
-**Evidence:** `hooks/live-verify-gate.sh:116-124`
-
----
-
-## Claim 17: "Each change below was made to the skill by a script, and the test named went red"
-
-**Location:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:70-78`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Every listed change was reproduced, each of the six occasions and the three step headings separately; four clauses the table does not list can go with both tests green (Claim 28).
-**Legibility-target:** reviewers
-
-In a scratch clone at 26e12c37 the unchanged file passes both tests. Each listed change turned exactly the named test red, with a message naming its subject.
-
-**Evidence:** `timeout 550 python3 ../mut.py` (runs `bats -f 'brief 2026-12-23-dev-cycle-skill-read-back' test/scripts/build-loop-orchestrator.bats` per change), cwd `F/c1`, exit 0, 2026-12-24T04:00:24Z to 04:01:14Z, `F/mut.log`
-
----
-
-## Claim 18: the restated "It did not work if" test and steps 1 to 4 for running it
-
-**Location:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:82-89`
-**Type:** Behavioral / Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers agreement with the design's test, the command, the list's position and fields; does not establish that the 6-summary threshold is well chosen.
-**Legibility-target:** the cycle filing the watch
-
-The condition matches the design's: first 6, on a cut copy, within 5 minutes of the first response, last heading to end. The command runs as written. `print(sorted(ev))` is followed by exactly two more prints, so "last but two" is right, and its tuples hold the six fields in the order given. `other` is the script's fallback for a command with no `N,Mp` range.
-
-**Evidence:** `DS` section 6 and Appendix B; `python3 -I ctx2.py W 2026-12-23`, cwd `F`, exit 0, 2026-12-24T03:59Z, `F/ctx2-2026-12-23.log`
-
----
-
-## Claim 19: "The script prints counts, times and headings only."
-
-**Location:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:91`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers what is printed; the intended point, that no conversation text is printed, holds in all my runs.
-**Legibility-target:** the cycle filing the watch
-
-It also prints read ranges (which step 3 of the same list relies on), Claude Code versions, model names and iteration names. It writes `ctx2.json` to the current directory too: `json.dump(out,open('ctx2.json','w'))`. Precise version: "no conversation text: only counts, times, headings, line ranges, versions and iteration names".
-
-**Evidence:** `DS` Appendix B, `F/ctx2-2026-12-23.log`, `F/ctx2-all.log` (runs as in Claims 5 and 2)
-
----
-
-## Claim 20: "If it says "cannot tell", the test has no result and the script needs repair."
-
-**Location:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:91` (repeated at `:114`)
-**Type:** Error-handling
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** "No result" holds for all three "cannot tell" exits; "needs repair" holds for two of them.
-**Legibility-target:** the cycle filing the watch
-
-The third exit is `if not days: sys.exit('cannot tell: no cycle record on or after that day')`. It fires on a healthy script whenever DAY has no record yet. That is the normal state when the watch is filed on release day with DAY set to the day after. I reproduced it with DAY 2026-12-24. Followed literally, line 114 would file a false repair item. Missing qualifier: "unless it says 'no cycle record on or after that day', which means run it again later". The design's own watch text has the same gap.
-
-**Evidence:** `DS` Appendix B; `python3 -I ctx2.py W 2026-12-24`, cwd `F`, exit 1, 2026-12-24T04:03Z (about), `F/day24.log`
-
----
-
-## Claim 21: "about 9 days"; the "For the dev cycle" outcomes, option 10, and the interim
-
-**Location:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:91,109-117`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers agreement with the design; does not predict the actual rate.
-**Legibility-target:** the cycle filing the watch
-
-The design has "Six such compactions take about 56 iterations, or 9 days", "If it fails, build option 10, the hook ... and do not build unit 2", and the same interim and the same two facts to note in its own "For the dev cycle" items 2 and 3.
-
-**Evidence:** `DS` section 6 and "For the dev cycle" (from line 328)
-
----
-
-## Claim 22: "A long conversation is summarized without warning, and then only the first part of this skill comes back."
+## Claim 1: "A long conversation is summarized without warning, and then only the first part of this skill comes back."
 
 **Location:** `skills/dev-cycle/SKILL.md:20-21`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers every skill put-back seen since 2026-12-02 (31 cuts, all at 20,000 or 60,000); "without warning" was not separately tested.
-**Legibility-target:** the orchestrator session
+**Scope:** Covers what Claude Code 2.1.336 to 2.1.357 put back in this machine's transcripts; does not establish later versions, or the "without warning" wording.
 
-See Claim 2. The file is 134,897 characters, well over either cut.
-
-**Evidence:** `F/more.log` (run as in Claim 2)
+All 14 cuts in the 2026-12-23 run print 60000 characters. Older ones print 20000 (paraphrased — no quote available because the output is a long tuple list).
+**Evidence:** `R1/run2.log`, `R1/d/out.log`
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=— · r3=Verified
+**Replicate annotations:** r3: "Covers the text at that commit and the cut size seen in transcripts; does not establish that a model follows the rule or that the cut size will hold."
 
 ---
 
-## Claim 23: the named occasions, and "this skill's last sentence, the end of its Wait paragraph"
+## Claim 2: the occasions: "before your first action after any summary … the start of every iteration, before step 7, before step 9's land, before step 10 and after step 10's wait for the health check"
 
-**Location:** `skills/dev-cycle/SKILL.md:21-24`
+**Location:** `skills/dev-cycle/SKILL.md:24-26`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers that each occasion exists where named; the steps themselves carry no reminder, so following the rule depends on the reader.
-**Legibility-target:** the orchestrator session
+**Scope:** Covers that each named place exists, in that order; does not establish that a model performs the check there.
 
-- **Start of iteration:** "Start every iteration in this order" (`SK:296`).
-- **Step 7:** `SK:866`.
-- **Step 9's land:** "Then land WT's branch" (`SK:1421`).
-- **Step 10:** `SK:1488`, with its health-check wait at `SK:1547`.
-- **Last sentence:** `SK:1603`, inside the paragraph that opens "Wait (D12, Q-152 [2])" (`SK:1589`).
-
-**Evidence:** `skills/dev-cycle/SKILL.md:296,866,1223,1421,1488,1547,1589-1603`
+`### 7. Collect` (`:867`), `### 9. Record and land` (`:1224`), "Then land WT's branch (D13" in step 9, `### 10. Dispatch` (`:1489`), and "now wait for the check inside this iteration, never by a wakeup" (`:1548`). (Excerpts end inside their steps; steps 7, 9 and 10 read whole, in the installed copy.)
+**Evidence:** `skills/dev-cycle/SKILL.md:867`, `:1224`, `:1489`, `:1548`
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified (compound) · r3=Verified
+**Replicate annotations:** r2: "Covers the occasions, the last sentence, the path, the stop and the rule's internal agreement; does not establish that a model follows it." · r3: "Covers that each named place and the file exist; does not establish that a session notices a summary."
 
 ---
 
-## Claim 24: "that is a stop (the Rules), and the final message says that the skill's text was cut"
+## Claim 3: "this skill's last sentence, the end of its Wait paragraph"
 
-**Location:** `skills/dev-cycle/SKILL.md:29-30`
+**Location:** `skills/dev-cycle/SKILL.md:23`
+**Type:** Invariant
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers position and uniqueness in the file at HEAD, line breaks normalized; does not establish that a summary never quotes the sentence (the rule handles that separately).
+
+The file ends `"Answer, then start `/loop /dev-cycle` again." Never poll for an answer.` (`:1604`). The sentence occurs once, and the rule describes it without quoting it.
+**Evidence:** `skills/dev-cycle/SKILL.md:1604`, `R1/off.log`
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified (compound) · r3=Verified (compound)
+**Replicate annotations:** r2: "Covers the occasions, the last sentence, the path, the stop and the rule's internal agreement; does not establish that a model follows it." · r3: "Covers that each named place and the file exist; does not establish that a session notices a summary."
+
+---
+
+## Claim 4: the path "/opt/claude-workflows/skills/dev-cycle/SKILL.md", and "Only that file counts"
+
+**Location:** `skills/dev-cycle/SKILL.md:27-30`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers this container's image: the file exists, is root-owned and read-only, and is what `~/.claude/skills` links to; does not establish other images.
+
+`-r--r--r-- 1 root root 133843`, and `/home/node/.claude/skills -> /opt/claude-workflows/skills`. The Dockerfile has `COPY claude-home/ /opt/claude-workflows/` (`devcontainer-config/Dockerfile:516`). The installed copy differs from HEAD only by this branch's 16 added lines and 1 removed.
+**Evidence:** `devcontainer-config/Dockerfile:516`, `:533-535`, `R1/run2.log`
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified (compound) · r3=Verified (compound)
+**Replicate annotations:** r2: "Covers the occasions, the last sentence, the path, the stop and the rule's internal agreement; does not establish that a model follows it." · r3: "Covers that each named place and the file exist; does not establish that a session notices a summary."
+
+---
+
+## Claim 5: the no-gap condition, the reread and "that is a stop (the Rules), and the final message says that the skill's text was cut" agree with each other and with the Rules
+
+**Location:** `skills/dev-cycle/SKILL.md:21-31`
 **Type:** Error-handling
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers agreement with the Rules' definition; the Rules' worktree clean-up points to step 0.3, which a 20,000-character cut would not include.
-**Legibility-target:** the orchestrator session
+**Scope:** Covers consistency of the text; does not establish that the Rules list this stop by name (they do not; the rule's pointer is what makes it one) or that it is followed.
 
-The Rules say "Each stop ends the iteration there ... and is filed once ... either way also in the final message" (`SK:88-94`). The Rules section ends at character 14,437, inside both cuts.
-
-**Evidence:** `skills/dev-cycle/SKILL.md:82-98`
+A failed or short range "is a gap: Read it again", and "a gap stays" leads to the stop, so the parts chain. The Rules say "Each stop / ends the iteration there", "is filed once", and "also in the final message" (`:89-95`). Starting at the last visible heading covers a cut inside a section.
+**Evidence:** `skills/dev-cycle/SKILL.md:20-31`, `:79-99`
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified (compound) · r3=Verified
+**Replicate annotations:** r2: "Covers the occasions, the last sentence, the path, the stop and the rule's internal agreement; does not establish that a model follows it." · r3: "Covers agreement with the Rules' definition and that a 20,000-character copy holds it; does not establish what a stop means between iterations, where there is none to end." · r3: "Covers the logic of the paragraph; does not establish compliance."
 
 ---
 
-## Claim 25: "Read `/opt/claude-workflows/skills/dev-cycle/SKILL.md` ... Only that file counts"
+## Claim 6: "never bare `/dev-cycle`, which adds this whole skill to the conversation again each time"
 
-**Location:** `skills/dev-cycle/SKILL.md:24-29`
+**Location:** `skills/dev-cycle/SKILL.md:1600-1602`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers every `/dev-cycle` prompt recorded here on 2.1.334 to 2.1.357; does not establish that `/loop /dev-cycle` adds none on the current version (the sentence does not say so).
+
+`wake.py`: 27 scheduled (15 after a cut, 12 with a full copy present) and 19 typed, 46 of 46 `FULL dev-cycle`.
+**Evidence:** `R1/wake.log`
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers `/dev-cycle` typed or as a wakeup prompt on Claude Code 2.1.334 to 2.1.357; does not cover the skill being called through the Skill tool, or later versions." · r3: "Covers all observed `/dev-cycle` wakeups up to 2.1.356 and typed ones up to 2.1.357; does not establish that `/loop /dev-cycle` adds none today, which the sentence does not claim."
+
+---
+
+## Claim 7: test 1's title and comments (rule within the first 20,000 bytes with its blank line; "never more than 20,000 characters"; last sentence "at the end of the Wait paragraph and nowhere else")
+
+**Location:** `test/scripts/build-loop-orchestrator.bats:1831-1852`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the clauses the test pins; does not establish step order, step 9's "Then land WT's branch" text, "all in one message", or the opening "A long conversation is summarized…" sentence: removing each of those three texts stays green.
+
+Unmutated: `1..2`, both ok. The test went red for the rule removed or moved past the mark, each of the six occasions removed singly, each pinned clause removed, the last sentence quoted in or outside the rule ("the last sentence is in the skill 2 times"), the last sentence removed, text added after it, the Wait paragraph renamed, and each of the three step headings renamed. The comment says "the steps", which the heading checks meet.
+**Evidence:** `test/scripts/build-loop-orchestrator.bats:1831-1852`, `R1/run.log`, `R1/run2.log`
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers each comment against its assertion; "the smallest copy a summary has left" rests on DD's 20,000-character observation." · r3: "Covers the placement check and the pinned clauses; does not pin ", all in one message" or the opening sentence."
+
+---
+
+## Claim 8: "What the rule names is where it says: the steps, step 10's wait, and the last sentence at the end of the Wait paragraph and nowhere else"
+
+**Location:** `test/scripts/build-loop-orchestrator.bats:1845-1851`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the three headings, step 10's wait and the last sentence; does not establish that step 9 still holds a land, or that the steps stay in order.
+
+Renaming any of the three headings, rewording step 10's wait, or adding a second copy of the last sentence goes red (E5, E6). The rule also names "step 9's land", but only step 9's heading is checked: changing "Then land WT's branch" to "Then finish" leaves both tests green (E5, "step 9 land para renamed"). Precise version: "the steps' headings, step 10's wait, and the last sentence ...", or add an assertion on the land.
+
+**Evidence:** `test/scripts/build-loop-orchestrator.bats:1847-1851`, `skills/dev-cycle/SKILL.md:1422`, R3/logs/mut.log, R3/logs/mut2.log
+**Legibility-target:** for-author
+**Replicate verdicts:** r1=Verified (compound) · r2=Verified (compound) · r3=Mostly accurate
+**Replicate annotations:** r1: "Covers the clauses the test pins; does not establish step order, step 9's "Then land WT's branch" text, "all in one message", or the opening "A long conversation is summarized…" sentence: removing each of those three texts stays green." · r2: "Covers each comment against its assertion; "the smallest copy a summary has left" rests on DD's 20,000-character observation."
+
+---
+
+## Claim 9: test 2's title: "SKILL.md's Wait paragraph gives every wakeup the prompt /loop /dev-cycle, never bare /dev-cycle"
+
+**Location:** `test/scripts/build-loop-orchestrator.bats:1854-1857`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the prompt sentence inside the Wait paragraph; does not establish the reason clause ("which adds this whole skill…"), whose removal stays green, and the title does not claim it.
+
+Red with a bare prompt, with the sentence removed, and with the Wait paragraph renamed.
+**Evidence:** `test/scripts/build-loop-orchestrator.bats:1854-1857`, `R1/run.log`
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers the sentence's presence in the Wait paragraph; it does not pin the sentence's reason clause, and the title does not say it does." · r3: "Covers the sentence's presence in the Wait paragraph; does not cover its reason clause or a session's actual wakeups."
+
+---
+
+## Claim 10: sizes and offsets: "133,843 bytes (133,767 characters) at 025837a9", same size in the image, a cut that ends "inside step 4", the Rules at "character 1,323", the rule ending "at character 2,392", "On older Claude Code versions it was 20,000"
+
+**Location:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:12-13`, `:36`
+**Type:** Configuration
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the stated numbers; does not establish a comfortable margin for "inside step 4" at 025837a9.
+
+All numbers match. The loaded copy drops the 526-character front matter and gains a line I infer to be 68 characters (that reproduces the design's 119,482 exactly). On that reckoning step 4b's heading loads at about 60,055, so the cut is in step 4 by about 55 characters at 025837a9, and by about 1,100 at HEAD. No cut of the current image has been observed yet: every cut on 2026-12-23 ended after `## Done`, in an older copy.
+**Evidence:** `R1/off.log`, `R1/run2.log`, `R1/d/out.log`
+**Legibility-target:** for-author
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers the file at 025837a9 and the installed copy; "character 1,323" holds at 025837a9 only (at HEAD the Rules start at 2,394), and the older 20,000 cut rests on DD, not on a new observation." · r3: "Covers the base commit, the installed file and HEAD; does not establish the cut size on future versions."
+
+---
+
+## Claim 11: "`ctx2.py`, run over 2026-12-23 alone, found 8 summaries that cut the skill and were followed by an iteration on the cut copy. Part of the file was read back after 2 of them."
+
+**Location:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:16`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the count as of 04:18Z; does not establish that either read-back was complete (one was printed `other`, one came 26.9 minutes late).
+
+"compactions that cut the skill: 14 ; with an iteration starting on the cut copy: 8 ; of those, part of the file read back: 2". The scratch `ctx2.py`, `wake.py` and `map.py` are identical to the design's appendices.
+**Evidence:** `R1/run.log`, `R1/off.log`
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers the script's own count as of 20:13 PST; does not establish that either read-back was complete." · r3: "Covers the count at 2026-12-24T04:14Z; does not establish how much was read back."
+
+---
+
+## Claim 12: the invariants: marker words unchanged, no record field, no reference file; the bats file pins sentences through `sect`
+
+**Location:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:14`, `:20-22`
+**Type:** Invariant
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers this diff; does not establish anything about unit 2.
+
+`The outer loop. The inner loop` still opens the intro (`skills/dev-cycle/SKILL.md:11`). The diff adds no file under `skills/` and does not touch the record template (paraphrased — no quote available because the claim covers absence of a change).
+**Evidence:** `skills/dev-cycle/SKILL.md:11`, `test/scripts/build-loop-orchestrator.bats:1848`
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers HEAD's text and changed-file list; does not establish that later edits keep these." · r3: "Covers HEAD; does not bind later edits beyond what test 1 pins."
+
+---
+
+## Claim 13: "The commits since … (ecc696df) changed step 7's merge entry …, one dispatch bullet in step 10 and the final message's list. No step the rule names moved", and the table
+
+**Location:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:26-34`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers that the path is the real image path, root-owned and readable; does not prove a resumed session's copy and the disk come from one release.
-**Legibility-target:** the orchestrator session
+**Scope:** Covers ecc696df..025837a9 for this one file; does not establish earlier drift from 09c05dad.
 
-`ls -l` shows `-r--r--r-- 1 root root 133843`. The Dockerfile has `COPY claude-home/ /opt/claude-workflows/` (`devcontainer-config/Dockerfile:516`), and `skills` is in `CLAUDE_HOME_SRC` (`devcontainer-config/install.sh:146`).
-
-**Evidence:** `devcontainer-config/Dockerfile:516,533-535`, `devcontainer-config/install.sh:146`
-
----
-
-## Claim 26: "never bare `/dev-cycle`, which adds this whole skill to the conversation again each time"
-
-**Location:** `skills/dev-cycle/SKILL.md:1596-1597`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers bare `/dev-cycle` as a prompt; the sentence makes no claim that `/loop /dev-cycle` adds nothing, which is untested after 2.1.337.
-**Legibility-target:** the orchestrator session
-
-All 27 scheduled bare wakeups, up to 2.1.356, added `FULL dev-cycle`. 12 of them came with a full copy already present. The design's section 1 says "the whole text, every time, even when a full copy is already there (29 of 29)" (`DS:35`).
-
-**Evidence:** `F/wake.log` (run as in Claim 11), `DS:35`
+`git diff -U0` shows hunks only at old lines 935-937 and 980 (merge entry, Open points), 1460 (dispatch bullet) and 1519 (final message). The reader test's "2700 s (45 minutes)" (`:1302`) comes before "Then land WT's branch". The check's land is "always: this land is never skipped".
+**Evidence:** `skills/dev-cycle/SKILL.md:1302`, `:1546-1566`
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers all five table rows, the ecc696df..025837a9 diff of the skill, and the offset at HEAD; does not establish that a model checks at those points." · r3: "Covers the existence, order and content of each named place; does not establish that these occasions catch every cut."
 
 ---
 
-## Claim 27: "read from the first 20,000 bytes alone (never more than 20,000 characters), the smallest copy a summary has left"; the blank line must be there too
+## Claim 14: "What I changed from the design's text, and why": what the design said, and completeness
 
-**Location:** `test/scripts/build-loop-orchestrator.bats:1834-1837`
-**Type:** Invariant
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** "Smallest" covers cuts recorded in this machine's transcripts since 2026-12-02; the docs' 5,000-token figure is not a measured cut.
-**Legibility-target:** test maintainers
-
-The minimum observed cut is 20,000. A UTF-8 character takes at least one byte, so 20,000 bytes hold at most 20,000 characters. Moving the rule past the mark gives "the rule is not whole in the first 20,000 bytes".
-
-**Evidence:** `F/more.log` (as in Claim 2), `F/mut.log` (as in Claim 17)
-
----
-
-## Claim 28: "When to look, where to look, what to read, and a stop when that fails (H2)" and "What the rule names is where it says: the steps, step 10's wait, and the last sentence"
-
-**Location:** `test/scripts/build-loop-orchestrator.bats:1838,1844`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the subjects the comments name, each red when removed; does not cover the clauses listed below.
-**Legibility-target:** test maintainers
-
-Removing any one occasion, the where-to-look sentence, the path, "Only that file counts", the stop, a step heading or the step 10 wait turns the first test red. Both new tests stay green when any one of these is removed:
-- "a summary's own mention of it does not count"
-- "as line ranges with no gap ... and check that the last sentence came"
-- "the final message says that the skill's text was cut"
-- step 9's "Then land WT's branch" text (only the step 9 heading is checked)
-
-The second test also stays green without the wakeup sentence's reason. The comments do not claim any of these.
-
-**Evidence:** `F/mut.log` (run as in Claim 17), `test/scripts/build-loop-orchestrator.bats:1838-1849`
-
----
-
-## Claim 29: "the last sentence at the end of the Wait paragraph and nowhere else, so neither the rule nor any other text in a cut copy can pass for it"
-
-**Location:** `test/scripts/build-loop-orchestrator.bats:1844-1845`
-**Type:** Invariant
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the exact sentence in the skill, wrapped lines included; does not cover text outside the skill, such as a diff or a summary that quotes it (the rule's prose handles those).
-**Legibility-target:** test maintainers
-
-These changes each turn the first test red: quoting the sentence in the rule, planting it elsewhere across a line break, removing it, or adding text after it. The messages are "the last sentence is in the skill 2 times" and "the file does not end with the Wait paragraph and its last sentence".
-
-**Evidence:** `F/mut.log` (run as in Claim 17), `test/scripts/build-loop-orchestrator.bats:1848-1850`
-
----
-
-## Claim 30: "the Wait paragraph gives every wakeup the prompt that does not load the skill again"
-
-**Location:** `test/scripts/build-loop-orchestrator.bats:1853`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** Medium
-**Verification mode:** executed
-**Scope:** Covers the title's statement about `/loop /dev-cycle`; the assertion itself pins the right words and goes red for a bare prompt.
-**Legibility-target:** test maintainers
-
-The title states as fact what the research doc declines to claim: "It does not claim that `/loop /dev-cycle` adds none on today's Claude Code" (`RD:44`). The evidence is 61 of 61 wakeups, all on 2.1.332 to 2.1.337; the current version is 2.1.357. Precise version: "gives every wakeup the prompt `/loop /dev-cycle`, never bare `/dev-cycle`".
-
-**Evidence:** `F/wake.log` (run as in Claim 11), `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:44`
-
----
-
-## Claim 31: the commit message
-
-**Location:** commit 26e12c37
-**Type:** Behavioral / Reference
+**Location:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:40-45`
+**Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers each statement in the body; "the research doc lists the changes" is subject to Claim 10 (one listed item is not a change).
-**Legibility-target:** readers of `git log`
+**Scope:** Covers the differences between the design's quoted rule (its line 295) and the shipped text; does not establish that "the review showed two honest slips", whose source this brief bars me from reading.
 
-- **The 60,000 cut:** Claim 2.
-- **The rule inside 20,000 characters:** Claim 7.
-- **When, which file, and stop:** Claims 23 to 25.
-- **The wakeup prompt and reason:** Claim 26.
-- **Unit 1 of the design:** section 6 of `DS` is headed "The units, in order" and defines it.
+The design ended "and check that the last sentence came … If the file cannot be read, stop." Every substantive difference is in the list: the no-gap test, the reread, the stop on a gap, the pointer and final message, the summary's mention, the order, and the wakeup reason. The only unlisted difference is wording ("the wakeup's prompt" became "Every wakeup's prompt"). H2 and S3 read as cited. The stop's definition ends at character 8,063, inside 20,000. "29 of 29" is in the design.
+**Evidence:** `docs/working/research-2026-12-22-dev-cycle-skill-split-design.md:35`, `:295-298`, `docs/constraints.md:6`, `:17`
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers a clause-by-clause comparison of DD section 6's rule and wakeup bullet with HEAD; does not cover the watch text, where RD's new handling of a DAY with no record is a further, unlisted departure from DD's "For the dev cycle" item 3." · r3: "Covers every wording difference between the design's section 6 text and HEAD; does not judge the reasons, or confirm what the review itself showed."
 
-Paraphrased — no quote available because each part is quoted in the claim named.
+---
 
-**Evidence:** `skills/dev-cycle/SKILL.md:20-30`, `skills/dev-cycle/SKILL.md:1596-1597`
+## Claim 15: "no such wakeup has been seen after 2.1.337. `wake.py` … still shows none since 2026-12-10"
+
+**Location:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:45`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers scheduled `/loop` prompts in this project's transcripts; does not establish other projects.
+
+`scheduled /loop ('2026-11-25', '2.1.332') ('2026-12-10', '2.1.337')`.
+**Evidence:** `R1/wake.log`
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers transcripts on this machine as of 20:14 PST; does not establish what a `/loop /dev-cycle` wakeup does on the current version, which RD also says." · r3: "Covers this machine's transcripts at 2026-12-24T04:14Z; does not establish what such a wakeup does on the current version."
+
+---
+
+## Claim 16: "one Read of the installed copy from step 4b's heading (line 707) returned everything to the last sentence"
+
+**Location:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:47`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers a repeat in my own session; does not establish the author's session, or a Read from step 4's heading, where the next cut will send the reader (that range is longer).
+
+I made one Read with offset 707 and no limit. It returned `### 4b. Deep-audit check (conditional)` to `Never poll for an answer.` (line 1589) with no truncation. The mode is static because a Read tool call leaves no log file.
+**Evidence:** `/opt/claude-workflows/skills/dev-cycle/SKILL.md:707-1589`
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers one Read with offset 707 and no limit in my session, about 20:15 PST; does not establish that every session has the same limit, which RD also says." · r3: "Covers one Read in my session, repeating the author's; does not establish the limit in other sessions, which the doc says itself."
+
+---
+
+## Claim 17: "Other text that names the wakeup prompt": the search and its three results
+
+**Location:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:53-57`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the tracked tree less the stated exclusions; does not establish the excluded folders.
+
+I repeated the searches and found no bare `/dev-cycle` as a wakeup's prompt. The nearest is `docs/roadmap.md:139`, an idea for a host cron job running `claude -p "/dev-cycle"`, which is not a wakeup. Log row 72 has "one full cycle per iteration under `/loop /dev-cycle` (C5)". `docs/roadmap.md:532`, under `## Done` (`:524`), says "a `/loop` wakeup adds no copy, and after a summary only its first 60,000 characters return".
+**Evidence:** `docs/decisions/log.md:95`, `docs/roadmap.md:139`, `:532`, `skills/dev-cycle/SKILL.md:4`, `:1296`, `:1548`, `:1604`
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers my own `git grep` over the same tree; in `docs/working/` a wakeup and its prompt named on different lines would be missed, by RD's search and by mine." · r3: "Covers the tree and exclusions the doc names; does not cover the excluded directories."
+
+---
+
+## Claim 18: the gotchas, plan and mutation table (FP entries; probe exit 3 and its first line; "not an enforcement file"; "pr-prep step 3a"; "about 40 lines"; each listed change goes red in the named test)
+
+**Location:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:61-83`
+**Type:** Reference / Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the five FP entries, the probe, the gate's two patterns, and all 15 mutants of the table; does not establish that the installer's test covers this very file (it stages a stub `skills` directory, and I did not run it).
+
+FP-082, 106, 152, 156 and 163 exist and all carry `cause:vacuous-assertion`. The probe prints `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.` and exits 3; the hermeticity lint exits 0. The gate's patterns both begin `^devcontainer-config/` (`hooks/live-verify-gate.sh:116`, `:124`). Self-eval is under step 3's "a. Generate reviews". Every table row went red in the test it names.
+**Evidence:** `docs/failure-patterns.md:225`, `:249`, `:295`, `:299`, `:306`, `hooks/live-verify-gate.sh:116`, `:124`, `workflows/pr-prep.md:160`, `test/cc-isolated-functions.bats:883`, `R1/run.log`
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers the five FP entries, the probe's exit code and first line, and a passing hermeticity lint; I did not run the full `scripts/run-tests.sh` suite." · r2: "Covers size, hook patterns and the step reference; does not judge whether skipping `/self-eval` is acceptable (pr-prep lists it for "any new or modified skills/workflows")." · r2: "Covers every row, re-run with my own mutations on a copy; does not establish that every clause of the rule is pinned." · r3: "Covers the entries' existence and glosses; does not establish that no other entry applies, and the installer half-sentence is Claim 12." · r3: "Covers the probe and the hermeticity lint; does not cover the author's full `scripts/run-tests.sh` run, which I did not repeat (E7 ran 29 related tests)." · r3: "Covers the two patterns and the size; does not judge the choice to skip `/self-eval`." · r3: "Covers every row, each occasion removed on its own; does not establish that text outside the table is pinned."
+
+---
+
+## Claim 19: "whether the image holds the file is the installer's own test"
+
+**Location:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:64`
+**Type:** Architectural
+**Verdict:** Mostly accurate
+**Confidence:** Medium
+**Verification mode:** static
+**Scope:** Covers the tests that name the payload or `/opt/claude-workflows`; does not cover host-side checks outside the repo's tests.
+**Legibility-target:** for-author
+
+The tests cover the mechanism, not this file in an image. The installer test stages a fixture and checks `[ -e "$root/devcontainer-config/claude-home/skills/stub.md" ]` (`test/cc-isolated-functions.bats:957`). The image half is a grep of the Dockerfile for `^COPY claude-home/ /opt/claude-workflows/` (`test/cc-isolated-functions.bats:827`). I found no test that looks for `skills/dev-cycle/SKILL.md` in a built image. Precise version: "that the image gets the `skills` tree is covered by the installer's and Dockerfile's tests; no test checks this file in a built image". The file is present in the current image.
+
+**Evidence:** `test/cc-isolated-functions.bats:826-847`, `test/cc-isolated-functions.bats:922-960`, `devcontainer-config/Dockerfile:509-535`, `devcontainer-config/install.sh:146`
+**Replicate verdicts:** r1=Verified (compound) · r2=Mostly accurate · r3=Mostly accurate
+**Replicate annotations:** r1: "Covers the five FP entries, the probe, the gate's two patterns, and all 15 mutants of the table; does not establish that the installer's test covers this very file (it stages a stub `skills` directory, and I did not run it)." · r3: "Covers which bats files test staging of `skills/`; does not establish that any test looks inside a built image."
+
+---
+
+## Claim 20: "Any other "cannot tell" means that the test has no result and the script needs repair."
+
+**Location:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:96` (repeated as an action at `:119`)
+**Type:** Error-handling
+**Verdict:** Incorrect
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the script's third message, "compactions, but no record of the skill text put back"; does not refute the claim for the second message (marker words gone), where repair is right.
+
+The script exits this way when any session has a compaction and none has put the skill back: `if any(s[3] for s in sess.values()) and not cuts: sys.exit('cannot tell: compactions, but no record of the skill text put back')`. `sess` holds every `/workspace` transcript touched since DAY, not only dev-cycle ones. So early in the watch, one summary in an unrelated session triggers it with a healthy script.
+
+I reproduced it with a made-up transcript of one compaction in a session that never held the skill, with only the script's transcript path changed. It printed that message and exited 1. A reader following `:119` would file a needless repair item instead of running it again later.
+
+Fix: say that this message can also mean that no cycle session has been summarized since DAY, so run it again later, and repair only if a cycle session was.
+
+This is not a fabricated symbol, so there is nothing for the hallucination log.
+**Evidence:** `docs/working/research-2026-12-22-dev-cycle-skill-split-design.md:461-462`, `:494-495`, `R1/run2.log`
+**Legibility-target:** for-author
+**Replicate verdicts:** r1=Incorrect · r2=Mostly accurate · r3=Verified (compound)
+**Replicate annotations:** r2: "Covers the script's three "cannot tell" exits; does not establish how likely the harmless case is. The rest of the paragraph (what is printed, `ctx2.json`, the no-record message) is right." · r3: "Covers running the steps as written and agreement with the design's test; the "ranges read" field is 16b."
+
+---
+
+## Claim 21: steps 3 and 4: the list "last but two", its fields, and "Compare the ranges with the line of that heading … A range the script prints as `other` … has to be looked up"
+
+**Location:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:93-94`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the output position (line 18 of 20), the field order and the meaning of `other`, all correct; does not establish that a printed range was actually returned.
+
+The missing qualifier: the script prints what was asked for, not what came back. It reads only `tool_use` inputs: `'%s+%s'%(b['input'].get('offset',1),b['input'].get('limit','page'))`. In my made-up transcript a Read that returned an error still printed `['686+page']`. A Read without a limit always prints `+page`, which gives no end line.
+
+The rule counts a failed or short range as a gap, so comparing ranges alone could pass a cut that was never repaired. The precise version: a `+page` range, and whether any range failed or came back short, also have to be looked up in the transcript.
+**Evidence:** `docs/working/research-2026-12-22-dev-cycle-skill-split-design.md:487`, `:530-535`, `R1/run2.log`
+**Legibility-target:** for-author
+**Replicate verdicts:** r1=Mostly accurate · r2=Mostly accurate · r3=Mostly accurate
+**Replicate annotations:** r2: "Covers what the script prints for a Read with no limit; does not establish how often that form will occur." · r3: "Covers what the script records for a Read; does not establish how often a Read fails or comes back short."
+
+---
+
+## Claim 22: the restated "It did not work if" test; DAY; "cannot tell: no cycle record on or after that day"; "Six such summaries were estimated at about 9 days"; what the script prints and writes
+
+**Location:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:87-92`, `:96`
+**Type:** Reference / Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers agreement with the design's test, the usage line and the no-record message; does not establish a session resumed across the release (it could hold the old text).
+
+It matches the design's line 301: first 6, cut and followed by an iteration, 5 minutes from the first response, last heading to the end, "or 9 days". With a future DAY the script printed the quoted message and exited 1. It writes `ctx2.json` in the current directory. The output holds counts, times, headings, ranges, versions, and iteration, session and model names.
+**Evidence:** `docs/working/research-2026-12-22-dev-cycle-skill-split-design.md:301`, `R1/run.log`
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers agreement with DD, the command, the list's position and its field order; "no iteration under the old image counts" assumes no session cut before DAY is resumed on or after it, since the script also lists pre-DAY summaries whose next iteration falls on DAY." · r3: "Covers running the steps as written and agreement with the design's test; the "ranges read" field is 16b."
+
+---
+
+## Claim 23: "For the dev cycle": the watch's outcomes, the two facts to note, the interim
+
+**Location:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:116-122`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers agreement with the design's section 6 and its items 2 and 3; does not cover `:119`, which carries Claim 18's error.
+
+The design has "All six read back whole within 5 minutes: unit 2 moves to Next", "build option 10, the hook … and do not build unit 2", and the interim of reading "from the last heading it can see to the end".
+**Evidence:** `docs/working/research-2026-12-22-dev-cycle-skill-split-design.md:302`, `:331-332`
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers agreement with DD's outcomes, option 10, the two noted facts and the interim; does not establish that the cycle will file the watch." · r3: "Covers agreement with the design doc; does not re-derive the design's cost replay."
+
+---
+
+## Claim 24: "the skill costs too many tokens", which the design measured as real but small (under 3% of an iteration)
+
+**Location:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:4`
+**Type:** Reference
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers what the "under 3%" figure measures in DD; does not establish that DD's replay numbers are right.
+**Legibility-target:** for-author
+
+In DD the under-3% figure is the **saving** of the chosen design, not what the skill costs: "The pick saves about 14,300 against today, under 3%" (`DD:196`) and "The token saving is real but small" (`DD:11`). DD puts today's skill cost at 139,800 weighted tokens an iteration (the "1. Today" row of its cost table) against an iteration of "about 510,000" (`DD:196`), which is about 27%. Precise version: "the design measured the possible token **saving** as real but small (under 3% of an iteration)".
+
+**Evidence:** `docs/working/research-2026-12-22-dev-cycle-skill-split-design.md:11`, `docs/working/research-2026-12-22-dev-cycle-skill-split-design.md:179-196`
+**Replicate verdicts:** r1=— · r2=Mostly accurate · r3=Verified (compound)
+**Replicate annotations:** r3: "Covers agreement with the design doc; does not re-derive the design's cost replay."
+
+---
+
+## Claim 25: commit 26e12c37's message
+
+**Location:** commit 26e12c37
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the message against that commit's own tree; does not establish the "Confidence: high" tag.
+
+That version of the rule says when to look for the last sentence, names the file, and ends "If the file cannot be read, or the last sentence did not come, that is a stop (the Rules)". It added 14 lines to the skill, so it stays inside the first 20,000 characters.
+**Evidence:** `git show 26e12c37:skills/dev-cycle/SKILL.md` lines 20-31
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers the skill text at that commit; does not cover its "Confidence" line." · r3: "Covers the text at that commit and the cut size seen in transcripts; does not establish that a model follows the rule or that the cut size will hold."
+
+---
+
+## Claim 26: commit 91bab84c: the old rule looked for the last sentence alone, the new one asks for no gap, rereads and stops, the tests pin those clauses; "Size: 45 code lines against main"
+
+**Location:** commit 91bab84c
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the text change, the pins and the size; does not cover the rubric rows (23b).
+
+The old text reads "and check that the last sentence came", and nothing in it treated a missing middle as a failure. The mutants for each new clause go red. `git diff --numstat main...HEAD` gives 16 + 1 and 28 + 0, which is 45.
+**Evidence:** `git show 26e12c37:skills/dev-cycle/SKILL.md` lines 20-31, `R1/run.log`
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers the old and new rule text, the pinned clauses and the size; the rubric IDs are Claim 23." · r3: "Covers the three clauses, their pins and the line count; does not cover the review findings the message names (2b)."
+
+---
+
+## Claim 27: commit 91bab84c: "(rubric A1)" and "A2 to A5 and C1 to C3 are fixed too"
+
+**Location:** commit 91bab84c
+**Type:** Reference
+**Verdict:** Unverifiable
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers nothing beyond the rubric's existence in the commit's file list; does not establish what those rows say or whether they are fixed.
+
+The rubric is one of the files this brief says not to read. Checking it needs a reader allowed to open `docs/reviews/code-review-rubric-2026-12-23-dev-cycle-skill-read-back.md` (paraphrased — no quote available because the file was out of bounds; the full name is inferred from git's shortened listing).
+**Evidence:** commit 91bab84c
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Unverifiable · r2=Unverifiable · r3=Unverifiable
+**Replicate annotations:** r2: "Covers only what pass 1 reported and which rows were fixed; both slips would indeed pass the design's last-sentence check." · r3: "Covers nothing about those rows; establishes neither that they exist nor that they are fixed."
 
 ---
 
 ## Claims Requiring Attention
 
 ### Incorrect
-- **Claim 6** (`docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:26`): the commits since ecc696df also changed step 10's dispatch bullet and the final message paragraph, not only step 7. The conclusion that no named step moved still holds.
+- **Claim 20** (`docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:96` (repeated as an action at `:119`))
 
 ### Stale
-None.
+- None.
 
 ### Mostly Accurate
-- **Claim 20** (`docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:91,114`): "cannot tell: no cycle record on or after that day" means DAY has no record yet, not that the script needs repair. As written, the watch can file a false repair item.
-- **Claim 30** (`test/scripts/build-loop-orchestrator.bats:1853`): the title says the prompt "does not load the skill again", which was seen only up to 2.1.337.
-- **Claim 10** (`docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:45`): "as line ranges", with no size, is the design's own wording, not a change from it.
-- **Claim 13b** (`docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:55`): `docs/roadmap.md:532` also describes the behaviour; the skill is the only place that instructs it.
-- **Claim 19** (`docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:91`): the script also prints read ranges, versions, model names and iteration names.
-- **Claim 9** (`docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:43`): the design's sentence is 63 words, not about 75.
+- **Claim 8** (`test/scripts/build-loop-orchestrator.bats:1845-1851`)
+- **Claim 19** (`docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:64`)
+- **Claim 21** (`docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:93-94`)
+- **Claim 24** (`docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:4`)
 
 ### Unverifiable
-None.
+- **Claim 27** (commit 91bab84c)
 
-## Goal-Alignment Note
+## Escalations
 
-**Success criterion (verbatim):** "a report in the code-fact-check format covering every checkable claim in the diff, returned as your final message."
+- r1, r2, r3 → orchestrator: correct the instructions for the watch (the claims on "cannot tell" and on the ranges, `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md:94`, `:96`, `:119`) before the dev cycle files it.
+- r2, r3 → orchestrator: compare rubric rows A1 to A5 and C1 to C3 with 26e12c37..91bab84c (last claim).
 
-**Answered:** all five areas you listed. The skill's rule and wakeup sentence hold as written. The test comments hold, and only the second test's title overstates. The commit message holds. The research doc has one incorrect sentence and five imprecise ones.
+## Verdict stability
 
-**Out of scope:** whether the rule will be followed, whether the 6-summary threshold is right, code quality, and the full `scripts/run-tests.sh` run, which I did not repeat. Reading "every claim" literally, I did not check that the author read each file under "Files read", or that divergent design had fewer than three options.
+Clusters: 27. Agreed: 23. Disagreed: 4. Agreement rate: 85%.
 
-**Escalate:** nothing needs the owner. Claims 6 and 20 are worth fixing before landing, since a later cycle acts on line 114. The brief still reads `Status: open` on this branch; its criterion 9 asks for that line to change in the change that merges the work.
-
-No worktree file was changed, and none of my probes is still running.
+- Claim 8: r1=Verified (compound) · r2=Verified (compound) · r3=Mostly accurate
+- Claim 19: r1=Verified (compound) · r2=Mostly accurate · r3=Mostly accurate
+- Claim 20: r1=Incorrect · r2=Mostly accurate · r3=Verified (compound)
+- Claim 24: r1=— · r2=Mostly accurate · r3=Verified (compound)

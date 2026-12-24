@@ -1,109 +1,118 @@
-Commit: 26e12c37
+Commit: 91bab84c
 
-# API Consistency Review — feat/dev-cycle-skill-read-back
+# API Consistency Review — feat/dev-cycle-skill-read-back (confirming pass)
 
-**Scope:** whole branch, `main...HEAD` (one commit): `skills/dev-cycle/SKILL.md`, `test/scripts/build-loop-orchestrator.bats`, `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md`
+**Scope:** `main...91bab84c`, whole branch: the text of `skills/dev-cycle/SKILL.md` as a contract, two tests in `test/scripts/build-loop-orchestrator.bats`, one research doc
 **Date:** 2026-12-23
-**Based on:** the Stage 1 fact-check summary (`fcsum.md`). I read code and ran `git grep`, but did not run the tests.
+**Based on:** the merged fact-check summary (k=3) in shared3.md. Its five known issues are not filed again.
+
+**Result:** nothing Breaking or Inconsistent. One Minor finding and two Informational. None blocks the merge.
 
 ### Baseline Conventions
 
-- **Stops:** the Rules define a stop once: it ends the iteration, is filed once, and is named in the final message. Other steps point back with "a stop (the Rules)" (line 1052) or "as the Rules say" (lines 305, 553, 561, 1540). A step adds only what is specific to it.
-- **Steps:** cited by number in lower case ("step 9's land", "step 10's wait"). The final message and Wait are unnumbered paragraphs after step 10.
-- **Image copies:** named by absolute path under `/opt/claude-workflows/` (d6.sh, `.manifest`, `build-loop.sh` in step 7's grep). Working-tree copies are ruled out explicitly ("Never `~/.claude/scripts/`, a working-tree copy, or a `source`").
-- **Waits:** a "wakeup" starts the next iteration. Waits inside an iteration use notifications, "never by a wakeup" (steps 9 and 10).
-- **Tests:** `K=`, `q=$'\x60'`, a local `want()` helper, `|| return 1` after each check, and the brief's name in the title.
+- **Steps** are named "step N" or "step 0.3", with headings `### N. Title`. "Step 9's land" is already used in the Rules (SKILL.md:93).
+- **Stops** are written "is a stop", with "(the Rules)" as the pointer, as in line 1053: "A `refuse state` line from `--merge` or `--check` is a stop (the Rules)". The Rules (from line 90) say what a stop does.
+- **Final message**: "the final message says / names / lists …", in lower case.
+- **Installed code** is named by absolute path under `/opt/claude-workflows/`, never a working-tree copy (the Rules, "Scripts run through d6").
+- **The loop command** is `/loop /dev-cycle` in the description (line 4) and in the closing words to the owner (line 1604).
+- **Wait paragraph**: a chain of cases, where each "Otherwise" negates the case just before it.
+- **Tests**: the title is "SKILL.md …(brief YYYY-MM-DD-slug)". They use `K=`, `q=$'\x60'`, a local `want()` and `sect`, and they flatten text with `tr '\n' ' ' | tr -s ' '`.
 
 ### Name-Pattern Audit
 
 | New name | Category | Closest existing | Precedent path | Verdict |
 |---|---|---|---|---|
-| `**Is this text whole?**` | bold lead-in paragraph | `**Project settings.**`, `**Constraints.**`, `**Seeding is always on.**` | `skills/dev-cycle/SKILL.md:171,203,271` | Consistent in form. It is a question where the others are statements; nothing keys on that |
-| `@test "the skill says how to notice ..."` | test title | 23 titles opening `SKILL.md ...` or `SKILL.md's ...`; `the skill's d6 call ...` | `test/scripts/build-loop-orchestrator.bats` | Small deviation (finding 3) |
-| `@test "the Wait paragraph gives every wakeup ..."` | test title | same | same | Small deviation (finding 3) |
+| `**Is this text whole?**` | bold lead-in | `**The check's result.**`, `**Final message**`, `**Open points.**` | `skills/dev-cycle/SKILL.md` | Same form (bold lead-in on its own paragraph). It is a question where these are labels; the difference is harmless, and the test anchors on it |
+| "that is a stop (the Rules)" | stop wording | "is a stop (the Rules)", "are a stop" | `skills/dev-cycle/SKILL.md:1053`, `:304` | Consistent |
+| "step 9's land", "step 10's wait for the health check" | step references | "before step 9's land", "step 10's lands" | `skills/dev-cycle/SKILL.md:93-94` | Consistent |
+| `/opt/claude-workflows/skills/dev-cycle/SKILL.md` | path | `/opt/claude-workflows/scripts/d6.sh`, `/opt/claude-workflows/.manifest` | `skills/dev-cycle/SKILL.md:74`, `:309` | Consistent. The path exists here, and `~/.claude/skills/dev-cycle` resolves to its directory |
+| `/loop /dev-cycle` as wakeup prompt | command | `/loop /dev-cycle` | `skills/dev-cycle/SKILL.md:4`, `:1604` | Consistent |
+| two test titles | tests | "SKILL.md step 10 dispatches, lands, waits … (brief 2026-12-23-dispatch-before-health-ends)" | `test/scripts/build-loop-orchestrator.bats:893` | Consistent |
+| `want`, `K`, `q`, `r`, `w`, `n` | test locals | `want`, `K`, `q`, `s`, `a` | `test/scripts/build-loop-orchestrator.bats:1606-1609`, `:1761-1767` | Consistent. `want()` is the same body as its neighbours' |
 
 ### Findings
 
-#### 1. The test does not pin the check that triggers the second stop
+#### 1. The wakeup sentence separates "Otherwise" from the case it negates
 
 **Severity:** Minor
-**Location:** `test/scripts/build-loop-orchestrator.bats:1840`
-**Move:** #3, consumer contract (test drift)
-**Confidence:** High (the fact-check found the test stays green without the clause)
-**Legibility-target:** for-author
-
-**Evidence:** the pinned phrase ends early:
-`"Read ${q}/opt/claude-workflows/skills/dev-cycle/SKILL.md${q} now, from the last heading you can see in the copy to the end of the file" \`
-The skill's sentence goes on:
-`as line ranges with no gap between them, all in one message, and check that the last sentence came.`
-
-The suite pins the operative clauses of the skill's rules. This test pins the stop ("or the last sentence did not come, that is a stop"), but not the instruction to check. The other stated exclusion, "a summary's own mention of it does not count", is also unpinned. The research doc presents that one as a deliberate addition. A later edit could drop either and leave the suite green.
-
-**Recommendation:** extend the pinned Read phrase through "check that the last sentence came", and the "Look in" phrase through "does not count".
-
-#### 2. The Wait insertion separates "With none running" from the loop case it contrasts with
-
-**Severity:** Informational
-**Location:** `skills/dev-cycle/SKILL.md:1596-1598`
-**Move:** #7, asymmetry
-**Confidence:** Medium
+**Location:** `skills/dev-cycle/SKILL.md:1597-1603`
+**Move:** 3 (consumer contract)
+**Confidence:** High on the text, Low that a session would act wrongly
 **Legibility-target:** for-author
 
 **Evidence:**
-`Every wakeup's prompt is `/loop /dev-cycle`, never bare `/dev-cycle`, which adds this whole`
-`skill to the conversation again each time.`
-`With none running but a dispatch`
+```
+With none running but a dispatch
+left to retry (a refusal above that is tried again next iteration), or a merge entry's
+answer this iteration landed through `--answered` (step 7 acts on it next), one wakeup in
+1200-1800 s runs the next iteration. Every wakeup's prompt is
+`/loop /dev-cycle`, never bare `/dev-cycle`, which adds this whole skill to the conversation
+again each time. Otherwise every thread waits on the user: end the
+`/loop` (ScheduleWakeup `stop: true`, no further wakeup) and close the final message with
+```
 
-The paragraph was a run of cases: "with a loop running ...", then "With none running ...". "None" means no loop. The new sentence now comes between them, and its nouns are "wakeup" and "skill". It also comes before the paragraph's second wakeup (1200-1800 s). "Every" still covers that one, so the rule is correct and only the reading order suffers.
+On main, "Otherwise" directly followed the "With none running but …" case. Now it follows a general rule about prompts, so read literally it negates that rule. This is the branch that ends the loop, so its condition should be plain. The sentence also covers the 1800 s fallback wakeup, which is named several lines earlier.
 
-**Recommendation:** optional. Move the sentence to just after "one wakeup in 1200-1800 s runs the next iteration." The last sentence stays last and the second test still passes, since it searches the whole paragraph.
+**Recommendation:** Move the sentence to just after "with a 1800 s fallback wakeup." (line 1594), the first mention of a wakeup. The three cases then stay adjacent. By reading, both new tests still pass, because the sentence stays in the paragraph and the last sentence is unchanged.
 
-#### 3. The new test titles do not open with `SKILL.md`, and one claims more than is known
+#### 2. The new tests flatten text without squeezing spaces, unlike their neighbours
 
 **Severity:** Informational
-**Location:** `test/scripts/build-loop-orchestrator.bats:1831` and `:1853`
-**Move:** #2, naming
-**Confidence:** High on the pattern, low on impact
+**Location:** `test/scripts/build-loop-orchestrator.bats:1836`, `:1855`
+**Move:** 1 (baseline conventions)
+**Confidence:** High
 **Legibility-target:** for-author
 
-Precedent: `SKILL.md ...` / `SKILL.md's ...` title openings used in `test/scripts/build-loop-orchestrator.bats` (23 titles, e.g. lines 877, 893, 1760)
+**Evidence:**
+- New, line 1836: `… { print "END"; exit } on' | tr '\n' ' ')"`
+- New, line 1855: `w="$(awk '/^Wait \(/ { on = 1 } on' "$REPO_ROOT/skills/dev-cycle/SKILL.md" | tr '\n' ' ')"; q=$'\x60'`
+- Neighbour, line 1767: `o="$(awk '/^\*\*Open points\.\*\*/ { on = 1; print; next } on && /^\*\*/ { exit } on' "$K" | tr '\n' ' ' | tr -s ' ')"`
+- Helper `sect`, line 24, ends the same way: `| tr '\n' ' ' | tr -s ' '; }`
+
+Both paragraphs start at column 0, so the tests pass today. If either were later indented or made a list item, a pinned phrase that crosses a line break would fail with the wording unchanged. That would be a false red, never a false green.
+
+**Recommendation:** Add `| tr -s ' '` to both if the file is edited again. It is not worth a separate round.
+
+#### 3. After a failed read-back, the rules for waiting are in the text that is missing
+
+**Severity:** Informational
+**Location:** `skills/dev-cycle/SKILL.md:30-31`, with `:1591-1604`
+**Move:** 4 (error consistency)
+**Confidence:** Low
+**Legibility-target:** for-orchestrator-synthesis
 
 **Evidence:**
-`@test "the Wait paragraph gives every wakeup the prompt that does not load the skill again (brief 2026-12-23-dev-cycle-skill-read-back)" {`
+- Lines 30-31: "If the file cannot be read, or a gap stays, that is a / stop (the Rules), and the final message says that the skill's text was cut."
+- Lines 1600-1601: "Every wakeup's prompt is / `/loop /dev-cycle`, never bare `/dev-cycle`"
 
-Filtering the suite by `SKILL.md` misses both tests. One older title (line 314, "the skill's d6 call ...") also departs from the pattern, so it is not absolute. Separately, "does not load the skill again" states as fact what the fact-check found observed only up to Claude Code 2.1.337. The skill text and research doc avoid that claim.
+The stop matches the skill's other stops, and the Rules that define it survive the cut. What the session does next (wake again, or end the loop) is only in the Wait paragraph, which a cut copy lacks. A session whose read-back keeps failing therefore has no visible rule on whether to schedule another wakeup. This needs the root-owned image file to be unreadable or repeatedly short, so it is rare. The final message still tells the owner.
 
-**Recommendation:** if the file is edited anyway, use "SKILL.md says how to notice ..." and "SKILL.md's Wait paragraph gives every wakeup the prompt `/loop /dev-cycle`, never bare `/dev-cycle`".
+**Recommendation:** No change needed for this branch.
 
 ### What Looks Good
 
-- **The stop follows the existing form.** "that is a stop (the Rules)" matches line 1052 and restates nothing.
-- **The stop is safe at each named occasion.**
-  - Before step 9's land, no record lands, as the Rules say.
-  - After step 10's wait, the check's result goes unrecorded, and step 1 then runs the check again.
-- **Step names are exact.** Steps 7, 9 and 10, "step 9's land" and "step 10's wait for the health check" all exist and fall where the rule needs them.
-- **The image path agrees with the d6 rule's reasoning:** the root-owned copy, never a worktree's.
-- **The `--check-path` rule is not contradicted.** It governs files named by repo text, and this path is fixed in the skill.
-- **Step 2's "the only reads outside the repo" is not a new conflict.** It describes the digest's runtime-log evidence, and step 0.1 already reads `/opt/claude-workflows/.manifest`.
-- **The wakeup prompt agrees with the rest of the repo.** The skill's description and closing line, and decision log row 72, already say `/loop /dev-cycle`. I found no tracked text giving bare `/dev-cycle` as a wakeup prompt.
-- **"Every wakeup" does not clash with steps 9 and 10,** whose in-iteration waits are explicitly not wakeups.
-- **The tests reuse `sect`, `want`, `K` and `q` as their neighbours do.** They print what is missing and never `skip`.
+- **Stop contract:** the rule points to the Rules instead of restating them, in the form line 1053 already uses.
+- **Timing:** the start-of-iteration check does not conflict with step 0.1, which puts `--state` "before any other git command". A Read is not a git command.
+- **Waits:** "every wakeup" agrees with step 9 ("never by a wakeup (step 10's wakeup starts the next iteration)") and with step 10's in-iteration wait.
+- **Parsers:** the text that scripts and tests read is untouched. That covers the step headings used by `sect`, the templates `scripts/lib/migrations.sh` reads, and the `GATE_CODE` paths line. No heading was added, so no section range moves.
+- **Other documents:** I searched README, AGENTS.md, guides, workflows, global instructions, scripts, hooks, tests, `docs/dev-cycle.md`, the roadmap and the decision log. None gives bare `/dev-cycle` as a wakeup prompt. The one near match, `docs/roadmap.md:139`, is an idea for a headless `claude -p` run.
+- **Tests:** I ran the two new tests with `bats -f`, and both pass. I did not run the rest of the suite.
 
 ### Summary Table
 
-| # | Finding | Severity | Location | Confidence | Legibility-target |
-|---|---|---|---|---|---|
-| 1 | Check that triggers the second stop is not pinned | Minor | `test/scripts/build-loop-orchestrator.bats:1840` | High | for-author |
-| 2 | Wait insertion splits the running / none-running contrast | Informational | `skills/dev-cycle/SKILL.md:1596-1598` | Medium | for-author |
-| 3 | Test titles off the `SKILL.md` pattern; one overclaims | Informational | `test/scripts/build-loop-orchestrator.bats:1831,1853` | High | for-author |
+| # | Finding | Severity | Location | Confidence |
+|---|---|---|---|---|
+| 1 | Wakeup sentence separates "Otherwise" from its case | Minor | `skills/dev-cycle/SKILL.md:1597-1603` | High (text), Low (effect) |
+| 2 | New tests omit the neighbours' `tr -s ' '` | Informational | `test/scripts/build-loop-orchestrator.bats:1836`, `:1855` | High |
+| 3 | Waiting rules are absent after a failed read-back | Informational | `skills/dev-cycle/SKILL.md:30-31` | Low |
 
 ### Overall Assessment
 
-The change is consistent with the skill's existing terms and rules, and I found nothing in the skill or the searched repo text that contradicts it. Nothing is Breaking or Inconsistent. Finding 1 is worth a small in-place edit to the test's phrase list. Findings 2 and 3 are optional wording changes, and none of the three needs to block the merge.
+The change is consistent with the skill's conventions for steps, stops, the final message, installed paths and the loop command. It breaks no script or test that reads the skill. Finding 1 can be fixed by moving one sentence, and could go in with the five fact-check fixes already planned. Findings 2 and 3 need no action to land.
 
 ## Goal-Alignment Note
-- Success criterion (restated verbatim): a critique structured per the api-consistency-reviewer skill, returned as your final message.
-- Answered: yes. Terms, step names, stops, waits, d6 and path rules, repo-wide agreement and test conventions were all checked.
-- Out of scope: running the tests and re-verifying the research doc's counts (the fact-check covers claims); whether a model will follow the rule (the filed watch covers that).
+- Success criterion (restated verbatim): a markdown report structured per the api-consistency-reviewer skill, returned as your final message.
+- Answered: yes — the rule, the wakeup sentence, the consumers that parse the skill, and both tests were checked against their neighbours
+- Out of scope: the five known fact-check issues (to be fixed after this pass); whether a model follows the rule
 - Escalate: nothing
-- Decisions I made: treated step 2's "only reads outside the repo" as scoped to the digest's evidence, so not a finding.
+- Decisions I made: rated finding 1 Minor, not Inconsistent, because the "every thread waits on the user" clause still states the condition

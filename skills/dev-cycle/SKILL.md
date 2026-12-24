@@ -19,15 +19,15 @@ full cycles a light pass skips those checks while nothing new needs them (step 0
 
 **Is this text whole?** A long conversation is summarized without warning, and then only the
 first part of this skill comes back. The text is whole only when the newest copy in the
-conversation, with what you have Read of the file since the last summary, runs without a gap
-to this skill's last sentence, the end of its Wait paragraph; a summary's own mention of that
-sentence does not count. Check this before your first action after any summary, and also at
-the start of every iteration, before step 7, before step 9's land, before step 10 and after
-step 10's wait for the health check. If the text is not whole, Read
+conversation, with what you have Read of the file since the last summary and can still see,
+runs without a gap to this skill's last sentence, the end of its Wait paragraph; a summary's
+own mention of that sentence does not count. Check this before your first action after any
+summary, and also at the start of every iteration, before step 7, before step 9's land, before
+step 10 and after step 10's wait for the health check. If the text is not whole, Read
 `/opt/claude-workflows/skills/dev-cycle/SKILL.md` now, from the last heading you can see in
 the copy to the end of the file, as line ranges with no gap between them, all in one message.
-A range that failed or came back short is a gap: Read it again. Only that file counts: never
-a worktree's copy, a diff or `git show`. If the file cannot be read, or a gap stays, that is a
+A range that failed or came back short is a gap: Read it again. Only that file counts: never a
+worktree's copy, a diff or `git show`. If the file cannot be read, or a gap stays, that is a
 stop (the Rules), and the final message says that the skill's text was cut.
 
 ## Rules
@@ -1591,14 +1591,14 @@ repo text: whoever starts one by hand reads it first.
 Wait (D12, Q-152 [2]): the next iteration starts at once when a build loop's notification
 read during this one's waits is not collected yet, or a slot is free for a failed check's fix
 brief that step 10 can dispatch. Otherwise, with a loop running, the next iteration starts when one finishes
-(its task notification), with a 1800 s fallback wakeup. A fallback wakeup that fires with
+(its task notification), with a 1800 s fallback wakeup. Every wakeup's prompt is
+`/loop /dev-cycle`, never bare `/dev-cycle`, which adds this whole skill to the conversation
+again each time. A fallback wakeup that fires with
 every loop still running runs an ordinary iteration, light or full by step 0.5's rule,
 never a shortened one: main may have moved, or an answer landed, with no loop finishing.
 With none running but a dispatch
 left to retry (a refusal above that is tried again next iteration), or a merge entry's
 answer this iteration landed through `--answered` (step 7 acts on it next), one wakeup in
-1200-1800 s runs the next iteration. Every wakeup's prompt is
-`/loop /dev-cycle`, never bare `/dev-cycle`, which adds this whole skill to the conversation
-again each time. Otherwise every thread waits on the user: end the
+1200-1800 s runs the next iteration. Otherwise every thread waits on the user: end the
 `/loop` (ScheduleWakeup `stop: true`, no further wakeup) and close the final message with
 "Answer, then start `/loop /dev-cycle` again." Never poll for an answer.

@@ -1,111 +1,123 @@
-Commit: 26e12c37
+Commit: 91bab84c
 
-# Security Review — feat/dev-cycle-skill-read-back
+# Security Review — feat/dev-cycle-skill-read-back (confirming pass)
 
-**Scope:** whole branch diff, main...26e12c37 (`skills/dev-cycle/SKILL.md`, `test/scripts/build-loop-orchestrator.bats`, one research doc)
+**Scope:** whole branch, `git diff main...HEAD` at 91bab84c (`docs/reviews/` left out). `skills/dev-cycle/SKILL.md` read whole.
 **Date:** 2026-12-23
-**Based on:** the fact-check summary (`fcsum.md`, k=1) and the threat-model lines H1 and S1 from main (`threat.md`)
+**Based on:** the merged fact-check summary (k=3) in shared3.md, and the threat model (H1, S1) in threat.md
 
-**Result:** one Medium finding, fixable with one clause. The read-back source follows H1. No HALT pattern matched.
+**Result:** no Critical, High, Medium or Low finding. One Informational finding, optional to act on.
 
-### Trust Boundary Map
-
-```
-B1 (new): [cut or partial skill text in the conversation] → [is the last sentence in sight?]   → [orchestrator merges, lands, dispatches]
-B2 (new): [root-owned /opt/.../dev-cycle/SKILL.md]        → [Read as ranges, same check]       → [rules the orchestrator acts on]
-B3:       [worktree copy, diff, git show, summary prose]  → ["Only that file counts" exclusion] → [must not reach the rules]
-```
+## Trust Boundary Map
 
 ```
-S1: skill copy left after a summary  — runtime-mutable — trusted as to origin; UNTRUSTED as to completeness
-S2: /opt image copy                  — deploy-time     — trusted as a source of rules (root-owned, read-only to uid 1000)
-S3: worktree copy, diff, git show    — runtime-mutable — UNTRUSTED as a source of rules (agent-writable; H1)
-S4: summary prose                    — runtime-mutable — UNTRUSTED as proof of completeness
-S5: Read results since the summary   — request-time    — trusted as to content when from S2; UNTRUSTED as to completeness
+B1 (new): [cut copy of the skill after a summary] → ["Is this text whole?" check] → [orchestrator that merges, lands, dispatches]
+B2 (new): [root-owned /opt/.../SKILL.md]          → [Read, by line ranges]         → [rules the orchestrator follows]
+B3:       [orchestrator's commands]               → [d6.sh and build-loop.sh, image copy] → [main]   (unchanged by the diff)
 ```
 
-The rule turns one observation, the last sentence, into "I have all my rules", and the orchestrator then merges on that basis. Origin is handled well. Completeness is where the assumption is weak.
+```
+S1: skill copy put back by a summary — request-time  — UNTRUSTED as complete; trusted as to origin
+S2: /opt/claude-workflows/skills/... — deploy-time   — trusted for instructions (root-owned, 0444, not writable by this uid)
+S3: a summary's own wording          — request-time  — UNTRUSTED as proof of completeness (the rule says so)
+S4: worktree copy, diff, git show    — agent-writable — UNTRUSTED for instructions (the rule excludes them)
+```
 
-### Findings
+No outside party's text gains a new path. The assumption that matters is completeness: a session must not act at B1 on rules it cannot see. The rule is prose that a model follows. Enforcement stays at B3, whose scripts run whole whatever the skill text says.
 
-#### 1. A read-back with a hole in the middle passes the check
+## Findings
 
-**Severity:** Medium (the skill's floor rule: a concrete, reachable mechanism)
-**Location:** `skills/dev-cycle/SKILL.md:24-30`
-**Boundary:** B1, B2
-**Move:** #11 (bypasses for every guardrail), #3 (error path)
-**Confidence:** Medium. The gap in the text is certain. How often a read comes back short was not measured.
-**Legibility-target:** the orchestrator session that follows the rule, and the owner reading the merge entry
+#### 1. "What you have Read … since the last summary" counts a Read whose output is no longer in the conversation
 
-**Evidence (verbatim):**
-> Look in the newest copy in the conversation, or in what you have Read since the last summary; a summary's own mention of it does not count.
+**Severity:** Informational
+**Location:** `skills/dev-cycle/SKILL.md:21-24`
+**Boundary:** B1
+**Move:** #4 (time of check to time of use), #11 (bypass enumeration)
+**Confidence:** Low. I did not establish that this harness drops old tool results without a summary, and neither the design doc nor the research doc mentions it.
+**Legibility-target:** for-author
 
-> as line ranges with no gap between them, all in one message, and check that the last sentence came.
+**Evidence:**
+```
+first part of this skill comes back. The text is whole only when the newest copy in the
+conversation, with what you have Read of the file since the last summary, runs without a gap
+to this skill's last sentence, the end of its Wait paragraph; a summary's own mention of that
+sentence does not count.
+```
 
-> If the file cannot be read, or the last sentence did not come, that is a stop
+If an old Read result were cleared from a long conversation with no summary, a literal reading still counts it as "Read … since the last summary". The later checks (steps 7, 9 and 10) would then pass with the text gone. The more natural reading catches it: the question is whether "this text" is whole, and cleared output is a gap. The enforcing scripts at B3 are unaffected. It is Informational, not a floor-rule Medium, because no reachable environment is shown.
 
-"No gap" is an instruction, but the only things checked are that the file is readable and that the tail arrived. Two honest slips pass:
+**Recommendation:** Optional and not a reason to hold the branch. If the paragraph is edited anyway, say "with what you have Read of the file since the last summary and can still see". The first test pins this sentence and would need the same change.
 
-- **A short range.** The ranges go out together. One before the last errors on size or returns only its first page, while the final range succeeds. The last sentence came and the file was readable, so neither stop condition fires. The Read tool's own description says a longer file "comes as its first page, or as an error that says how to read it".
-- **An earlier tail-only Read.** Someone reads just the Wait paragraph after a summary. At every later checkpoint the last sentence is in "what you have Read since the last summary", so the read-back is never triggered.
+## Answers to the brief's three questions
 
-In both cases the missing part can be step 7 (collect and merge) or step 9's land rules. The session acts without them and believes it is whole, which is the fault this branch exists to remove. This needs no hostile author, so S1 does not put it out of scope. `scripts/build-loop.sh` still applies its own merge refusals; what is lost is the rules held only in prose.
+**Can a session on a cut copy land, merge or dispatch without the read-back? Not if it follows the rule.**
+- "Before your first action after any summary" covers a summary at any point. That includes between two merges in step 7, during step 9's reader test, and between a dispatch and step 10's second land.
+- The named points (iteration start, steps 7, 9 and 10, and after the health check wait) are a second check.
+- A session that ignores the rule is the known limit of prose. The research doc states it and defines a watch for it.
 
-**Recommendation:** make completeness the thing checked, both when looking and after reading. For example: "The text is whole only if the copy and your Reads together run without a gap from the top to that sentence. A range that errored or came back short is a gap: read it again, and if it still does not come, that is a stop." Pin that clause in the first new test. The fact-check found the tests stay green when the "as line ranges ... check that the last sentence came" clause is removed.
+**Does every way the read-back can fail end in a stop? Yes, as written.**
 
-### Untested bypass candidates
-
-- **Session resumed after an image upgrade.** The conversation would hold the old release's first part and the read-back would supply the new release's tail. Not tested: it needs a real rebuild and resume. The tail would match the installed scripts, so I do not raise it as a finding.
-- **A summary that quotes the last sentence.** The text excludes it ("a summary's own mention of it does not count"). Whether a model honours that cannot be tested here, and no test pins the clause.
-
-Two other candidates were traced through the text:
-
-- **The last sentence seen in the test file or a review report.** `Never poll for an answer.` also stands in `test/scripts/build-loop-orchestrator.bats` and in the untracked fact-check report. "Only that file counts" excludes both.
-- **The rule satisfying itself.** It describes the sentence without quoting it, and a search found the sentence once in the skill.
-
-### Do all failures stop?
-
-| Failure | Stops? |
+| Failure | Where it ends |
 |---|---|
-| File missing or unreadable | Yes, named in the rule |
-| Tail did not arrive | Yes, named in the rule |
-| Middle range errored or came back short | **No** (finding 1) |
-| Stop before step 9's land | Yes. Nothing lands, and the next iteration starts from the same `Main at:` |
-| Stop after step 10's wait | Yes. The earlier land stands and the check's result is not recorded |
+| File missing or unreadable | "If the file cannot be read" → stop |
+| One range errors or comes back short | "is a gap: Read it again"; if it persists, "a gap stays" → stop |
+| Tail read, middle missing | not "without a gap" → read back, or stop |
+| Read returns something other than the text | a short range → read again, then stop |
+| A second summary after a good read-back | "since the last summary" drops the earlier reads → read back again |
 
-What a stop does is defined in the Rules, inside the first 20,000 characters. Its worktree clean-up points to step 0.3, which a 60,000-character cut keeps and a 20,000-character cut loses (also in the fact-check). That could leave a worktree behind but permits no unsafe action, so it is not a finding.
+The stop is usable from a cut copy. The Rules bullet that defines it (lines 71-100) is inside the first 20,000 bytes. A stop after step 10's wait loses the check result safely: step 1 does not accept `running at P` without a matching pass on the `10.` line, so the check runs again.
 
-### Endorsement Claims
+**Is there a reading that passes with text missing, or that never passes on a healthy copy?**
+- Passes with text missing: only finding 1.
+- Never passes: none found. A full load ends with the last sentence, so it passes with no Read. After a cut, one Read of the 1,604-line worktree file returned everything to the last sentence in this session, including the longest line (465, 2,522 characters). No heading text occurs twice, so "the last heading you can see" names one place.
 
-- **Claim:** The file the rule names is owned by root and not writable by the session's uid.
-  **Location:** `skills/dev-cycle/SKILL.md:26`
+## Untested bypass candidates
+
+- **The summary drops the skill entirely, not only its tail.** The rule would then be gone too and could not fire. Not tested: it needs a real summary in a session with several large skills loaded. No wording in this file can close it.
+- **Old tool results cleared without a summary** (finding 1). Not tested: I cannot trigger it from here.
+- **A model skips the check or misjudges a gap.** Not testable here; the research doc's "It did not work if" watch measures it.
+
+Traced through the text and closed: a tail-only Read, a short middle range, a summary quoting the last sentence, a worktree copy or `git show`, and a second summary.
+
+## Endorsement Claims
+
+The read-back rule itself is not endorsed here, because it has untested candidates above.
+
+- **Claim:** The file the rule names is root-owned, mode 0444, not writable by the session's uid, and is the file `~/.claude/skills/dev-cycle/SKILL.md` resolves to.
+  **Location:** `skills/dev-cycle/SKILL.md:26-27`
   **Evidence:** executed
-  **Verified:** `ls -l` shows `-r--r--r-- root root` on the file and `dr-xr-xr-x root root` on `/opt/claude-workflows`, `skills/` and `dev-cycle/`; the session's uid is 1000.
-  **Not verified:** the installer step that sets these modes in the next image.
+  **Verified:** `ls -laL`, a `-w` test and `readlink -f` in this container.
+  **Not verified:** the image built from this branch. The installed copy is 133,843 bytes and predates the rule.
   **route: code-fact-check**
-- **Claim:** The rule names the image path directly, not the `~/.claude/skills` link, which is owned by `node`.
-  **Location:** `skills/dev-cycle/SKILL.md:26`
+- **Claim:** The rule is whole in the first 20,000 bytes, and the file's last sentence occurs once, at the end of the Wait paragraph.
+  **Location:** `skills/dev-cycle/SKILL.md:20-31`, `:1591-1604`
   **Evidence:** executed
-  **Verified:** `ls -ld` shows the link owned by `node`, pointing to `/opt/claude-workflows/skills`; the rule's text holds the absolute `/opt` path.
-  **Not verified:** which path Claude Code itself uses when it puts the skill back after a summary.
+  **Verified:** both new bats tests pass at this commit; they assert these facts.
+  **Not verified:** where a live summary cuts on the current Claude Code version.
+  **route: code-fact-check**
+- **Claim:** Outside `docs/`, the diff changes the skill and its bats file and no gate script.
+  **Location:** branch diff
+  **Evidence:** executed
+  **Verified:** `git diff main...HEAD --name-only`.
+  **Not verified:** the content of the branch's committed `docs/reviews/` files, which the brief told me not to read.
 
-### Primitive sweep
+## Primitive sweep
 
-Primitive sweep: no dangerous primitives in scope. The diff adds prose and tests that read one fixed repo file.
+Primitive sweep: no dangerous primitives in scope. The added test reads one fixed repo file through quoted paths.
 
-### Summary Table
+## Summary Table
 
 | # | Finding | Severity | Boundary | Location | Confidence |
 |---|---------|----------|----------|----------|------------|
-| 1 | A read-back with a hole in the middle passes the check | Medium | B1, B2 | `skills/dev-cycle/SKILL.md:24-30` | Medium |
+| 1 | A Read whose output is gone still counts toward "whole" | Informational | B1 | `skills/dev-cycle/SKILL.md:21-24` | Low |
 
-### Overall Assessment
+## Overall Assessment
 
-The change improves on main, where nothing tells a cut session to look. Its source choice follows H1: a root-owned file by absolute path, with worktree copies, diffs and `git show` excluded. The one thing to fix is that seeing the tail is treated as proof of the whole. That is a wording change plus one test assertion, not a design problem. Beyond finding 1, there are no findings within the text and code paths read; endorsement claims marked for routing are pending execution verification by code-fact-check. Whether a model follows the rule can only be shown by the watch the research doc describes.
+The change improves the security posture. A session that lost half its rules now has an instruction to notice, one root-owned source to restore from (consistent with H1), and a loud stop when that fails. It grants nothing new and moves no enforcement into prose. It adds no stop on a healthy copy that I could find, so its friction is in proportion (S1). There are no blocking findings within the text and code paths read; endorsement claims are pending execution verification. What matters most is not a text change but filing the watch the research doc describes once the image ships, since only that shows whether the rule is followed.
 
 ## Goal-Alignment Note
-- Success criterion (restated verbatim): a security critique structured per the security-reviewer skill, returned as your final message.
-- Answered: yes — partial-copy bypass, H1 source and stop coverage each assessed
-- Out of scope: hostile-author mechanisms (S1); the research doc's factual slips, already in the fact-check
+- Success criterion (restated verbatim): a markdown report structured per the security-reviewer skill, returned as your final message.
+- Answered: yes — whole branch reviewed, with the three questions about the rule answered separately
+- Out of scope: the five known fact-check items, `docs/reviews/` content, and deliberately hostile loops (S1)
 - Escalate: nothing
-- Decisions I made: rated finding 1 Medium under the floor rule, though the gate script limits the impact and Low was defensible
+- Decisions I made: rated finding 1 Informational, not floor-rule Medium, because no reachable environment is shown; put the `Commit:` line above the title as the dispatch asked, though the skill puts the title first
