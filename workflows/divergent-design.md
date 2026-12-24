@@ -212,7 +212,7 @@ The tradeoff matrix above can be filled two ways. The default is to score every 
 
 - **items** = the 3-5 step-3 survivors. Pass each candidate's short name, its step-3 compatibility-matrix row, and its one-line description as the item context in the prompt, rather than pointing sub-agents at the DD working doc: that doc also holds your own reasoning across the candidates, and a curated prompt keeps each agent on the one axis it scores (the drift-prevention rule in [context curation](../patterns/orchestrated-review.md#context-curation)), so everything they score on must be in the prompt.
 - **criteria** = exactly the three comparable matrix axes — **effort**, **risk**, **coverage** — each framed *higher-is-better* so every returned rating reads in one direction: define **effort** as "lower implementation cost rates Strong," **risk** as "lower residual risk rates Strong," and **coverage** as "more step-3 hard-constraints satisfied rates Strong" (pass coverage's raw met/total count from the step-3 matrix as the sub-agent's starting evidence; the sub-agent calibrates whether a partial-coverage row rates Adequate or Weak). `key downside` is **not** a criterion — it is a residual DD names, not a dimension scored.
-- **scoring** = `matrix-analysis`'s default Strong/Adequate/Weak, which gives the matrix's risk cell directly: **Strong → low**, **Adequate → medium**, **Weak → high**. The effort and coverage cells keep their estimate and met/total count, with the rating beside them. Score a cell rated **Insufficient information** (`?`) yourself in the stress-test pass, and record the gap and how it was resolved as a stress-test mitigation. A candidate that fails a hard constraint should not have survived step 3 — surface it, don't re-score it. Pass the three axes as *given* criteria (not "items, please propose criteria") so `matrix-analysis`'s Stage-1 "confirm criteria with the user" step is pre-satisfied and never issues a prompt — this is what keeps the composition safe inside a non-interactive Path C run, such as a build loop.
+- **scoring** = `matrix-analysis`'s default Strong/Adequate/Weak, which gives the matrix's risk cell directly: **Strong → low**, **Adequate → med**, **Weak → high**. The effort and coverage cells keep their estimate and met/total count; their ratings stay in the working doc, since "Strong" effort meaning cheap would confuse the user. Score a cell rated **Insufficient information** (`?`) yourself in the stress-test pass, and record the gap and how it was resolved as a stress-test mitigation. A candidate that fails a hard constraint should not have survived step 3 — surface it, don't re-score it. Pass the three axes as *given* criteria (not "items, please propose criteria") so `matrix-analysis`'s Stage-1 "confirm criteria with the user" step is pre-satisfied and never issues a prompt — this is what keeps the composition safe inside a non-interactive Path C run, such as a build loop.
 - **decision-intent** (`matrix-analysis` Stage 1 Step 4) = the one-line step-2 diagnosis goal, so each axis is scored against what the decision is *for* rather than in the abstract.
 
 **What stays with DD.** `matrix-analysis` scores only the three comparable cells. Everything else in step 4 remains DD's: the per-candidate **falsifiable hypothesis**, the **stress-test pass** (which may still revise a rating the sub-agents set — when it does, record the change as a stress-test mitigation), the **key downside**, the **decision presentation**, and the **Decision** path (A/B/C). Put the per-criterion ratings back into the step-4 tradeoff matrix; nothing after that changes.
@@ -244,9 +244,10 @@ Before writing anything to `docs/decisions/` (step 5), show the decision in the 
 
 The layout is yours, as long as the reader can find:
 
-- **The recommendation**: the recommended option first and marked, then a closing line `▶ recommend [ID] name · confidence N%`, using the option's step-1 ID. When the runner-up is close, that line also names it and the axis of disagreement (see `#### Decision` below).
-- **Every surviving option**, compared on effort, risk and coverage, with its key downside. If the stress test found a way to reduce that downside, say how.
-- **For each of them, its falsifiable hypothesis and what the stress test changed**, or that it changed nothing. Step 5 and the Path B question reuse both.
+- **What is being decided**, in one line.
+- **Every surviving option**, compared on effort, risk and coverage (hard constraints met, from step 3), with its key downside. If the stress test found a way to reduce that downside, say how. The recommended option comes first and is marked; the rest follow in order of preference.
+- **For each of them, its falsifiable hypothesis, and which stress-test move changed what**, or that none changed anything. Path B's question reuses both, and step 5's record reuses the moves.
+- **The recommendation**, as the closing line `▶ recommend [ID] name · confidence N%`, using the option's step-1 ID. When the choice is close (defined under `#### Decision` below), add ` · runner-up [ID], axis = what separates them`.
 
 For example:
 
@@ -260,13 +261,14 @@ DECISION: how to turn features on for one customer · 3 of 11 candidates survive
 
   [2] If we choose this, we expect support to switch a flag without an engineer within 2 weeks;
       counter-evidence would be any flag request reaching engineering after that.
-      Stress test: at 10x seats the fee triples, so the contract needs a yearly cap.
-  [7] If we choose this, we expect the admin page to ship within 2 weeks and need under 1 day of
-      upkeep a month; counter-evidence would be 2 days or more in any month.
-      Stress test: the only person who knows the admin framework is leaving, so risk went low → med.
-  [4] If we choose this, we expect under 3 flag changes a month over the next quarter;
-      counter-evidence would be 3 or more in any month.
-      Stress test: changed nothing.
+      Stress test (scale): at 10x seats the fee triples, so the contract needs a yearly cap.
+  [7] If we choose this, we expect upkeep to fall below 1 day a month within the first quarter;
+      counter-evidence would be 2 days or more in any month after that.
+      Stress test (organizational survival): the one person who knows the admin framework is
+      leaving, so risk went low → med.
+  [4] If we choose this, we expect flag changes to stay under 4 a month within the next quarter;
+      counter-evidence would be 4 or more in any month.
+      Stress test (boring alternative, scale): changed nothing.
 
 ▶ recommend [2] hosted flag service · confidence 85%
 ```
@@ -283,7 +285,7 @@ The decision resolves down exactly one of three mutually-exclusive paths. **Only
 2. Then issue a single `AskUserQuestion` whose options are the surviving candidates. The question is only the means to choose.
 
 Construct the prompt as:
-- **question** — the one-line decision goal from the step-2 diagnosis (the same text as the block's first line).
+- **question** — the one-line decision goal from the step-2 diagnosis (what the block says is being decided).
 - **header** — a ≤12-char label for the decision (a short topic tag).
 - **options** — one per surviving candidate, ordered recommendation-first (the same order as the block):
   - **label** = the approach name (the candidate's short name, 1–5 words). Mark the recommended candidate by placing it **first** and appending ` (Recommended)` to its label.
@@ -300,7 +302,7 @@ Construct the prompt as:
 
 The live prompt is reserved for Path B. What selects Path C over Path B is that no human is present to answer (a build loop, any non-interactive run).
 
-When 2+ surviving candidates score within ~1 cell of each other on the tradeoff matrix, explicitly name the **axis of disagreement** (e.g., "speed vs robustness", "control vs simplicity") and the project's stated preference along that axis. If no stated preference exists, record "no stated preference, picked by tiebreaker rule X" so the buried judgment call is visible and revisitable by future readers. On Path B this axis is what the `AskUserQuestion` resolves; on Path C it is what the `questions.md` entry asks the user to settle.
+The choice is close when another surviving candidate differs clearly from the recommended one on at most one of effort, risk and coverage. Then explicitly name the **axis of disagreement** (e.g., "speed vs robustness", "control vs simplicity") and the project's stated preference along that axis. If no stated preference exists, record "no stated preference, picked by tiebreaker rule X" so the buried judgment call is visible and revisitable by future readers. On Path B this axis is what the `AskUserQuestion` resolves; on Path C it is what the `questions.md` entry asks the user to settle.
 
 #### Variant: Trigger-bound decision rule (evidence arrives after commit)
 
@@ -370,9 +372,9 @@ When this variant is used, the step-5 decision record's **Decision and rationale
 - [ ] Each surviving candidate declares a predicted implementation cost — a token estimate or an hour estimate; treat as a soft prediction, not a strict cap
 - [ ] At least 2-4 stress-test moves were applied to each surviving approach
 - [ ] Tradeoff matrix is updated with any findings from the stress test
-- [ ] The decision block was shown before any step-5 doc was written, with the recommended option marked, a `▶ recommend [ID]` line, and every surviving option's key downside, falsifiable hypothesis and stress-test result
+- [ ] The decision block was shown before any step-5 doc was written, and the reader can find in it everything the **Decision presentation** list names
 - [ ] The decision resolved down exactly one path: **(A)** one approach dominates at >80% confidence — documented, no prompt; **(B)** tradeoff unclear with a human present — consulted via a native `AskUserQuestion` issued *after* (and not re-drawing) the decision block, with one option per surviving candidate (label = approach name, recommended one first with ` (Recommended)`; description = key downside + verbatim falsifiable hypothesis; `preview` = what the block says about that candidate, ~12 lines at most; ≤4 options, 5th survivor reachable via the block + "Other"); or **(C)** tradeoff unclear in a non-interactive run (a build loop / overnight) — **no prompt issued**, decision block shown, the choice filed as a `you: judgment` entry in `docs/working/questions.md` (one options row per surviving candidate, `Interim:` = the tentative pick)
-- [ ] If 2+ candidates scored within ~1 cell on the tradeoff matrix, the axis of disagreement and the project's stated preference (or the tiebreaker rule used in its absence) are recorded explicitly
+- [ ] If the choice was close, the axis of disagreement and the project's stated preference (or the tiebreaker rule used in its absence) are recorded explicitly
 - [ ] The chosen approach is stated explicitly with a one-sentence rationale
 - [ ] *If the Trigger-bound decision rule variant was engaged*: the decision rule names a specific, thresholded observable for each of Continue / Revisit / Reverse, and the Reverse branch pre-names a specific step-3 survivor candidate as fallback (only fires when the variant trigger applies; default-path decisions skip this gate)
 - [ ] *If the per-criterion matrix calibration was engaged*: the step-4 tradeoff cells (effort/risk/coverage) were produced by `matrix-analysis` sub-agents — one per axis, each framed higher-is-better, the three axes passed as *given* criteria so no Stage-1 user prompt fires — with the ratings put back into the tradeoff matrix; the falsifiable hypothesis, stress-test pass, key downside, and decision path remained DD-owned (only fires when the optional mechanism is engaged; default-path decisions skip this gate)
