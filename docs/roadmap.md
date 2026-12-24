@@ -39,21 +39,11 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   what remains here is the first live `--probe` run.
   2026-11-18: the run-or-refuse question now waits on watch Q-301 (`docs/working/watching.md`), not Q-278.
   2026-12-14: Q-267's sandbox was rolled back (7caea26d, decision-log row 88), so the live `--probe` run waits on watches Q-301 and Q-161 (bwrap's return). Held.
-- **Agent: the write guard's ask does not stop every write in `bypassPermissions` mode** (filed 2026-12-24, step 7).
-  Motive: the scratch-file build found that on Claude Code 2.1.358, in a headless run in that mode, the guard answered
-  "ask" and Writes to an installed skill, a project's settings file and a job's `tmp` folder went through anyway; the
-  same ask on a project's root instruction file did stop the write. The other modes tested stopped them all, except `auto`,
-  which the probe could not settle. The cycle has not repeated this. Evidence:
-  `docs/working/research-2026-12-24-guard-pass-scratch-files.md` (on its branch until Q-533 merges), "For the dev cycle".
-  First step: find out which mode the sandbox's sessions and build loops really run in, repeat the probe there, and say
-  whether the guard should deny instead of ask for those paths. Older than that build.
 
 ## In flight
 
-- **Agent: trim the display template in `workflows/divergent-design.md`**: `docs/working/briefs/2026-12-23-dd-trim-display-template.md` (review: `workflows/` never self-merges). One compact example replaces the token key, the structure gate and the triple card spec; the five committed fixtures are run again.
-- **Agent: the write guard passes scratch files**: `docs/working/briefs/2026-12-24-guard-pass-scratch-files.md` (review: the owner was promised a merge entry, Q-515 [1]). After a web fetch, Write and Edit no longer ask about files in the session's scratch folder or a job's own `tmp` folder. Starts once Q-524's branch (the missing space after `>`) has merged: both change the guard.
-- **Agent: remove the auto-approve hook**: `docs/working/briefs/2026-12-24-retire-auto-approve-hook.md` (review: the owner was promised a merge entry, Q-475 [1]). The hook, its tests and its wiring go. Starts once Q-523's branch (the planted-plugin check as gate code) has merged: both change the README, the Dockerfile and the decision log. When it merges, watch Q-098 (a global allow list) closes. When it merges (Q-534): close watch Q-098 (a global allow list); close the two Ideas about how the hook reads settings files; put the one-line settings check from its research doc's last section on the next release entry; and file one item for issue #39344 ("a hook's ask overrides a deny"), which the write guard, its tests and a wiring test's comment still state as fact although re-tests did not find it.
 - **Agent: the build loop's prompt and two workflows point at the installed review rules**: `docs/working/briefs/2026-12-24-loop-prompt-installed-rubric.md` (review: gate code and `workflows/`). A loop reads the rules that judge its work from a copy its branch cannot edit (constraint H1). From Next 3.
+- **Agent: in which modes does the write guard's ask hold?**: `docs/working/briefs/2026-12-24-guard-ask-by-mode.md` (self-merge, a study). Whether the guard should refuse instead of ask anywhere, and whether "a hook's ask overrides a deny" is still true. From Now.
 
 ## Next
 
@@ -351,13 +341,6 @@ Unranked. Each names the signal that motivates it.
   auto-approve hook only. First step: confirm with Q-176's setup whether an `ask` beats a deny
   on 2.1.300, then decide whether the guard should emit `deny` there instead.
   2026-12-14 (iteration 2026-12-15-0725 UTC): answered for headless runs on Claude Code 2.1.347 by the permission re-test merged at ba636a44: a hook `ask` does not override a Bash deny rule there (its P1), so the guard can keep answering `ask` on its soft tier. Not checked on the interactive screen, and for one version only: watch Q-476 re-runs it when the version moves, with the case no probe covered (an `Edit(...)` deny on a Bash write while a hook answers `ask`).
-- **Claude Code can drop a whole settings file the hook accepts.** Signal: Q-092 (F6b, A1). A
-  BOM, a NaN literal or another key's bad value can make Claude Code ignore a file, which takes
-  its deny rules with it while the hook still approves from its allow rules. First step: trace
-  which values do this, then have the hook refuse them.
-- **The hook reads project settings from its working directory's git root.** Signal: Q-092's
-  independent review (C6, pre-existing). A session that has `cd`'d into another repo gets that
-  repo's allow rules. First step: confirm against how Claude Code itself picks the project.
 - **Show bidi and zero-width characters in install review diffs.** Signal: Q-106's review
   (rubric A5). `vis` passes U+202A–202E, U+2066–2069 and zero-width characters, so on some
   terminals a crafted line in a review diff can display reordered. Pre-existing; Q-106 only
@@ -536,6 +519,9 @@ Unranked. Each names the signal that motivates it.
 
 ## Done
 
+- **Agent: trim the display template in `workflows/divergent-design.md`**: merged 470a7441 on Q-532 [1] (2026-12-24), brief `docs/working/briefs/closed/2026-12-23-dd-trim-display-template.md`. Each surviving option is shown with its downside and test. Watch Q-536 looks for signs that it was a mistake.
+- **Agent: the write guard passes scratch files**: merged 27d3f489 on Q-533 [1] (2026-12-24), brief `docs/working/briefs/closed/2026-12-24-guard-pass-scratch-files.md`. Watch Q-535 checks it after the release. Its finding on `bypassPermissions` mode is In flight.
+- **Agent: remove the auto-approve hook**: merged 07b3aea5 on Q-534 [1] (2026-12-24), brief `docs/working/briefs/closed/2026-12-24-retire-auto-approve-hook.md`. Watch Q-098 and two Ideas about the hook closed with it; watch Q-535 checks it after the release.
 - **Agent: count `scripts/cc-mod-check.sh` as gate code**: merged 490642fb on Q-523 [1] (2026-12-24), brief `docs/working/briefs/closed/2026-12-23-mod-check-gate-code.md`. The script that refuses planted plugins counts as gate code. Q-511 waits for its first live run.
 - **Agent: read back the rest of the dev-cycle skill after a summary cuts it**: merged 6b161953 on Q-522 [1] (2026-12-24), brief `docs/working/briefs/closed/2026-12-23-dev-cycle-skill-read-back.md`. After a summary, a cycle checks that it has its whole instructions. Watch Q-530 reads whether it works; unit 2 of the split design (two rare blocks to reference files) waits on that watch.
 - **Agent: the write guard misses `>CLAUDE.md` with no space, and five owed failure-pattern entries**: merged 2f5d571a on Q-524 [1] (2026-12-24), brief `docs/working/briefs/closed/2026-12-23-guard-redirect-no-space.md`. The write guard notices `>CLAUDE.md` with no space, and the five owed failure-pattern entries are in. Watch Q-529 checks it after the release.
