@@ -1,11 +1,11 @@
-Commit: bc0b1a20
-Fact-check runs: 1
+Commit: aee9f856
+Fact-check runs: 1, 3
 
 # Code Review Rubric
 
 **Scope:** docs/write-guard-write-detection (`main...HEAD`, one document) | **Reviewed:** 2026-12-23 | **Status: ✅ PASSES REVIEW** — single-sample review; absence of findings is not an attestation
 
-Pass 1 of the loop (`--loop-pass`). Line numbers are the document's at `bc0b1a20`. "The document" is `docs/working/research-2026-12-23-write-guard-write-detection.md`. The fixes are in the commit that adds this file and are read by the confirming pass.
+Pass 1 (`--loop-pass`, at `bc0b1a20`) raised A1 to A11 and C1 to C6; pass 2 (full panel, at `aee9f856`) raised A12 to A18 and C7 to C10. Line numbers are the document's at the commit its pass read. "The document" is `docs/working/research-2026-12-23-write-guard-write-detection.md`. Pass 1's fixes are in `aee9f856`; pass 2's are in the commit that updates this file, and pass 3 reads them.
 
 ---
 
@@ -33,6 +33,13 @@ None. The two high-confidence Incorrect verdicts on the search (A1) concern a de
 | A9 | "A self-merged build cannot change one" holds for `SKILL.md` only (`:198`) | Accuracy | Medium | Fact-check 23b | for-author | — | ✅ Fixed | |
 | A10 | "Really fire" is a replay; 442 of 446 hard matches are refusals on record (`:55`) | Accuracy | Low | Fact-check 3b | for-author | — | ✅ Fixed | |
 | A11 | The hold on skill builds dates from 2026-12-23, after most marked sessions (`:77`) | Accuracy | Low | Fact-check 14b | for-author | — | ✅ Fixed | |
+| A12 | "One reader does": review agents are also told to follow a worktree's own skill files (`:204`) | Accuracy | Medium | Fact-check 19 | for-author | — | ✅ Fixed | All readers listed |
+| A13 | Candidate 4's "unless" does not cover the links the README describes (`:199`, `:205`, `:283`) | Accuracy | Medium | Fact-check 21 | for-author | — | ✅ Fixed | Condition replaced, see A14 |
+| A14 | Candidate 4's condition cannot be checked by the guard, which cannot list the links to a path | Security | Medium | security-reviewer 1 | for-author | — | ✅ Fixed | Now a place the guard can check: a linked worktree under `.worktrees/` |
+| A15 | The owner would be offered candidate 4 without its cost: a steered edit reaches the branch's own reviewers | Security | Medium | security-reviewer 2 | for-author | — | ✅ Fixed | Costs stated, and an item to fix review briefs first |
+| A16 | Two natural misreadings of the search lose a hard refusal and pass every criterion (`:182`, `:224`) | Correctness | Medium | performance-reviewer 1 | for-author | — | ✅ Fixed | The loop is in the document, run as written against the tested copy; three cases added |
+| A17 | `>=2/NAME` writes into a folder named `=2` in bash, so "never" is too strong (`:12`, `:125`, `:171`) | Accuracy | Low | Fact-check 3 | for-author | — | ✅ Fixed | Reworded, and a row in the bypass table |
+| A18 | `>>=` still counts as a write; other interpreters by path and programs such as `install-sh` are freed (`:223`, `:237`, `:239`) | Completeness | Low | Fact-check 23, 27, 29 | for-author | — | ✅ Fixed | Criterion 1 reworded, a row in the bypass table |
 
 ---
 
@@ -45,7 +52,11 @@ None. The two high-confidence Incorrect verdicts on the search (A1) concern a de
 | C3 | The interpreter lookahead is slow on `python3.3.3.../` | performance-reviewer 2 | Low | for-author | — | Fixed: the lookahead stands before the digits |
 | C4 | `SETTINGS_OR_HOOKS` has the same growth and was not named | performance-reviewer 3 | Low | for-author | — | Fixed: one line |
 | C5 | Timings are single wall-clock runs; one second is a tight limit | performance-reviewer 4 | Informational | for-orchestrator-synthesis | — | Fixed: said so; limit is 5 s |
-| C6 | The hand reading of the 55 and the random 60 left no record | Fact-check 9 | Unverifiable | for-orchestrator-synthesis | — | Won't-Fix: a record would hold private transcript text |
+| C6 | The hand reading of the 55 and the random 60 left no record | Fact-check 9 (pass 1), 30 (pass 2) | Unverifiable | for-orchestrator-synthesis | — | Won't-Fix: a record would hold private transcript text |
+| C7 | The bypass table leaves out downloads and links beside a misread word | security-reviewer 3 (pass 2) | Low | for-author | — | Fixed |
+| C8 | Criterion 4's safety check needs a tool that is not kept | security-reviewer 4 (pass 2) | Low | for-author | — | Fixed: the freed commands are read by hand |
+| C9 | One slow misreading passes the timed lines | performance-reviewer 2 (pass 2) | Low | for-author | — | Fixed: a `python;` line |
+| C10 | Review agents that follow a worktree's own skill files let a branch shape its own review (repo H1) | security-reviewer, escalated (pass 2) | — | for-orchestrator-synthesis | — | Open: outside this unit; item 3 of the document's notes for the dev cycle |
 
 ---
 
@@ -65,7 +76,7 @@ Scan: pre-filter, 121 of 1150 rows
 
 | Item | Verdict | Evidence | Source | Legibility-target |
 |---|---|---|---|---|
-| The counts in the tables | ✅ Confirmed | Every table recomputed from the scratch records (25 claims Verified) | Fact-check | for-orchestrator-synthesis |
+| The counts in the tables | ✅ Confirmed | Every table recomputed from the scratch records, by one run in pass 1 and three in pass 2 | Fact-check | for-orchestrator-synthesis |
 | None of the 31 newly refused commands writes what the hard rules protect | ✅ Confirmed | Own query over the 55 newly matched commands | Fact-check 1b | for-orchestrator-synthesis |
 
 ---
@@ -89,6 +100,7 @@ All findings' evidence resolved.
 | Cluster | File / lines | Fragments | Disposition |
 |---|---|---|---|
 | 1 | the document, `:97`, `:122`, `:230` | Fact-check 16a, security 1 | Two separate losses against the same constraint; both fixed (A1, A4) |
+| 2 | the document at `aee9f856`, `:199-205`, `:283` | Fact-check 19 and 21, security 1 and 2 | One cause: candidate 4's safety rested on an incomplete list of readers; fixed together (A12 to A15) |
 
 ---
 

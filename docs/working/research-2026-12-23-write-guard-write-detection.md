@@ -9,11 +9,11 @@
 
 1. **Do not teach the guard new kinds of write.** Counting a Python script on standard input as a write would have made 55 more commands match a rule in 30 days, and stopped 32 of them (31 by the hard rules, 1 in a marked session). Three of the 55 wrote a file the guard protects, and none of those three was in a session that had fetched a web page.
 2. **The hard rules must not take the wider answer in any case.** None of the 31 wrote a file the hard rules are for.
-3. **Stop three plain misreadings.** `node/...` as the command `node`, `install.sh` as the command `install`, and a `>=` before a space or a digit as a redirect. Together they alone cause 98 of the 678 matches, 53 of which really fire. None of the 98 wrote a protected file, as far as the measurement can see, and the misread words can never be the command, or a redirect to a protected name.
+3. **Stop three plain misreadings.** `node/...` as the command `node`, `install.sh` as the command `install`, and a `>=` before a space or a digit as a redirect. Together they alone cause 98 of the 678 matches, 53 of which really fire. None of the 98 wrote a protected file, as far as the measurement can see, and a misread word is itself the write only in odd cases (a folder named `=2`, a program named `install-sh`).
 4. **Leave the skill-file disagreement as it is.** Making the shell rule catch `skills/x/SKILL.md` by name would match 1,094 more commands (194 in marked sessions, where it would stop them). 73 of the 1,094 are real edits of such a file. If the two should agree, the Edit side is the one to relax, and that belongs with the answer to Q-515 (the open question on whether the guard should go on asking).
-5. **The pattern is slow only on text nobody writes.** 128 KiB of repeated `sed` on one line takes about 40 seconds. The slowest recorded command took 21 milliseconds. Looking once per line gives the same answers and takes about 10 milliseconds on the same text, so it can ride along with item 3.
+5. **The pattern is slow only on text nobody writes.** 128 KiB of repeated `sed` on one line takes about 40 seconds. The slowest recorded command took 21 milliseconds. Looking once per line (for `sed`, once per part between `|`, `;` and `&`) gives the same answers and takes about 10 milliseconds on the same text, so it can ride along with item 3.
 
-**Is a change worth building?** A small one, items 3 and 5, at low priority. It saves about 53 refused or held commands a month. What it gives up is luck: a write of a kind the guard cannot see is sometimes stopped today because a misread word stands beside it. No recorded command was such a case. Everything else is not worth building on these counts.
+**Is a change worth building?** A small one, items 3 and 5, at low priority. It saves about 53 refused or held commands a month. What it gives up is luck: a write of a kind the guard cannot see is sometimes stopped today, by the hard rules too, because a misread word stands beside it. No recorded command was such a case. Everything else is not worth building on these counts.
 
 ## What exists
 
@@ -122,7 +122,7 @@ Prior pruning grep: only 014's "deny-with-guidance hook" bears on this, and it i
 ### Constraints
 
 - **C1**, hard: no command passes whose write the pattern recognises today as a write. A write stopped only because a misread word stands beside it may pass, and is a stated loss. success: the guard's suites pass, and no freed recorded command has a protected target.
-- **C2**, hard (repo H2, unknown input narrows): text the guard cannot model is not newly passed. success: every newly passed text is one the shell cannot read as the command or as a redirect to a protected name.
+- **C2**, hard (repo H2, unknown input narrows): text the guard cannot model is not newly passed. success: every newly passed text is one the shell cannot read as the command, or as a redirect to a protected name in an ordinary folder (`>=2/NAME` needs a folder named `=2`).
 - **C3**, hard (repo H3): testable in the sandbox. success: plain bats cases.
 - **C4**, soft (repo S1): friction in proportion to the risk removed. **C5**, soft (repo S8, S3): small, one mechanism. **C6**, soft (repo S5): the benefit is real in recorded use. **C7**, soft: useful under each answer to Q-515.
 
@@ -149,7 +149,7 @@ Q-515's options, in short: [1] let scratch files written by Write and Edit pass,
 
 **Path A: change nothing for the ask.** Candidate 5 is precise and would be right twice in a month, both times in a session where the ask does not apply. In marked sessions it fires once, wrongly. Adding `perl -i -pe`, `sed --in-place`, the late `-i` or `patch` changes no recorded answer, so there is no benefit to weigh.
 
-- **Falsifiable:** if this is right, a month from now marked sessions still hold no shell edit of a bare instruction file. One is counter-evidence. The guard cannot report this case, so someone has to look: see "For the dev cycle", item 4.
+- **Falsifiable:** if this is right, a month from now marked sessions still hold no shell edit of a bare instruction file. One is counter-evidence. The guard cannot report this case, so someone has to look: see "For the dev cycle", item 5.
 - **Invert:** the ask exists for the rare bad day, and a count of ordinary days cannot show one. True, but the gap is one of many (a script run by path, `ln -s`, `git checkout`), so closing this one does not close the route, and gates here are for honest slips (repo S1).
 
 **The hard rules use their own answer.** Of three options (share a wider pattern, keep today's, drop the write test), only today's leaves daily work alone: a wider one refuses 30 or 31 more commands and none writes what the rule is for. The one that writes a protected file edits this repo's `global-instructions/CLAUDE.md`, which is a soft file. If the ask is ever widened, it needs its own pattern. The narrowing in decision 2 is different: a misread word is wrong for both rules, so both take it.
@@ -168,25 +168,34 @@ Q-515's options, in short: [1] let scratch files written by Write and Edit pass,
 | **G** | `>` not followed by `=` and a space or digit | 18 | 9 | 0 | **picked** |
 | G2 | `>` not followed by `=` at all | 19 or more | 10 or more | 0 | out: zsh reads `>=x` as the path of a command `x`, so it can reach a protected name |
 
-**Path A: A, N and G together, with one look per line.** Each frees only text that cannot be the thing it was taken for: a command name followed by `/` is a folder, one followed by `.sh` is another name, and `>= 2` or `>=2` as a redirect would name a file `=` or `=2`. D frees 5 more but has to know which options take a value, and a new one would be a way through (C2).
+**Path A: A, N and G together, with one look per line.** Each frees only text that cannot be the thing it was taken for: a command name followed by `/` is a folder, one followed by `.sh` is another name, and `>= 2` or `>=2` as a redirect would name a file `=` or `=2`. (A program whose own name starts that way, such as `install-sh`, is freed with it: see the bypass table.) D frees 5 more but has to know which options take a value, and a new one would be a way through (C2).
 
 - **Falsifiable:** after a release, a month of transcripts shows no refusal whose only write is one of these three. One such refusal, or a protected file written by a command these three let through, is counter-evidence.
 - **Boring alternative:** A alone is one lookahead and frees 13 firing stops. N and G are one lookahead each and free 40 more, in the same review.
 
-The shape tried on the scratch copy:
+The shape tried on the scratch copy (`re` patterns; `cmd` is the whole command):
 
 ```python
-r">>?(?!=[\s\d]|&\s*(?:\d|-)|\s*/dev/null\b)"      # not `>= 2`
-r"|\btee\b|\btruncate\b"
-r"|\b(cp|mv|install|rsync)\b(?![.\-/]\w)"         # not install.sh
-# then, for each word: find it, .match() its flag pattern from its end, and if that
-# fails go on after the next line break (for sed, also after the next | ; or &)
-r"\b(?:python(?![0-9.]*/)[0-9.]*|(?:node|perl|ruby)(?![0-9.]*/))\b"   # flag: r"[^\n]*\s-[ce]\b"
-r"\bdd\b"                                          # flag: r"[^\n]*\bof="
-r"\bsed\b"                                         # flag: r"[^\n|;&]*\s-\w*i\w*\b"
+WORD = r">>?(?!=[\s\d]|&\s*(?:\d|-)|\s*/dev/null\b)"  \
+       r"|\btee\b|\btruncate\b|\b(cp|mv|install|rsync)\b(?![.\-/]\w)"
+# word, its flag, where to go on after a failed look. Three separate passes over cmd.
+PASSES = (
+    (r"\bdd\b",  r"[^\n]*\bof=", r"\n|\Z"),
+    (r"\b(?:python(?![0-9.]*/)[0-9.]*|(?:node|perl|ruby)(?![0-9.]*/))\b",
+                 r"[^\n]*\s-[ce]\b", r"\n|\Z"),
+    (r"\bsed\b", r"[^\n|;&]*\s-\w*i\w*\b", r"[\n|;&]|\Z"),  # sed alone stops at | ; &
+)
+def is_write(cmd):
+    if WORD.search(cmd): return True
+    for word, flag, end in PASSES:
+        m = word.search(cmd)
+        while m:
+            if flag.match(cmd, m.end()): return True      # match, not search
+            m = word.search(cmd, end.search(cmd, m.end()).end())
+    return False
 ```
 
-The lookahead stands before the version digits on purpose: after them it is slow again on `python3.3.3.../`.
+Each part is there for a reason. One combined pass, or skipping a whole line after a failed `sed`, loses writes that are stopped today. Stopping at `;` for all three words is slow again on repeated `python;`. The lookahead stands before the version digits because after them it is slow on `python3.3.3.../`.
 
 ### 3. Skill files in a checkout: should the shell rule and Edit agree
 
@@ -196,13 +205,18 @@ The lookahead stands before the version digits on purpose: after them it is slow
 | 1 | Shell: any write plus a checkout skill path in the text | 1,094 newly stopped if marked, 73 real; 194 in marked sessions | out: 7% right |
 | 2 | 1, with scripts on standard input as well | 1,226, 147 real | out: 12% right |
 | 3 | Shell: a script with a write call and the path as one quoted string | 180, of which 136 real and 15 scratch copies; 9 marked | precise, but see below |
-| 4 | Edit: no ask for a skill path in a checkout, unless it is under `.claude/`, or any `.claude/` folder (the config folder, or a project's own) links to it | frees Edit in a marked session | the right direction, but the owner's |
+| 4 | Edit: no ask for a skill path inside a linked git worktree under this repo's `.worktrees/`; everywhere else, main checkouts included, the ask stays | frees Edit in a marked session | the right direction, but the owner's, and not before the review step below |
+| 4b | Edit: no ask for a skill path in any checkout, unless something links to it | the same | out: the guard cannot list the links that point at a path, so it would pass live files (C2) |
 | 5 | Refuse both | | out: ends every skill build in a marked session |
 
 **Path A: leave it, and do not widen the shell side.** Candidate 3 is accurate, and still the wrong way. In a marked session it would turn a subagent's working edit into a refusal that sends it to Edit, whose prompt can wait unseen (FP-219).
 
-- **What the ask adds here is small.** In this container the installed skills are a root-owned copy, and `install.sh` copies them on a bare host, so in this repo no interactive session loads a checkout's `skills/x/SKILL.md` before it is merged and released. One reader does: `test/skills/generate-reports.bash` runs the checkout's file as a system prompt, with restricted tools. A self-merged build cannot change a `SKILL.md`, which needs the owner's merge; a skill's reference files it can. [from `devcontainer-config/link-claude-home.sh`, the README, and `scripts/lib/dev-cycle-read.sh`]
-- **So if the two are to agree, it is by candidate 4.** It removes a protection the owner chose, so no agent should pick it alone. Where a `.claude/skills` folder, a project's own included, or another tool is linked to a checkout (the README describes such links), an edit there is live at once; hence its "unless".
+- **What the ask protects here.** Claude Code itself loads only the installed copy (root-owned in this container, copied by `install.sh` on a bare host). But a checkout's skill file has other readers before a release:
+  - review agents that a brief tells to follow a worktree's own skill file (126 recorded briefs in 30 days; how often that file differed from the installed one was not counted): at once, on that branch's own review;
+  - `test/skills/generate-reports.bash`, which runs it as a system prompt with restricted tools;
+  - other projects and tools linked to a checkout, as the README describes (`/path/to/project/skills`): at once.
+- **What stands behind it.** A `SKILL.md` needs the owner's merge. A skill's reference files, such as the code-review rubric, can be self-merged, so there the first human look is the release. [from `scripts/lib/dev-cycle-read.sh`]
+- **So if the two are to agree, it is by candidate 4, and second.** First, review briefs should name the installed skill files, so that a branch cannot change the rules of its own review (repo H1). Candidate 4 removes a protection the owner chose, so no agent should pick it alone. Its condition is a place the guard can check; the README's links point at a main clone, where the ask stays.
 - **Falsifiable:** if leaving it is right, no unreviewed skill change reaches a release by this route. One that does is counter-evidence.
 
 ### How each option fares under each answer to Q-515 (criterion 6)
@@ -220,11 +234,11 @@ Only the narrowing is worth the same under every answer, so it need not wait for
 
 ## If the narrowing is built: acceptance criteria
 
-1. In `hooks/guard-trusted-writes.py`, on top of the no-space fix, `WRITE_PRIMITIVE` no longer matches: an interpreter's name followed by `/`; `cp`, `mv`, `install` or `rsync` followed by `.`, `-` or `/` and a word character; a `>` followed by `=` and a space or digit. The hard rules and the soft rule both use it.
-2. The search looks once per line, as above. Timed cases: one line of 120 KiB of repeated `sed`, `python` and `dd`, and `python` with `3.` repeated and a `/`. Each ends with a second line, `sed -i x` on a protected file, and must be stopped within 5 seconds under `timeout`; all four must fail on the old guard. Not 128 KiB: the suite's `bash_payload` passes the command as one argument, Linux refuses one that long, and the empty input then looks like a fast "no opinion".
+1. In `hooks/guard-trusted-writes.py`, on top of the no-space fix, `WRITE_PRIMITIVE` no longer matches: an interpreter's name followed by `/`; `cp`, `mv`, `install` or `rsync` followed by `.`, `-` or `/` and a word character; a single `>` followed by `=` and a space or digit (`>>=` still counts). The hard rules and the soft rule both use it.
+2. The search looks once per line for `dd` and the interpreters, and once per part for `sed`, in three separate passes, as above. Timed cases: one line of 120 KiB of repeated `sed`, `python`, `dd` and `python;`, and `python` with `3.` repeated and a `/`. Each ends with a second line, `sed -i x` on a protected file, and must be stopped within 5 seconds under `timeout`; all five must fail on the old guard. Not 128 KiB: the suite's `bash_payload` passes the command as one argument, Linux refuses one that long, and the empty input then looks like a fast "no opinion".
 3. New cases pin, for both callers: `cat /home/node/.claude/skills/x/SKILL.md | head -c 100` (the path first, or the case proves nothing), a search naming `install.sh` and `CLAUDE.md`, and `awk 'NR>=2'` on a policy file get no opinion. `/usr/bin/python3 -c`, `install -m 644 a CLAUDE.md`, `/usr/bin/install a CLAUDE.md`, `awk 'NR>=2' a >CLAUDE.md` and `echo x >=CLAUDE.md` stay stopped.
-   - Still refused by the hard rules, on `~/.claude/settings.json`: `rsync`, `install`, an `awk` with `>=` and a real redirect, `/home/node/.nvm/versions/node/v20/bin/node -e`, and `python3 \` or `sed \` with its `-c` or `-i` at the start of the next line.
-4. The existing suites pass unchanged. A replay of recorded commands shows no command newly stopped, counts what is freed, and finds no protected file written by a freed command.
+   - Still refused by the hard rules, on `~/.claude/settings.json`: `rsync`, `install`, an `awk` with `>=` and a real redirect, `/home/node/.nvm/versions/node/v20/bin/node -e`, and `python3 \` or `sed \` with its `-c` or `-i` at the start of the next line. Also `sed -n p a; sed -i x`, the same with `|`, and `python3 a.py && sed -i x`: a search that skips too far loses these, and no existing test or recorded command shows it.
+4. The existing suites pass unchanged. A replay of recorded commands shows no command newly stopped, counts what is freed, and finds no protected file written by a freed command. The tool that worked out targets here is not kept, so read the freed commands by hand (about 98), or at least each one whose target cannot be worked out or that runs a script by path.
 5. The header says what no longer counts. `TODO(A8)` gains one line: these forms were counted on 2026-12-23 and left, with this document's name.
 6. A pre-mortem with the bypass families, and a `Live-verified:` trailer.
 
@@ -234,17 +248,19 @@ It needs the owner's merge and a release. Size: about 30 lines and their tests.
 
 | Family | After the change |
 |---|---|
-| A write the guard cannot see, stopped today only because of a misread word: most likely a Python script on standard input holding `>= 1`, also `perl -i -pe`, `sed --in-place` or a script run by path beside `install.sh` | **Opened, hard refusals included.** None in 30 days; 6 of the 98 freed commands are scripts on standard input, none writing a protected file |
+| A write the guard cannot see, stopped today only because of a misread word: most likely a Python script on standard input holding `>= 1`, also `perl -i -pe`, `sed --in-place`, `patch`, `ln -s`, `git checkout`, a script run by path, or a download: `curl .../install.sh -o ~/.claude/hooks/x.sh` is refused today and `curl .../a.sh -o` the same file is not | **Opened, hard refusals included.** None in 30 days; 6 of the 98 freed commands are scripts on standard input, none writing a protected file |
 | A flag at the start of the next line after a `\` | Stopped, as today, if the search does not cut the text into lines (criteria 2 and 3) |
-| An interpreter reached by a path (`/usr/bin/python3 -c`) | Stopped, as today |
+| A program the pattern does not know, caught by part of its name or path: `/home/node/bin/bun -e`, `/opt/ruby/bin/ruby3.2 -e`, `install-sh`, `rsync-ssl` | **Opened, hard refusals included.** None in 30 days |
+| A redirect into a folder named `=` and a digit (`>=2/CLAUDE.md`, bash only) | Opened; needs such a folder |
+| `python`, `node`, `perl` or `ruby` reached by a path (`/usr/bin/python3 -c`) | Stopped, as today |
 | A real `install` or `cp` by a path or after a wrapper | Stopped, as today |
-| A script on standard input, `perl -i -pe`, `sed --in-place`, a late `-i` | Open, as today |
+| A script on standard input, `perl -i -pe`, `sed --in-place`, a late `-i` | Open, as today, with the same exception |
 | Bundled flags (`python3 -Ic`, `perl -pe`) with no other write | Open, as today; 5 calls in 30 days, none naming a protected file |
-| A script run by path, `ln -s`, `git checkout`, `curl -o` | Open, as today (`TODO(A8)`) |
+| A script run by path, `ln -s`, `git checkout`, `curl -o` | Open, as today (`TODO(A8)`), unless a misread word stood beside it (first row) |
 | A shell write to a checkout's skill file | Open, as today (decision 3) |
 | Someone who sets out to get past the guard | Out of scope (repo S1) |
 
-No family is closed and one is opened: this change removes friction, not risk.
+No family is closed and three are opened, none seen in 30 days: this change removes friction, not risk.
 
 ### What would show it did not work
 
@@ -279,6 +295,7 @@ Last verified: 2026-12-23
 
 1. **Roadmap:** the study "what the write guard takes for a write" can close. Its answer: do not widen; narrow three misreadings.
 2. **To file, low priority:** one build, "stop three misreadings in the write guard", with the criteria above. It touches the same file as the no-space fix, so it waits for Q-524 (the owner's merge of that fix). It does not depend on Q-515.
-3. **For Q-515's build, if the answer is [1] or [3]:** offer the owner one more line, letting Edit and Write pass a checkout's `skills/`, `commands/` and `agents/` files unless they are under `.claude/` or any `.claude/` folder, a project's own included, links to them. Show the owner that condition with the option. That would end the hold on skill-editing builds in a session that has fetched a page. Under [2] it comes for free.
-4. **One look back, a month after the narrowing's release:** search marked sessions' transcripts for a shell command that holds a bare `CLAUDE.md`, `CLAUDE.local.md` or `AGENTS.md` and a script on standard input, and read the hits. A real edit reopens decision 1, with candidate 5 as the start. Nothing reports this by itself; if the look back is not worth its time, take decision 1 as final on these counts.
-5. **The override log's deferral of the unseen writes** (2026-09-21, item A8) names the next change to this pattern as its trigger. The build in item 2 fires it; this document is the answer to cite.
+3. **To file, before any change to the Edit side:** review briefs name the installed skill files, never the reviewed worktree's own. 126 recorded briefs in 30 days named a worktree's. A branch that edits a skill can then shape its own review, which repo H1 rules out. This exists today, whatever Q-515's answer.
+4. **For Q-515's build, if the answer is [1] or [3], and after item 3:** offer the owner one more line, letting Edit and Write pass `skills/`, `commands/` and `agents/` files inside a linked worktree under this repo's `.worktrees/`, and nowhere else. It would end the hold on skill-editing builds in a session that has fetched a page. Show two costs with it: until item 3 is done, an edit steered by a web page would reach that branch's own reviewers at once; and a skill's reference files can reach a release without a merge question. Answer [2] (no asks at all) brings the same costs.
+5. **One look back, a month after the narrowing's release:** search marked sessions' transcripts for a shell command that holds a bare `CLAUDE.md`, `CLAUDE.local.md` or `AGENTS.md` and a script on standard input, and read the hits. A real edit reopens decision 1, with candidate 5 as the start. Nothing reports this by itself; if the look back is not worth its time, take decision 1 as final on these counts.
+6. **The override log's deferral of the unseen writes** (2026-09-21, item A8) names the next change to this pattern as its trigger. The build in item 2 fires it; this document is the answer to cite.
