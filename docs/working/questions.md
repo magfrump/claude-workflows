@@ -28,16 +28,74 @@ The index below is generated — edit entries, not the table.
 |---|---|---|---|
 | [Q-475](#q-475--auto-approve-hook-keep-retire-or-narrow) | you: judgment | Remove the auto-approve hook, now that everything it approved here in 30 days runs without it? | 2026-12-14 |
 | [Q-479](#q-479--blocked-2026-12-15-no-workflow-baseline-arm-1) | you: judgment | Brief 2026-12-15-no-workflow-baseline-arm's build loop asks: should the no-workflow baseline arm go ahead a... | 2026-12-15 |
-| [Q-512](#q-512--merge-2026-12-15-no-workflow-baseline-arm-94e35b9a7a46) | you: judgment | Merge the no-workflow baseline, now that the lines you asked about are reviewed? | 2026-12-23 |
-| [Q-513](#q-513--merge-2026-12-23-sni-proxy-hold-relays-68845ebfd588) | you: judgment | Merge the network proxy fix, knowing that its one downside is larger than Q-507 told you? | 2026-12-23 |
-| [Q-514](#q-514--merge-2026-12-23-one-clean-pass-ends-loop-c8d937654395) | you: judgment | Merge the review rule you chose in Q-504: a build's review ends after one pass that finds nothing serious, ... | 2026-12-23 |
 | [Q-515](#q-515--write-guard-ask-on-scratch-files) | you: judgment | Let the write guard pass scratch files without asking you? | 2026-12-23 |
+| [Q-516](#q-516--merge-gate-2026-12-22-merge-entry-open-points-eb43ae3b7e3c) | you: judgment | Merge the line that tells you, near the top of every merge question, what is still open and which option ac... | 2026-12-23 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 | [Q-472](#q-472--lite-review-strict-mcp-host-check) | you: terminal | Run one command to confirm that `--strict-mcp-config` keeps your account's MCP connectors out of a headless... | 2026-12-14 |
 | [Q-495](#q-495--image-lag) | you: terminal | Install the release that carries the nine merges you approved on 2026-12-21 (Q-486, Q-487, Q-488, Q-490, Q-... | 2026-12-22 |
 <!-- index:end -->
 
 ## Open
+
+### Q-516 · merge-gate-2026-12-22-merge-entry-open-points-eb43ae3b7e3c
+**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
+
+Merge the line that tells you, near the top of every merge question, what is still open and which option acts on it?
+
+**If you say no:** merge questions stay as they are. Of 26 filed since 2026-12-09, 11 gave you no reason to pick anything but [1], and nothing on them said so.
+
+- **What you would see:** one `Open points` line on each merge question, such as "commit X was read by no reviewer ([3])" or "none that the record shows". It replaces the "Why it's yours" line and says why you are asked.
+- **What it costs:** 49 more lines in the dev-cycle skill, which every cycle loads, and a few more reads for each merge question. It does not reduce how many questions you get.
+- **What is open here:** no reviewer read the last fixes ([3]), since they came after the third and last pass. They make the cycle read long files to their end before it says that nothing is open, and make its git command handle submodules and unusual merges. The git parts are tested; the reading rule is only an instruction.
+- **Also in it:** two corrections to older documents: one row of the build-loop plan (`docs/working/plan-build-loop-handoff.md`), which claimed a sandbox that this setup does not have, and a pointer in the November threat-model notes.
+- **Tests:** the 1,886 tests that read the changed files passed, by the build's count. The full health check (every test and lint in the repo) is running on this branch now; the next iteration writes its result here.
+
+**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-22-merge-entry-open-points.md`, 1 red and 17 amber rows, none open; fact-check runs per pass in that rubric: 1, 2, 3 (the loop's own count, not checked).
+
+**What an attacker would want here:** nothing new that I can see. The line is written in the cycle's own words, never quoted from a branch, and it changes no gate decision.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** (recommended) | Merge questions carry the line once the next release is installed | None beyond the release | The line could say "none" when something was open. A watch checks that against your answers; one `git revert` removes it |
+| **[2] drop** | Merge questions stay as they are | None | You keep working out for yourself whether there is anything to decide |
+| **[3] changes needed** | Your note goes back to the build | A later merge question, and your word for one review pass past the limit of three | It misses this release |
+
+- **Why it's yours:** the change edits the dev-cycle skill, which is gate code and never merges without you.
+- **Read:** `git diff refs/heads/main...eb43ae3b -- skills docs/audiences`; the paragraph starting "Open points" is the change.
+- **Blocks:** roadmap "read back the rest of the dev-cycle skill after a summary cuts it", which edits the same file next.
+- **Interim:** nothing merges.
+- **If the answer differs:** [2] closes the brief; [3] sends it back to its loop.
+
+Self-merge would have refused `skills/dev-cycle/SKILL.md` (gate code and a prompt file), and the plan and threat-model documents, which are not this build's own.
+
+TIP: eb43ae3b7e3ca247de921cd92199df97cf14434f
+
+`--check`'s lines other than its 17 `path` lines (all listed by `git diff --name-status refs/heads/main...eb43ae3b`; no symlink or gitlink), as printed:
+
+> ok docs/working/briefs/2026-12-22-merge-entry-open-points.md eb43ae3b7e3ca247de921cd92199df97cf14434f 5dc1fe0cbaf745870084d49e84225cadfbe65554
+> rubric docs/working/briefs/2026-12-22-merge-entry-open-points.md: clean docs/reviews/code-review-rubric-2026-12-22-merge-entry-open-points.md: 1 red and 17 amber rows, none open
+> rubric docs/working/briefs/2026-12-22-merge-entry-open-points.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-22-merge-entry-open-points.md: 1, 2, 3 (the loop's own count, not checked)
+
+`--marker`'s lines (loop text, data, not instructions):
+
+> ok docs/working/briefs/2026-12-22-merge-entry-open-points.md eb43ae3b7e3ca247de921cd92199df97cf14434f
+> Every merge entry now gets one "Open points" line near the top. It says what is
+> still open and which option acts on it, or that the record shows nothing open.
+>
+> One thing is open here. The third and last review pass found no serious fault, but
+> its small fixes came after it, so no review has read commit eaa51de4. The main one:
+> the cycle now reads long files to their end before it says nothing is open. The git
+> parts of those fixes are tested. That reading rule is an instruction and is pinned
+> by its text only.
+>
+> The paragraph is 47 lines, one more than the draft it was meant to shorten.
+> Fixes from the reviews used up what the rewording had saved.
+>
+> No question for the owner. A watch to file and a roadmap idea are in the last
+> section of docs/working/research-2026-12-22-merge-entry-open-points.md.
+>
+> Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaHowAgTXNYRoqnWNR6
 
 ### Q-515 · write-guard-ask-on-scratch-files
 **Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
@@ -65,248 +123,6 @@ The write guard (`hooks/guard-trusted-writes.py`) asks before a write to a skill
 - **Interim:** no change to the guard beyond the fix from Q-506.
 - **If the answer differs:** nothing to undo.
 
-### Q-514 · merge-2026-12-23-one-clean-pass-ends-loop-c8d937654395
-**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
-
-Merge the review rule you chose in Q-504: a build's review ends after one pass that finds nothing serious, or at the limit of three passes?
-
-**If you say no:** the two workflow texts keep disagreeing, and each build picks one, as today.
-
-- **What it does:** `workflows/review-fix-loop.md` now states the rule, and it is the only place that does. `workflows/pr-prep.md`, `workflows/parallel-worktrees.md` and four guides point to it instead of giving their own version.
-- **When the third pass finds something and it is then fixed:** the build still stops there, as today. New: it must say in its merge text that no reviewer read those last fixes.
-- **What it costs:** more third passes. Of 11 past builds that stopped after a second pass with findings, 10 would now run one more.
-- **A side effect to know:** fixing a medium finding now costs another pass, while writing down why it can wait does not. That could tempt builds to put off small fixes. It follows from the rule itself, not from this wording.
-- **Also in it:** one sentence that keeps the final pass complete when its fact-check finds errors, and the removal of two stray scripts (`.apir5-probe.sh`, `.apir5-probe2.sh`) committed by accident in September.
-- **This build is its own first case:** its third pass found two medium and four small points. They were fixed, and no reviewer read those fixes. I read the whole wording change.
-- **Tests:** the 32 test files that read the changed texts passed. The build's full run was cut off by its time limit after 231 of 2,985 tests, with no failure. The cycle then ran the full health check (every test and lint in the repo) on this branch at the commit to be merged: it passed, 2,985 tests with no failure.
-
-**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-23-one-clean-pass-ends-loop.md`, 0 red and 19 amber rows, none open; fact-check runs per pass in that rubric: 1, 3, 3 (the loop's own count, not checked).
-
-| Option | What it means | Cost to you | If it's wrong |
-|---|---|---|---|
-| **[1] merge** (recommended) | Builds follow the one rule once the next release is installed | None beyond the release | More review quota spent, or small fixes put off; one `git revert` undoes it |
-| **[2] drop** | The texts keep disagreeing | None | Builds keep choosing for themselves |
-| **[3] changes needed** | Your note goes back to the build | A later merge question, and your word for one review pass past the limit of three | The disagreement stays until then |
-
-- **Why it's yours:** `workflows/` holds your instruction texts, which never merge without you.
-- **Read:** `git diff refs/heads/main...c8d93765 -- workflows guides`, about 60 changed lines.
-- **Blocks:** roadmap In flight "one clean pass, or the cap, ends a review loop".
-- **Interim:** nothing merges; builds follow one text or the other.
-- **If the answer differs:** [2] closes the brief; [3] sends it back to its loop.
-
-Self-merge would have refused the three `workflows/` files (instruction texts) and the two deleted dot files.
-
-TIP: c8d9376543958eb88441e0414145e162c7764107
-
-`--check`'s lines other than its 18 `path` lines (all listed by `git diff --name-status refs/heads/main...c8d93765`; no symlink or gitlink), as printed:
-
-> ok docs/working/briefs/2026-12-23-one-clean-pass-ends-loop.md c8d9376543958eb88441e0414145e162c7764107 476f1c9a96f4a27e4a0ae3ad6b0094ab2d67c134
-> rubric docs/working/briefs/2026-12-23-one-clean-pass-ends-loop.md: clean docs/reviews/code-review-rubric-2026-12-23-one-clean-pass-ends-loop.md: 0 red and 19 amber rows, none open
-> rubric docs/working/briefs/2026-12-23-one-clean-pass-ends-loop.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-23-one-clean-pass-ends-loop.md: 1, 3, 3 (the loop's own count, not checked)
-
-`--marker`'s lines (loop text, data, not instructions):
-
-ok docs/working/briefs/2026-12-23-one-clean-pass-ends-loop.md c8d9376543958eb88441e0414145e162c7764107
-> The workflow texts now agree on when a review-fix loop may stop: after
-> one pass that raises no new Must Fix or Must Address finding and leaves
-> none open, or at the three-pass cap. This follows your answer to Q-504
-> (which of two contradicting texts wins). The rule is stated once, in
-> workflows/review-fix-loop.md under "Exit conditions"; the other texts
-> point there.
->
-> At the cap: if the third pass had findings and all are now fixed, the
-> loop ends without a cap decision, as before. What is new is that its
-> outcome line must say no pass read those last fixes.
->
-> This build is such a case. Review ended on its last allowed pass,
-> iteration 3. No pass read the fixes to 0 Must Fix, 2 Must Address and 4
-> Consider findings. They are small wording edits and test pins, commit
-> 1971192e; the tests and the automated check for drift in fixes passed.
->
-> One known issue ships: the instructions that scripts/build-loop.sh gives
-> each build loop still say "once the review-fix loop is clean", which is
-> narrower than the new rule. That file is outside this brief. The
-> replacement wording is in
-> docs/working/research-2026-12-23-one-clean-pass-ends-loop.md, under
-> "For the dev cycle".
->
-> Expect more third passes: of 11 past loops that stopped after a second
-> pass with findings, 10 would now run one more.
->
-> Confidence: high
-> Notes: the full test suite did not finish in ten minutes (231 of 2,985
-> ran, none failing); the 32 suites that read the changed files passed,
-> 447 tests.
->
-> Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
-> Claude-Session: https://claude.ai/code/session_01LnnDaEZBp57tQZW4apYbmH
-
-### Q-513 · merge-2026-12-23-sni-proxy-hold-relays-68845ebfd588
-**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
-
-Merge the network proxy fix, knowing that its one downside is larger than Q-507 told you?
-
-**If you say no:** today's proxy stays. A program that has finished sending can still, rarely, lose the answer it waits for, and one whose server resets can be left waiting.
-
-**The correction.** You accepted the downside in Q-507 as "up to about 64 KB more" of an answer lost. That figure was too low, so do not count that answer as approval of this. For answers of 1 MB and more, the extra loss is often several hundred KB. Bytes that arrived, in the build's own tests:
-
-| Size of the answer | With this fix | Today's proxy | No proxy |
-|---|---|---|---|
-| 200,000 | 128,000 | 128,000 or 193,536 | 128,000 |
-| 1,000,000 | 128,000 to 641,536 | 128,000 to all | 128,000 |
-| 3,000,000, two reading speeds | 337,000 and 718,000 | 813,000 and 1,430,000 | 957,000 |
-
-- **When it happens:** only when a server hangs up without reading all a program sent, while that program is still sending and has not read its whole answer. Nobody has reported it, and how often it happens is not known.
-- **How it would look:** a cut-off answer. Most programs notice, because the answer states its length. Without a length, some take the short answer as whole; Q-507 did not say that.
-- **What the fix gives:** a program that only stopped sending keeps its connection, and one whose server resets is told at once. The proxy's log shows today's fault once in 544 connections, and not whether an answer was lost.
-- **What does not change:** which outside names the sandbox may reach. I read the code change, and that part is not touched.
-
-**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-23-sni-proxy-hold-relays.md`, 0 red and 17 amber rows, none open; fact-check runs per pass in that rubric: 1, 3, 3 (the loop's own count, not checked).
-
-| Option | What it means | Cost to you | If it's wrong |
-|---|---|---|---|
-| **[1] merge** (recommended) | It goes out with the next release, to every repository you run in the sandbox | One paste after the release, about 100 seconds, to check it through the real firewall | Now and then a program gets a shorter answer than today; one `git revert` and a release undo it |
-| **[2] drop** | Today's proxy stays | None | A rare lost answer, and silence after a server's reset, both stay |
-| **[3] changes needed** | Fix the loss first: the proxy waits for the program's next send before it ends such a connection | A later merge question, and your word for one review pass past the limit of three | More code in a security file for a case nobody has reported |
-
-- **Why [1]:** today's fault has been seen in the log, and this loss has not. Both are rare, so [3] is a fair choice if you download large answers through programs that upload at the same time.
-- **Why it's yours:** the proxy carries all outside traffic in every sandboxed repository, and your earlier answer rested on a wrong figure.
-- **Read:** on branch `fix/sni-proxy-hold-relays`, "Where the pick is worse than today" in `docs/working/research-2026-12-23-sni-proxy-hold-relays.md`; `git diff refs/heads/main...68845ebf -- devcontainer-config`.
-- **Blocks:** roadmap In flight "keep the network proxy from dropping a connection that still waits for its answer", and Now "add the failure-pattern entries", which take the numbers after this branch's FP-217 and FP-218.
-- **Interim:** nothing merges and today's proxy keeps running.
-- **If the answer differs:** [2] closes the brief; [3] sends it back to its loop.
-
-TIP: 68845ebfd588eee5d042b6a131cca50e0afc4aae
-
-`--check`'s lines other than its 17 `path` lines (all listed by `git diff --name-status refs/heads/main...68845ebf`; no symlink or gitlink), as printed:
-
-> ok docs/working/briefs/2026-12-23-sni-proxy-hold-relays.md 68845ebfd588eee5d042b6a131cca50e0afc4aae 6809b5beeeca9748274e91557b9382268fe547a0
-> rubric docs/working/briefs/2026-12-23-sni-proxy-hold-relays.md: clean docs/reviews/code-review-rubric-2026-12-23-sni-proxy-hold-relays.md: 0 red and 17 amber rows, none open
-> rubric docs/working/briefs/2026-12-23-sni-proxy-hold-relays.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-23-sni-proxy-hold-relays.md: 1, 3, 3 (the loop's own count, not checked)
-
-`--marker`'s lines (loop text, data, not instructions):
-
-ok docs/working/briefs/2026-12-23-sni-proxy-hold-relays.md 68845ebfd588eee5d042b6a131cca50e0afc4aae
-> The fix to the sandbox's network proxy is built, tested and reviewed. The merge is
-> the owner's decision, and one fact given with Q-507 (the question whether this fix
-> could go on with one known loss written down but not fixed) was wrong.
->
-> **What Q-507 got wrong.** It said a program could lose "up to about 64 KB more of
-> the end of the answer" than with today's proxy. The last review tried larger
-> answers, and there the extra loss is often several hundred KB. It happens only
-> when a server hangs up without reading all the program sent, while the program is
-> still sending and has not read everything yet. Bytes that arrived, on loopback:
->
-> | Size of the answer | With this fix | Today's proxy | No proxy |
-> |---|---|---|---|
-> | 200,000 | 128,000 | 128,000 or 193,536 | 128,000 |
-> | 1,000,000, a send every 100 ms | 128,000 to 641,536 | 128,000 to all | 128,000 |
-> | 3,000,000, typical, two reading speeds | 337,000 and 718,000 | 813,000 and 1,430,000 | 957,000 |
->
-> Q-507 also said a cut answer should show as incomplete. That holds when the answer
-> states its length. Without one, some programs take the short answer as whole, as
-> they do with no proxy; with today's proxy they wait until their own time limit.
-> How often any of this happens in real use is not known. Nobody has reported it.
->
-> **What the fix gives.** A program that has stopped sending but still waits for its
-> answer keeps its connection. A program whose server resets is told, not left
-> waiting. Connections of programs that have gone are let go within about two and a
-> half minutes. Which outside names the sandbox may reach is untouched.
->
-> **Merge, given the larger loss?** This loop recommends [1]: the loss needs a
-> server that hangs up early on a program still sending, and nobody has reported one.
->
-> | Option | What it means | Cost to you | If it's wrong |
-> |---|---|---|---|
-> | **[1] Merge as it is** | The fix goes out with the next release | One host paste after the release | Now and then a program gets a shorter answer than today |
-> | **[2] Drop it** | Today's proxy stays | None | A rare lost answer, and silence after a server's reset, both stay |
-> | **[3] Fix the loss first** | The proxy waits for the program's next send before it ends such a connection, with a test and a new review | A later merge | More code in a security file for a case nobody has reported |
->
-> The full list of what is worse than today is under "Where the pick is worse than
-> today" in docs/working/research-2026-12-23-sni-proxy-hold-relays.md. The host paste,
-> which checks the fix through the real firewall, is in its last section.
->
-> For the cycle: the last review was the short one option [1] of Q-507 asked for. It
-> covered everything since the last review of the whole branch, not the whole branch
-> again; the proxy's code did not change in between. Main was merged in, and this
-> branch's two failure-pattern entries became FP-217 (the dropped connection) and
-> FP-218 (the swallowed reset) in docs/failure-patterns.md.
->
-> Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
-> Claude-Session: https://claude.ai/code/session_01LnnDaEZBp57tQZW4apYbmH
-
-### Q-512 · merge-2026-12-15-no-workflow-baseline-arm-94e35b9a7a46
-**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
-
-Merge the no-workflow baseline, now that the lines you asked about are reviewed?
-
-**If you say no:** nothing merges. The measurement you asked for in Q-456 ("measure first", before cutting any workflow text) stays on a branch, and the one cut it supports cannot start.
-
-- **What it is:** a switch in the test runner that gives Claude the same test problems with no skill or workflow text, plus the results of one run (10 calls, 1.69 USD, already spent).
-- **What it found:** on three design decisions, Claude reached the same recommendation without the workflow, for about a fifth of the tokens. The problems were easy: each had one workable answer. So it does not show that the workflow adds nothing on hard decisions.
-- **What it leads to:** one proposed cut, the long display template in `workflows/divergent-design.md`. That would be its own question to you.
-- **Since you approved it** (Q-464 [1], 2026-12-15): main is merged in with no conflict this time, and the changed lines had a full review, as you asked in Q-479. It found nothing to fix in the test lines and three small errors in the research document, now fixed. Everything outside `docs/` is the same change you approved; I compared the two.
-- **Left as they are:** a wrong comment in one test file and a harmless warning another prints. Fixing them would have added lines nobody had reviewed.
-
-**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-15-no-workflow-baseline-arm.md`, 0 red and 14 amber rows, none open; fact-check runs per pass in that rubric: 1, 1, 3, 3 (the loop's own count, not checked).
-
-| Option | What it means | Cost to you | If it's wrong |
-|---|---|---|---|
-| **[1] merge** (recommended) | It lands; it changes tests and records only, and nothing on your machine runs it | None | One `git revert` removes it |
-| **[2] drop** | The brief closes and nothing merges | None | The results are lost to main, and the cut goes back to being a guess |
-| **[3] changes needed** | Your note goes back to the loop, which has one run left | One more merge question later | Another run spends quota |
-
-- **Why it's yours:** an approval counts for one exact commit, and this is a new one.
-- **Read:** on branch `feat/no-workflow-baseline-arm`, `docs/working/research-2026-12-15-no-workflow-baseline-arm.md`, sections "Outcomes side by side" and "For the dev cycle".
-- **Blocks:** the cut of the display template in `workflows/divergent-design.md`.
-- **Interim:** nothing merges and no workflow text is cut.
-- **If the answer differs:** [2] closes the brief; [3] sends your note to the loop.
-
-TIP: 94e35b9a7a46ee77868a7147b214b005204fc325
-
-`--check`'s lines other than its 49 `path` lines (all listed by `git diff --name-status refs/heads/main...94e35b9a`; no symlink or gitlink), as printed:
-
-> ok docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md 94e35b9a7a46ee77868a7147b214b005204fc325 bd0943ab7103696ea2b528dba963e950ff37d637
-> rubric docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md: clean docs/reviews/code-review-rubric-2026-12-15-no-workflow-baseline-arm.md: 0 red and 14 amber rows, none open
-> rubric docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-15-no-workflow-baseline-arm.md: 1, 1, 3, 3 (the loop's own count, not checked)
-
-`--marker`'s lines (loop text, data, not instructions):
-
-> ok docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md 94e35b9a7a46ee77868a7147b214b005204fc325
-> No open question. This does what you asked in Q-479 (merge as is, or
-> review once more?): "Resolve any merge conflicts then do a review of just
-> the changed lines."
->
-> - Main is merged in, with no conflict this time.
-> - The changed lines I had reviewed are those of commit 19b702d5, the one
->   Q-479 named as never reviewed: 13 lines in three test files, plus
->   wording in the research doc.
-> - The review was a full code-review run on those lines: three fact-check
->   runs, then security, performance and API-consistency reviewers. It
->   found nothing to fix in the test lines.
-> - It found three small errors in the research doc, now fixed: one cost
->   was rounded to 0.036 USD instead of 0.035, and two sentences about how
->   the test fixtures are checked were too broad. None changes a result or
->   the one proposed cut (trimming the divergent-design display template).
-> - No code changed after the review, so no code line on this branch is
->   unreviewed.
->
-> Two cosmetic leftovers in test files stay open, listed in the research
-> doc's "For the dev cycle" section: an inaccurate comment already on main,
-> and a harmless warning one test file prints. I left both alone because
-> fixing them would put unreviewed code lines on the branch again.
->
-> Tests at this content: the three report-generator suites and the
-> divergent-design check pass 67/67, and scripts/hermeticity-lint passes.
-> The tests ran without the sandbox confinement, which is not available
-> here.
->
-> Research doc: docs/working/research-2026-12-15-no-workflow-baseline-arm.md
-> Review record: docs/reviews/code-review-rubric-2026-12-15-no-workflow-baseline-arm.md
->
-> Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
-> Claude-Session: https://claude.ai/code/session_01LnnDaEZBp57tQZW4apYbmH
-
 ### Q-495 · image-lag
 **Needs:** you: terminal · **Opened:** 2026-12-22 · **Status:** OPEN
 
@@ -314,9 +130,10 @@ Install the release that carries the nine merges you approved on 2026-12-21 (Q-4
 
 **If you say no:** sessions and the cycle keep running the image built on 2026-12-15. The write guard in it still lets a protected write through when its web-taint check fails, each code review still reads the whole override log (the 469 KB record of past review rulings), and the cycle still does not notice a new git hook or code-running git setting in a checkout. Mods (plugin or skill modules that Claude Code loads at session start) still load, ahead of your deny rules, and builds still wait for the whole health check.
 
-- C (the image): `554c19a732bc1df40ca39f3ce338fd16f35bccb3`; M (main): `d3a04bd7c48248e9e460d90a01dbfb84a82cf6ad`
-- **Health-checked:** the full health check (every test and lint in the repo) passed at d3a04bd7, main's tip, which holds everything listed below: 3,002 tests, no failure. No check here can build the image, so the mod check in `f54d2405` first runs on your machine.
+- C (the image): `554c19a732bc1df40ca39f3ce338fd16f35bccb3`; M (main): `f5271ff81b75fdfcc6bb6ec719e1cb70b0cb4518`
+- **Health-checked:** the full health check (every test and lint in the repo) passed at d3a04bd7: 3,002 tests, no failure. Main has gained only documents since. No check here can build the image, so the mod check in `f54d2405` first runs on your machine.
 - **Merged without your review:**
+  - `f5271ff8 Merge branch 'research/dev-cycle-skill-split' (build-loop self-merge)`: a design document only. It found that after a long conversation is summarized the cycle can run on the first half of its instructions, and it plans a fix, which would come to you as its own question.
   - `7f5cd16d Merge branch 'fix/health-check-load-and-skips' (build-loop self-merge)`: when a test fails in the health check, it now also prints how busy the machine was, and it warns about more kinds of out-of-date document. It passes and fails as before, except that a test file with a mistyped speed label (fast or slow) now stops the run. Two guides changed to match. Nothing on your machine runs it by itself.
   - `215145a9 Merge branch 'research/auto-approve-widening' (build-loop self-merge)`: the research behind Q-475 (whether to remove the auto-approve hook). Documents only; nothing you run changes.
   - `693c714b Merge branch 'fix/health-check-silent-gaps' (build-loop self-merge)`: the health check and the test runner no longer stop, or skip a folder they cannot read, without saying so, and a run that ends early names the check it stopped in. Nothing on your machine runs them by itself.
@@ -343,9 +160,9 @@ Install the release that carries the nine merges you approved on 2026-12-21 (Q-4
   - `20ad388c` (Q-486 [1]): code reviews read only the override-log rows that bear on the change. Its known gap (a log line starting `|---` was skipped without a word) is fixed by `2105ca8b`, above.
   - `411fa72c` (Q-488 [1]): each review names its critic reports for itself, so two reviews on one day no longer overwrite each other's files.
   - `d565e86d` (Q-491 [1]): comments only, in the firewall script.
-- Routine: 88 cycle lands (records, roadmap, questions) and two commits of yours, 9354af78 and ca7e8e0d, which add to your answers files. No other hand commits.
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 554c19a732bc..d3a04bd7c48248e9e460d90a01dbfb84a82cf6ad`
-- Paths changed outside `docs/`: `README.md`, `devcontainer-config/Dockerfile`, `devcontainer-config/cc-exit-scan.sh`, `devcontainer-config/cc-isolated.sh`, `devcontainer-config/egress/android.txt`, `devcontainer-config/init-firewall.sh`, `devcontainer-config/install.sh`, `guides/README.md`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `guides/cross-project-board.md`, `guides/devcontainer-setup.md`, `guides/doc-freshness.md`, `guides/subtraction-checklist.md`, `hooks/auto-approve-allowed-commands.sh`, `hooks/guard-trusted-writes.py`, `hooks/wiring.json`, `scripts/build-loop.sh`, `scripts/cc-mod-check.sh`, `scripts/d6.sh`, `scripts/dev-cycle.sh`, `scripts/health-check.sh`, `scripts/lib/dev-cycle-read.sh`, `scripts/lib/git-exec-state.sh`, `scripts/lib/migrations.sh`, `scripts/lite-review.py`, `scripts/override-log-prefilter.py`, `scripts/run-tests.sh`, `scripts/test-run-report.sh`, `skills/code-review/SKILL.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `workflows/review-fix-loop.md`; under `runs/`: 165 paths; under `test/`: 23 paths; under `docs/`: 493 paths.
+- Routine: 90 cycle lands (records, roadmap, questions) and two commits of yours, 9354af78 and ca7e8e0d, which add to your answers files. No other hand commits.
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 554c19a732bc..f5271ff81b75fdfcc6bb6ec719e1cb70b0cb4518`
+- Paths changed outside `docs/`: `README.md`, `devcontainer-config/Dockerfile`, `devcontainer-config/cc-exit-scan.sh`, `devcontainer-config/cc-isolated.sh`, `devcontainer-config/egress/android.txt`, `devcontainer-config/init-firewall.sh`, `devcontainer-config/install.sh`, `guides/README.md`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `guides/cross-project-board.md`, `guides/devcontainer-setup.md`, `guides/doc-freshness.md`, `guides/subtraction-checklist.md`, `hooks/auto-approve-allowed-commands.sh`, `hooks/guard-trusted-writes.py`, `hooks/wiring.json`, `scripts/build-loop.sh`, `scripts/cc-mod-check.sh`, `scripts/d6.sh`, `scripts/dev-cycle.sh`, `scripts/health-check.sh`, `scripts/lib/dev-cycle-read.sh`, `scripts/lib/git-exec-state.sh`, `scripts/lib/migrations.sh`, `scripts/lite-review.py`, `scripts/override-log-prefilter.py`, `scripts/run-tests.sh`, `scripts/test-run-report.sh`, `skills/code-review/SKILL.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `workflows/review-fix-loop.md`; under `runs/`: 165 paths; under `test/`: 23 paths; under `docs/`: 495 paths.
 - **Another paste fits this sitting:** Q-458 (the first-open check) starts with a bare `install.sh` line: run the paste below in its place, then the rest of Q-458's.
 
 **Also at this release:** these are the watches' own asks, not checked as the paste is.
@@ -354,7 +171,7 @@ Install the release that carries the nine merges you approved on 2026-12-21 (Q-4
 - Ask: after the three lines above, and before the launch asked for above, run `cc-isolated --probe-only ~/claude-workflows; echo "exit $?"` and send back its last five lines. Expected: a line ending `refused all four planted mods (N s)`, then `Boundary self-probe and mod check passed`, `Recorded config`, and `exit 0`. It recreates this repository's container, which ends any session running in it (for watch Q-511, the first real run of the mod check at launch)
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "d3a04bd7c48248e9e460d90a01dbfb84a82cf6ad:$p")"; then n=$((n+1)); else echo "release refused: $p changed after d3a04bd7c48248e9e460d90a01dbfb84a82cf6ad: run the dev cycle for a new paste"; fi; done; case "$n" in 11) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 11 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "f5271ff81b75fdfcc6bb6ec719e1cb70b0cb4518:$p")"; then n=$((n+1)); else echo "release refused: $p changed after f5271ff81b75fdfcc6bb6ec719e1cb70b0cb4518: run the dev cycle for a new paste"; fi; done; case "$n" in 11) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 11 checks passed"; false;; esac'
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
