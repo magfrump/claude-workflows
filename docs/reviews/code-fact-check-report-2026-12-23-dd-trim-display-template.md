@@ -1,31 +1,29 @@
 # Code Fact-Check Report
 
 **Repository:** claude-workflows
-**Commit:** 768c3193
+**Commit:** 74eac093
 **Replication:** k=3
-**Scope:** `git diff main...HEAD` and the commit messages
+**Scope:** `git diff main...HEAD` and the commit messages (last pass)
 **Checked:** 2026-12-24
-**Total claims checked:** 27, 27 and 25 in the three replicates
-**Summary:** 4 incorrect and 7 mostly accurate after merging; the rest verified
+**Total claims checked:** 28, 28 and 27 in the three replicates, plus 3 submitted claims
+**Summary:** 0 new incorrect, 1 stale and 7 mostly accurate after merging; the rest verified
 
-Merged most-severe-wins from the replicate reports beside this file (`-r1-`, `-r2-`, `-r3-`), which hold every claim with its evidence. Only the findings are listed here, in the numbering the rubric uses. The final pass replaces this file.
+Merged most-severe-wins from the replicate reports beside this file (`-r1-`, `-r2-`, `-r3-`), which hold every claim with its evidence. Only the findings are listed here. The previous pass's report is in commit 74eac093.
 
-Incorrect (all doc-only)
-- F1 docs/reviews/self-eval-divergent-design.md:63 (and its question at :66), repeated in the research doc :190: "nothing committed shows [the matrix-analysis calibration section] has been used". docs/working/dd-015-step4-isolation-mechanism.md:175-177 and two archived DD docs record a use. (r1, r2)
-- F2 research doc :166, old run 1 "no, recommended only": its block shows one hypothesis, but its printed working doc gives the other three. (r1, r2, r3)
-- F3 research doc :125 "The old reports are of ... workflow text of 716971cc": they were made on f9aeebed's text, which differs in 5 added and 8 removed lines outside the display section. (r3)
-- F4 commit 064f4614 note, "one surviving option per fixture": already accepted, not editable.
-Mostly accurate
-- F5 self-eval :17 "one of three on the old" lacks "under the same CLI". (r1, r2)
-- F6 research doc :139 old reports did give stress-test changes for other options in dd3's working doc; new dd2's [7] and [6] name a move without what it changed. (r3)
-- F7 research doc :140 effort for two survivors is also in the answer body. (all)
-- F8 research doc :143, :174: the instructions for the step trail are the same, wording around them changed. (r1, r2)
-- F9 research doc :155: six scratch copies, not two. (all)
-- F10 research doc :179: "new run 1" is first by label; new run 2 started first. (r2)
-- F11 workflows/divergent-design.md:218 and :380 say the per-criterion ratings go back into the matrix; :215 says only the risk rating does. (r2, r3)
-Escalations: none addressed to a critic.
-Verified with a caveat: the filled example names one stress-test move each for [2] and [7], while the text above asks for 2-4 moves applied; the "every field a later step reads is on the list" check does not establish that a model follows it.
+- G1 Stale: research doc :6 says the confirming review is next; it ran and changed five phrases of step 4. (r1, r2, r3)
+- G2 Mostly accurate: research doc :181 "three places in the optional calibration section": two are there, one is in step 4's closing checklist (all); "not because of a run" is too strong, since the review cited run output as well (r3).
+- G3 Mostly accurate: workflows/divergent-design.md:380 still says the effort/risk/coverage *cells* were produced by sub-agents; :215 says only the risk cell takes a rating. (all; a leftover of rubric A20)
+- G4 Mostly accurate: test/skills/divergent-design/eval-criteria.md:46 "passes"/"fails" should be "can pass"/"can fail": the patterns have a length limit. (all)
+- G5 Mostly accurate: research doc :153 does not say that the scratch-copy count below it was corrected after the runs. (r1, r3)
+- G6 Mostly accurate: research doc :174 "The missing step trail is not the trim's doing": the runs show only that it can go missing without the trim. (r3)
+- G7 Mostly accurate: override-log row and rubric C5 say about eleven places are named in the research doc; it names four. (r3)
+- G8 Mostly accurate: commit 89259c63's body, "shows for every option ... what the stress test changed", overstated for two dd2 options; not editable. (all)
+Escalations: none to a critic.
 
 ## Verdict stability
 
-Replicates disagreed on seven findings: F1 (r3 verified the file count, not the conclusion), F3 (r3 alone), F5 (r3 verified), F6 (r3 alone), F8 (r3 verified), F10 (r2 alone), F11 (r1 verified). F2, F4, F7 and F9 were found by all three.
+G1, G3, G4 and G8 were found by all three. G2's place was found by all three and its reason by r3 alone. G5 was found by r1 and r3 (r2 verified the claim and noted the edit); G6 and G7 by r3 alone.
+
+## Submitted claims
+
+From api-consistency, checked in one run (`code-fact-check-submitted-claims-2026-12-23-dd-trim-display-template.md`): S1 (the checks still read the recommendation line) Verified, executed. S2 (Paths B and C draw on listed fields) Verified, static. S3 (no live reference to a removed part) Mostly accurate: one generic "the scorecard row" is kept on purpose in `patterns/requesting-user-input.md:84`.

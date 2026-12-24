@@ -175,7 +175,7 @@ For approaches that score well overall but have one fixable weakness, briefly sk
 
 Step 4 expects 3-5 survivors, but pruning can leave fewer. Do not loosen a hard constraint to pad the field back to 3. First re-run the step-1 generation health check: a thin field is often a search gap, and a missing region can be filled with new candidates scored against the same matrix. If the field is still thin, take one of these paths:
 
-- **1-2 survivors, each ✓ or ~ on every hard constraint**: proceed to step 4 with them. The field is thin but coherent. If one dominates, resolve down Path A. If two remain close, resolve down Path B or C with two options. Skip the optional `matrix-analysis` calibration; it is not worth three sub-agents for two rows. Record the short field in the Pruned candidates section so a reader can see the prune was deliberate.
+- **1-2 survivors, each ✓ or ~ on every hard constraint**: proceed to step 4 with them. The field is thin but coherent. If one dominates, resolve down Path A. If neither does, resolve down Path B or C with two options. Skip the optional `matrix-analysis` calibration; it is not worth three sub-agents for two rows. Record the short field in the Pruned candidates section so a reader can see the prune was deliberate.
 - **0 survivors, or survivors that each fail a different hard constraint**: this is a misframing signal, not a thin field. No approach satisfies the constraints together, which is trigger (c) of the [Double Diamond (Purpose-First) variant](#variant-double-diamond-purpose-first). Stop Diamond 2, run Diamond 1 (sections 1a-3a), and re-enter DD step 1 with the chosen framing record. If Diamond 1 also fails to produce a coherent framing, escalate to `design-space-situating` (see 3a).
 
 #### Console output (compact)
@@ -302,7 +302,7 @@ Construct the prompt as:
 
 The live prompt is reserved for Path B. What selects Path C over Path B is that no human is present to answer (a build loop, any non-interactive run).
 
-The choice is close when the recommended candidate is clearly better than another survivor on at most one of effort, risk and coverage, and always on Paths B and C. Then explicitly name the **axis of disagreement** (e.g., "speed vs robustness", "control vs simplicity") and the project's stated preference along that axis. If no stated preference exists, record "no stated preference, picked by tiebreaker rule X" so the buried judgment call is visible and revisitable by future readers. On Path B this axis is what the `AskUserQuestion` resolves; on Path C it is what the `questions.md` entry asks the user to settle.
+The choice is close when the recommended candidate is clearly better than another survivor on at most one of effort, risk and coverage, and, with two or more survivors, always on Paths B and C. Then explicitly name the **axis of disagreement** (e.g., "speed vs robustness", "control vs simplicity") and the project's stated preference along that axis. If no stated preference exists, record "no stated preference, picked by tiebreaker rule X" so the buried judgment call is visible and revisitable by future readers. On Path B this axis is what the `AskUserQuestion` resolves; on Path C it is what the `questions.md` entry asks the user to settle.
 
 #### Variant: Trigger-bound decision rule (evidence arrives after commit)
 
@@ -377,7 +377,7 @@ When this variant is used, the step-5 decision record's **Decision and rationale
 - [ ] If the choice was close, the axis of disagreement and the project's stated preference (or the tiebreaker rule used in its absence) are recorded explicitly
 - [ ] The chosen approach is stated explicitly with a one-sentence rationale
 - [ ] *If the Trigger-bound decision rule variant was engaged*: the decision rule names a specific, thresholded observable for each of Continue / Revisit / Reverse, and the Reverse branch pre-names a specific step-3 survivor candidate as fallback (only fires when the variant trigger applies; default-path decisions skip this gate)
-- [ ] *If the per-criterion matrix calibration was engaged*: the step-4 tradeoff cells (effort/risk/coverage) were produced by `matrix-analysis` sub-agents — one per axis, each framed higher-is-better, the three axes passed as *given* criteria so no Stage-1 user prompt fires — with the risk rating put into the tradeoff matrix; the falsifiable hypothesis, stress-test pass, key downside, and decision path remained DD-owned (only fires when the optional mechanism is engaged; default-path decisions skip this gate)
+- [ ] *If the per-criterion matrix calibration was engaged*: the effort, risk and coverage ratings were produced by `matrix-analysis` sub-agents — one per axis, each framed higher-is-better, the three axes passed as *given* criteria so no Stage-1 user prompt fires — with the risk rating put into the tradeoff matrix; the falsifiable hypothesis, stress-test pass, key downside, and decision path remained DD-owned (only fires when the optional mechanism is engaged; default-path decisions skip this gate)
 
 ### 5. Document
 

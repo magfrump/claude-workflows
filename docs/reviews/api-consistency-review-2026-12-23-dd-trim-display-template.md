@@ -1,119 +1,112 @@
-Commit: 768c3193
+Commit: 74eac093
 
-# API Consistency Review — feat/dd-trim-display-template
+# API Consistency Review: feat/dd-trim-display-template (last pass)
 
-**Scope:** `git diff main...HEAD` (full branch), HEAD 768c3193
+**Scope:** `git diff main...HEAD` (full branch), HEAD 74eac093. Closest reading on `git diff 768c3193..HEAD -- workflows`.
 **Date:** 2026-12-24
-**Based on:** `facts.md` (merged stage 1 fact-check). F1-F11 are not re-reported; F11 already covers the ratings conflict at `:215`, `:218` and `:380`.
+**Based on:** `facts-3.md`. G1-G8 are not re-reported; G3 already covers the leftover at `workflows/divergent-design.md:380`.
 
-The "API" is the step-4 decision block and its recommendation line in `workflows/divergent-design.md`. These read it:
+Result: no Breaking or Inconsistent findings. There is one Minor and one Informational finding, both side effects of the new "close" definition. Both of the previous pass's API findings (A21, C6) are fixed.
+
+The "API" is the step-4 decision block and its recommendation line. These read it:
 - Path B's `AskUserQuestion`
 - Path C's questions entry
-- step 5's decision record
+- step 5's record
 - step 4's closing checklist
-- the DD bullet in `patterns/requesting-user-input.md`
+- `patterns/requesting-user-input.md`
 - the patterns in `test/skills/divergent-design/expected-verdicts.bash`
 
 ## Baseline Conventions
 
-- **Recommendation line, on main:** `▶ recommend [<ID>] <approach> · confidence <conf>% · runner-up [<runner-up-ID>], axis = <axis>`. The runner-up part appears only when two candidates "score within ~1 cell". Past records in `docs/working/` use the same `runner-up [N], axis = …` form.
-- **Hypothesis, on main:** the block's token key asked for it "verbatim", in a fixed form. Path B's `description` and `preview` also ask for it verbatim.
-- **Row order, on main:** recommendation first, then descending coverage. The branch changes this to order of preference.
-- **Fixture checks:** they need only `step 1 diverge` and `recommend [N]` near an option name.
+- **Recommendation line, on main:** `▶ recommend [<ID>] <approach> · confidence <conf>% · runner-up [<runner-up-ID>], axis = <axis>`. The runner-up part appeared only when two candidates scored "within ~1 cell".
+- **Paths:** A is above 80% confidence, with no prompt. B is unclear with a human present. C is unclear with nobody present.
+- **Hypothesis:** verbatim in the block, and verbatim again in Path B's description and preview.
+- **Survivor count:** 3-5 is normal. Step 3 also lets 1 or 2 through.
+- **Risk values:** `low` / `med` / `high`.
 
 ## Name-Pattern Audit
 
 | New name | Category | Closest existing | Precedent path | Verdict |
 |---|---|---|---|---|
-| `▶ recommend [ID] name · confidence N%` | output line | `▶ recommend [<ID>] <approach> · confidence <conf>%` | `workflows/divergent-design.md` on main | Consistent: same tokens and order |
-| ` · runner-up [ID], axis = what separates them` | output line part | `runner-up [<runner-up-ID>], axis = <axis>` | same file on main; `docs/working/*` | Consistent |
-| `(mitigated: …)` | downside tag | `(mitig.)` | same file on main | Consistent in meaning; no check parses either form |
-| "decision block" | term | "Decision presentation block" | same file on main; `patterns/requesting-user-input.md:93` ("static decision block") | Consistent |
-| "matrix calibration" | section name | "scorecard calibration" | same file on main | Consistent: the heading and checklist item both use it |
-| `low` / `med` / `high` | risk values | low/med/high | same file on main (token key) | Consistent: the mapping, the example and the runs agree |
-| "close" | condition | "within ~1 cell" | same file on main | One term used throughout, but its definition is off: Finding 1 |
+| `▶ recommend [ID] name · confidence N%` | output line | `▶ recommend [<ID>] <approach> · confidence <conf>%` | `workflows/divergent-design.md` on main | Consistent |
+| ` · runner-up [ID], axis = what separates them` | output line part | `runner-up [<runner-up-ID>], axis = <axis>` | same file on main; `docs/decisions/035-install-sh-gating.md:45` | Consistent |
+| `(mitigated: …)` | downside tag | `(mitig.)` | same file on main | Consistent in meaning; no check in `expected-verdicts.bash` reads it |
+| "decision block" | term | "Decision presentation block", "static decision block" | same file on main; `patterns/requesting-user-input.md:93` | Consistent |
+| "matrix calibration" | section name | "scorecard calibration" | same file on main | Consistent in heading and checklist |
+| "close" | condition | "within ~1 cell" | same file on main | Used the same way at `:250`, `:305` and `:377`. It collides with an older plain use at `:178` (Finding 1) |
 
 ## Findings
 
-#### 1. "Close" excludes the two-axis tradeoffs that the runner-up and axis fields exist to report
-
-**Severity:** Inconsistent
-**Location:** `workflows/divergent-design.md:305` (readers at `:250`, `:299`, `:377`)
-**Move:** 3 (consumer contract) and 8 (when a field may be absent)
-**Confidence:** Medium. The text conflict is plain. How often a run would drop the field because of it is not known.
-**Legibility-target:** for-author
-
-**Evidence:**
-> The choice is close when another surviving candidate differs clearly from the recommended one on at most one of effort, risk and coverage. Then explicitly name the **axis of disagreement** (e.g., "speed vs robustness", "control vs simplicity")
-
-`:299`, Path C:
-> record the tentative recommendation with its reasoning and the axis of disagreement (below), and proceed on the tentative pick
-
-`test/skills/divergent-design/output/tc-dd2-date-library-moment-maintenance.report.md`:
-> ★ [3] date-fns + tz              2–4 days  low
-> [8] day.js + utc/tz plugens → "utc/tz plugins    1–2 days  med"
-> · runner-up [8], axis = risk (tz correctness) vs effort (Moment-like API)
-
-(The second line above is shortened to its approach, effort and risk cells.)
-
-- **The definition misses the main case.** An option that is cheaper but riskier than the pick differs on two axes. By this rule it is not close, so no runner-up or axis is due.
-- **The branch's own output shows it.** The committed dd2 report names that kind of runner-up, on effort against risk, with effort of 1–2 days against 2–4. If both differences count as clear, the rule calls the choice not close.
-- **Path B and Path C readers can be left without the field.** Path C requires the axis every time, and Path B's question is said to resolve it. Both can be reached at 80% confidence or less with no "close" survivor. That gap was already on main. There, "score within ~1 cell" could at least be read as a net score, which counts one gain against one loss as near. The new wording rules that reading out.
-
-**Recommendation (smallest fix):** Change the first sentence of `:305` to: "The choice is close when the recommended option is clearly better than another survivor on at most one of effort, risk and coverage, and always on Paths B and C." The filled example still holds, because [2] beats [7] on effort and risk, and beats [4] on risk and coverage. `:250` and `:377` need no change, since they point to this definition.
-
-#### 2. The block no longer asks for the hypothesis verbatim, but Path B still copies it verbatim
+#### 1. "Close" is now a defined term that can hold on Path A, but step 3 still sends every "close" pair to Path B or C
 
 **Severity:** Minor
-**Location:** `workflows/divergent-design.md:249` (readers at `:292`, `:293`, `:294`)
-**Move:** 7 (asymmetry between the producer and its reader)
-**Confidence:** High that the word was dropped and that runs shorten the text. Medium that the drop is the cause.
+**Location:** `workflows/divergent-design.md:178` (definition at `:305`, Path A at `:280`)
+**Move:** 3 (consumer contract)
+**Confidence:** Medium. The text conflict is plain. How often a run would act on it is unknown.
 **Legibility-target:** for-author
 
 **Evidence:**
 
-Branch, `:249`:
-> **For each of them, its falsifiable hypothesis, and which stress-test move changed what**, or that none changed anything. Path B's question reuses both
+`:178`, unchanged by the branch (excerpt from the bullet):
+> If one dominates, resolve down Path A. If two remain close, resolve down Path B or C with two options.
 
-Branch, `:293`-`:294`:
-> its falsifiable hypothesis verbatim, and what the stress test changed.
-> The `preview` repeats the block and never holds anything the block lacks
+`:305`, new (first sentence):
+> The choice is close when the recommended candidate is clearly better than another survivor on at most one of effort, risk and coverage, and always on Paths B and C.
 
-Main, `:262`:
-> the candidate's falsifiable hypothesis verbatim, in the step-4
+`:280`:
+> **Path A — one approach dominates (>80% confidence).**
 
-New-text run 2 (`m1-new-2`, dd1 report):
-> [12] Expect: same latency target. Would prove wrong: a 4th job type that needs a new orders column within 2 quarters.
+- **What changed.** On main, the measured condition was called "within ~1 cell", so "close" at `:178` was only the plain opposite of "dominates". The branch gave that word a definition, and `:178` was not updated.
+- **The conflict.** Take two survivors where the pick is clearly better on risk only, at 90% confidence. By `:280` this is Path A. By `:305` it is also close. `:178` then sends it to Path A in one sentence and to Path B or C in the next.
+- **It also runs in a circle.** `:178` picks Path B or C because the choice is close, while `:305` calls the choice close because the path is B or C.
+- **Impact.** With two survivors, a literal reader could prompt the user, or file a questions entry, for a decision that Path A says needs neither.
 
-- **The two rules conflict once the block shortens a hypothesis.** A verbatim preview would then hold something the block lacks, which `:294` forbids.
-- **It happens in practice.** New runs 2 and 3 both shorten hypotheses. "Same latency target" cannot be read alone in a preview that shows one option.
-- **The research doc's account is incomplete.** It lists the shortening as a weak spot and says the form "is asked for at the top of step 4, which this branch does not change". It does not say that the branch removed the second request, the one at the block itself.
+**Recommendation (smallest fix):** At `:178`, change "If two remain close, resolve down Path B or C with two options" to "If neither does, resolve down Path B or C with two options". `:305` needs no change.
 
-**Recommendation (smallest fix):** At `:249`, write "its falsifiable hypothesis verbatim". If the owner prefers the short forms, record that choice in the research doc and drop "verbatim" at `:292`, `:293` and `:376` instead.
+#### 2. "Always on Paths B and C" asks for a runner-up that a one-survivor decision does not have
+
+**Severity:** Informational
+**Location:** `workflows/divergent-design.md:305` (reader at `:250`; one survivor allowed at `:178`)
+**Move:** 8 (nullability)
+**Confidence:** High that the text requires it. Low that it matters often.
+**Legibility-target:** for-author
+
+**Evidence:**
+
+`:178` (start of the bullet):
+> **1-2 survivors, each ✓ or ~ on every hard constraint**: proceed to step 4 with them.
+
+`:250` (last sentence):
+> When the choice is close (defined under `#### Decision` below), add ` · runner-up [ID], axis = what separates them`.
+
+- **The gap.** A lone survivor at 80% confidence or less falls to Path B or C. The choice is then always "close", so the line must name a runner-up that does not exist. The closest thing to fill in is a pruned candidate's ID.
+- **What is new.** The research doc already lists "one survivor under 80% confidence" as undefined before this branch, and that part is out of scope. Only the unconditional "always" is new. Main tied the runner-up to "two candidates".
+
+**Recommendation (smallest fix):** At `:305`, write "and, with two or more survivors, always on Paths B and C". Leaving it for the dev cycle with the related gap is also reasonable.
 
 ## What Looks Good
 
-- The tokens the fixture checks parse keep their form and position. The runner-up is given by ID only, so its name does not land in the text searched after `recommend [N]`. route: code-fact-check
-- Path B's label, description, preview and four-option cap, and Path C's options table, each draw on a field the block's list requires. route: code-fact-check
-- All six findings of the previous API pass are addressed in the current text. The definition of "close" added for its finding 2 is what Finding 1 here is about.
-- The closing checklist points to the list instead of restating part of it, so the two cannot drift apart.
-- I found no live reference to a removed part in `skills/`, `workflows/`, `guides/`, `patterns/`, `hooks/`, `scripts/` or `global-instructions/`. "The scorecard row" at `patterns/requesting-user-input.md:84` is a generic example and does not point at DD. route: code-fact-check
+- **The new definition covers the case the last pass raised.** A cheaper but riskier alternative on Path B or C now always gets a runner-up and an axis, so `:299` and `:305` no longer ask for an axis the line leaves out.
+- **The filled example obeys the definition.** [2] beats [7] on effort and risk, and beats [4] on risk and coverage. At 85% it is Path A and not close, so having no runner-up part is correct.
+- **"Verbatim" is back at `:249`.** It matches Path B's description and preview (`:292`, `:293`) and the checklist (`:376`). The preview can again repeat the block without holding anything the block lacks (`:294`).
+- **The calibration text at `:215` and `:218` now agrees.** Only the risk rating enters the matrix, and the effort and coverage ratings have a stated use. The leftover at `:380` is G3.
+- **The fixture checks still match the line's form.** The runner-up is given by ID only, and all three committed routed reports (dd1 to dd3) carry a line in the prescribed form.
+- **No dangling reference to a removed part** turned up in `skills/`, `guides/`, `patterns/`, `workflows/`, `hooks/`, `scripts/` or `global-instructions/`. I searched for "scorecard", "structure gate", "Region 1-3" and "~1 cell". The one "scorecard row" left, at `patterns/requesting-user-input.md:84`, is a generic example.
 
 ## Summary Table
 
 | # | Finding | Severity | Location | Confidence |
 |---|---|---|---|---|
-| 1 | "Close" excludes two-axis tradeoffs, so the runner-up and axis can be missing where Paths B and C need them | Inconsistent | `workflows/divergent-design.md:305` | Medium |
-| 2 | The block dropped "verbatim" for the hypothesis; Path B still requires it | Minor | `workflows/divergent-design.md:249` | High / Medium on cause |
+| 1 | "Close" can now hold on Path A, but step 3 sends every close pair to Path B or C | Minor | `workflows/divergent-design.md:178` | Medium |
+| 2 | "Always on Paths B and C" requires a runner-up even with one survivor | Informational | `workflows/divergent-design.md:305` | High on the text, Low on impact |
 
 ## Overall Assessment
 
-The change is consistent with the workflow's existing output format, and nothing breaks a current reader or check. Both findings are gaps between what the block must show and what a later step takes from it. Each can be fixed in place with one sentence or one word. Either fix changes the workflow text after the six measured runs, so the research doc's statement that "the workflow text has not changed since" would need updating. I did not run the fixtures or the bats checks.
+The block and its recommendation line stay consistent with the format on main, and every field a later step reads is on the list of what the reader must find. Nothing breaks an existing reader or check. Both findings come from turning "close" into a defined term. Each is a one-clause fix in place, and neither needs to hold the landing. I did not run the fixtures or the bats checks.
 
 ## Goal-Alignment Note
 
 - **Success criterion:** "an api-consistency critique structured per the skill, returned in full in your final message."
 - **Answered:** yes
-- **Out of scope:** whether the trim is a good idea; the fact-check findings F1-F11; ambiguities already on main, except where Finding 1 touches one
-- **Escalate:** whether fixing Finding 1 or 2 calls for new fixture runs. The committed reports were made on the current wording.
-
+- **Out of scope:** G1-G8; whether the trim is a good idea; gaps already on main (one survivor under 80% confidence, more than five survivors, an "Other" answer), except where Finding 2 touches one
+- **Escalate:** none. If either fix is made, the research doc's "changed five phrases of step 4" paragraph needs updating. Fix 1 edits step 3 and fix 2 edits step 4; neither changes whether the block is shown, which is what the six runs measured.

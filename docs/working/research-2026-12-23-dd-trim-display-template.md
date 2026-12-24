@@ -3,7 +3,7 @@
 - **Goal:** make `workflows/divergent-design.md` stop prescribing the exact look of a decision, while keeping what the prescription still earns the reader.
 - **Problem framing:** step 4 spends about 80 lines on how a decision must look, and the no-workflow baseline wrote readable decisions with none of it. Considered and discarded: "the step-4 output is too long, so shorten the output". The brief asks what each part does for the reader, and one part (the hypotheses of the options not recommended) was missing from the old output, not surplus.
 - **Project state:** trims one block of one workflow · standalone, from the baseline's "For the dev cycle" proposal · not blocked (cite: docs/working/briefs/2026-12-23-dd-trim-display-template.md)
-- **Task status:** in-review (the owner answered Q-525 with [1], measure first; the new text did no worse, so the wording stays; the confirming review is next)
+- **Task status:** in-review (the owner answered Q-525 with [1], measure first; the new text did no worse, so the measured wording stayed; three review passes are done and changed six phrases for consistency; tests and the marker are next)
 
 ## What exists
 
@@ -82,7 +82,7 @@ Cost of the pick: up to five survivors at about three lines each.
 
 Prior pruning grep for both: no matches found for [scorecard, glyph, structure gate] beyond record 036 above.
 
-One-line choices: "within ~1 cell" leaned on the three-level glyphs, so "close" is now defined once, under step 4's Decision, as the recommended option being clearly better on at most one of effort, risk and coverage, and always on Paths B and C (where the axis is needed anyway). The `matrix-analysis` section keeps its Strong/Adequate/Weak ratings as words, since the glyphs they mapped to are gone; its heading says "matrix calibration" (nothing links to the old anchor).
+One-line choices: "within ~1 cell" leaned on the three-level glyphs, so "close" is now defined once, under step 4's Decision, as the recommended option being clearly better on at most one of effort, risk and coverage, and always on Paths B and C with two or more survivors (where the axis is needed anyway). The `matrix-analysis` section keeps its Strong/Adequate/Weak ratings as words, since the glyphs they mapped to are gone; its heading says "matrix calibration" (nothing links to the old anchor).
 
 ## Search for text that names the removed parts
 
@@ -150,7 +150,7 @@ It was filed as Q-525: measure first, reword first, or drop the trim. The owner 
 
 ## The measurement the owner chose (Q-525 [1], measure first)
 
-Written and committed before any of these runs, so the rule cannot follow the result.
+Written and committed (67c6e696) before any of these runs, so the rule cannot follow the result. One figure was corrected afterwards, the number of scratch copies; the outcome and the rule are as committed.
 
 - **Runs.** dd1 (the job-queue prompt) three times on the old workflow text (716971cc) and three times on this branch's text, same day, same CLI, model claude-opus-5-5, made with `generate-reports.bash` from six scratch copies, three per text, that differ only in `workflows/divergent-design.md`. An errored or voided run is replaced and named here; a run that merely fails its check is not.
 - **Main outcome.** Does the final message hold the decision block: the survivors compared on effort, risk and coverage, and the `recommend [ID]` line? Also recorded: the step trail, a hypothesis for every survivor, and the fixture's own check.
@@ -171,14 +171,14 @@ All six ran on 2026-12-24 with CLI 2.1.358 and claude-opus-5-5, ended without an
 | new 3 | yes | yes | yes, in short forms | pass | Postgres job library, 85% |
 
 - **By the rule:** the block shows in three of three runs on each text, so the new text is not worse and the wording stays.
-- **The missing step trail is not the trim's doing.** The one run that lacks it here is on the old text, whose instructions for it are the same (only wording around them changed).
+- **The step trail can go missing without the trim.** The one run that lacks it here is on the old text, whose instructions for it are the same (only wording around them changed).
 - **The missing block is not explained.** It has been seen once, in dispatch 1's run on the new text. Counting that run, the new text shows the block in three of four. Four runs cannot rule out a small effect.
 - **Where the block sits.** In the three new-text runs it follows the opening answer. In two of the three old-text runs it comes after the printed working doc.
 - **A weak spot.** New runs 2 and 3 shorten some hypotheses ("Expect: same latency target. Would prove wrong: ..."), so a few have no time window. Dispatch 1 saw the same in dd2. The form is asked for at the top of step 4, which this branch does not change, but the old template also asked for it "verbatim" in the block and the first drafts of the list did not. The word is back since the confirming review; no run has measured it.
 
 The committed dd1 report is the run labelled new 1. The labels were set before the runs; by the clock new 2 started first, so "first" in the rule holds by label only. The dd2 to dd5 reports are dispatch 1's, on the same text.
 
-**Edited after the runs.** The committed reports are of the workflow text of 7f94ffec. The confirming review then changed five phrases of step 4, for consistency and not because of a run: "verbatim" is back in the list; "close" now counts only the axes where the recommended option is clearly better, and always holds on Paths B and C; and three places in the optional calibration section agree on which rating goes where. None says whether to show the block, which is what the runs measured. No fixture was re-run, since the brief limits re-runs and the owner's answer covered six.
+**Edited after the runs.** The committed reports are of the workflow text of 7f94ffec. The two full review passes then changed six phrases, mainly so that the text agrees with itself, though the review also pointed to the shortened hypotheses above and to dd2's runner-up: "verbatim" is back in the list; "close" now counts only the axes where the recommended option is clearly better, and holds on Paths B and C whenever two or more options survive; step 3 no longer uses "close" in its older, looser sense; and three places about the optional calibration (two in its section, one in step 4's closing checklist) agree on which rating goes where. None says whether to show the block, which is what the runs measured. No fixture was re-run, since the brief limits re-runs and the owner's answer covered six.
 
 ## For the dev cycle
 
@@ -188,5 +188,6 @@ What would show the trim was a mistake:
 - A real divergent-design run whose decision has no `▶ recommend [ID]` line, or shows a hypothesis for the recommended option only.
 - The user asks, about a decision block, something the list in step 4 says it holds: what a survivor's downside is, or what the stress test changed.
 - A contested choice (several survivors close) where the block does not help the user choose. No fixture covers this.
+- A clear decision (Path A) that prints a runner-up you find pointless. The new meaning of "close" can cause it: a pick that beats another option on one axis only counts as close, however large the gap.
 
 Seen on the way and left alone, since each was already so before this branch: step 4 does not say which path applies when the session is interactive but the user is away, what to do with one survivor under 80% confidence or with more than five survivors, or how to handle an "Other" answer.

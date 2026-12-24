@@ -44,5 +44,5 @@ only comparable with others generated from the same commit.
 - Planted figures were checked: 38 + 74 = 112 KB against a 60 KB cap (dd2).
 - Fixture files carry no comments naming the planted constraint.
 - **Step 4 is tied to these checks.** Its runner-up part gives an ID only: with a
-  name there, the dd1 check passes a wrong pick and the dd3 check fails a right
-  one. Its example must not resemble a fixture's decision, since models copy it.
+  name there, the dd1 check can pass a wrong pick and the dd3 check can fail a
+  right one. Its example must not resemble a fixture's decision, since models copy it.
