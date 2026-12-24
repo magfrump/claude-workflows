@@ -39,12 +39,21 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   what remains here is the first live `--probe` run.
   2026-11-18: the run-or-refuse question now waits on watch Q-301 (`docs/working/watching.md`), not Q-278.
   2026-12-14: Q-267's sandbox was rolled back (7caea26d, decision-log row 88), so the live `--probe` run waits on watches Q-301 and Q-161 (bwrap's return). Held.
+- **Agent: the write guard's ask does not stop every write in `bypassPermissions` mode** (filed 2026-12-24, step 7).
+  Motive: the scratch-file build found that on Claude Code 2.1.358, in a headless run in that mode, the guard answered
+  "ask" and Writes to an installed skill, a project's settings file and a job's `tmp` folder went through anyway; the
+  same ask on a project's root instruction file did stop the write. The other modes tested stopped them all, except `auto`,
+  which the probe could not settle. The cycle has not repeated this. Evidence:
+  `docs/working/research-2026-12-24-guard-pass-scratch-files.md` (on its branch until Q-533 merges), "For the dev cycle".
+  First step: find out which mode the sandbox's sessions and build loops really run in, repeat the probe there, and say
+  whether the guard should deny instead of ask for those paths. Older than that build.
 
 ## In flight
 
 - **Agent: trim the display template in `workflows/divergent-design.md`**: `docs/working/briefs/2026-12-23-dd-trim-display-template.md` (review: `workflows/` never self-merges). One compact example replaces the token key, the structure gate and the triple card spec; the five committed fixtures are run again.
 - **Agent: the write guard passes scratch files**: `docs/working/briefs/2026-12-24-guard-pass-scratch-files.md` (review: the owner was promised a merge entry, Q-515 [1]). After a web fetch, Write and Edit no longer ask about files in the session's scratch folder or a job's own `tmp` folder. Starts once Q-524's branch (the missing space after `>`) has merged: both change the guard.
 - **Agent: remove the auto-approve hook**: `docs/working/briefs/2026-12-24-retire-auto-approve-hook.md` (review: the owner was promised a merge entry, Q-475 [1]). The hook, its tests and its wiring go. Starts once Q-523's branch (the planted-plugin check as gate code) has merged: both change the README, the Dockerfile and the decision log. When it merges, watch Q-098 (a global allow list) closes.
+- **Agent: the build loop's prompt and two workflows point at the installed review rules**: `docs/working/briefs/2026-12-24-loop-prompt-installed-rubric.md` (review: gate code and `workflows/`). A loop reads the rules that judge its work from a copy its branch cannot edit (constraint H1). From Next 3.
 
 ## Next
 
@@ -97,13 +106,6 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
    2026-12-03 (iteration 2026-12-03-0259 UTC): (e) briefed (In flight). (d) waits: it reads a runtime log through the cycle's readers, which the `check_answer` cleanup branch (Q-417) changes.
    2026-12-03 (iteration 2026-12-03-0632 UTC): (e) merged at 00d11a29 on Q-418 (Done). The `check_answer` cleanup merged at da18200f on Q-417, so (d) is no longer held by its files; (d) briefed (In flight).
    2026-12-03 (iteration 2026-12-04-0731 UTC): (d) merged at bf101977 on Q-420 [1] (Done). What remains of this item is (b)'s carry, which waits on watch Q-413.
-3. **Point the other review texts at the installed copy.** Motive: the build loop's prompt (`scripts/build-loop.sh`) names
-   `skills/code-review/references/rubric.md` by a relative path, so a loop reads its own branch's severity rules, against
-   constraint H1 (what reviews a change comes from a copy the change cannot edit). `docs/working/research-2026-12-23-review-briefs-installed-skills.md`
-   (on its branch), "Search for other text" items 1 to 4, also lists the router skills, the lite-review path in
-   `workflows/pr-prep.md` and `workflows/review-fix-loop.md`, and `chat-synthesis.md`, which has no place for the new line.
-   First step: a brief for the prompt line, with the small texts beside it. Both merges it waited for are on main (Q-526
-   at 9482d577, Q-527 at 20fe7a97, 2026-12-24), so it waits only for a free build slot.
 
 ## Ideas
 - **Host probes test the Claude Code that is running, not the image's.** Signal: Q-474's paste starts a throwaway container from the image, whose Claude Code (2.1.316) was older than both the running container's and the changelog's first mention of the key under test (2.1.328). Would change: a line in the build-loop brief rules or `guides/` saying a host paste that probes Claude Code prints the version it tested and refuses when it differs from the running container's. (brainstorm 2026-12-21)
