@@ -28,6 +28,7 @@ The index below is generated — edit entries, not the table.
 |---|---|---|---|
 | [Q-532](#q-532--merge-2026-12-23-dd-trim-display-template-d4ee49db2a49) | you: judgment | Merge the shorter instructions for how a decision among several options is shown to you? | 2026-12-24 |
 | [Q-533](#q-533--merge-2026-12-24-guard-pass-scratch-files-caabbb548c5b) | you: judgment | Merge the change that stops the write guard asking about scratch files? | 2026-12-24 |
+| [Q-534](#q-534--merge-2026-12-24-retire-auto-approve-hook-ef070b5da54a) | you: judgment | Merge the removal of the auto-approve hook? | 2026-12-24 |
 | [Q-528](#q-528--image-lag) | you: terminal | Install the release that carries the five merges you approved today (Q-522, Q-523, Q-524, Q-526, Q-527)? | 2026-12-24 |
 <!-- index:end -->
 
@@ -246,6 +247,122 @@ TIP: caabbb548c5bde0b3185cfef22534f12472ddf0c
 > Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 > Claude-Session: https://claude.ai/code/session_01LnnDaE7QmzghyjfVgJq8Ex
 
+### Q-534 · merge-2026-12-24-retire-auto-approve-hook-ef070b5da54a
+**Needs:** you: judgment · **Opened:** 2026-12-24 · **Status:** OPEN
+
+Merge the removal of the auto-approve hook?
+
+**If you say no:** the hook stays. It answers "allow" for shell commands made only of parts your rules allow, and in 30 days everything it approved here would have run without it. You would not notice a difference.
+
+**Open points:** the sandbox image has not been built with this change, because a build has no Docker; one whole layer is cut from its recipe (`shfmt`, a tool only the hook used), and the next install is the first test. That install also picks up that day's Claude Code, so a failure there may have another cause. The change is 2,024 lines of code against a limit of 400 for one review; 1,832 of them are the two deleted files, so it cannot be split under the limit, and merging it is your waiver. A few old settings files can keep the entry; the guide says when, and to delete it by hand. No review pass read the last fix, one sentence and two notes in the build's own research doc; the cycle read it.
+
+- **What changes for you in `auto` mode:** nothing expected.
+- **In other modes:** some commands ask again although your rules allow every part, such as `cd DIR && git log`, `ls /tmp` and `cd /tmp; ls`.
+- **What it rests on:** the hook's own 223 recorded test commands, replayed on Claude Code 2.1.358 with and without it: 16 ask again, and none starts running that did not before. This is the build's replay; the cycle did not repeat it.
+- **What the cycle checked itself:** nothing outside the records still uses the hook or `shfmt`; the 18 tests of the settings merge pass, including one that the old entry goes and a hook of your own stays; the check for unstubbed network calls passes.
+- **What stays:** the rule that refuses shell commands naming the login file.
+
+**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-24-retire-auto-approve-hook.md`, 0 red and 14 amber rows, none open; fact-check runs per pass in that rubric: 1, 3, 3 (the loop's own count, not checked).
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** (recommended) | The hook, its tests, its wiring and `shfmt` go with the next release | One slower image build | Outside `auto` mode some one-liners ask again; a revert and a release bring the hook back |
+| **[2] drop** | The hook stays as it is | None now | About 1,000 lines to keep matched to each Claude Code release, for no effect seen |
+| **[3] changes needed** | Back to its build with your note, which has to say what to change | A later merge question | The change misses the next release |
+
+- **Read:** the last section of `guides/bare-host-hook-wiring.md` on the branch: `git show ef070b5d:guides/bare-host-hook-wiring.md`, the bullet "No hook here approves a command".
+- **Blocks:** nothing. Merging it before you install the release (Q-528) saves one install.
+- **Interim:** nothing merges; the hook stays on main.
+- **If the answer differs:** [2] closes the brief; [3] sends it back to its loop.
+
+You are asked because Q-475 (whether to remove the hook, which you answered [1]) promised you this question.
+
+TIP: ef070b5da54a54c7000c9db7c89f0a0cba216275
+
+`--check`'s lines, as printed:
+
+> ok docs/working/briefs/2026-12-24-retire-auto-approve-hook.md ef070b5da54a54c7000c9db7c89f0a0cba216275 3f7d778058bc696d1952cfd5b0cd2fc984e8a22f
+> path docs/working/briefs/2026-12-24-retire-auto-approve-hook.md M README.md
+> path docs/working/briefs/2026-12-24-retire-auto-approve-hook.md M devcontainer-config/Dockerfile
+> path docs/working/briefs/2026-12-24-retire-auto-approve-hook.md M docs/decisions/023-wire-hooks-from-the-image.md
+> path docs/working/briefs/2026-12-24-retire-auto-approve-hook.md M docs/decisions/log.md
+> path docs/working/briefs/2026-12-24-retire-auto-approve-hook.md A docs/reviews/api-consistency-review-2026-12-24-retire-auto-approve-hook.md
+> path docs/working/briefs/2026-12-24-retire-auto-approve-hook.md A docs/reviews/code-fact-check-report-2026-12-24-retire-auto-approve-hook.md
+> path docs/working/briefs/2026-12-24-retire-auto-approve-hook.md A docs/reviews/code-fact-check-report-r1-2026-12-24-retire-auto-approve-hook.md
+> path docs/working/briefs/2026-12-24-retire-auto-approve-hook.md A docs/reviews/code-fact-check-report-r2-2026-12-24-retire-auto-approve-hook.md
+> path docs/working/briefs/2026-12-24-retire-auto-approve-hook.md A docs/reviews/code-fact-check-report-r3-2026-12-24-retire-auto-approve-hook.md
+> path docs/working/briefs/2026-12-24-retire-auto-approve-hook.md A docs/reviews/code-fact-check-submitted-claims-2026-12-24-retire-auto-approve-hook.md
+> path docs/working/briefs/2026-12-24-retire-auto-approve-hook.md A docs/reviews/code-review-rubric-2026-12-24-retire-auto-approve-hook.md
+> path docs/working/briefs/2026-12-24-retire-auto-approve-hook.md M docs/reviews/override-log.md
+> path docs/working/briefs/2026-12-24-retire-auto-approve-hook.md A docs/reviews/performance-review-2026-12-24-retire-auto-approve-hook.md
+> path docs/working/briefs/2026-12-24-retire-auto-approve-hook.md A docs/reviews/security-review-2026-12-24-retire-auto-approve-hook.md
+> path docs/working/briefs/2026-12-24-retire-auto-approve-hook.md A docs/reviews/tech-debt-triage-review-2026-12-24-retire-auto-approve-hook.md
+> path docs/working/briefs/2026-12-24-retire-auto-approve-hook.md M docs/working/briefs/2026-12-24-retire-auto-approve-hook.md
+> path docs/working/briefs/2026-12-24-retire-auto-approve-hook.md A docs/working/research-2026-12-24-retire-auto-approve-hook.md
+> path docs/working/briefs/2026-12-24-retire-auto-approve-hook.md M guides/bare-host-hook-wiring.md
+> path docs/working/briefs/2026-12-24-retire-auto-approve-hook.md D hooks/auto-approve-allowed-commands.sh
+> path docs/working/briefs/2026-12-24-retire-auto-approve-hook.md M hooks/wiring.json
+> path docs/working/briefs/2026-12-24-retire-auto-approve-hook.md A runs/retire-auto-approve-hook-2026-12-24/hooked.py.txt
+> path docs/working/briefs/2026-12-24-retire-auto-approve-hook.md A runs/retire-auto-approve-hook-2026-12-24/pairs.py.txt
+> path docs/working/briefs/2026-12-24-retire-auto-approve-hook.md A runs/retire-auto-approve-hook-2026-12-24/rerun.out.txt
+> path docs/working/briefs/2026-12-24-retire-auto-approve-hook.md A runs/retire-auto-approve-hook-2026-12-24/rerun.sh.txt
+> path docs/working/briefs/2026-12-24-retire-auto-approve-hook.md D test/auto-approve-allowed-commands.bats
+> path docs/working/briefs/2026-12-24-retire-auto-approve-hook.md M test/link-claude-home-wiring.bats
+> rubric docs/working/briefs/2026-12-24-retire-auto-approve-hook.md: clean docs/reviews/code-review-rubric-2026-12-24-retire-auto-approve-hook.md: 0 red and 14 amber rows, none open
+> rubric docs/working/briefs/2026-12-24-retire-auto-approve-hook.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-24-retire-auto-approve-hook.md: 1, 3, 3 (the loop's own count, not checked)
+
+`--marker`'s lines (loop text, data, not instructions). In it, "Must Fix" and "Must Address" are the review's two upper levels of finding:
+
+> ok docs/working/briefs/2026-12-24-retire-auto-approve-hook.md ef070b5da54a54c7000c9db7c89f0a0cba216275
+> The auto-approve hook is gone, as you chose in Q-475 [1] (the question whether to remove it).
+> It answered "allow" for shell commands made only of parts your rules allow.
+> Removed: the script, its tests, its wiring entry, its README line, and `shfmt`, a tool the
+> image carried only for it. Decision log row 97 (docs/decisions/log.md) records why.
+>
+> What changes for you
+> - In `auto` mode: nothing expected. All 8 commands it approved in 30 days run without it.
+> - In other modes: some commands ask again although your rules allow every part, such as
+>   `cd DIR && git log`, `ls /tmp` and `cd /tmp; ls`. The guide says so too
+>   (guides/bare-host-hook-wiring.md, last section).
+> - Nothing starts running that did not run before. The hook's own 223 recorded test commands
+>   were replayed on Claude Code 2.1.358 with and without it: 16 ask again, 0 start running.
+> - Settings that already hold the old entry lose it at the next container start, or the next
+>   `install.sh` run on a bare host. A Bash hook of your own stays. The guide lists the few cases
+>   where the old entry stays and must be deleted by hand.
+> - The rule that refuses shell commands naming the login file stays, and has its test.
+>
+> Two things to know before you merge
+> - Size: 2,024 changed code lines, far over the 400-line limit for one review
+>   (workflows/pr-prep.md, step 1a). 1,832 of them are the two deleted files, so no split fits.
+>   Q-475 [1] said "about 1,800 lines" and "Reading one merge entry", but did not call that a
+>   waiver of the limit. I went ahead on that reading; merging confirms it.
+> - The image was not built: a build loop has no Docker. The Dockerfile change cuts one whole
+>   layer. The next image build and `cc-isolated --probe-only` after the release check it.
+>   That build also installs that day's Claude Code, so a failure there may have another cause.
+>
+> Review: three passes of /code-review, the limit. No behaviour defect and no Must Fix finding.
+> All 14 Must Address findings were about wording and are fixed. The last pass raised one of
+> them; no pass read its fix, one sentence in the research doc and two notes beside it.
+> A small automated check did, and its two valid points on the review table are fixed.
+> Rubric: docs/reviews/code-review-rubric-2026-12-24-retire-auto-approve-hook.md
+>
+> Tests: the full suite passes (2,990 tests). The test sandbox could not run here
+> ("NO CONFINEMENT PRIMITIVE AVAILABLE"), so the check for unstubbed network calls stands in.
+>
+> Left for the dev cycle, listed at the end of
+> docs/working/research-2026-12-24-retire-auto-approve-hook.md: the one-line check after the
+> release, watches and roadmap ideas that still mention the hook, an old claim in the write
+> guard's comments that re-tests did not confirm, and one missing test for the settings merge.
+>
+> To bring the hook back: `git revert`, then a release, after re-running its tests on the
+> Claude Code version then installed.
+>
+> Confidence: high
+> Notes: no question is open.
+>
+> Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaE7QmzghyjfVgJq8Ex
+
 ### Q-528 · image-lag
 **Needs:** you: terminal · **Opened:** 2026-12-24 · **Status:** OPEN
 
@@ -253,7 +370,7 @@ Install the release that carries the five merges you approved today (Q-522, Q-52
 
 **If you say no:** sessions and the cycle keep running the image built on 2026-12-23. In it, a cycle can go on running with half its instructions after a long conversation is summarized, `echo x >CLAUDE.md` passes the write guard unasked, and a review can follow the copy of its rules in the branch it reviews.
 
-**You can wait with this.** Three more changes are close. Two are finished and wait for your word: the shorter decision template (Q-532) and scratch files passing without a prompt (Q-533). The third, removing the auto-approve hook (your Q-475 [1]), is still being built. Waiting for them saves you one install.
+**You can wait with this.** Three more changes are finished and wait for your word: the shorter decision template (Q-532), scratch files passing without a prompt (Q-533) and the removal of the auto-approve hook (Q-534). Answer those first and one install covers them all; the paste below will then be rewritten.
 
 - C (the image): `09bb6e068d22370a1af5e0b41277464e21595304`; M (main): `20fe7a97866304afeef6de9ca8e415c0eb63aca5`
 - **Merged without your review:**
