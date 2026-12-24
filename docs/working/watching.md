@@ -27,6 +27,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-496](#q-496--git-exec-state-release-checks) | deferred | Make the two checks owed once an image holds the git exec-state check (merged at 6977b1a4 on Q-487 [1]: the... | 2026-12-22 |
 | [Q-497](#q-497--loop-spend-revisit-2026-12-27) | deferred | Ask the owner again how many build loops the cycle may start, and whether it asks first, once this week's e... | 2026-12-22 |
 | [Q-511](#q-511--mod-check-at-launch-host-run) | deferred | Has the mod check at launch passed on the owner's machine? It merged at df82044d with `Live-verified: no`, ... | 2026-12-23 |
+| [Q-520](#q-520--subagent-refusal-after-release) | deferred | After the release that holds 30f1c08c is installed: are background agents' shell commands refused instead o... | 2026-12-23 |
 | [Q-161](#q-161--revive-hermeticity-layer2-after-q125) | trigger | When Q-125's sandbox merges (bwrap in the cc-isolated image), decision 017's T2 fires: revive hermeticity l... | 2026-10-14 |
 | [Q-262](#q-262--merge-approval-revisit) | trigger | Q-262: met — merge entries exceeded 11 a week in 3 of the 4 weekly digests after 2026-11-06: 8 (2026-11-1... | 2026-11-06 |
 | [Q-264](#q-264--gloss-rule-falsifier) | trigger | Q-264: met — counted on 2026-11-11 at five entries opened since the install (Q-269 to Q-273): the falsifi... | 2026-11-06 |
@@ -245,6 +246,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-23 (iteration 2026-12-24-0040 UTC):** `scanned dfc0c67765bdf2a5e1c615358ebfa0d7216a65d0..d3a04bd7c48248e9e460d90a01dbfb84a82cf6ad commits=11 missing=0 next-cursor=d3a04bd7c48248e9e460d90a01dbfb84a82cf6ad`. Not met.
 - **2026-12-23 (iteration 2026-12-24-0230 UTC):** `scanned d3a04bd7c48248e9e460d90a01dbfb84a82cf6ad..cde93201b41eacbdf102076fae28cb7cd05c0edd commits=65 missing=0 next-cursor=cde93201b41eacbdf102076fae28cb7cd05c0edd`. Not met.
 - **2026-12-23 (iteration 2026-12-24-0244 UTC):** `scanned cde93201b41eacbdf102076fae28cb7cd05c0edd..1fba01f10628610f5b7087e1cb0a28bcf7575efd commits=6 missing=0 next-cursor=1fba01f10628610f5b7087e1cb0a28bcf7575efd`. Not met.
+- **2026-12-23 (iteration 2026-12-24-0313 UTC):** `scanned 1fba01f10628610f5b7087e1cb0a28bcf7575efd..30f1c08c6243aaeacb5abdf473a5fca59422ba8b commits=33 missing=0 next-cursor=30f1c08c6243aaeacb5abdf473a5fca59422ba8b`. Not met.
 
 ### Q-413 · approval-carry-build-trigger
 **Needs:** trigger · **Opened:** 2026-12-02 · **Status:** OPEN
@@ -304,6 +306,7 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-23 (iteration 2026-12-24-0040 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. No new pair. Not met.
 - **2026-12-23 (iteration 2026-12-24-0230 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. No new pair. Not met.
 - **2026-12-23 (iteration 2026-12-24-0244 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. No new pair. Not met.
+- **2026-12-23 (iteration 2026-12-24-0313 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. No new pair. Not met.
 
 ### Q-446 · merge-approval-revisit-3
 **Needs:** trigger · **Opened:** 2026-12-09 · **Status:** OPEN
@@ -443,6 +446,17 @@ Does the `**Open points:**` line on merge entries tell the owner the truth, and 
 - **Ignored or useless:** the owner says again that they cannot see what an entry asks, or 8 of the first 10 lines say the same thing. Then remove the line, by one revert.
 - **Not evidence:** an all-[1] record. 149 of 153 answers were [1] at 782b3b75, before the line existed.
 - **Interim:** the line stands as merged; no script reads it.
+
+### Q-520 · subagent-refusal-after-release
+**Needs:** deferred · **Opened:** 2026-12-23 · **Status:** OPEN
+
+After the release that holds 30f1c08c is installed: are background agents' shell commands refused instead of left waiting, and does Claude Code still mark them as subagents?
+
+- **Read:** `docs/working/research-2026-12-23-loops-stuck-on-approval.md`, "For the dev cycle", first item.
+- **Condition:** the image's `commit=` line is 30f1c08c or later. The cycle checks this itself, in the sandbox: replay the recorded calls through the image's guard with `runs/guard-subagent-deny-2026-12-23/replay.py.txt` (its header has the usage), and look in new sessions' transcripts for the refusal's words, "you are a subagent, whose prompt can wait unseen".
+- **Met:** the replay shows no Bash `ask`, and a new transcript holds the refusal, which shows that Claude Code still sends `agent_id`.
+- **Wrong:** an agent stopped its work after a refusal it could have gone round, or a background shell command waited on the guard again. Then file agent work naming the command.
+- **Interim:** nothing waits on it.
 
 ## Closed
 
