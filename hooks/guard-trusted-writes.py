@@ -90,8 +90,8 @@ Two tiers of policy path:
           HARD is checked first, unchanged. Unlike the main checkout, a `hooks/`,
           `settings*.json` or `.git` at a worktree's root still asks (any case).
           Scratch (file tools only; Q-515): a SOFT path in this session's own scratch
-          folder, or in this session's own job folder `<config dir>/jobs/<id>/tmp/`
-          (background sessions), gets no opinion. _scratch_roots() derives both from
+          folder, or in the `tmp/` of the job folder that CLAUDE_JOB_DIR names
+          (`<config dir>/jobs/<id>/`, background sessions), gets no opinion. _scratch_roots() derives both from
           what Claude Code gives the hook, never from the path it judges; another
           session's folder and the rest of `jobs/` keep the ask. HARD is decided
           first, so a link from scratch to a hook is still denied. The path must be
@@ -100,7 +100,8 @@ Two tiers of policy path:
           hard link may be a skill's other name). A path in a git worktree checked out
           there keeps its ask: a `.git` that is not a real directory, in a folder
           between the file and the scratch folder, that one included. A FULL CLONE
-          in scratch (its `.git` is a directory) is NOT caught. Anything that cannot
+          in scratch (its `.git` is a directory) is NOT caught, and neither is a scratch
+          folder that CLAUDE_CODE_TMPDIR puts inside a worktree. Anything that cannot
           be read keeps the ask, and so does a Claude Code release that moves or
           renames these folders.
 
@@ -150,8 +151,8 @@ one many ways. The global tier is therefore decided by CO-OCCURRENCE in the text
           denied instead, with the way round in the text (SUBAGENT_BASH): a background
           agent's prompt can wait unseen, and 12 such commands waited 10 to 87 minutes in
           one session (2026-12-23). A deny lets nothing through that the ask stopped. The
-          file tools still ask, in a subagent too: there the target is known. Reasons and
-          what else can hang an agent:
+          file tools still ask, in a subagent too, outside the scratch folders above:
+          there the target is known. Reasons and what else can hang an agent:
           docs/working/research-2026-12-23-loops-stuck-on-approval.md.
 
 Decisions: emit JSON only for ask/deny. For "no opinion", exit 0 with NO output — the
@@ -318,8 +319,8 @@ SUBAGENT_BASH = (
     "a script that only reads it, in a file with the Write tool and pass that file by path, as "
     "in `git commit -F <file>`. Keep that file in this session's scratchpad, not named "
     "CLAUDE.md, CLAUDE.local.md, AGENTS.md or *.mdc and not below a folder named .claude, "
-    "skills, memories, commands or agents: anywhere else a Write to such a path can ask too. "
-    "If the command does change "
+    "skills, memories, commands or agents: a command that names such a path can be refused "
+    "again, and outside the scratchpad the Write can ask too. If the command does change "
     "a policy file, make that change with the Edit or Write tool, where the owner can be asked. "
     "If no one may be there to answer, leave the file as it is, go on with the rest, and name the "
     "change in your report.")
@@ -626,8 +627,10 @@ def _scratch_roots(data):
     scratch-files.md): the scratch folder is <tmp>/claude-<uid>/s/<N>/scratchpad, N
     being the first 8 bytes of sha256(session_id) as a number, modulo 10**12, in 12
     digits; before 2.1.336 it was <tmp>/claude-<uid>/<project>/<session_id>/scratchpad,
-    where <project> also names the transcript's folder. <tmp> is CLAUDE_CODE_TMPDIR,
-    or /tmp. A background session's hooks get CLAUDE_JOB_DIR, its own job folder."""
+    where <project> also names the transcript's folder (drop that form once Claude Code
+    no longer names it). <tmp> is /tmp, or CLAUDE_CODE_TMPDIR when set (inferred from
+    another temp folder that moves with it). A background session's hooks get
+    CLAUDE_JOB_DIR, its own job folder."""
     roots = []
     sid = data.get("session_id")
     if isinstance(sid, str) and re.fullmatch(r"[A-Za-z0-9_-]+", sid):
@@ -647,7 +650,9 @@ def _scratch_roots(data):
 def _under_worktree(path: Path, root: Path) -> bool:
     """True when a folder from `path`'s own up to `root` holds a `.git` that is not a
     real directory: a linked worktree's is a regular file, and any other kind cannot
-    be judged. An lstat error other than "not there" is the caller's to catch."""
+    be judged. An lstat error other than "not there" is the caller's to catch.
+    Not _verified_worktree: there a worktree loosens the rule and must be proved; here
+    it keeps the ask, so doubt counts as one."""
     for d in path.parents:
         try:
             if not stat.S_ISDIR(os.lstat(d / ".git").st_mode):

@@ -2,7 +2,7 @@
 
 - **Goal**: After a web fetch, the write guard no longer asks about a file that Write or Edit puts in the session's scratch folder or its own job's `tmp` folder, and asks everywhere else as before.
 - **Project state**: this branch delivers the guard change, its tests and its guide text · carries out Q-515 [1] (the owner's answer: pass scratch files) · not blocked (cite: docs/working/briefs/2026-12-24-guard-pass-scratch-files.md)
-- **Task status**: complete
+- **Task status**: complete (steps 1 to 4; step 5 is the review record and the brief's status line)
 
 Research: docs/working/research-2026-12-24-guard-pass-scratch-files.md
 
@@ -27,7 +27,7 @@ No separate checkpoint file: the same session implements the plan.
 
 ## Test specification
 
-`test-strategy` was not run separately: the brief's criteria name the cases. Each failing case prints the wanted and actual answer, the tool, the caller and the path.
+`test-strategy` was not run separately: the brief's criteria name the cases. Each failing case prints the wanted and the actual answer, and the path or the caller.
 
 | Test case | Expected | Level |
 |---|---|---|

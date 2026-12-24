@@ -25,7 +25,7 @@ Measured with the real Claude Code 2.1.358, a fake API on 127.0.0.1, a fresh hom
 | Fact | Evidence |
 |---|---|
 | A subagent's hook call carries the parent's `session_id` | One foreground subagent |
-| The scratchpad is `/tmp/claude-<uid>/s/<N>/scratchpad`; N is the first 8 bytes of sha256 of the session id, modulo 10^12, 12 digits | Worked out from 3 live sessions, then checked against every scratchpad path Claude Code recorded in this project's transcripts since 2.1.336: about 1,650 records match, 1 does not (a resumed background session, which would keep its ask) |
+| The scratchpad is `/tmp/claude-<uid>/s/<N>/scratchpad`; N is the first 8 bytes of sha256 of the session id, modulo 10^12, 12 digits | Worked out from 3 live sessions, then checked against every scratchpad path Claude Code recorded in this project's transcripts since 2.1.336: about 1,650 records match; those of 1 session do not (a resumed background session, whose folder carries another session's number; if its hooks got its own id, it would keep its ask) |
 | Up to 2.1.335 it was `/tmp/claude-<uid>/<project>/<session id>/scratchpad` | About 1,250 records. The 2.1.358 program still names both forms |
 | `CLAUDE_CODE_TMPDIR` replaces `/tmp`, and reaches the hook | One background session. Its other temp folder moved; that the scratchpad moves with it is inferred |
 | A background session's hooks get `CLAUDE_JOB_DIR`, its own job folder | A real `claude --bg` session with nothing set by hand |
@@ -79,7 +79,7 @@ Constraints used. Hard: H1 (a gate's logic does not come from what a session can
 | of these, the 268 it asks about | all, run through the whole hook as main conversation and as subagent | 0 |
 
   What the replay misses: many old scratch folders are gone, so a link or worktree that once stood there is not seen.
-- **Real Claude Code 2.1.358** (fake API, `acceptEdits` mode, marked session). With the old guard, writes to the session's own scratchpad were refused by the hook. With the new one the hook no longer refuses them, and another session's scratchpad and a project's `CLAUDE.md` still are. For the job folder this run shows nothing: Claude Code's own check on `.claude` paths refuses it first in that mode. The job folder rests on the tests, the replay and the background-session measurement.
+- **Real Claude Code 2.1.358** (fake API, `acceptEdits` mode, marked session). With the old guard, writes to the session's own scratchpad were refused by the hook. With the new one the hook no longer refuses them (in this mode Claude Code itself then did, as outside the working folder), and another session's scratchpad and a project's `CLAUDE.md` still are. In `bypassPermissions` mode the scratchpad writes are stopped with the old guard and land with the new. For the job folder this run shows nothing: Claude Code's own check on `.claude` paths refuses it first in that mode. The job folder rests on the tests, the replay and the background-session measurement.
 
 ## Prior art
 
@@ -99,14 +99,16 @@ Constraints used. Hard: H1 (a gate's logic does not come from what a session can
 
 ## For the dev cycle
 
-**After the release, check that it works.** In a session that has fetched a page, have an agent Write a file named `AGENTS.md` in its scratchpad: no prompt from the guard. Then have it Write `AGENTS.md` in a throwaway folder outside scratch: the guard still asks. Over a week, count the guard's asks by path, as in "Repeating the count" of `docs/working/research-2026-12-23-auto-approve-widening.md`. Expected: none in the session's own scratchpad or job folder, unless a worktree is there.
+**After the release, check that it works.** In a session that has fetched a page, have an agent Write a file named `AGENTS.md` in its scratchpad: no prompt from the guard. Then have it Write `AGENTS.md` in a throwaway folder outside scratch: the guard still asks. Over a week, count the guard's asks by path, as in "Repeating the count" of `docs/working/research-2026-12-23-auto-approve-widening.md`. Expected: none in the session's own scratchpad or job folder, unless the file is in a worktree there.
 
 **What would show it was a mistake:**
 - A session that loaded instructions or settings an agent had planted in a scratch folder.
 - A change that reached main from a full clone in scratch and was not noticed in review. The guard does not catch a full clone.
 - Asks on plain scratch paths again after a Claude Code update: the folder rule moved, and `_scratch_roots` needs the new one.
 
-**Possible new item: on Claude Code 2.1.358 the guard's ask does not always hold below a `.claude/` folder.** In a headless `bypassPermissions` run with the old guard, the hook answered "ask", yet Writes to an installed skill, a project's `.claude/settings.json` and a job's `tmp` folder went through. The same ask on a `CLAUDE.md` in the project did stop the write. In `acceptEdits`, `default` and `dontAsk` all of them were stopped. In `auto` mode the refusals below `.claude/` were recorded as the classifier's, not the hook's; the classifier was not reachable from the probe, so whether the ask still prompts there is not known. The earlier finding that a hook's ask prompts in every mode (2.1.357) was measured on shell commands only. This is older than this branch and outside its brief.
+**Possible new item: on Claude Code 2.1.358 the guard's ask does not always hold below a `.claude/` folder.** In a headless `bypassPermissions` run with the old guard, the hook answered "ask", yet Writes to an installed skill, a project's `.claude/settings.json` and a job's `tmp` folder went through. The same ask on a `CLAUDE.md` in the project did stop the write. In `acceptEdits`, `default` and `dontAsk` all of them were stopped. In `auto` mode the refusals below `.claude/` were recorded as the classifier's, not the hook's; the classifier was not reachable from the probe, so whether the ask still prompts there is not known. The earlier finding that a hook's ask prompts in every mode (2.1.357; `docs/working/research-2026-12-23-auto-approve-widening.md`, the table of modes) was measured on shell commands only. This is older than this branch and outside its brief.
+
+**Possible new item: watch the folder rule.** The container installs new Claude Code versions often, and no test notices when the rule moves. The list of checks to repeat after a version change (`docs/working/watching.md`, its Claude Code version watch) could gain one: work out this session's folder as `_scratch_roots` does and see that it exists. This branch may not edit that file.
 
 **No question for the owner.** Q-515 [1] covers the change, and the wider case it warned about (any job's folder) was not needed.
 

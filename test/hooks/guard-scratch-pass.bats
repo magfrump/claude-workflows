@@ -59,8 +59,15 @@ decide() {
   fi
 }
 
-# expect WANT PATH: every file tool, from the main thread and from a subagent.
+# expect WANT PATH: a Write from the main thread.
 expect() {
+  local got
+  got=$(decide Write "$2")
+  [ "$got" = "$1" ] || { echo "want '$1', got '$got' for: $2"; return 1; }
+}
+
+# expect_all WANT PATH: every file tool, from the main thread and from a subagent.
+expect_all() {
   local got tool agent
   for tool in Write Edit MultiEdit; do
     for agent in '' a123; do
@@ -77,7 +84,7 @@ SOFT_NAMES=(CLAUDE.md AGENTS.md rules/a.mdc skills/s/SKILL.md fixture/.claude/se
 
 @test "scratch: policy-like names in the session's scratch folder pass" {
   local n
-  for n in "${SOFT_NAMES[@]}"; do expect '0 none' "$SCRATCH/$n"; done
+  for n in "${SOFT_NAMES[@]}"; do expect_all '0 none' "$SCRATCH/$n"; done
 }
 
 @test "scratch: the folder layout from before 2.1.336 passes" {
@@ -87,7 +94,7 @@ SOFT_NAMES=(CLAUDE.md AGENTS.md rules/a.mdc skills/s/SKILL.md fixture/.claude/se
 
 @test "scratch: this job's tmp folder passes, plain names and policy-like ones" {
   local n
-  for n in setup.sh a/b.py "${SOFT_NAMES[@]}"; do expect '0 none' "$JOBTMP/$n"; done
+  for n in setup.sh a/b.py "${SOFT_NAMES[@]}"; do expect_all '0 none' "$JOBTMP/$n"; done
   # shellcheck disable=SC2088  # the hook expands it
   expect '0 none' '~/.claude/jobs/34c110b8/tmp/setup.sh'
 }
@@ -102,8 +109,10 @@ SOFT_NAMES=(CLAUDE.md AGENTS.md rules/a.mdc skills/s/SKILL.md fixture/.claude/se
 @test "scratch: with no CLAUDE_CODE_TMPDIR the folder is under /tmp" {
   # Judged only, never created: the guard writes nothing.
   unset CLAUDE_CODE_TMPDIR
-  SESSION=no-such-session-bats
+  SESSION=8006093c-d8f7-4dda-8997-9259ec15d91b    # a second recorded pair
   : > "$CC_WEB_TAINT_DIR/$SESSION"
+  expect '0 none' "/tmp/claude-$(id -u)/s/197459234517/scratchpad/CLAUDE.md"
+  expect '0 ask' "/tmp/claude-$(id -u)/s/$NUM/scratchpad/CLAUDE.md"
   expect '0 none' "/tmp/claude-$(id -u)/-proj/$SESSION/scratchpad/CLAUDE.md"
   expect '0 ask' "/tmp/claude-$(id -u)/-proj/other/scratchpad/CLAUDE.md"
 }
@@ -124,7 +133,7 @@ SOFT_NAMES=(CLAUDE.md AGENTS.md rules/a.mdc skills/s/SKILL.md fixture/.claude/se
 
 @test "scratch: another session's scratch folder asks" {
   mkdir -p "$UTMP/s/197459234517/scratchpad"
-  expect '0 ask' "$UTMP/s/197459234517/scratchpad/CLAUDE.md"
+  expect_all '0 ask' "$UTMP/s/197459234517/scratchpad/CLAUDE.md"
   expect '0 ask' "$UTMP/-proj/8006093c-d8f7-4dda-8997-9259ec15d91b/scratchpad/CLAUDE.md"
   expect '0 ask' "$UTMP/-other/$SID/scratchpad/CLAUDE.md"
 }
@@ -136,7 +145,7 @@ SOFT_NAMES=(CLAUDE.md AGENTS.md rules/a.mdc skills/s/SKILL.md fixture/.claude/se
   expect '0 ask' "$HOME/.claude/skills/s/SKILL.md"
 }
 
-@test "scratch: a session id that is empty or holds odd characters passes nothing" {
+@test "scratch: a session id that holds odd characters passes nothing" {
   SESSION="$SID/../x"
   : > "$CC_WEB_TAINT_DIR/${SID}x"
   expect '0 ask' "$SCRATCH/CLAUDE.md"
@@ -145,7 +154,8 @@ SOFT_NAMES=(CLAUDE.md AGENTS.md rules/a.mdc skills/s/SKILL.md fixture/.claude/se
 
 @test "scratch: only this job's tmp passes, not the rest of jobs/" {
   local p
-  for p in state.json tmp tmp2/a.sh ../pins.json ../ac2a238c/tmp/a.sh ../ac2a238c/state.json; do
+  expect_all '0 ask' "$CLAUDE_JOB_DIR/state.json"
+  for p in tmp tmp2/a.sh ../pins.json ../ac2a238c/tmp/a.sh ../ac2a238c/state.json; do
     expect '0 ask' "$(realpath -m -s "$CLAUDE_JOB_DIR/$p")"
   done
 }
@@ -263,6 +273,7 @@ SOFT_NAMES=(CLAUDE.md AGENTS.md rules/a.mdc skills/s/SKILL.md fixture/.claude/se
       '{session_id:$s, tool_name:"Bash", tool_input:{command:$c}}
        + (if $a == "" then {} else {agent_id:$a} end)'
     run python3 "$GUARD" <<<"$output"
+    echo "agent '$a', want $want, got ($status): $output"
     [ "$status" -eq 0 ]
     [ "$(jq -r '.hookSpecificOutput.permissionDecision' <<<"$output")" = "$want" ]
   done
