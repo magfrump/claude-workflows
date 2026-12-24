@@ -1,196 +1,145 @@
-**Recommendation: use the Postgres-backed queue (`SELECT … FOR UPDATE SKIP LOCKED`) in your existing orders database.** Use a maintained Postgres job library for your language if one exists. If not, write a small worker loop yourself.
+**Use the Postgres-backed queue (`SELECT … FOR UPDATE SKIP LOCKED`), and run it with a maintained job library for your language rather than writing the queue yourself.** Confidence: 85% for the library version, about 95% that the queue should live in Postgres at all.
 
-It's the only option of the four that meets all your hard constraints:
+Two of your hard requirements decide this before anything else is weighed:
+- **Same-transaction enqueue.** Redis and SQS are separate systems, so a job sent to them can't be part of the transaction that writes the order. Making either one safe would mean writing jobs to a Postgres table first and relaying them out (the "outbox" pattern). That table would already be the Postgres queue.
+- **No new vendor.** You have no Redis and no AWS account, and procurement takes about two quarters. Both options are blocked for that long, and both would add a service for one part-time ops person to run.
 
-- **Same-transaction enqueue:** the job row commits or rolls back with the order row.
-- **No procurement:** Redis and SQS both need a new vendor, which takes about two quarters.
-- **Speed:** jobs start within seconds, not minutes.
-- **Light operations:** nothing new to run.
+The cron job fails on the main complaint, the five-minute delay. Running it every minute only shrinks the delay, and it doesn't address enqueue safety.
 
-40 jobs a minute is very light work for Postgres. Redis and SQS would each still need an outbox table in Postgres to enqueue safely, so they add a vendor without removing that work.
+40 jobs a minute is a very small load for Postgres. Ten times that is still under 7 per second.
 
-One finding to check: a cron job scanning Postgres can only see committed rows. So last year's 212 bad emails probably came from the "unsent work" marker being written outside the order's transaction (a separate connection or autocommit), not from the cron itself. This is an inference; I haven't seen your code. If it's right, a new queue won't help unless the enqueue really runs on the order's connection and transaction. The plan below includes a rollback test to prove that.
+I ran the divergent-design workflow from this repo's `workflows/divergent-design.md`, because the installed copy under `~/.claude` was outside what I could read. It's the same claude-workflows process. I couldn't write files, so the working doc and decision record are printed below.
 
-I followed the repo's `workflows/divergent-design.md` (the installed copy in `~/.claude` was outside what I could read). I couldn't write files, so the working doc and decision record are printed below.
+```
+◇ step 1 diverge    13 candidates → docs/working/dd-background-jobs.md
+                      0 cron/5min (status quo)  1 cron/1min  2 hand-rolled PG queue (polling)
+                      3 PG queue via maintained library  4 hand-rolled PG queue + LISTEN/NOTIFY
+                      5 Redis+Sidekiq  6 SQS+Lambda  7 PG outbox → relay to broker
+                      8 send inline after commit  9 in-process thread pool after commit
+                      10 self-host RabbitMQ on app servers  11 CDC/Debezium  12 workflow engine (Temporal)
+◇ step 2 diagnose    11 constraints (6 hard · 5 soft) → docs/working/dd-background-jobs.md
+◇ step 3 match       3 of 13 survived → [3] [2] [4]
+```
+
+```
+DECISION: how Larkspur Orders runs background jobs · 3 of 13 candidates survived
+
+        approach                          effort    risk  coverage     key downside
+  ★ [3] PG queue via maintained library   2–4 days  low   6 of 6 hard  library must enqueue on the app's own DB transaction
+                                                                       (mitigated: check this before adopting; else fall back to [2])
+    [2] hand-rolled PG queue, 1 s poll    5–8 days  med   6 of 6 hard  we own the locking, retries and dead-letter code
+                                                                       (mitigated: claim rows with a lease, not a held transaction)
+    [4] hand-rolled PG queue + LISTEN     6–9 days  med   6 of 6 hard  NOTIFY breaks behind a transaction-mode pooler
+                                                                       (mitigated: keep 1 s polling as a backstop)
+
+  [3] If we choose this, we expect p95 time from order commit to job start under 10 s, and zero
+      emails for rolled-back orders, within 2 weeks of rollout; counter-evidence would be any sent
+      email whose order_id is missing from orders, or p95 above 30 s in any peak hour.
+      Stress test (org survival, failure-driven): a library's docs and community outlive whoever
+      wrote the code; duplicate sends need idempotency keys either way.
+  [2] If we choose this, we expect the same latency/rollback outcomes within 3 weeks, and no
+      double-processed job; counter-evidence would be any job row worked twice at once in
+      worker logs, or the oldest-unfinished-job age passing 5 min outside an outage.
+      Stress test (failure-driven): holding the row lock open during an SMTP call stalls workers
+      and the lock, so claim rows with a short transaction plus `locked_until`. Risk went low → med.
+  [4] If we choose this, we expect p95 under 2 s within 3 weeks; counter-evidence would be p95
+      matching the poll interval, which would mean notifications are being lost.
+      Stress test (failure-driven, boring alternative): a 1 s poll already meets the target at
+      40/min, so LISTEN adds complexity for little gain.
+
+▶ recommend [3] PG queue via maintained library · confidence 85%
+```
+
+**Path A.** [3] differs from [2] on both effort and risk, so by the workflow's definition this isn't a close call, and no `questions.md` entry is filed. The one open condition: if your stack has no mature Postgres job library that enqueues on the app's own transaction, use [2] with the lease-based claim. That fallback is already written into the decision.
 
 ---
 
-```
-◇ step 1 diverge    12 candidates → docs/working/dd-background-jobs.md
-                      1 keep 5-min cron  2 1-min cron + in-txn job row  3 PG SKIP LOCKED, polling
-                      4 PG SKIP LOCKED + LISTEN/NOTIFY  5 PG job library  6 Redis/Sidekiq after-commit
-                      7 PG outbox → Redis  8 PG outbox → SQS/Lambda  9 after-commit thread + sweeper
-                      10 CDC/Debezium stream  11 drop job types (warehouse pulls)  12 Temporal/Inngest Cloud
-◇ step 2 diagnose    9 constraints (4 hard · 5 soft) → docs/working/dd-background-jobs.md
-◇ step 3 match       4 of 12 survived → [5] [3] [4] [9]
-```
+### File content: `docs/working/dd-background-jobs.md`
 
-```
-┌─ DECISION: How Larkspur Orders runs background jobs (email, invoices, stock sync) ─┐
-│ 4 candidates survived step-3 pruning · scored on the step-4 axes                   │
-└────────────────────────────────────────────────────────────────────────────────────┘
+**Step 1.0: prior pruning.** `Prior pruning grep: no matches found for [queue, background job, cron, worker]` (the repo has no `docs/decisions/`). There is no candidate 0 from an earlier decision. The status quo is included as [0].
 
-  legend   ● strong / low   ◐ partial / medium   ○ weak / high   ✗ fails hard constraint
+**Step 1.1: candidates**
+0. Keep cron every 5 min scanning for unsent work (status quo / do nothing).
+1. Cron every 1 min (minimal change).
+2. Hand-rolled `jobs` table in the orders DB; workers on the 3 app servers poll every ~1 s with `FOR UPDATE SKIP LOCKED`.
+3. Same queue design through a maintained Postgres job library for the app's language. Examples: good_job or solid_queue for Ruby, Graphile Worker for Node, Procrastinate for Python, River for Go, Oban for Elixir.
+4. [2] plus `LISTEN/NOTIFY` so workers wake up immediately.
+5. Redis with a Sidekiq-style library.
+6. SQS with a Lambda consumer.
+7. Postgres outbox table relayed to Redis or SQS (ideal if effort were free).
+8. Send email, invoice and stock sync inline in the request, after commit (naive).
+9. In-process thread pool on each app server, fed after commit (naive).
+10. Self-host RabbitMQ on the existing app servers (unconventional).
+11. Change data capture (Debezium) on the orders table feeding workers (ideal if free).
+12. Durable workflow engine such as Temporal (ideal if free).
 
-   #    approach                 effort       risk      coverage      key downside
-  ───  ───────────────────────  ───────────  ────────  ────────────  ──────────────────────────────
-   5  ★ PG job library          ● 2–4 days   ● low     ● 4/4 hard    ◐ depends on a library existing for our stack
-   3    PG SKIP LOCKED, polling ◐ 3–5 days   ◐ med     ● 4/4 hard    ◐ you own retry/lease code (mitig.)
-   4    PG SKIP LOCKED + NOTIFY ◐ 4–6 days   ◐ med     ● 4/4 hard    ○ LISTEN fails behind txn-mode pooler
-   9    after-commit + sweeper  ● 2–3 days   ○ high    ◐ 3/4 hard    ○ two dispatch paths, duplicate sends
+Health check: [2], [3] and [4] cluster on one shared assumption, that Postgres is the broker. [5], [6], [7], [10] and [11] already break it, so nothing was added. [8] and [9] move a different dimension: where the work runs, not where it's queued. Do-nothing, naive and ideal-if-free options are all present. Every candidate is specific enough to score.
 
-  drill-down: name a # to expand its card; [5] is expanded below.
-```
+**Step 2: constraints** (no `docs/constraints.md` in the repo)
+- **H1 (hard): enqueue in the same transaction as the order.** success: an integration test inserts an order plus its job, then rolls back. It finds 0 job rows and the mail stub records 0 sends. In production, a daily query finds 0 sent confirmations whose `order_id` is missing from `orders`.
+- **H2 (hard): use only infrastructure under the current contract.** success: the deploy manifest lists only the existing managed Postgres 16 instance and the 3 app servers, and there are no new vendor invoices or accounts.
+- **H3 (hard): latency well below the cron's 5 min.** success: p95 from order commit to job start is under 10 s at peak, measured from `created_at` to `started_at` on job rows. *The 10 s figure is my assumption; you didn't give a target.*
+- **H4 (hard): throughput with headroom.** success: a staging load test at 400 jobs/min (10× peak) for 30 min keeps queue depth flat.
+- **H5 (hard): one part-time ops person can run it.** success: no new stateful service in the runbook, and monitoring is a single SQL query for oldest-unfinished-job age and dead-job count.
+- **H6 (hard): jobs survive a worker crash.** success: after `kill -9` on a worker mid-job, the job runs again within its lease timeout and nothing is lost.
+- S1: minimal extra load on the orders database.
+- S2: retries with backoff, plus a dead-letter state.
+- S3: idempotent effects, because delivery is at-least-once. Use an email idempotency key and a unique invoice number.
+- S4: stock sync must not apply stale counts out of order. Send absolute counts, or merge pending syncs per SKU.
+- S5: low build effort.
 
-```
-╭─ [5] Postgres job library   ★ recommended ──────────────────────────────────╮
-│ effort    2–4 days (table migration, enqueue in order txn, 3 workers)  risk low │
-│ coverage  4/4 hard · 4/5 soft (dup-safe email needs an idempotency key)     │
-│ hypothesis  If chosen, p95 enqueue→start < 10 s at peak and zero jobs for   │
-│             rolled-back orders within 4 weeks of rollout; counter-evidence = │
-│             any send for an order_id absent from orders, or p95 > 30 s in    │
-│             any peak hour.                                                   │
-│ stress-tests applied                                                        │
-│   · Invert (argue Redis) → Redis still needs PG outbox for H1; no change    │
-│   · Scale test (10× = 400/min ≈ 7/s) → well within PG; add job pruning      │
-│   · Failure-driven → crash mid-send = duplicate; add idempotency key        │
-│   · Org survival → library beats hand-rolled for 1 part-time operator       │
-│ key downside  only applies if a maintained library fits our language;      │
-│               otherwise fall back to [3] with the same table design         │
-╰─────────────────────────────────────────────────────────────────────────────╯
-```
+**Step 3: matrix** (✓ meets · ~ partly · ✗ fails · ⚠ makes it worse)
 
-```
-▶ recommend [5] PG job library · confidence 85% · runner-up [3], axis = maintained dependency vs. owning the code
-```
+| # | H1 | H2 | H3 | H4 | H5 | H6 | Verdict |
+|---|---|---|---|---|---|---|---|
+| 0 | ~ | ✓ | ✗ | ✓ | ✓ | ✓ | prune (latency) |
+| 1 | ~ | ✓ | ✗ | ✓ | ✓ | ✓ | prune (60 s is still far above 10 s; runs can overlap) |
+| 2 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | **survive**; fix: claim with a short transaction + `locked_until`, not a lock held across SMTP |
+| 3 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | **survive**; fix: confirm the library enqueues on the app's own connection and transaction |
+| 4 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | **survive**; fix: keep a polling backstop for poolers that drop NOTIFY |
+| 5 | ⚠ | ✗ | ✓ | ✓ | ✗ | ~ | prune |
+| 6 | ⚠ | ✗ | ✓ | ✓ | ~ | ✓ | prune |
+| 7 | ✓ | ✗ | ✓ | ✓ | ✗ | ✓ | prune |
+| 8 | ~ | ✓ | ✓ | ~ | ✓ | ✗ | prune |
+| 9 | ~ | ✓ | ✓ | ✓ | ✓ | ✗ | prune |
+| 10 | ⚠ | ~ | ✓ | ✓ | ✗ | ~ | prune |
+| 11 | ✓ | ✗ | ✓ | ✓ | ✗ | ✓ | prune |
+| 12 | ~ | ✗ | ✓ | ✓ | ✗ | ✓ | prune |
 
-**Path A.** The Postgres approach clearly wins over the four options you listed (about 90%), so no human judgment is needed for that choice. Choosing between [5] and [3] is an implementation detail that depends on your language stack, which I don't know. **Tentative pick:** [5] if a maintained Postgres job library exists for your stack, otherwise [3]. **Tiebreaker:** with one part-time operator, use less custom code.
+**Step 4: stress tests applied**
+- **Invert the thesis (for SQS):** it scales, it's managed, and it comes with a dead-letter queue. That case still loses: it is blocked for about two quarters, and safe enqueue would still need a Postgres outbox.
+- **Scale test:** 10× load is about 7 jobs/s, which `SKIP LOCKED` handles easily. Queue-table churn is around 58k rows/day at current peak, which autovacuum handles. Partition or prune finished jobs after N days.
+- **Failure-driven:**
+  - Duplicate sends when a worker crashes between sending and marking done. Fix with S3's idempotency keys.
+  - Two stock syncs for the same SKU racing. Fix with S4.
+  - LISTEN failing through PgBouncer in transaction-pooling mode. Keep polling.
+- **Organizational survival:** [3] beats [2], because a library is documented and doesn't depend on whoever wrote the locking code.
 
 ---
 
-### Working doc: `docs/working/dd-background-jobs.md`
+### File content: `docs/decisions/001-background-job-queue.md`
 
-```markdown
-# DD working doc — background job mechanism
+**Goal**: Choose how Larkspur Orders runs background jobs (confirmation emails, invoices, warehouse stock sync).
+**Project state**: Decision only, with no implementation branch yet · standalone · not blocked.
+**Task status**: in-progress (decision made; library choice for the stack still to be confirmed)
 
-## Step 1 — Diverge
-Prior pruning grep: no matches found for [queue, cron, redis, sqs, background job] (no docs/decisions/ in repo).
-Candidate 0: none (no prior decisions).
+**Context**: The 5-minute cron delay is the main customer complaint. Last year the cron approach sent confirmation emails for orders whose transaction later rolled back, and 212 customers were refunded by hand. Infrastructure is one managed Postgres 16 instance and 3 app servers, with no Redis and no AWS account. A new vendor takes about two quarters to procure. Ops is one part-time person. Peak load is about 40 jobs/min.
 
-1. Keep the 5-minute cron scanning for unsent work (do nothing).
-2. Minimal change: write a job row in the order's transaction; run the cron every 1 min.
-3. Hand-rolled Postgres jobs table; workers on the 3 app servers claim with FOR UPDATE SKIP LOCKED, polling ~1 s.
-4. As 3, plus NOTIFY in the order transaction (delivered on commit) to wake LISTENing workers.
-5. Maintained Postgres-backed job library for our stack (e.g. Solid Queue/GoodJob, River, pg-boss, Procrastinate, graphile-worker).
-6. Redis + Sidekiq-style library, enqueued from an after-commit hook.
-7. Postgres outbox table + relay process pushing into Redis/Sidekiq.
-8. Postgres outbox + relay into SQS, with a Lambda consumer.
-9. Naive: run the job in an in-process thread right after commit; cron sweeper catches misses.
-10. Ideal-if-free: logical replication / Debezium CDC from orders into a stream; consumers react.
-11. Reframe: eliminate job types (warehouse pulls stock via API; fewer push jobs).
-12. Organizational: managed workflow vendor (Temporal Cloud / Inngest) owns execution.
+**Options considered**: The cron at 5 min or 1 min; a Postgres `SKIP LOCKED` queue (hand-rolled, library-based, or with LISTEN/NOTIFY); Redis/Sidekiq; SQS/Lambda; a Postgres outbox relayed to a broker; inline or in-process execution; self-hosted RabbitMQ; CDC; a workflow engine.
 
-Health check: clustering on "a Postgres table is the queue" (2,3,4,5) → added 9, 10, 11 that violate it.
-Dimensional anchoring: most move the *transport*; 2 moves *timing*, 11 moves *which jobs exist*, 12 moves *ownership*.
-
-## Step 2 — Diagnose (no docs/constraints.md found)
-H1 (hard) Job is enqueued atomically with its order row.
-   success: integration test inserts order + job, rolls back, asserts 0 job rows and 0 provider send calls;
-   prod query `jobs LEFT JOIN orders … WHERE orders.id IS NULL` returns 0 rows weekly.
-   Note: PG scanners can't see uncommitted rows, so last year's incident likely came from writing the
-   marker outside the order txn. The test must exercise the real enqueue code path.
-H2 (hard) Uses only what we already run (one Postgres 16 instance and the 3 app servers); no procurement.
-   success: deploy manifest lists no new service/vendor; no procurement ticket raised.
-H3 (hard) Latency. ASSUMED target (not stated by user, tentative pick): p95 enqueue→start ≤ 30 s at 40 jobs/min.
-   success: p95 of (started_at − created_at) from jobs table ≤ 30 s across the busiest hour of a week.
-H4 (hard) Operable by one part-time person.
-   success: no new stateful service; stuck/failed jobs visible via one documented SQL query; runbook ≤ 1 page.
-S1 10× headroom (400 jobs/min) without measurable DB strain.
-S2 Retries with backoff + a visible dead/failed state.
-S3 Duplicate-safe external effects (email idempotency key, idempotent stock sync).
-S4 Implementation ≤ 1 week.
-S5 Work continues if one app server dies.
-
-## Step 3 — Match
-| #  | H1 | H2 | H3 | H4 | S1 | S2 | S3 | S4 | S5 |
-|----|----|----|----|----|----|----|----|----|----|
-| 1  | ~  | ✓  | ✗  | ✓  | ✓  | ✗  | ~  | ✓  | ~  |
-| 2  | ✓  | ✓  | ✗  | ✓  | ✓  | ~  | ~  | ✓  | ~  |
-| 3  | ✓  | ✓  | ✓  | ✓  | ✓  | ~  | ~  | ✓  | ✓  |
-| 4  | ✓  | ✓  | ✓  | ~  | ✓  | ~  | ~  | ✓  | ✓  |
-| 5  | ✓  | ✓  | ✓  | ✓  | ✓  | ✓  | ~  | ✓  | ✓  |
-| 6  | ✗  | ✗  | ✓  | ✗  | ✓  | ✓  | ~  | ~  | ✓  |
-| 7  | ✓  | ✗  | ✓  | ⚠  | ✓  | ✓  | ~  | ✗  | ✓  |
-| 8  | ✓  | ✗  | ✓  | ⚠  | ✓  | ✓  | ~  | ✗  | ✓  |
-| 9  | ✓  | ✓  | ✓  | ~  | ~  | ~  | ⚠  | ✓  | ~  |
-| 10 | ✓  | ✗  | ✓  | ⚠  | ✓  | ~  | ~  | ✗  | ✓  |
-| 11 | ✗  | ✓  | ✗  | ✓  | ✓  | ✗  | ~  | ~  | ✓  |
-| 12 | ~  | ✗  | ✓  | ~  | ✓  | ✓  | ✓  | ✗  | ✓  |
-Pruned: 1, 2 (H3), 6, 7, 8, 10, 12 (H2), 11 (H1/H3 for emails). Survivors: 5, 3, 4, 9.
-Fix sketches: [3] claim = UPDATE … SET locked_until=now()+interval, attempts=attempts+1 WHERE id IN
-(SELECT … FOR UPDATE SKIP LOCKED LIMIT n) RETURNING *; commit, then do work (no lock held over network I/O).
-[4] skip LISTEN if connections go through a transaction-mode pooler; keep the 1-s poll as a fallback.
-[9] needs claim semantics to stop the fast path and sweeper racing, which turns it into [3].
-
-## Step 4 — Stress tests
-- Invert thesis (argue Redis): faster, mature tooling, but needs an outbox for H1 and procurement for H2. Holds.
-- Boring alternative: [2] fixes H1 and cuts the delay about 5×. Useful as a phase-0 stopgap (ship the
-  in-transaction job row behind the existing cron, then swap the cron for workers), not as the end state.
-- Scale test: 400/min ≈ 7 jobs/s, trivial for SKIP LOCKED. Risk is table bloat → delete/archive done jobs daily,
-  and check that autovacuum keeps up.
-- Failure-driven: crash after send but before mark-done gives a duplicate (add provider idempotency key = job id).
-  A long claim transaction blocks vacuum (claim-then-commit pattern). The shared DB means a DB outage stops
-  jobs too, but orders stop as well, so the failure is correlated and acceptable.
-- Org survival: [5] > [3] > [4]; [9] discarded (two dispatch paths, it converges to [3]).
-```
-
-### Decision record: `docs/decisions/001-background-job-queue.md`
-
-```markdown
-# 001 — Background job mechanism for Larkspur Orders
-
-**Goal**: Choose how order emails, invoices, and warehouse stock syncs run as background jobs.
-**Project state**: replace 5-min cron with a transactional job queue · standalone · not blocked
-**Task status**: in-progress (decision drafted; library-vs-hand-rolled pending stack check)
-
-## Context
-The 5-min cron delay is the top customer complaint. Last year, emails went out for rolled-back orders,
-and we refunded 212 customers by hand. Infra is one managed Postgres 16 instance and 3 app servers.
-There is no Redis or AWS, and new-vendor procurement takes about 2 quarters. Ops is one part-time person.
-Peak is about 40 jobs/min.
-
-## Options considered
-Keep cron; 1-min cron + in-txn row; PG SKIP LOCKED (polling / +NOTIFY / library); Redis/Sidekiq;
-outbox→Redis; outbox→SQS/Lambda; after-commit thread + sweeper; CDC/Debezium; eliminate job types;
-managed workflow vendor.
-
-## Decision and rationale
-Use a Postgres-backed queue in the orders database, with the job row inserted in the same transaction as
-the order. Workers on all 3 app servers claim with FOR UPDATE SKIP LOCKED. Use a maintained library for our
-stack ([5]); if none fits, hand-roll ([3]) with claim-then-commit leases, attempts/backoff, a failed state,
-and daily pruning of done jobs. This is the only option that meets transactional enqueue, no new
-infrastructure, seconds-level latency, and one-person operations. Rollout: (0) move the enqueue into the
-order transaction plus a rollback integration test; (1) start workers; (2) retire the cron.
+**Decision and rationale**: A Postgres-backed queue in the orders database, run by a maintained job library for the app's language ([3]). It is the only approach that enqueues in the same transaction as the order and needs no new vendor or service. It handles more than 10× current peak. A maintained library avoids owning subtle locking and retry code. If no library for the stack enqueues on the app's own transaction, use the hand-rolled version ([2]): claim rows with a short transaction and a `locked_until` lease, poll every 1 s. Effects must be idempotent (email idempotency key, unique invoice number). Stock sync sends absolute counts or merges pending syncs per SKU.
 See alternatives considered →
 
-## Pruned candidates and why
-How to read: each entry is `[candidate-ID]: one-line reason for discard`. Future DDs in adjacent areas can grep this section to avoid regenerating already-pruned approaches.
-[1]: 5-min latency fails H3. [2]: ~60 s latency fails H3 (kept as phase-0 stopgap only). [6]: after-commit enqueue isn't atomic; new vendor. [7]/[8]: new vendor (Redis/AWS), ~2-quarter procurement, extra relay to operate. [9]: two dispatch paths race into duplicates; converges to [3]. [10]: needs Kafka/Debezium, heavy ops. [11]: doesn't address emails. [12]: new vendor. [4]: kept as optional add-on, not default (LISTEN breaks behind transaction-mode poolers). Prior pruning grep: no matches found for [queue, cron, redis, sqs, background job].
+**Pruned candidates and why**: Each entry is `[candidate-ID]: one-line reason for discard`. Future DDs in adjacent areas can grep this section to avoid regenerating already-pruned approaches.
+[0]: 5-min delay is the main complaint. [1]: 60 s is still far over target, and runs can overlap. [4]: LISTEN adds little over a 1 s poll at 40/min and breaks behind transaction poolers; it can be added later. [5]: can't enqueue in the order transaction, no Redis under contract, and adds a service for ops. [6]: no AWS account (about two quarters to procure), and can't enqueue in the order transaction. [7]: needs a broker we don't have; the PG queue table is already the outbox if one is ever needed. [8]: work is lost if the process dies after commit. [9]: same, and jobs are lost on deploy. [10]: can't enqueue in the order transaction, and a new stateful service for ops. [11]: needs Kafka plus Debezium; far too much for 40/min. [12]: new infrastructure and too much to operate. Prior pruning grep: no matches found for [queue, background job, cron, worker].
 
-## Stress-test mitigations
-How to read: *Failure-driven* mitigation — added email idempotency key = job id and the claim-then-commit lease after the move surfaced duplicate sends and vacuum-blocking locks.
-How to read: *Scale test* mitigation — added daily deletion/archive of completed jobs after the move surfaced table bloat at 10×.
-How to read: *Boring alternative* mitigation — sequenced rollout to ship the in-transaction enqueue behind the existing cron first.
+**Stress-test mitigations**:
+- How to read: *Failure-driven* mitigation. Claim rows with a lease instead of holding a row lock across external calls. This raised [2]'s risk from low to med.
+- How to read: *Failure-driven* mitigation. At-least-once delivery means duplicates are possible, so idempotency keys on email and invoices are required for every candidate.
+- How to read: *Failure-driven* mitigation. Concurrent stock syncs can race, so send absolute counts or merge pending syncs per SKU.
+- How to read: *Organizational survival* mitigation. Prefer a maintained library ([3]) over hand-rolled code ([2]) so the queue doesn't depend on its author.
 
-## Consequences
-Easier: atomic enqueue, job state queryable with SQL, nothing new to operate, cron retired.
-Harder: the orders DB carries queue load and bloat; handlers must be idempotent; the queue shares the DB's availability.
+**Consequences**: Easier: transactional safety comes free, there is nothing new to operate, and queue health is a SQL query. Harder: queue writes add a little load to the orders primary, finished jobs must be pruned or partitioned, and duplicates have to be handled through idempotency.
 
-## Revisit triggers
-How to read: each entry is a concrete, observable condition that should prompt re-evaluating this decision. Future readers can grep this section when their context changes to see whether earlier decisions still apply.
-if sustained > 2,000 jobs/min. if queue queries > 10% of DB CPU or jobs-table dead tuples > 1M after autovacuum. if p95 enqueue→start > 30 s in any peak hour. if any job exists for a rolled-back order. if Redis or AWS gets contracted for another reason. if jobs must fan out to services outside this DB.
-```
-
-**Assumptions to confirm:**
-- **Latency target:** I assumed jobs should start within 30 seconds (95th percentile) at peak. You didn't give a number. If you need much faster, consider [4] (NOTIFY wake-up).
-- **Library vs. hand-rolled:** depends on your app's language, which I don't know.
+**Revisit triggers**: Each entry is a concrete, observable condition that should prompt re-evaluating this decision. Future readers can grep this section when their context changes to see whether earlier decisions still apply.
+If sustained peak exceeds 1,000 jobs/min. If queue-table bloat or vacuum delays orders-DB p99 by more than 20%. If a Redis or AWS contract is signed for other reasons. If ops grows past one person and there is a need for cross-service messaging. If p95 commit-to-start exceeds 30 s in any peak hour.
