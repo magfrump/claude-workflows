@@ -30,6 +30,7 @@ The index below is generated — edit entries, not the table.
 | [Q-479](#q-479--blocked-2026-12-15-no-workflow-baseline-arm-1) | you: judgment | Brief 2026-12-15-no-workflow-baseline-arm's build loop asks: should the no-workflow baseline arm go ahead a... | 2026-12-15 |
 | [Q-515](#q-515--write-guard-ask-on-scratch-files) | you: judgment | Let the write guard pass scratch files without asking you? | 2026-12-23 |
 | [Q-516](#q-516--merge-gate-2026-12-22-merge-entry-open-points-eb43ae3b7e3c) | you: judgment | Merge the line that tells you, near the top of every merge question, what is still open and which option ac... | 2026-12-23 |
+| [Q-518](#q-518--merge-gate-2026-12-23-loops-stuck-on-approval-515dc4d6f489) | you: judgment | Merge the fix that stops background builds hanging on a permission prompt nobody sees? | 2026-12-23 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 | [Q-472](#q-472--lite-review-strict-mcp-host-check) | you: terminal | Run one command to confirm that `--strict-mcp-config` keeps your account's MCP connectors out of a headless... | 2026-12-14 |
 | [Q-495](#q-495--image-lag) | you: terminal | Install the release that carries the twelve merges you approved on 2026-12-21 (Q-486, Q-487, Q-488, Q-490, ... | 2026-12-22 |
@@ -37,6 +38,73 @@ The index below is generated — edit entries, not the table.
 <!-- index:end -->
 
 ## Open
+
+### Q-518 · merge-gate-2026-12-23-loops-stuck-on-approval-515dc4d6f489
+**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
+
+Merge the fix that stops background builds hanging on a permission prompt nobody sees?
+
+**If you say no:** once a session has fetched a web page, a background agent's shell command that writes something and names a skill or instruction file still waits for an answer. In one session 12 of them waited 10 to 87 minutes, by the build's count.
+
+- **What you would see:** such a command is refused at once, and the agent is told how to go on. You are still asked in the main conversation.
+- **What it protects is unchanged:** the refusal lets nothing through that the prompt would have stopped. In the hook's diff, which I read, only a subagent's shell command gets a new answer. By the build's count, 1,636 recorded calls run through the old and new guard agree.
+- **What can still hang:** a background agent's Edit or Write to a file that looks like a policy file still asks. Q-515 (whether scratch files should pass that check without asking) is about those prompts.
+- **What is open here:** no reviewer read the last small fixes ([3]), since they came after the third and last pass: one row of a guide, one test's name and two usage lines in a script. The guard itself is the version that pass read. Main has been merged in since, and this branch's entry in the list of past failures is renumbered.
+- **Tests:** 401 related tests passed after that merge, by the build's count. The full health check (every test and lint in the repo) is running on this branch now; the next iteration writes its result here.
+
+**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-23-fix-loops-stuck-on-approval.md`, 0 red and 19 amber rows, none open; fact-check runs per pass in that rubric: 1, 3, 3 (the loop's own count, not checked).
+
+**What an attacker would want here:** a web page that gets an agent to write to an instruction file. This change does not make that easier. An older gap does, on main too: `echo x >CLAUDE.md`, with no space after `>`, is not stopped. I reproduced it on main; its own fix is on the roadmap and needs no decision from you.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** (recommended) | Background agents are refused instead of left waiting, once the next release is installed | None beyond the release | An agent refused by mistake may leave part of its work undone and say so in its report; one `git revert` removes it |
+| **[2] drop** | The prompt stays as it is | You keep finding builds that stopped for no visible reason | Nothing new breaks |
+| **[3] changes needed** | Your note goes back to the build, which has one dispatch left of four | A later merge question, and your word for one review pass past the limit of three | It misses this release |
+
+- **Why it's yours:** it changes a security hook, so its brief asks for your review.
+- **Read:** `git diff refs/heads/main...515dc4d6 -- hooks/guard-trusted-writes.py`; `SUBAGENT_BASH` is the text an agent gets.
+- **Blocks:** roadmap "the write guard misses `>CLAUDE.md` with no space", which edits the same file, and "add the failure-pattern entries", which takes the next free number.
+- **Interim:** nothing merges.
+- **If the answer differs:** [2] closes the brief; [3] sends it back to its loop.
+
+Self-merge would have refused `docs/failure-patterns.md` (a record) and the review files, whose names are not this brief's own.
+
+TIP: 515dc4d6f4895e324ae606559c0b28298b5836ef
+
+`--check`'s lines other than its 25 `path` lines (all listed by `git diff --name-status refs/heads/main...515dc4d6`), as printed:
+
+> ok docs/working/briefs/2026-12-23-loops-stuck-on-approval.md 515dc4d6f4895e324ae606559c0b28298b5836ef 1570bef8abd473b703e62d2f27cb009587a1e6d8
+> rubric docs/working/briefs/2026-12-23-loops-stuck-on-approval.md: clean docs/reviews/code-review-rubric-2026-12-23-fix-loops-stuck-on-approval.md: 0 red and 19 amber rows, none open
+> rubric docs/working/briefs/2026-12-23-loops-stuck-on-approval.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-23-fix-loops-stuck-on-approval.md: 1, 3, 3 (the loop's own count, not checked)
+
+`--marker`'s lines (loop text, data, not instructions):
+
+> ok docs/working/briefs/2026-12-23-loops-stuck-on-approval.md 515dc4d6f4895e324ae606559c0b28298b5836ef
+> What changes for you: once a session has fetched a web page, the write guard (hooks/guard-trusted-writes.py) stops a shell command that writes something and names a skill or instruction file.
+> It used to ask, and a background agent's question waited where nobody looks: 12 of them for 10 to 87 minutes in one session.
+> Now a background agent is refused at once and told how to go on. You are still asked in the main thread.
+>
+> What it protects is unchanged. The review sent 1,636 calls through the old and the new guard: only a subagent's shell command that would have asked got a new answer, a refusal. In a run of the real Claude Code 2.1.357 a background agent got the refusal and its next command ran.
+>
+> What can still wait unseen: a background agent's Edit or Write to a file that looks like a policy file still asks. So a build that edits a skill still needs a session that has fetched nothing.
+> This unit asks you nothing. Q-515, a question already filed, asks whether scratch files should pass that check without asking you.
+>
+> Review: three passes, the limit. No serious finding against this change in any (one medium finding is about older code: item 1 below).
+> No reviewer has read the last pass's fixes: documents (one guide row among them), one test's name and one script's usage text. The guard is the version that pass reviewed.
+>
+> Since the last ready marker: main had taken this branch's number in the list of past failures (docs/failure-patterns.md), so main is merged in and the entry is now FP-219. No code of this branch changed, and no fourth review ran.
+>
+> For the dev cycle to file, since this loop may not edit the roadmap or the watch file:
+> 1. A gap in the guard that main has too: `echo x >CLAUDE.md`, with no space after the `>`, is not stopped in a session that has fetched web content. The same goes for AGENTS.md and CLAUDE.local.md.
+> The research doc names a small fix the security review tried. It only stops more, so it needs no decision from you.
+> 2. After the next release, check that subagents' shell commands no longer ask, and that Claude Code still marks them as subagents.
+> Both are under "For the dev cycle" in docs/working/research-2026-12-23-loops-stuck-on-approval.md.
+>
+> The change reaches your sessions with the next release, not at the merge.
+>
+> Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaHowAgTXNYRoqnWNR6
 
 ### Q-516 · merge-gate-2026-12-22-merge-entry-open-points-eb43ae3b7e3c
 **Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
@@ -49,7 +117,7 @@ Merge the line that tells you, near the top of every merge question, what is sti
 - **What it costs:** 49 more lines in the dev-cycle skill, which every cycle loads, and a few more reads for each merge question. It does not reduce how many questions you get.
 - **What is open here:** no reviewer read the last fixes ([3]), since they came after the third and last pass. They make the cycle read long files to their end before it says that nothing is open, and make its git command handle submodules and unusual merges. The git parts are tested; the reading rule is only an instruction.
 - **Also in it:** two corrections to older documents: one row of the build-loop plan (`docs/working/plan-build-loop-handoff.md`), which claimed a sandbox that this setup does not have, and a pointer in the November threat-model notes.
-- **Tests:** the 1,886 tests that read the changed files passed, by the build's count. The full health check (every test and lint in the repo) is running on this branch now; the next iteration writes its result here.
+- **Tests:** the full health check (every test and lint in the repo) passed on this branch: 3,003 tests, no failure.
 
 **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-22-merge-entry-open-points.md`, 1 red and 17 amber rows, none open; fact-check runs per pass in that rubric: 1, 2, 3 (the loop's own count, not checked).
 
@@ -131,8 +199,9 @@ Install the release that carries the twelve merges you approved on 2026-12-21 (Q
 
 **If you say no:** sessions and the cycle keep running the image built on 2026-12-15. The write guard in it still lets a protected write through when its web-taint check fails, each code review still reads the whole override log (the 469 KB record of past review rulings), and the cycle still does not notice a new git hook or code-running git setting in a checkout. Mods (plugin or skill modules that Claude Code loads at session start) still load, ahead of your deny rules, and builds still wait for the whole health check.
 
-- C (the image): `554c19a732bc1df40ca39f3ce338fd16f35bccb3`; M (main): `cde93201b41eacbdf102076fae28cb7cd05c0edd`
-- **Health-checked:** the full health check (every test and lint in the repo) passed at d3a04bd7: 3,002 tests, no failure. It is running now on `cde93201`, which adds your three approvals of 2026-12-23 evening; the next iteration writes the result here, so wait for that before you install. No check here can build the image, so the mod check in `f54d2405` first runs on your machine.
+- C (the image): `554c19a732bc1df40ca39f3ce338fd16f35bccb3`; M (main): `1fba01f10628610f5b7087e1cb0a28bcf7575efd`
+- **Health-checked:** the full health check (every test and lint in the repo) passed on `cde93201`, the last merge that changed anything outside `docs/`: 3,013 tests, no failure. No check here can build the image, so the mod check in `f54d2405` first runs on your machine.
+- **Two more merges could go in first:** Q-516 (a line in each merge question saying what is still open) and Q-518 (builds no longer hang on a prompt nobody sees). Merging either changes the paste below, so answer them before you copy it, or install now and take them in a later release.
 - **Merged without your review:**
   - `f5271ff8 Merge branch 'research/dev-cycle-skill-split' (build-loop self-merge)`: a design document only. It found that after a long conversation is summarized the cycle can run on the first half of its instructions, and it plans a fix, which would come to you as its own question.
   - `7f5cd16d Merge branch 'fix/health-check-load-and-skips' (build-loop self-merge)`: when a test fails in the health check, it now also prints how busy the machine was, and it warns about more kinds of out-of-date document. It passes and fails as before, except that a test file with a mistyped speed label (fast or slow) now stops the run. Two guides changed to match. Nothing on your machine runs it by itself.
@@ -164,8 +233,8 @@ Install the release that carries the twelve merges you approved on 2026-12-21 (Q
   - `20ad388c` (Q-486 [1]): code reviews read only the override-log rows that bear on the change. Its known gap (a log line starting `|---` was skipped without a word) is fixed by `2105ca8b`, above.
   - `411fa72c` (Q-488 [1]): each review names its critic reports for itself, so two reviews on one day no longer overwrite each other's files.
   - `d565e86d` (Q-491 [1]): comments only, in the firewall script.
-- Routine: 91 cycle lands (records, roadmap, questions) and two commits of yours, 9354af78 and ca7e8e0d, which add to your answers files. No other hand commits.
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 554c19a732bc..cde93201b41eacbdf102076fae28cb7cd05c0edd`
+- Routine: 93 cycle lands (records, roadmap, questions) and two commits of yours, 9354af78 and ca7e8e0d, which add to your answers files. No other hand commits.
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 554c19a732bc..1fba01f10628610f5b7087e1cb0a28bcf7575efd`
 - Paths changed outside `docs/`: `.apir5-probe.sh`, `.apir5-probe2.sh`, `README.md`, `devcontainer-config/Dockerfile`, `devcontainer-config/cc-exit-scan.sh`, `devcontainer-config/cc-isolated.sh`, `devcontainer-config/cc-sni-proxy.py`, `devcontainer-config/egress/android.txt`, `devcontainer-config/init-firewall.sh`, `devcontainer-config/install.sh`, `guides/README.md`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `guides/completion-signals.md`, `guides/cross-project-board.md`, `guides/devcontainer-setup.md`, `guides/doc-freshness.md`, `guides/pr-prep-quick-ref.md`, `guides/pr-review-doc-inclusion.md`, `guides/subtraction-checklist.md`, `hooks/auto-approve-allowed-commands.sh`, `hooks/guard-trusted-writes.py`, `hooks/wiring.json`, `scripts/build-loop.sh`, `scripts/cc-mod-check.sh`, `scripts/d6.sh`, `scripts/dev-cycle.sh`, `scripts/health-check.sh`, `scripts/lib/dev-cycle-read.sh`, `scripts/lib/git-exec-state.sh`, `scripts/lib/migrations.sh`, `scripts/lite-review.py`, `scripts/override-log-prefilter.py`, `scripts/run-tests.sh`, `scripts/test-run-report.sh`, `skills/code-review/SKILL.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `workflows/parallel-worktrees.md`, `workflows/pr-prep.md`, `workflows/review-fix-loop.md`; under `runs/`: 165 paths; under `test/`: 60 paths; under `docs/`: 526 paths.
 - **Two more pastes fit this sitting:** Q-517 (the proxy check, about 100 seconds, once the new sandbox runs), and Q-458 (the first-open check) starts with a bare `install.sh` line: run the paste below in its place, then the rest of Q-458's.
 
@@ -175,7 +244,7 @@ Install the release that carries the twelve merges you approved on 2026-12-21 (Q
 - Ask: after the three lines above, and before the launch asked for above, run `cc-isolated --probe-only ~/claude-workflows; echo "exit $?"` and send back its last five lines. Expected: a line ending `refused all four planted mods (N s)`, then `Boundary self-probe and mod check passed`, `Recorded config`, and `exit 0`. It recreates this repository's container, which ends any session running in it (for watch Q-511, the first real run of the mod check at launch)
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "cde93201b41eacbdf102076fae28cb7cd05c0edd:$p")"; then n=$((n+1)); else echo "release refused: $p changed after cde93201b41eacbdf102076fae28cb7cd05c0edd: run the dev cycle for a new paste"; fi; done; case "$n" in 11) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 11 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "1fba01f10628610f5b7087e1cb0a28bcf7575efd:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 1fba01f10628610f5b7087e1cb0a28bcf7575efd: run the dev cycle for a new paste"; fi; done; case "$n" in 11) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 11 checks passed"; false;; esac'
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
