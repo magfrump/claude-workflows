@@ -33,12 +33,77 @@ The index below is generated — edit entries, not the table.
 | [Q-522](#q-522--merge-gate-2026-12-23-dev-cycle-skill-read-back-af58aa1d7379) | you: judgment | Merge the rule that makes a dev cycle notice when its own instructions were cut short, and read the rest back? | 2026-12-23 |
 | [Q-523](#q-523--merge-gate-2026-12-23-mod-check-gate-code-98e25b295a82) | you: judgment | Merge the change that sends every future edit of the planted-plugin check to you for review? | 2026-12-23 |
 | [Q-524](#q-524--merge-2026-12-23-guard-redirect-no-space-add1b4ac6f4b) | you: judgment | Merge the fix that makes the write guard notice `echo x >CLAUDE.md`, with no space after the `>`? | 2026-12-23 |
+| [Q-525](#q-525--blocked-2026-12-23-dd-trim-display-template-1) | you: judgment | Brief 2026-12-23-dd-trim-display-template's build loop asks: one of five test prompts came out worse on the... | 2026-12-23 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 | [Q-472](#q-472--lite-review-strict-mcp-host-check) | you: terminal | Run one command to confirm that `--strict-mcp-config` keeps your account's MCP connectors out of a headless... | 2026-12-14 |
 | [Q-517](#q-517--sni-proxy-host-check) | you: terminal | Run one check of the new network proxy through the real firewall, after the next release (Q-495, the releas... | 2026-12-23 |
 <!-- index:end -->
 
 ## Open
+
+### Q-525 · blocked-2026-12-23-dd-trim-display-template-1
+**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
+
+Brief 2026-12-23-dd-trim-display-template's build loop asks: one of five test prompts came out worse on the shortened decision format; measure why, reword at once, or drop the change?
+
+**If you say no:** the build stays parked and the divergent-design workflow (the one for choosing among several options) keeps its long display format. Nothing breaks.
+
+- **What the build did:** it replaced about 80 lines that fix the look of a decision with a short list of what you must be able to find, and one example.
+- **What went wrong:** on the job-queue prompt the answer was right and came first, but the comparison of the surviving options was missing. On the old text it was there. The other four prompts passed.
+- **Why it cannot tell:** it had one run per prompt, and Claude Code was also newer than in the old runs. My brief allowed a second run only if the edit was not the cause, which nobody could show.
+
+The options are the build loop's own, in its numbers and shortened by me:
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] measure first** (recommended by the loop, and by me) | That prompt runs three times on the old text and three on the new, on the same version. The wording changes only if the new text does worse | This reply; about $3 of runs; a merge question later | Six runs may not separate a small effect from chance |
+| **[2] reword first** | A line is added saying that the comparison is always shown, then the three decision prompts run once | This reply; about $1.50; a merge question later | A rule may be added that was not needed, and the cause stays unknown |
+| **[3] drop the trim** | The old format stays and the build is closed | This reply | You keep a long template that two of the three decision prompts did well without |
+
+- **Read:** `docs/working/research-2026-12-23-dd-trim-display-template.md` on branch `feat/dd-trim-display-template`, sections "Fixture runs on the new text" and "Open question".
+- **Blocks:** the roadmap item "trim the display template".
+- **Interim:** main keeps the old text.
+- **If the answer differs:** only the wording of that one step and the test reports are redone.
+
+In the loop's text below, tc-dd1 is the job-queue prompt, "step 4" is the workflow's step that shows the decision, and a red or amber finding is a serious or medium one from review:
+
+> ok docs/working/briefs/2026-12-23-dd-trim-display-template.md 89259c63c07482e0dc9e4ece03f7f6a7fcce315c
+> How should we settle the one test decision that no longer shows its decision block?
+>
+> This branch replaces the fixed look of a decision in workflows/divergent-design.md
+> (the workflow for choosing among several options) with a short list of what you must
+> be able to find, and one plain example. We re-ran its five test prompts once each on
+> the new text. All five answers are right, and four pass their checks. The fifth, a
+> choice of job queue (test name tc-dd1), opens with a readable recommendation but
+> leaves out the block that compares the surviving options, and the short progress lines
+> above it. On the old text it printed both.
+>
+> We do not know why. It may be the new wording, chance, or the newer Claude Code version
+> the new runs used. The brief allows a second run only when the cause is not this edit,
+> and nothing shows that, so we did not re-run it. In the two other test decisions the new
+> block was printed, and it now shows for every option what we expect from it and what the
+> stress test changed; before, only the recommended option had that.
+>
+> Comparison and reports: docs/working/research-2026-12-23-dd-trim-display-template.md,
+> sections "Fixture runs on the new text" and "Open question".
+>
+> | Option | What it means | Cost to you | If it's wrong |
+> |---|---|---|---|
+> | **[1] Measure first (recommended)** | Run that prompt 3 times on the old text and 3 on the new; reword only if the new text is worse | One reply; about $3 of runs | Six runs may still not separate a small effect from chance |
+> | **[2] Reword first** | Add a line saying the block is always shown, then run the 3 decision prompts once | One reply; about $1.50 | We add a rule that may not have been needed, and never learn the cause |
+> | **[3] Drop the trim** | The old fixed look stays; the branch is closed | One reply | You keep a long template that two of three runs did not need |
+>
+> - Blocks: merging this branch. Its last full review and the brief's status line also wait,
+>   because the answer may change the text.
+> - Interim: main keeps the old text, so nothing is at risk while this waits.
+> - If the answer differs: only the wording of step 4 and the test reports are redone.
+>
+> Confidence: high on what the runs show, low on the cause
+> Notes: review pass 1 is done, with no red finding and every amber one fixed or, for one
+> commit message, not editable. The failing report is committed as it is.
+>
+> Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaG5LZp9sj1dg7jwjKA
 
 ### Q-524 · merge-2026-12-23-guard-redirect-no-space-add1b4ac6f4b
 **Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
