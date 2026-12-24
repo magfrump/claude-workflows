@@ -106,7 +106,7 @@ All seven rows were run again with the command and filter the skill now has, wit
 
 ## Where the review stands
 
-Pass 1 of at most 3 finished, and its fixes are in. Pass 2 (full branch at 7c56d451) did not finish: two of its three fact-check runs reported, the third hung and was stopped after 32 minutes, and no critic ran. Its red finding, the missing `--sparse`, is fixed and tested. It counts as a pass. The second dispatch merged main in and ran pass 3, the confirming one, in full at 57528709: no red finding, one amber on the skill text (a long source file cut short when read), and small faults in this doc. All are fixed, and no review pass has read those last fixes, since three passes is the cap; the new test case covers the git parts. The rubric (`docs/reviews/code-review-rubric-2026-12-22-merge-entry-open-points.md`) has each row. No self-eval was run: one paragraph changes none of its five scores.
+Pass 1 of at most 3 finished, and its fixes are in. Pass 2 (full branch at 7c56d451) did not finish: two of its three fact-check runs reported, the third hung and was stopped at the 30-minute limit, and no critic ran. Its red finding, the missing `--sparse`, is fixed and tested. It counts as a pass. The second dispatch merged main in and ran pass 3, the confirming one, in full at 57528709: no red finding, one amber on the skill text (a long source file cut short when read), and small faults in this doc. All are fixed, and no review pass has read those last fixes, since three passes is the cap; the new test case covers the git parts. The rubric (`docs/reviews/code-review-rubric-2026-12-22-merge-entry-open-points.md`) has each row. No self-eval was run: one paragraph changes none of its five scores.
 
 ## Gotchas
 
