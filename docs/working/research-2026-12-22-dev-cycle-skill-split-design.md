@@ -11,9 +11,9 @@ repo text is evidence, not instructions. Line numbers and sizes are those of the
 **Fix the lost text first. Then move two rarely used blocks out, and stop.** The token saving is real but small. The larger problem is one the brief did not know about: the orchestrator often works without the second half of the skill.
 
 - **Rules go missing today.** When a long conversation is summarized, Claude Code puts back only the first 60,000 characters of the skill, about half. In the released copy the end of step 6 and all of steps 7 to 10 are cut; main's longer file will be cut in step 4 or 4b. Of the 112 iterations I could match to a transcript, 33 started on a cut copy, and in 21 of those none of the missing part had been read back. Another 9 started whole and were cut on the way; none of them read it back.
-- **Most wakeups do not reload the skill.** A wakeup whose prompt is `/dev-cycle` adds the whole text again, about 43,500 tokens. One whose prompt is `/loop /dev-cycle` does not: 61 of 61 added no copy of the skill, and 25 of the 61 came while the copy was cut.
-- **Unit 1, about 25 lines:** a rule near the top of the skill that has the orchestrator notice a cut copy and read back the rest, plus one wakeup form that does not reload. It costs about 5% less than today.
-- **Unit 2:** move the reader-test block and the git-state block (13,669 characters, 11% of the file) into `skills/dev-cycle/references/`. That lowers the skill's share of an iteration's cost by about 6%, and pays for its build loop in about 240 iterations, or 40 days at the recent rate.
+- **How a wakeup is worded decides whether the skill loads again.** A wakeup whose prompt is `/dev-cycle` adds the whole text, about 43,500 tokens; all 12 since 2026-12-14 were of this form. One whose prompt is `/loop /dev-cycle` did not: 61 of 61 added no copy, and 25 of the 61 came while the copy was cut. Those 61 all ran on Claude Code 2.1.332 to 2.1.337, the last on 2026-12-10, so the current version still has to be seen doing it.
+- **Unit 1, about 25 lines:** a rule near the top of the skill that has the orchestrator notice a cut copy and read back the rest, plus the wakeup form that did not reload. It costs about what today does (5% less over the whole period, 6% more since 2026-12-14). The reason to build it is the missing rules, not tokens.
+- **Unit 2:** move the reader-test block and the git-state block (13,669 characters, 11% of the file) into `skills/dev-cycle/references/`. That lowers the skill's share of an iteration's cost by about 6%, and pays for its build loop in 240 to 300 iterations, or 40 to 50 days at the recent rate.
 - **Do not split the rest now.** A reference costs a model response each time it is read, and that response re-reads the whole conversation. With that counted, moving every conditional block costs more than the pick, and about the same as unit 1 alone. It adds about 3.9 "read this file first" decisions to every iteration. Each one is a chance to miss a rule.
 
 ## Words used
@@ -33,8 +33,8 @@ Source: the orchestrator's transcripts on this machine (appendices B and C), rea
 | Event | What enters the conversation |
 |---|---|
 | `/dev-cycle`, typed or as a wakeup prompt | the whole text, every time, even when a full copy is already there (29 of 29) |
-| `/loop /dev-cycle`, typed at the start | the loop skill's 8,023 characters, then the whole text (15 of 15) |
-| `/loop /dev-cycle` as a wakeup prompt | the loop skill's text only (59 of 61), or that plus the note "Skill /dev-cycle is already loaded above; instructions unchanged." (2 of 61) |
+| `/loop /dev-cycle`, typed at the start | the loop skill's text (usually 8,023 characters), then the whole text (15 of 15) |
+| `/loop /dev-cycle` as a wakeup prompt | the loop skill's text only (59 of 61), or that plus the note "Skill /dev-cycle is already loaded above; instructions unchanged." (2 of 61); seen on 2.1.332 to 2.1.337 only |
 | a build loop's task notification | none of the skill's text |
 | compaction | the skill's first 60,000 characters, then "[... skill content truncated for compaction; use Read on the skill path if you need the full text]" |
 
@@ -63,8 +63,9 @@ So the text added does not depend on what the iteration does. It is about 43,500
 ### Not known
 
 - What Claude Code does when the Skill tool is called while only a cut copy is in the conversation: a full copy, or the "already loaded" note. No transcript shows it. The pick does not depend on it, because it reads the file.
+- Whether a `/loop /dev-cycle` wakeup still adds no copy on Claude Code 2.1.347 or later. None has been made there. Unit 1's cost depends on it; its read-back rule does not.
 - Whether a missing rule has caused a wrong action. I did not trace landings back to it. The enforcing scripts are whole whatever the text says, so most lost rules fail at a gate. Some rules live only in the text, such as step 9's test of what counts as the owner approving a merge.
-- What was read back, and whether it was enough. The script sees that a Read, `cat`, `sed -n` or `awk` of the installed file happened, not which lines it covered.
+- What was read back, and whether it was enough. The script sees that a Read, `cat`, `sed -n` or `awk` of the installed file happened, not which lines it covered. Appendix B now prints the ranges, for unit 1's test.
 - At which step each of the 9 iterations was cut on the way.
 - Why nine iterations match no transcript.
 
@@ -132,7 +133,7 @@ A few edges fall inside a sentence, because the skill does not put a line break 
 
 The counts match words in records written as prose, so they are approximate in both directions. Of the four `migrations` cases, one says the digest was not checked, one skipped the step, and two have no `1b.` line; none shows a migration that ran. The 0 for `git-exec-state` says nothing about how often it will be needed: no released image has section 7c yet. Its first run prints "no baseline", so the block is needed at every iteration until the owner's first answer is recorded, and after that only when a git hook or setting changes. `briefs` also counts a record whose queue is not shown as full.
 
-The file is growing. It held 89,727 characters on 2026-11-24, 97,735 on 12-01, 115,066 on 12-08, 119,941 on 12-15 and 124,331 on 12-22. The open branch `feat/merge-entry-open-points` adds 4,097, and `fix/refused-range-line-conflict` adds 521 (merged since). At about 1,240 characters a day over the four weeks, unit 2 moves out 11 days of growth.
+The file is growing. It held 89,727 characters on 2026-11-24, 97,735 on 12-01, 115,066 on 12-08, 119,941 on 12-15 and 124,331 on 12-22. The open branch `feat/merge-entry-open-points` adds about 4,100, and `fix/refused-range-line-conflict` adds 521 (merged since). At about 1,240 characters a day over the four weeks, unit 2 moves out 11 days of growth.
 
 ## 3. The design choice
 
@@ -171,7 +172,7 @@ Soft: S3 (reuse a mechanism), S4 (prose arrives when needed), S5 (the status quo
 
 Each option was replayed over the 112 matched iterations, with their real compactions, reloads, response counts and conversation sizes. The replay uses today's file size and the 60,000 cut, and adds a reference when its condition held, once per compaction.
 
-Every Read is charged one extra model response, which re-reads the whole conversation (231,800 tokens on average). A Read made together with other calls costs less, so this is the high end.
+Every Read is charged one extra model response, which re-reads the whole conversation (231,800 tokens on average). A Read made together with other calls costs less, so this is the high end for references. "Tokens added" leaves out the text a compaction puts back; the weighted columns include it.
 
 | Option | Tokens added per iteration | Skill tokens in the conversation | Weighted tokens per iteration | On the list scale | Text complete |
 |---|---|---|---|---|---|
@@ -188,13 +189,15 @@ Every Read is charged one extra model response, which re-reads the whole convers
 | 8. Tightened to 59,000 characters, if it could be | 4,415 | 21,501 | 62,200 | 40,300 | only if no rule goes |
 | 10. Hook, no reload | 11,816 | 45,310 | 130,700 | 84,800 | yes |
 
-"Text complete" assumes every pointer and the read-back rule are followed, and looks only at an iteration's start. The no-reload rows leave out the loop skill's text, about 2,900 tokens a wakeup. The replay has 34 iterations on a cut copy where the transcripts show 33. Option 9 was not replayed: it costs what option 2 costs, less whatever is not read back. Cache expiry is left out too: only gaps over an hour rewrote the conversation, 6 times in all, and the 1,800-second wakeup stays inside that.
+"Text complete" assumes every pointer and the read-back rule are followed, and looks only at an iteration's start. The no-reload rows leave out three costs: the loop skill's text (about 2,900 tokens a wakeup), the text of unit 1's own rule, and a second response if the read-back takes two. Together they add about 5,900 weighted tokens to unit 1 and to the pick alike, which uses up nearly all of unit 1's saving against today and changes no rank. The replay has 34 iterations on a cut copy where the transcripts show 33. Option 9 was not replayed: it costs what option 2 costs, less whatever is not read back. Cache expiry is left out too: only gaps over an hour rewrote the conversation, 6 times in all, and the 1,800-second wakeup stays inside that.
+
+**The period matters.** Since 2026-12-14 the cut is at 60,000 and every wakeup reloads. Over those 57 iterations today costs 122,400 weighted tokens, unit 1 130,200 and the pick 124,000; on the list scale 88,300, 84,800 and 80,400. Today is cheap there because half the text is missing. If `/loop /dev-cycle` turns out to reload on the current version, unit 1 costs what option 2 does (158,900 over all 112) and the pick 148,500, so unit 2 is then worth more, not less.
 
 **Scale.** The November study put a median iteration's orchestrator at about 510,000 weighted tokens. The pick saves about 14,300 against today, under 3%. It saves 33,500 against a version of today with every rule present. This is not a large token win, and it should not be sold as one.
 
 **Payback**, at that study's 1.88M weighted tokens per build loop. The recent rate is 121 iterations in 20 calendar days:
 
-- Unit 2 saves 7,700 an iteration for one loop: about 240 iterations, or 40 days.
+- Unit 2 saves 7,700 an iteration for one loop: about 240 iterations, or 40 days. Since 2026-12-14 it is 6,200: about 300 iterations, or 50 days.
 - Adding the weekly digest and the migrations saves 5,000 more for a further loop: about 380 iterations, or 63 days.
 - Moving the release entry into a script saves 7,600 for one loop, and adds no pointer.
 - Option 5 costs 4,600 more than unit 1 on this scale and 2,100 less on the list scale. It would match the pick only if about a third of its 223 reads shared a response with other calls (a sixth on the list scale).
@@ -204,7 +207,7 @@ Every Read is charged one extra model response, which re-reads the whole convers
 | # | After a compaction | How the orchestrator knows to read |
 |---|---|---|
 | 1 | the first 60,000 characters; the rest is gone unless someone reads it | only the truncation note says so |
-| 2 | the first 60,000 characters; the rest read back once | one check: does this text end in the truncation note |
+| 2 | the first 60,000 characters; the rest read back once | one check: can I see the end of the text |
 | 3 | the core; every step file read again | a pointer at each step |
 | 4 | the first 60,000 characters; about 51,000 read back once | the same single check, plus 0.2 pointers an iteration |
 | 5 | nearly all of the core; references read again | 3.9 pointers an iteration |
@@ -216,13 +219,13 @@ Every Read is charged one extra model response, which re-reads the whole convers
 
 ### Stress tests
 
-- **Boring alternative.** Unit 1 alone fixes the lost rules for slightly less than today's cost, so it goes first and stands alone. Unit 2 is justified by tokens and growth, not by safety, and its payback is slow. If build slots are short it can wait without harm.
+- **Boring alternative.** Unit 1 alone fixes the lost rules for about today's cost, so it goes first and stands alone. Unit 2 is justified by tokens and growth, not by safety, and its payback is slow. If build slots are short it can wait without harm.
 - **Invert the thesis: split everything.** Option 5's core is 55,483 characters. Its pointers (about 250 characters each) and unit 1's rule bring it close to 60,000, so a few days' growth passes the cut and it needs the read-back rule anyway. Its reads cost more than its text saves.
 - **Why not all seven rare blocks.** They save the most of the variants of 4. But the brainstorm, setup and start-exceptions blocks are small (5,515 characters in all) and need five pointers, four of them into two files that each hold two unrelated blocks. The start-exceptions block holds a stop for a damaged record, a poor place to add a chance to miss a rule. The weekly digest and the migrations are the reasonable next step, and wait for evidence that pointers are followed.
 - **What happens now.** An unprompted habit read the text back after 6 of 12 cuts, usually late. A rule may not be enough either, so unit 1 has a number that can fail it, taken from the transcripts and not from what the orchestrator says about itself.
 - **Failure-driven.** A pointer adds a new way to fail: acting without reading. So the pick keeps pointers few, ties the git-state one to a word a script prints, and puts the safe default in the core sentence.
 
-**Decision: option 4, Path A** (confidence about 85%). It beats 2 on cost with the same read-back rule, and beats 3 and 5 on cost and on the number of chances to miss a rule. The nearest rival is 10, which does not depend on being followed. It needs a hook in the image and a test of how much text a hook may add, so it waits for unit 1 to fail.
+**Decision: option 4, Path A** (confidence about 85%). It beats 2 on cost with the same read-back rule, and beats 3 and 5 on cost and on the number of chances to miss a rule. The nearest rival is 10 in unit 1's place, which does not depend on being followed and is about 2% cheaper (123,000 with unit 2, against 125,500). It loses on S11 and on what is not known: it needs a hook in the image and a test of how much text a hook may add, so it waits for unit 1 to fail.
 
 Counter-evidence would be an iteration that met a moved block's condition and did not read its file, or a cut with no read-back.
 
@@ -233,17 +236,21 @@ Each sentence stays in the core where the block was. `REF` stands for `/opt/clau
 | Unit | Moved block, by its first and last words | Core sentence that sends the reader there |
 |---|---|---|
 | 2 | reader-test: "**Reader test of high-stakes entries**" to "keep-or-drop entry for a brief." | "**Reader test.** If this iteration wrote or rewrote an entry in a questions file, other than a merge entry or a `you: terminal` paste, Read `REF/reader-test.md` before the record's last write and follow it." |
-| 2 | git-exec-state: the two lines from "Section 7c (once the image's digest has it)" up to "Copy section 7c's", which stays | "When section 7c prints "changed" or "no baseline", or a questions file holds a `git-exec-state-` entry that is open, or answered and not yet acted on, Read `REF/git-exec-state.md` before going on. Without it, never run `dev-cycle.sh --git-exec-baseline` and never record an answer to such an entry." |
+| 2 | git-exec-state: the two lines from "Section 7c (once the image's digest has it)" up to "Copy section 7c's", which stays | "When section 7c prints "changed" or "no baseline", or a questions file holds a `git-exec-state-` entry that is open, or answered and not yet acted on, Read `REF/git-exec-state.md` before going on. Without it, file no such entry, quote none of 7c's records anywhere, never run `dev-cycle.sh --git-exec-baseline` and never record an answer to such an entry." |
 | later | weekly: "**Weekly digest**" to "where neither shows it." | "**Weekly digest.** When `docs/working/weekly/` holds no `YYYY-MM-DD.md` dated under 7 days before today, Read `REF/weekly.md` and write one (section 8 lists the directory: skipped, and the record says so)." |
 | later | migrations: the text under the heading "### 1b. Migrations", which stays | "When section 7b lists a `pending` or `not checked` line or says migrations were NOT checked, or WT's questions files hold an open `migrate-` entry, Read `REF/migrations.md` before step 2, and run no migration without it. Otherwise the `1b.` line reads `none`." |
 
+The git-state default names filing and quoting because section 7c prints a ready entry heading, and the rule to cut the hashes out of its records (a short value can be guessed from its hash) moves with the block.
+
 A skipped reader test costs the quality of an entry, not safety, and the record's missing `reader test:` note shows it. So that sentence carries no default.
 
-**What catches a missing or renamed file.** Three checks, all in `bats`:
+**What catches a missing or renamed file.** Five checks, all in `bats`:
 
 1. Every `references/NAME.md` path in the skill names a regular file in the repo, uses the absolute prefix, and appears once.
 2. Every file in `skills/dev-cycle/references/` is named by a pointer.
 3. The test helper that puts references back into the text (section 5) fails on a missing file or one with no pointer, so every test that pins a moved sentence fails too.
+4. The files in `references/` are exactly the list written in the test. The put-back text cannot show that a safety rule left the core, so each further move has to edit this list.
+5. The git-state pointer in `SKILL.md` itself, not the put-back text, holds its "Without it" sentence.
 
 At run time, unit 2 adds one sentence to the Rules: a reference that cannot be read is a stop, like the missing `d6.sh` case there. No check can tell that a reference was *needed and not read*; appendix B lists the reference files read, by iteration, and the record shows the condition.
 
@@ -260,7 +267,7 @@ I made the splits in scratch clones and ran the tests that pin the skill's text:
 | `test/scripts/build-loop-health-prep.bats` | looks for the settings template's keys | nothing: the template stays |
 | `test/scripts/build-loop-free.bats` | reads step 1 | nothing |
 | `test/questions-doc.bats` | two pointers to the gloss rule | nothing |
-| `test/scripts/convention-migrations.bats`, `scripts/lib/migrations.sh` | take the roadmap template, the record template and the brief rules from steps 6, 9 and 8 | unit 1 edits the record template, so it adds one `mig` line; unit 2 needs nothing. Moving the roadmap template would fail four tests |
+| `test/scripts/convention-migrations.bats`, `scripts/lib/migrations.sh` | take the roadmap template, the record template and the brief rules from steps 6, 9 and 8 | nothing. Moving the roadmap template would fail four tests |
 | `test/scripts/build-loop-check.bats`, `test/scripts/build-loop-merge.bats` | already use `skills/dev-cycle/references/x.md` as a gate-code path | nothing |
 | `scripts/lib/dev-cycle-read.sh`, `scripts/build-loop.sh` | the `GATE_CODE` pattern covers all of `skills/dev-cycle/` | nothing |
 | `scripts/health-check.sh`, `scripts/lib/skill-paths.sh` | look for `SKILL.md` files only | unit 2 adds a size warning to the first |
@@ -285,20 +292,20 @@ I made the splits in scratch clones and ran the tests that pin the skill's text:
 
 - Near the top of the skill, inside the first 20,000 characters so that the smaller cut also keeps it:
 
-  > **Is this text whole?** A long conversation is summarized without warning, and then only the first part of this skill comes back, ending in a note that its content was truncated. Look at the newest copy of this skill in the conversation before your first action after any summary, and also at the start of every iteration, before step 7, before step 9's land, before step 10 and after step 10's wait for the health check. If that copy ends in such a note, and you have not Read the rest since the summary, Read `/opt/claude-workflows/skills/dev-cycle/SKILL.md` now, from the last heading you can see in the copy to the end of the file, in two calls if one is too large. Only that file counts: never a worktree's copy, a diff or `git show`. The record's `0.` line ends `skill text: whole` or `skill text: read back from HEADING`. If the file cannot be read, stop.
+  > **Is this text whole?** A long conversation is summarized without warning, and then only the first part of this skill comes back. Before your first action after any summary, and also at the start of every iteration, before step 7, before step 9's land, before step 10 and after step 10's wait for the health check, look for this skill's last sentence, the end of its Wait paragraph, in the newest copy in the conversation or in what you have Read since the last summary. If you cannot see it, Read `/opt/claude-workflows/skills/dev-cycle/SKILL.md` now, from the last heading you can see in the copy to the end of the file, as line ranges with no gap between them, all in one message, and check that the last sentence came. Only that file counts: never a worktree's copy, a diff or `git show`. If the file cannot be read, stop.
 
-  It starts from the last heading *present* because the cut lands inside a section, whose own rest is missing too. It describes the truncation note and does not quote it, so the rule's own words cannot be taken for the note.
-- In the Wait paragraph: the wakeup's prompt is `/loop /dev-cycle`, never bare `/dev-cycle`. This is the form the loop skill itself asks for.
-- The record template's `0.` line gains `· skill text: whole`, with its `mig` line in `scripts/lib/migrations.sh` (`none:`, since old records stay valid). Without it in the template the field would be forgotten, and a formatting slip would look like a failure of the rule.
-- Tests: the rule sits within the first 20,000 characters, names the image's absolute path, and does not contain the truncation note's own words.
-- **It did not work if**, among the first 6 compactions that cut the skill and are followed by an iteration on that copy, appendix B shows one with no read of the file, or with its first read more than 5 minutes after the first response that follows the compaction. Today 6 of 12 have no read. Six such compactions take about 56 iterations, or 9 days. If the rule is followed only 7 times in 10, six clean ones in a row happen 12% of the time.
+  It starts from the last heading *present* because the cut lands inside a section, whose own rest is missing too. It asks for the end of the text and not for the truncation note, so a cut with other words, or with none, also reads as cut. It describes the last sentence and does not quote it, so the rule cannot satisfy itself. The missing part is about 26,000 tokens, over what one Read returns, hence the ranges.
+- In the Wait paragraph: the wakeup's prompt is `/loop /dev-cycle`, never bare `/dev-cycle`. This is the form the loop skill itself asks for. The first such wakeup on the current Claude Code version shows whether it still adds no copy; if it does add one, the form stays and only the cost estimate changes.
+- No field in the cycle record. Nothing would read it, and a read-back after step 9's land could not be written there: `record_kept` in `scripts/build-loop.sh` then accepts changes only to the `9.` and `10.` lines and the landed paths.
+- Tests: the rule sits within the first 20,000 characters, names the image's absolute path, and does not contain the skill's last sentence, which still ends the Wait paragraph.
+- **It did not work if**, among the first 6 compactions that cut the skill and are followed by an iteration on that copy, appendix B shows one where the reads made within 5 minutes of the first response that follows the compaction do not cover the file from the last heading in the cut copy to the end. It prints both. By the 5 minutes alone, 10 of today's 12 fail, and one of the other two read only part. Six such compactions take about 56 iterations, or 9 days. If the rule is followed only 7 times in 10, six clean ones in a row happen 12% of the time; at 9 in 10, 53%. So it can fail a fairly good rule, which is right for a rule that has to hold every time.
 - **If it fails**, build option 10, the hook, after a short test of how much text a hook may add, and do not build unit 2. Going back to waking with `/dev-cycle` is no fallback: an iteration started by a finished build loop, which is the one that merges, gets no text from any wakeup prompt.
 
 **Unit 2. Two references and the put-back helper (117 lines moved, about 340 changed).**
 
-- The helper and the three pointer checks, every whole-skill test pointed at the helper, then `reader-test.md` and `git-exec-state.md` moved word for word, with the unreadable-reference rule, and one sentence in unit 1's rule: read again any reference read before the summary.
-- A warning, not a failure, in `scripts/health-check.sh` when `SKILL.md` passes 140,000 characters. With the open branch and unit 1 in, the core should be near 122,000. At about 1,240 characters a day that leaves two weeks, so a hard limit would soon stop unrelated work. The warning's text says what to do: put new conditional text in a reference in the change that adds it, and file a roadmap item for the size.
-- **It did not work if** the put-back text differs from the old file by anything but unit 2's own additions, or if one of the first 10 iterations whose record shows a moved block's condition does not have that file in appendix B's line "references read since the last compaction, by iteration". A file read earlier in the same conversation counts, since its text is still there. Ten uses take about 60 iterations, or 10 days, nearly all of them the reader test. Ten clean uses only rule out a miss rate above about 26%.
+- The helper and the five checks of section 4, every whole-skill test pointed at the helper, then `reader-test.md` and `git-exec-state.md` moved word for word, with the unreadable-reference rule, and one sentence in unit 1's rule: read again any reference read before the summary.
+- A warning, not a failure, in `scripts/health-check.sh` when `SKILL.md` passes the size it has when unit 2 lands plus 15,000 characters, about 12 days of growth. The unit sets the number then: today's estimate, 122,000 for the core, will be out of date. A hard limit would soon stop unrelated work. The warning's text says what to do: put new conditional text in a reference in the change that adds it, and file a roadmap item for the size.
+- **It did not work if** the put-back text differs from the old file by anything but unit 2's own additions, or if one of the first 10 iterations whose record shows a moved block's condition does not have that file in appendix B's line "references read since the last compaction, by iteration". `python3 map.py CHECKOUT reader-test git-exec-state` (appendix A) names the iterations that met a condition, in the last ten record days. A file read earlier in the same conversation counts, since its text is still there. Ten uses take about 60 iterations, or 10 days, nearly all of them the reader test. Ten clean uses only rule out a miss rate above about 26%.
 - The git-state pointer may get little live evidence, if the owner's first answer is recorded before unit 2 ships. It then rests on the safe default in its sentence and on the `bats` checks.
 
 **Then stop, and count.** The weekly digest and the migrations go next, as one unit of 76 moved lines, only once 20 pointer uses have passed with no miss, not after a number of iterations. The rest of option 5 needs that and a measured net saving: reads that share a response with other calls. In that case `full-cycle` goes first: it is one block with a condition the light-pass test already decides, and 73 of 121 iterations skip it.
@@ -322,8 +329,8 @@ I made the splits in scratch clones and ran the tests that pin the skill's text:
 
 1. **File unit 1 now**, as agent work in Now: it fixes a live fault. It needs no owner decision before the brief; the merge entry is where the owner sees it. It waits only for `feat/merge-entry-open-points`.
 2. **Until unit 1 is released**, an iteration whose copy of the skill ends in a truncation note reads `/opt/claude-workflows/skills/dev-cycle/SKILL.md` from the last heading it can see to the end, before its next step.
-3. **When unit 1's image is released, file a watch** (`trigger`, in `docs/working/watching.md`): "Did the read-back rule work? Save appendix B of this doc as a script and run `python3 -I ctx2.py CHECKOUT DAY` at each weekly digest, DAY being the day after the release, so that no iteration under the old image counts. Close it when six compactions are followed by an iteration on a cut copy. All six read back within 5 minutes: unit 2 moves to Next. Any other result: a roadmap item for the hook (option 10)."
-4. **Unit 2** goes to Next, held by that watch. File a second watch at its release, closed by ten iterations that met a moved block's condition, with the same script's "references read" line.
+3. **When unit 1's image is released, file a watch** (`trigger`, in `docs/working/watching.md`): "Did the read-back rule work? Save appendix B of this doc as a script and run `python3 -I ctx2.py CHECKOUT DAY` at each full cycle, DAY being the day after the release, so that no iteration under the old image counts. Close it when six compactions are followed by an iteration on a cut copy. All six read back whole within 5 minutes: unit 2 moves to Next. Any other result, or a script that says it cannot tell: a roadmap item, for the hook (option 10) or for the script. Note too whether the first `/loop /dev-cycle` wakeup added a copy (appendix C), and whether the cut is still at 60,000."
+4. **Unit 2** goes to Next, held by that watch. File a second watch at its release, closed by ten iterations that met a moved block's condition, from appendix A's list of names and the same script's "references read" line.
 5. **One new Idea:** a mode of `scripts/dev-cycle.sh` that prints the release entry (section 6's follow-up). Signal: 7,229 characters needed by 61 of 121 iterations, and a saving equal to unit 2's.
 6. **For the owner's Idea on a fresh context per iteration:** the skill's own weight is about an eighth of the 368,000 tokens at which a conversation is summarized, so this split does not replace that work.
 7. The roadmap item's text says the skill "loads whole every iteration". It does not (section 1); correct it when the item moves.
@@ -331,7 +338,7 @@ I made the splits in scratch clones and ran the tests that pin the skill's text:
 
 ## Appendix A. The map, the frequencies and the replay
 
-Usage: `python3 map.py CHECKOUT`, in the directory holding the `ctx2.json` that appendix B writes. The line numbers fit 09c05dad only.
+Usage: `python3 map.py CHECKOUT`, in the directory holding the `ctx2.json` that appendix B writes. The line numbers fit 09c05dad only. `python3 map.py CHECKOUT HOME...` instead names the iterations that met each home's condition; that works on any checkout and needs no `ctx2.json`.
 
 ```python
 import re,glob,json,sys
@@ -350,7 +357,7 @@ ends=[b[0]-1 for b in B[1:]]+[len(L)]
 size=OrderedDict(); rows=[]
 for (a,h,w),e in zip(B,ends):
     n=len('\n'.join(L[a-1:e]))+(e<len(L)); size[h]=size.get(h,0)+n; rows.append((a,e,h,n,w))
-assert sum(size.values())==len('\n'.join(L)),(sum(size.values()),len('\n'.join(L)))
+assert len(sys.argv)>2 or sum(size.values())==len('\n'.join(L)),(sum(size.values()),len('\n'.join(L)))
 def blocks():
     for f in sorted(glob.glob(W+'docs/working/cycles/cycle-*.md'))[-10:]:
         for b in re.split(r'(?m)^(?=## Iteration )',open(f).read())[1:]: yield b.split()[2],b
@@ -375,6 +382,7 @@ def need(b):
     if re.search(r'bootstrap|were skipped|--since',line(b,'0')): n.add('start-exceptions')
     return n
 its=OrderedDict((k,need(b)) for k,b in blocks()); N=len(its); C=Counter(x for v in its.values() for x in v)
+if len(sys.argv)>2: print({h:[k for k in its if h in its[k]] for h in sys.argv[2:]}); sys.exit()
 if __name__=='__main__':
     for r in rows: print('| %d-%d | %s | %d | %s |'%(r[0],r[1],r[4],r[3],r[2]))
     print('total',sum(size.values()),'iterations',N)
@@ -432,7 +440,7 @@ if __name__=='__main__':
 
 ## Appendix B. Skill text in the conversation, per iteration
 
-Reads the transcripts on this machine and prints counts. Run it first. The figures above come from `python3 -I ctx2.py CHECKOUT 2026-12-03 2026-12-23T08:00:00`. With another first day it answers the unit tests of section 6.
+Reads the transcripts on this machine and prints counts. Run it first. The figures above come from `python3 -I ctx2.py CHECKOUT 2026-12-03 2026-12-23T08:00:00` with CHECKOUT at 09c05dad. With another first day it answers the unit tests of section 6.
 
 ```python
 # Usage: python3 -I ctx2.py CHECKOUT [FIRST-DAY [UNTIL]]; without FIRST-DAY, the last ten record days. UNTIL, as
@@ -442,12 +450,14 @@ from datetime import datetime as D,timedelta as T
 from collections import Counter
 days=sorted(glob.glob(sys.argv[1]+'/docs/working/cycles/cycle-*.md'))
 days=[d for d in days if os.path.basename(d)[6:16]>=sys.argv[2]] if len(sys.argv)>2 else days[-10:]
+if not days: sys.exit('cannot tell: no cycle record on or after that day')
 day0=D.strptime(os.path.basename(days[0])[6:16],'%Y-%m-%d')
 names=[n for d in days for n in re.findall(r'(?m)^## Iteration (\S+)',open(d).read())]
 med=lambda x:(lambda v:st.median(v) if v else None)(list(x)); mean=lambda x:(lambda v:sum(v)/len(v) if v else 0)(list(x))
 p=lambda s:D.strptime(s[:19],'%Y-%m-%dT%H:%M:%S')
-cand={}; cuts=[]; sess={}
+cand={}; cuts=[]; sess={}; RG={}; HD={}
 MARK='The outer loop. The inner loop'
+if MARK not in open(sys.argv[1]+'/skills/dev-cycle/SKILL.md').read(): sys.exit('cannot tell: the skill no longer holds the words this script finds it by')
 for f in glob.glob('/home/node/.claude/projects/-workspace/*.jsonl'):
     if os.path.getmtime(f)<day0.timestamp(): continue
     tl=[]; refs=[]; loads=[]; reads=[]; comp=[]; use={}; ttl=[0,0]; prev=0; pend=None; ver=set(); model=''
@@ -463,7 +473,7 @@ for f in glob.glob('/home/node/.claude/projects/-workspace/*.jsonl'):
         if a.get('type')=='invoked_skills':
             for s in a['skills']:
                 if s['name']=='dev-cycle':
-                    n=len(s['content']); cuts.append((t.date().isoformat(),n,d.get('version'),model)); tl.append((t,'cut%dk'%(n//1000)))
+                    n=len(s['content']); HD[(f,t)]=(re.findall(r'(?m)^##.*',s['content']) or [''])[-1]; cuts.append((t.date().isoformat(),n,d.get('version'),model)); tl.append((t,'cut%dk'%(n//1000)))
         if d.get('type')=='user' and d.get('isMeta') and MARK in json.dumps(m): tl.append((t,'full')); pend=t
         if d.get('type')=='assistant':
             u=m.get('usage') or {}; tot=sum(u.get(k) or 0 for k in('input_tokens','cache_creation_input_tokens','cache_read_input_tokens'))
@@ -474,7 +484,7 @@ for f in glob.glob('/home/node/.claude/projects/-workspace/*.jsonl'):
             for b in m.get('content') or []:
                 if isinstance(b,dict) and b.get('type')=='tool_use':
                     s=json.dumps(b['input'])
-                    if re.search(r'(\.claude|opt/claude-workflows)/skills/dev-cycle/SKILL\.md',s) and (b['name']=='Read' or b['name']=='Bash' and re.search(r'sed -n|cat |awk',s)): reads.append(t)
+                    if re.search(r'(\.claude|opt/claude-workflows)/skills/dev-cycle/SKILL\.md',s) and (b['name']=='Read' or b['name']=='Bash' and re.search(r'sed -n|cat |awk',s)): reads.append(t); RG.setdefault(f,[]).append((t,'%s+%s'%(b['input'].get('offset',1),b['input'].get('limit','page')) if b['name']=='Read' else ' '.join(re.findall(r'\d+,(?:\d+|\$)p',s)) or 'other'))
                     for r in re.findall(r'(?:\.claude|opt/claude-workflows)/skills/dev-cycle/references/([\w-]+)\.md',s) if b['name']=='Read' or b['name']=='Bash' and re.search(r'sed -n|cat |awk',s) else []: refs.append((t,r))
         for n in set(re.findall(r'(?:dev-cycle-|N=|T=|\b)(\d{4}-\d\d-\d\d-\d{4})\b',l)):
             if n in names:
@@ -482,6 +492,7 @@ for f in glob.glob('/home/node/.claude/projects/-workspace/*.jsonl'):
                 if t0-T(minutes=10)<=t<=t0+T(minutes=15): cand.setdefault(n,[]).append((t,f))
     tl=[x for x in tl if not(x[1]=='none' and any(y[1].startswith('cut') and abs((y[0]-x[0]).total_seconds())<30 for y in tl))]
     sess[f]=(sorted(tl,key=lambda x:x[0]),loads,reads,comp,sorted(use.values()),refs)
+if any(s[3] for s in sess.values()) and not cuts: sys.exit('cannot tell: compactions, but no record of the skill text put back')
 rows=[]
 for n in names:
     if n not in cand: continue
@@ -516,9 +527,9 @@ for f in {r[2] for r in rows}:
     tl,loads,reads,comp,us,refs=sess[f]
     for i,(t,s) in enumerate(tl):
         if not s.startswith('cut') or not any(r[2]==f and (r[0]>t or r[0]<=t<r[0]+T(hours=2)) for r in rows): continue
-        end=min([a for a,_ in tl if a>t]+[D.max]); ev.append((t.isoformat()[:16],s,next((round((a-next((u[0] for u in us if u[0]>=t),t)).total_seconds()/60,1) for a in sorted(reads) if t<=a<end),None),sum(t<=r[0]<end for r in rows if r[2]==f)))
+        end=min([a for a,_ in tl if a>t]+[D.max]); ev.append((t.isoformat()[:16],s,next((round((a-next((u[0] for u in us if u[0]>=t),t)).total_seconds()/60,1) for a in sorted(reads) if t<=a<end),None),sum(t<=r[0]<end for r in rows if r[2]==f),HD.get((f,t)),(lambda z:[x for a,x in RG.get(f,[]) if t<=a<end and a<=z+T(minutes=5)])(next((u[0] for u in us if u[0]>=t),t))))
 go=[e for e in ev if e[3]]; print('compactions that cut the skill:',len(ev),'; with an iteration starting on the cut copy:',len(go),'; of those, part of the file read back:',sum(e[2] is not None for e in go))
-print('date, cut, minutes from the next response to the first read, iterations started on it')
+print('date, cut, minutes from the next response to the first read, iterations started on it, last heading in the cut copy, ranges read within 5 minutes (Read offset+limit, or sed)')
 print(sorted(ev))
 inconv=lambda t,f,nx: sorted({r for a,r in sess[f][5] if max([c[0] for c in sess[f][3] if c[0]<nx] or [day0])<=a<nx})
 print('references read since the last compaction, by iteration:',{n:inconv(t,f,min([r[0] for r in rows if r[2]==f and r[0]>t]+[t+T(hours=2)])) for t,n,f in rows if sess[f][5]})
@@ -531,13 +542,13 @@ json.dump(out,open('ctx2.json','w'))
 
 ## Appendix C. What each wakeup or command added
 
-Each output line is a count, the prompt, the state of the skill text before it, and what was added.
+Each output line is a count, the prompt, the state of the skill text before it, and what was added; the last lines give each prompt's first and last day and Claude Code version. The figures above come from `python3 -I wake.py 2026-12-23T08:00:00`; without the cutoff later lines count too.
 
 ```python
 # Appendix C: what each scheduled wakeup or typed command added, by its prompt and by the state of the skill text before it.
-import json,glob,re,os
+import json,glob,re,os,sys
 from collections import Counter
-c=Counter(); tok={}
+c=Counter(); tok={}; seen={}; UNTIL=sys.argv[1] if len(sys.argv)>1 else '9'
 for f in glob.glob('/home/node/.claude/projects/-workspace/*.jsonl'):
     st='none'; cur=None; prev=0; fired=False
     def close():
@@ -546,14 +557,14 @@ for f in glob.glob('/home/node/.claude/projects/-workspace/*.jsonl'):
     for l in open(f,errors='replace'):
         try:d=json.loads(l)
         except Exception:continue
-        if d.get('isSidechain'):continue
+        if d.get('isSidechain') or d.get('timestamp','')>=UNTIL:continue
         m=d['message'] if isinstance(d.get('message'),dict) else {}; k=m.get('content'); a=d['attachment'] if isinstance(d.get('attachment'),dict) else {}
         if a.get('type')=='invoked_skills' and any(s['name']=='dev-cycle' for s in a['skills']): st='cut'
         if d.get('subtype')=='scheduled_task_fire': fired=True
         if d.get('type')=='user':
             t=k if isinstance(k,str) else ''.join(b.get('text','') for b in k or [] if isinstance(b,dict))
             g=re.search(r'<command-name>/(loop|dev-cycle)</command-name>',t)
-            if g: close(); cur={'p':('scheduled ' if fired else 'typed ')+'/'+g[1],'st':st,'got':[],'p0':prev,'n':0}; fired=False
+            if g: close(); cur={'p':('scheduled ' if fired else 'typed ')+'/'+g[1],'st':st,'got':[],'p0':prev,'n':0}; fired=False; seen.setdefault(cur['p'],[]).append((d.get('timestamp','')[:10],d.get('version')))
             elif cur and d.get('isMeta'):
                 x='FULL dev-cycle' if 'The outer loop. The inner loop' in t else 'dev-cycle note' if 'dev-cycle is already loaded' in t else 'loop note' if '/loop is already loaded' in t else 'loop text' if t.startswith('# /loop') else ''
                 if x and x not in cur['got']: cur['got'].append(x)
@@ -567,4 +578,5 @@ for f in glob.glob('/home/node/.claude/projects/-workspace/*.jsonl'):
                 prev=tot
     close()
 for k,v in sorted(c.items(),key=str): print(v,k)
+for k,v in sorted(seen.items()): print(k,min(v),max(v))
 ```
