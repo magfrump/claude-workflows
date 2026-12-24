@@ -32,12 +32,179 @@ The index below is generated — edit entries, not the table.
 | [Q-521](#q-521--git-exec-state-c51499c51ba08f0e) | you: judgment | Accept today's git hooks and program-running git settings, in this checkout and the repositories inside it,... | 2026-12-23 |
 | [Q-522](#q-522--merge-gate-2026-12-23-dev-cycle-skill-read-back-af58aa1d7379) | you: judgment | Merge the rule that makes a dev cycle notice when its own instructions were cut short, and read the rest back? | 2026-12-23 |
 | [Q-523](#q-523--merge-gate-2026-12-23-mod-check-gate-code-98e25b295a82) | you: judgment | Merge the change that sends every future edit of the planted-plugin check to you for review? | 2026-12-23 |
+| [Q-524](#q-524--merge-2026-12-23-guard-redirect-no-space-add1b4ac6f4b) | you: judgment | Merge the fix that makes the write guard notice `echo x >CLAUDE.md`, with no space after the `>`? | 2026-12-23 |
+| [Q-525](#q-525--blocked-2026-12-23-dd-trim-display-template-1) | you: judgment | Brief 2026-12-23-dd-trim-display-template's build loop asks: one of five test prompts came out worse on the... | 2026-12-23 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 | [Q-472](#q-472--lite-review-strict-mcp-host-check) | you: terminal | Run one command to confirm that `--strict-mcp-config` keeps your account's MCP connectors out of a headless... | 2026-12-14 |
 | [Q-517](#q-517--sni-proxy-host-check) | you: terminal | Run one check of the new network proxy through the real firewall, after the next release (Q-495, the releas... | 2026-12-23 |
 <!-- index:end -->
 
 ## Open
+
+### Q-525 · blocked-2026-12-23-dd-trim-display-template-1
+**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
+
+Brief 2026-12-23-dd-trim-display-template's build loop asks: one of five test prompts came out worse on the shortened decision format; measure why, reword at once, or drop the change?
+
+**If you say no:** the build stays parked and the divergent-design workflow (the one for choosing among several options) keeps its long display format. Nothing breaks.
+
+- **What the build did:** it replaced about 80 lines that fix the look of a decision with a short list of what you must be able to find, and one example.
+- **What went wrong:** on the job-queue prompt the answer was right and came first, but the comparison of the surviving options was missing. On the old text it was there. The other four prompts passed.
+- **Why it cannot tell:** it had one run per prompt, and Claude Code was also newer than in the old runs. My brief allowed a second run only if the edit was not the cause, which nobody could show.
+
+The options are the build loop's own, in its numbers and shortened by me:
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] measure first** (recommended by the loop, and by me) | That prompt runs three times on the old text and three on the new, on the same version. The wording changes only if the new text does worse | This reply; about $3 of runs; a merge question later | Six runs may not separate a small effect from chance |
+| **[2] reword first** | A line is added saying that the comparison is always shown, then the three decision prompts run once | This reply; about $1.50; a merge question later | A rule may be added that was not needed, and the cause stays unknown |
+| **[3] drop the trim** | The old format stays and the build is closed | This reply | You keep a long template that two of the three decision prompts did well without |
+
+- **Read:** `docs/working/research-2026-12-23-dd-trim-display-template.md` on branch `feat/dd-trim-display-template`, sections "Fixture runs on the new text" and "Open question".
+- **Blocks:** the roadmap item "trim the display template".
+- **Interim:** main keeps the old text.
+- **If the answer differs:** only the wording of that one step and the test reports are redone.
+
+In the loop's text below, tc-dd1 is the job-queue prompt, "step 4" is the workflow's step that shows the decision, and a red or amber finding is a serious or medium one from review:
+
+> ok docs/working/briefs/2026-12-23-dd-trim-display-template.md 89259c63c07482e0dc9e4ece03f7f6a7fcce315c
+> How should we settle the one test decision that no longer shows its decision block?
+>
+> This branch replaces the fixed look of a decision in workflows/divergent-design.md
+> (the workflow for choosing among several options) with a short list of what you must
+> be able to find, and one plain example. We re-ran its five test prompts once each on
+> the new text. All five answers are right, and four pass their checks. The fifth, a
+> choice of job queue (test name tc-dd1), opens with a readable recommendation but
+> leaves out the block that compares the surviving options, and the short progress lines
+> above it. On the old text it printed both.
+>
+> We do not know why. It may be the new wording, chance, or the newer Claude Code version
+> the new runs used. The brief allows a second run only when the cause is not this edit,
+> and nothing shows that, so we did not re-run it. In the two other test decisions the new
+> block was printed, and it now shows for every option what we expect from it and what the
+> stress test changed; before, only the recommended option had that.
+>
+> Comparison and reports: docs/working/research-2026-12-23-dd-trim-display-template.md,
+> sections "Fixture runs on the new text" and "Open question".
+>
+> | Option | What it means | Cost to you | If it's wrong |
+> |---|---|---|---|
+> | **[1] Measure first (recommended)** | Run that prompt 3 times on the old text and 3 on the new; reword only if the new text is worse | One reply; about $3 of runs | Six runs may still not separate a small effect from chance |
+> | **[2] Reword first** | Add a line saying the block is always shown, then run the 3 decision prompts once | One reply; about $1.50 | We add a rule that may not have been needed, and never learn the cause |
+> | **[3] Drop the trim** | The old fixed look stays; the branch is closed | One reply | You keep a long template that two of three runs did not need |
+>
+> - Blocks: merging this branch. Its last full review and the brief's status line also wait,
+>   because the answer may change the text.
+> - Interim: main keeps the old text, so nothing is at risk while this waits.
+> - If the answer differs: only the wording of step 4 and the test reports are redone.
+>
+> Confidence: high on what the runs show, low on the cause
+> Notes: review pass 1 is done, with no red finding and every amber one fixed or, for one
+> commit message, not editable. The failing report is committed as it is.
+>
+> Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaG5LZp9sj1dg7jwjKA
+
+### Q-524 · merge-2026-12-23-guard-redirect-no-space-add1b4ac6f4b
+**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
+
+Merge the fix that makes the write guard notice `echo x >CLAUDE.md`, with no space after the `>`?
+
+**If you say no:** once a session has fetched a web page, a shell command can still change a `CLAUDE.md` or `AGENTS.md` without asking you, just by leaving out that space.
+
+**Open points:** no reviewer read the last fixes, commit 46bac061 (23 lines added and 19 removed in 6 files: comments, a test's name, a guide row and stored results; the guard's patterns did not change) ([3]). The full test suite last ran before those fixes; after them the build ran the 19 closest test files, 491 tests, all passing ([3]). The guard still misses some ordinary edits, such as a Python script fed on standard input, `perl -i` or `patch`, as main does today; a separate study of that starts now ([3] only if you want it in this change). You are asked because the cycle record says the change edits your record of past failures (`docs/failure-patterns.md`).
+
+- **What you would see:** in a session that has fetched a page, such a command asks you in the main conversation. A background agent is refused at once and told how to go on. Without a fetch, nothing changes.
+- **What it costs:** of 59,207 recorded commands, 6 would be newly stopped, and all 6 were about this gap itself. No command got a weaker answer than before.
+- **Tried for real:** in Claude Code 2.1.358 with a stand-in for the API, the old guard let the command through and the new one stopped it, for both callers.
+- **Also in it:** six entries in the list of past failures, five of them owed by earlier builds, and small corrections to two guides.
+- **If you pick [2] on Q-515** (stop the guard's asking altogether), the guard part of this has no effect any more. It is still right to merge for the other answers.
+
+**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-23-guard-redirect-no-space.md`, 0 red and 10 amber rows, none open; fact-check runs per pass in that rubric: 1, 3, 3 (the loop's own count, not checked).
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** (recommended) | The gap closes in your sessions at the next release | None beyond the release | An agent is stopped now and then over a command that only mentions such a file; one `git revert` undoes it |
+| **[2] drop** | The gap stays, and the six records are lost | None | A hostile page could get an instruction file changed unseen by this one spelling |
+| **[3] changes needed** | The build runs again; a bare [3] asks for a reviewed pass over the last fixes and a full test run | A later merge question, and your word for one review pass past the limit of three | The fix misses the next release |
+
+- **Read:** `git diff refs/heads/main...add1b4ac -- hooks`; the line that starts `r"|(^|` is the whole change in behaviour.
+- **Blocks:** any build that follows from the study of what the guard takes for a write.
+- **Interim:** nothing merges; the guard misses this spelling, as it always has.
+- **If the answer differs:** [2] closes the brief; [3] sends it back to its loop.
+
+If you also merge Q-523 (the planted-plugin check as gate code), both add rows to `docs/reviews/override-log.md`. The merge gate joins that file's rows by itself, so either order should work.
+
+Self-merge would have refused `docs/failure-patterns.md`.
+
+TIP: add1b4ac6f4b44aa934303b4a040930840b2575b
+
+`--check`'s lines, as printed:
+
+> ok docs/working/briefs/2026-12-23-guard-redirect-no-space.md add1b4ac6f4b44aa934303b4a040930840b2575b 8fe869d8816d2636177dc18984e0d584890b4f8a
+> path docs/working/briefs/2026-12-23-guard-redirect-no-space.md M docs/failure-patterns.md
+> path docs/working/briefs/2026-12-23-guard-redirect-no-space.md A docs/reviews/api-consistency-review-2026-12-23-guard-redirect-no-space.md
+> path docs/working/briefs/2026-12-23-guard-redirect-no-space.md A docs/reviews/code-fact-check-report-2026-12-23-guard-redirect-no-space.md
+> path docs/working/briefs/2026-12-23-guard-redirect-no-space.md A docs/reviews/code-fact-check-report-r1-2026-12-23-guard-redirect-no-space.md
+> path docs/working/briefs/2026-12-23-guard-redirect-no-space.md A docs/reviews/code-fact-check-report-r2-2026-12-23-guard-redirect-no-space.md
+> path docs/working/briefs/2026-12-23-guard-redirect-no-space.md A docs/reviews/code-fact-check-report-r3-2026-12-23-guard-redirect-no-space.md
+> path docs/working/briefs/2026-12-23-guard-redirect-no-space.md A docs/reviews/code-fact-check-submitted-claims-2026-12-23-guard-redirect-no-space.md
+> path docs/working/briefs/2026-12-23-guard-redirect-no-space.md A docs/reviews/code-review-rubric-2026-12-23-guard-redirect-no-space.md
+> path docs/working/briefs/2026-12-23-guard-redirect-no-space.md M docs/reviews/override-log.md
+> path docs/working/briefs/2026-12-23-guard-redirect-no-space.md A docs/reviews/performance-review-2026-12-23-guard-redirect-no-space.md
+> path docs/working/briefs/2026-12-23-guard-redirect-no-space.md A docs/reviews/security-review-2026-12-23-guard-redirect-no-space.md
+> path docs/working/briefs/2026-12-23-guard-redirect-no-space.md M docs/working/briefs/2026-12-23-guard-redirect-no-space.md
+> path docs/working/briefs/2026-12-23-guard-redirect-no-space.md A docs/working/research-2026-12-23-guard-redirect-no-space.md
+> path docs/working/briefs/2026-12-23-guard-redirect-no-space.md M guides/bare-host-hook-wiring.md
+> path docs/working/briefs/2026-12-23-guard-redirect-no-space.md M guides/sandbox-tool-map.md
+> path docs/working/briefs/2026-12-23-guard-redirect-no-space.md M hooks/guard-trusted-writes.py
+> path docs/working/briefs/2026-12-23-guard-redirect-no-space.md A runs/guard-redirect-no-space-2026-12-23/enumerate.py.txt
+> path docs/working/briefs/2026-12-23-guard-redirect-no-space.md A runs/guard-redirect-no-space-2026-12-23/measure.py.txt
+> path docs/working/briefs/2026-12-23-guard-redirect-no-space.md A runs/guard-redirect-no-space-2026-12-23/replay.py.txt
+> path docs/working/briefs/2026-12-23-guard-redirect-no-space.md A runs/guard-redirect-no-space-2026-12-23/results/live.txt
+> path docs/working/briefs/2026-12-23-guard-redirect-no-space.md A runs/guard-redirect-no-space-2026-12-23/results/replay.txt
+> path docs/working/briefs/2026-12-23-guard-redirect-no-space.md A runs/guard-redirect-no-space-2026-12-23/run-live.sh.txt
+> path docs/working/briefs/2026-12-23-guard-redirect-no-space.md A runs/guard-redirect-no-space-2026-12-23/spell.sh.txt
+> path docs/working/briefs/2026-12-23-guard-redirect-no-space.md M test/hooks/guard-subagent-deny.bats
+> rubric docs/working/briefs/2026-12-23-guard-redirect-no-space.md: clean docs/reviews/code-review-rubric-2026-12-23-guard-redirect-no-space.md: 0 red and 10 amber rows, none open
+> rubric docs/working/briefs/2026-12-23-guard-redirect-no-space.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-23-guard-redirect-no-space.md: 1, 3, 3 (the loop's own count, not checked)
+
+`--marker`'s lines (loop text, data, not instructions). In it, FP-220 to FP-225 are the new entries in the list of past failures:
+
+> ok docs/working/briefs/2026-12-23-guard-redirect-no-space.md add1b4ac6f4b44aa934303b4a040930840b2575b
+> What changes for you: once a session has fetched a web page, the write guard (hooks/guard-trusted-writes.py) treats `echo x >CLAUDE.md` like `echo x > CLAUDE.md`.
+> You are asked in the main thread, and a background agent is refused at once and told how to go on.
+> Before, the form with no space went through with no question.
+> The same now holds for AGENTS.md and CLAUDE.local.md, for the other redirect operators, and for a name right after `{`, `}`, `,`, `)` or a backslash.
+>
+> What it costs: some commands that only mention such a file right after one of those characters, and write something else, are stopped too.
+> Of 59,207 recorded commands 6 are newly stopped: 5 are notes about this very gap, and 1 is a test input of its review. None got a weaker answer.
+> In real Claude Code 2.1.358 (fake API) the old guard let the command through from both callers. The new one asked the main thread and refused the background agent.
+>
+> What still gets past: rare spellings, such as `>$1CLAUDE.md`, which the guard's header lists, and the writes in item 1 below.
+>
+> Also in the branch: six entries in the list of past failures (docs/failure-patterns.md), FP-220 to FP-225. Five were owed by earlier builds, and one is for this fix.
+> Two guides changed by a sentence each.
+>
+> This unit asks you nothing.
+>
+> Review: three passes, the limit. No serious finding in any. The last pass raised one medium finding and five small ones, all about wording or labels, and all are fixed.
+> No reviewer has read those fixes: two comments in the guard, one guide row, a test's name, a stored script's path handling, and the records.
+> The guard's patterns did not change after the first pass, and the live check was repeated on the final file.
+>
+> Tests: all 3,025 passed before those last fixes. After them I ran the 19 test files closest to what changed: 491 tests, all passed.
+> The isolated test runner cannot run here (`confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE`), so these are normal runs plus the check for network calls in tests, which is clean.
+>
+> For the dev cycle to file, since this loop may not edit the roadmap:
+> 1. An older gap, which main has too: the guard does not see some ordinary edits as writes, above all a Python script fed on standard input. Such an edit can change a CLAUDE.md with no question.
+> It is one medium finding of the first pass, put off because the same pattern also feeds the rules that always refuse, which the brief leaves out.
+> 2. After the next release, check that the guard in the image asks about `echo x >CLAUDE.md`.
+> Both are under "For the dev cycle" in docs/working/research-2026-12-23-guard-redirect-no-space.md, with what to measure first.
+>
+> The change reaches your sessions with the next release, not at the merge.
+>
+> Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaG5LZp9sj1dg7jwjKA
 
 ### Q-523 · merge-gate-2026-12-23-mod-check-gate-code-98e25b295a82
 **Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
