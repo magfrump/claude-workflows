@@ -28,4 +28,4 @@ Verified with a caveat: the filled example names one stress-test move each for [
 
 ## Verdict stability
 
-Replicates disagreed on eight findings: F1 (r3 verified the file count, not the conclusion), F3 (r3 alone), F5 (r3 verified), F6 (r3 alone), F8 (r3 verified), F10 (r2 alone), F11 (r1 verified) and nothing else of substance. F2, F4, F7 and F9 were found by all three.
+Replicates disagreed on seven findings: F1 (r3 verified the file count, not the conclusion), F3 (r3 alone), F5 (r3 verified), F6 (r3 alone), F8 (r3 verified), F10 (r2 alone), F11 (r1 verified). F2, F4, F7 and F9 were found by all three.
