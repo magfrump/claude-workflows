@@ -1,153 +1,122 @@
-Commit: a3f42d18
+Commit: f351b14c
 
-# Security Review — feat/mod-check-gate-code
+# Security Review — feat/mod-check-gate-code (pass 2, final confirming)
 
-**Scope:** `git diff main...HEAD` at a3f42d18, plus the enclosing hook, trailer scan, floor, gate callers, mod check, launcher probe and Dockerfile lines
+**Scope:** `git diff main...HEAD` at f351b14c, worktree `/workspace/.worktrees/wt-2026-12-23-mod-check-gate-code`
 **Date:** 2026-12-23
-**Based on:** the fact-check summary in shared/block-2.md
+**Based on:** the merged three-replicate fact-check summary and pass-1 settled items in `block-2.md`
+**Threat model:** H1, H2, S1 from `docs/constraints.md` on main. The diff does not change that file.
 
 No HALT pattern matched.
 
 ### Trust Boundary Map
 
 ```
-B1: [loop's branch: changed paths]          → [GATE_CODE: floor / --approved heading / in-cycle fix] → [main]
-B2: [git commit command + index]            → [live-verify hook, `enforcement` pattern]              → [commit]
-B3: [hook text at tip and at cursor]        → [trailer scan's patterns() parser]                     → [missing-trailer list]
-B4: [host checkout at main's tip]           → [release paste: 12 counted checks]                     → [install.sh on the host]
-B5: [claude + planted mods in container]    → [cc-mod-check.sh exit status]                          → [image build / session launch]
+B1: [loop's branch, changed paths]    → [floor() / --approved, GATE_CODE]           → [main]
+B2: [loop's commit, index + message]  → [live-verify-gate.sh, enforcement pattern]  → [commit with trailer]
+B3: [main's gate code + installer]    → [release paste: 12 counted checks]          → [host install, then image]
+B4: [cc-mod-check.sh exit status]     → [Dockerfile RUN / probe_mods]               → [image built, session started]
+B5: [commits on main]                 → [live-verify-trailer-scan.sh, tip + cursor] → [missing-trailer list]
 ```
 
-```
-S1: changed path names     — per commit    — UNTRUSTED toward merge and commit decisions; matched as data, never executed
-S2: commit command text    — request-time  — honest-slip input only (S1 of the constraints); grepped, not evaluated
-S3: hook text in git       — per commit    — read as text by the scan; sets no code path beyond a regex
-S4: GATE_CODE, enforcement — code-constant — trusted once released (the running gate is the image's copy, H1)
-S5: A, M, PATHS in paste   — cycle-written — A and M reach the owner's shell; the template is unchanged apart from PATHS and the count
-```
+| Source | Mutability | Trust per sink class |
+|---|---|---|
+| S1: changed path names in a branch | request-time | UNTRUSTED for the landing decision. Compared lower-cased and used as data, never executed |
+| S2: commit command and message | request-time | UNTRUSTED as proof of a live test. The gate asks for the trailer and does not judge its value, by design |
+| S3: `GATE_CODE` and the `enforcement` pattern | code-constant, in the installed copy | Trusted for gating once released (H1). The branch's copy does not judge its own merge |
+| S4: A, M and PATHS in the release paste | written each cycle | Trusted for the install only after all 12 checks pass |
 
-The diff adds one path to the B1, B2 and B4 lists; B3 picks it up from the hook. It moves no boundary and adds no new source. B5's logic is unchanged (header comment only).
+The diff moves no boundary. It adds one path to the guards at B1, B2, B3 and B5. B4 was already in place, and only comments and a printed heading changed there.
 
 ### Findings
 
-Neither finding is introduced by this diff, and neither blocks the merge.
+No findings.
 
-#### 1. The callers that make the mod check binding can still be self-merged
+Known residuals I re-checked; none has new evidence, so none is re-filed:
+- The Dockerfile and launcher lines that call the check are not gate code (settled, deferred).
+- A shebang-only change reads as a comment to the hook (settled, Won't-Fix). My probe reproduced it: exit 0. The merge gate still catches it, because it reads paths.
+- The old image's gate judges merges until the next release. The research doc states this.
 
-**Severity:** Informational (existing; other GATE_CODE paths are declared out of scope)
-**Location:** `scripts/lib/dev-cycle-read.sh:1065`; callers at `devcontainer-config/Dockerfile:563` and `:570`, `devcontainer-config/cc-isolated.sh:768`
-**Boundary:** B1, B5
-**Move:** #5 invert the access control model; #11 enumerate bypasses
-**Confidence:** High that the paths are unmatched (executed); Medium on impact
-**Legibility-target:** the owner, when choosing what the gate-code list covers
+**Bypass candidates (move 11), run against the real hook in a scratch repo:**
 
-**Evidence:**
-```
-GATE_CODE='^scripts/(build-loop|cc-mod-check|d6|dev-cycle|questions)\.sh$|^scripts/lib/|^skills/dev-cycle/|^devcontainer-config/cc-(exit-scan|gitdir)\.sh$'
-```
-```
-RUN /opt/claude-workflows/scripts/cc-mod-check.sh
-```
-```
-  probe_mods "$@" || return 1
-```
-
-`devcontainer-config/Dockerfile` and `devcontainer-config/cc-isolated.sh` do not match `GATE_CODE`. An honest edit that drops either call, or the managed-settings `RUN` between the two Dockerfile checks, needs no `merge-gate-` entry on this ground. The same loss made inside the script now does. Three things keep this at Informational:
-- The hook asks for `Live-verified:` on both files.
-- Both are in the hashed manifest, so a change reaches the host only through a new bless.
-- The pre-mortem states the gap openly (line 17).
-
-**Recommendation:** No change here. If the owner wants the property "no self-merge can disable the mod check", file it as its own item. It costs a merge entry for every launcher or Dockerfile change, which S1's proportionality has to weigh.
-
-#### 2. A shebang-only change to the mod check needs no trailer
-
-**Severity:** Informational (existing hook behaviour, now applying to one more file)
-**Location:** `hooks/live-verify-gate.sh:184`
-**Boundary:** B2
-**Move:** #11 enumerate bypasses
-**Confidence:** High (executed: shebang changed to `#!/bin/true`, hook exit 0)
-**Legibility-target:** a maintainer of the hook
-
-**Evidence:**
-```
-      '#'*) continue ;;            # comment
-```
-
-Both callers run the script by path, so line 1 picks the interpreter and is code. The hook reads it as a comment. An honest slip such as `#!/bin/sh` passes without a trailer. The merge gate still refuses a self-merge of it, because it judges paths, and the trailer scan lists comment-only changes too. Only the commit-time prompt is lost. The pre-mortem records this family.
-
-**Recommendation:** Accept here. A later hook change could treat a changed `#!` first line as substantive for every gated script.
-
-### Requested checks
-
-- **Anchoring and precedence: sound.** `|` binds loosest and each top-level alternative carries its own `^`. The `$` inside `install\.sh$` stays local to that alternative. I ran the extracted patterns under `grep -E` (hook) and bash `=~` (scan), and the two engines agreed on all 11 paths tried. Neither pattern matched `cc-mod-check.sh.orig`, `cc-mod-checkXsh`, `x/scripts/cc-mod-check.sh` or `cc-mod-check.sh/x`. `Scripts/CC-Mod-Check.sh` matches the gate (lower-cased) and not the hook; on Linux that is a different file.
-- **Trailer scan: reads the new pattern.** The value stays on one column-0 line inside single quotes with no inner quote, so `patterns()` still accepts it. The new comment lines are skipped. During the first range after merge, tip and cursor patterns differ. The scan judges a file gated at either end and prints its fourth note, which is expected once.
-- **Release paste: count is right.** One `cd`, one tip check, nine PATHS and the installer make 12, in both the `case` and the refusal text. The paste test changes each path in turn and expects a refusal with no install.
-- **GATE_CODE consumers:** the floor (`dev-cycle-read.sh:1097`), the `--approved` heading (`build-loop.sh:1955`), in-cycle fixes (`:2945`) and the image-lag close (`:3045`) all read the one variable. I found no consumer with a stale copy.
-- **Paths still open:** finding 1; the documented hook gaps (commits made in another checkout, `git add F && git commit`), which the scan covers after the fact; and the period until the next release, when the image's old gate still self-merges a change to this script (the research doc says so).
-
-### Bypass candidates tested
-
-| Input | Guard | Outcome |
+| Candidate | Hook exit | Result |
 |---|---|---|
-| Rename to an ungated name | hook | blocked (suite) |
-| Deletion | hook | blocked, exit 2 (own probe) |
-| Mode change (`chmod -x`) | hook | blocked, exit 2 (own probe) |
-| Replaced by a symlink to `/bin/true` | hook | blocked, exit 2 (own probe) |
-| `Host-tool-tested:` alone | hook | blocked (suite) |
-| Shebang swap | hook | passes: finding 2 |
-| Path in another case | gate | matched |
+| Exit status changed, staged | 2 | blocked |
+| Same change unstaged, `git commit -am` | 2 | blocked |
+| Only `Host-tool-tested:` given | 2 | blocked |
+| Deleted | 2 | blocked |
+| Replaced by a directory | 2 | blocked |
+| Replaced by a symlink | 2 | blocked |
+| Mode change only | 2 | blocked |
+| Renamed to an ungated name | 2 | blocked |
+| Live line commented out | 2 | blocked |
+| Comment-only edit | 0 | intended |
+| `Scripts/CC-Mod-Check.sh` | 0 | a different file on Linux that nothing runs; the merge gate matches it |
+| Shebang only | 0 | settled |
+
+`GATE_CODE` against lower-cased paths:
+- Matches `scripts/cc-mod-check.sh` and `Scripts/CC-Mod-Check.SH`.
+- Does not match `scripts/cc-mod-check.sh.orig`, `scripts/cc-mod-check.sh/y`, `xscripts/cc-mod-check.sh` or `test/scripts/cc-mod-check.bats`.
+- The `/y` case is not a hole by my reading: the file's own deletion is a changed path, and that path matches.
 
 ## Untested bypass candidates
 
-- `git -C OTHER commit` and `git add F && git commit`: known hook gaps by its own header (Q-379); not re-run.
-- A full `--merge` of a branch that deletes or renames the mod check: the gate judges path names, but I ran no such merge.
+- **Commit from another checkout (`git -C DIR commit`), or `git add F && git commit` in one command.** Not re-run. The hook's header documents both as gaps, the owner accepted them (Q-379), and the diff does not change them. The trailer scan is the after-the-fact cover.
+
+Because of this entry, the hook gets no overall endorsement below.
 
 ### Endorsement Claims
 
-The hook and the merge gate are left out because untested candidates remain above.
-
-- **Claim:** The release paste refuses, without running the installer, when `scripts/cc-mod-check.sh` at the tip differs from M.
-  **Location:** `skills/dev-cycle/SKILL.md:326`
+- **Claim:** The merge gate treats a change to `scripts/cc-mod-check.sh` as gate code: the self-merge floor refuses it, and `--approved` needs a `merge-gate-` heading.
+  **Location:** `scripts/lib/dev-cycle-read.sh:1065`, `scripts/build-loop.sh:1955`
   **Evidence:** executed
-  **Verified:** the paste test in `build-loop-orchestrator.bats` passed; it uses a stub installer and changes each path in turn.
-  **Not verified:** the real `install.sh` on a host.
-  **route: code-fact-check**
-- **Claim:** The trailer scan lists a commit to `scripts/cc-mod-check.sh` that lacks `Live-verified:`.
-  **Location:** `scripts/live-verify-trailer-scan.sh`, `patterns()` and the token loop
-  **Evidence:** executed
-  **Verified:** the hook and scan suites passed together (69 ok, 0 not ok), the new scan case included.
-  **Not verified:** a run on this repository's main across the merge, where tip and cursor patterns differ.
-  **route: code-fact-check**
+  **Verified:** Ran the floor cases in `build-loop-check.bats` and the `merge-gate-STEM-SHA12` case in `build-loop-merge.bats`; the 10 selected tests pass. Read the uses at `build-loop.sh:1955`, `2945` and `3045`; each compares a lower-cased path.
+  **Not verified:** the copy installed in the running image, which lacks the path until a release.
+  Routing: not routed; pinned by the tests named above.
 
-I also ran the 17 orchestrator, check and merge cases selected by `image-lag|paste|GATE_CODE|own code|floor`; all passed. I did not run the full suites for those three files. The branch commit carries both trailers at column 0, each with value `no` and a reason.
+- **Claim:** The release paste installs when all 12 checks agree, and refuses when any one listed path differs from M.
+  **Location:** `skills/dev-cycle/SKILL.md:332`
+  **Evidence:** executed
+  **Verified:** `build-loop-orchestrator.bats`, 76 of 76 pass. This includes the paste run with a stub installer and the pin of PATHS to `GATE_CODE`.
+  **Not verified:** a paste filled in by a live cycle and run on the owner's host with the real installer.
+  Routing: not routed; pinned by the tests named above.
+
+- **Claim:** The trailer scan reads the widened pattern and lists a commit to the script that lacks `Live-verified:`.
+  **Location:** `scripts/live-verify-trailer-scan.sh:117-146`
+  **Evidence:** executed
+  **Verified:** `live-verify-trailer-scan.bats`, 22 of 22 pass, including the new case.
+  **Not verified:** a scan of the real main from the watch Q-387 cursor after this merge.
+  Routing: not routed; pinned by the tests named above.
+
+`test/hooks/live-verify-gate.bats` also passes, 47 of 47.
 
 ### Primitive sweep
 
-Primitive: running a script by path as a gate
+Primitive: process exec whose outcome this diff gates or re-describes
 
 | Call site | Source | Guard | Disposition |
 |---|---|---|---|
-| `devcontainer-config/Dockerfile:563` (`--control`) | S4 | non-zero exit stops the build | cleared; call itself is finding 1 |
-| `devcontainer-config/Dockerfile:570` | S4 | non-zero exit stops the build | cleared; call itself is finding 1 |
-| `devcontainer-config/cc-isolated.sh:749` | S4 | `rc` checked, any non-zero refuses the launch | cleared; call itself is finding 1 |
-| release paste, `./devcontainer-config/install.sh` | S5 | 12 counted checks | cleared by the paste test |
+| `skills/dev-cycle/SKILL.md:332` (paste runs `./devcontainer-config/install.sh`) | S4 | `case "$n" in 12)` | cleared: count matches 1 + 1 + 9 + 1, and the test runs it |
+| `devcontainer-config/Dockerfile:563`, `:570` | S3 (gated script) | non-zero exit stops the build | cleared: lines unchanged |
+| `devcontainer-config/cc-isolated.sh:749` | S3 (gated script) | any non-zero exit refuses the launch | cleared: unchanged, fails closed |
 
-The diff adds no `eval`, `sh -c` or interpolated shell text beyond the existing paste template.
+The diff adds no exec, eval, fetch or deserialization site.
 
 ### Summary Table
 
 | # | Finding | Severity | Boundary | Location | Confidence |
 |---|---|---|---|---|---|
-| 1 | Callers of the mod check can still be self-merged | Informational | B1, B5 | `scripts/lib/dev-cycle-read.sh:1065` | High / Medium |
-| 2 | Shebang-only change needs no trailer | Informational | B2 | `hooks/live-verify-gate.sh:184` | High |
+| — | None | — | — | — | — |
 
 ### Overall Assessment
 
-The change tightens the gate and I found no regression: no findings of Low or above within the code paths read; endorsement claims pending execution verification. H1 and H2 hold for the added path: the running gate is the image's copy, and the paste and scan refuse on a mismatch. The point that matters most is finding 1: the script is now protected, but the lines that call it have only the trailer and the bless.
+The change tightens the posture. It adds one anchored path to two existing guards, keeps the acting copies in step through tests, and weakens no existing pattern alternative. No findings within the code paths read; every endorsement claim was executed, with its unverified hop named. The most important follow-up is operational: protection at B1 and B3 starts only once a release installs this gate code. No architectural problem.
+
+Probe state: my processes have ended. I wrote nothing in the worktree. It already held uncommitted fact-check reports under `docs/reviews/` (one modified, three untracked) when I started. Logs are in `/tmp/claude-1000/s/197459234517/scratchpad/2026-12-23-mod-check-gate-code/p2/sec.XXPWXu`.
 
 ### Goal-Alignment Note
 
 - **Success criterion restated:** a complete critique of `main...HEAD` in the security-reviewer structure, returned as the final message.
-- **Answered:** pattern anchoring and precedence, how the scan reads the pattern, the release paste, and which gate paths stay open. No finding blocks landing.
-- **Out of scope:** the mod check's own behaviour and exit codes, other GATE_CODE paths (finding 1 is context), and hostile authors (constraints S1).
-- **Escalate:** nothing for this merge. Optional owner question for later: should the Dockerfile and `cc-isolated.sh` be gate code too?
+- **Answered:** yes. No findings, so nothing from the security pass blocks landing.
+- **Out of scope:** what the check does and its exit codes, other `GATE_CODE` paths, hostile authors (S1), and the settled pass-1 items.
+- **Escalate:** nothing new. Already recorded: this merge needs the owner's `merge-gate-` entry, then a release and a `cc-isolated --probe-only` run.

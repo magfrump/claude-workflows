@@ -1,9 +1,9 @@
-Commit: a3f42d18
-Fact-check runs: 1
+Commit: f351b14c
+Fact-check runs: 1, 3
 
 # Code Review Rubric
 
-**Scope:** feat/mod-check-gate-code, `main...HEAD` | **Reviewed:** 2026-12-23 | **Status: 🟡 CONDITIONAL PASS** — 0 red; the ambers are fixed after this pass and await the confirming pass
+**Scope:** feat/mod-check-gate-code, `main...HEAD` | **Reviewed:** 2026-12-23 | **Status: 🟡 CONDITIONAL PASS** — 0 red; pass 2's two ambers (A7, A8) are fixed and await the last pass
 
 ---
 
@@ -23,6 +23,8 @@ No red items.
 | A4 | Decision-log row 96 does not say that a comment-only change needs no trailer | Docs | Mostly accurate | Fact-check 5 | for-author | — | ✅ Fixed | — |
 | A5 | Both guides leave out the comment-only exemption (older gap, on edited lines) | Docs | Mostly accurate | Fact-check 21 | for-author | — | ✅ Fixed | — |
 | A6 | The research doc's gate-path list for this merge omits `scripts/build-loop.sh` | Docs | Mostly accurate | Fact-check 19 | for-author | — | ✅ Fixed | — |
+| A7 | `README.md:162` does not say that a change to comments only passes without a trailer | Docs | Mostly accurate (3 of 3 replicates) | Pass 2 fact-check 3; api-consistency 2; tech-debt 1 | for-author | — | ✅ Fixed | Pass 1 fixed the same gap in the guides and row 96 only |
+| A8 | "Not end-anchored, like `enforcement`" is loose now that two entries are anchored (`hooks/live-verify-gate.sh:125`) | Comments | Mostly accurate (1 of 3) | Pass 2 fact-check 39; api-consistency 3; tech-debt 2 | for-author | — | ✅ Fixed | "like most of" |
 
 ---
 
@@ -39,12 +41,16 @@ No red items.
 | C7 | The gate-code list is copied by hand; the `build-loop.sh` header and the lib comment have no pin | api-consistency 5; tech-debt D2 | Informational | for-author | 2026-12-15 `feat/git-exec-state-answer-filter` Won't-Fix, its revisit trigger reached | Won't-Fix (override log, renewed) |
 | C8 | The lines that call the mod check (`devcontainer-config/Dockerfile`, `devcontainer-config/cc-isolated.sh`) are not gate code | security 1; tech-debt D4 | Informational | for-author | — | Deferred (override log) |
 | C9 | A shebang-only change reads as a comment to the hook (`hooks/live-verify-gate.sh:184`) | security 2 | Informational | for-author | — | Won't-Fix (override log) |
+| C10 | The setup guide's unit-test step does not name the mod check's own suite (`guides/devcontainer-setup.md:351`) | Pass 2 api-consistency 1 | Minor | for-author | — | ✅ Fixed |
+| C11 | Loop's own records: plan status, three pre-mortem sentences, one research sentence | Pass 2 fact-check 9, 14, 15, 17, 25 | Stale / Mostly accurate | for-author | — | ✅ Fixed |
+| C12 | `hooks/wiring.json:32` uses the bare term "cc-isolated enforcement file" | Pass 2 api-consistency 4 | Informational | for-author | — | No change: it is true, and the critic recommends none |
+| C13 | The list of what the hook gates is restated in four documents | Pass 2 tech-debt 1 | Medium carrying cost (advisory) | for-author | — | Deferred (override log) |
 
 ---
 
 ## ↩️ Considered Overrides
 
-Scan: pre-filter, 547 of 1150 rows
+Scan: pre-filter, 553 of 1154 rows (pass 1: 547 of 1150)
 
 | Override (PR ref / Date) | Prior finding | Original → Override | Reason | This run's treatment |
 |---|---|---|---|---|
@@ -58,7 +64,7 @@ Scan: pre-filter, 547 of 1150 rows
 
 | Item | Verdict | Evidence | Source | Legibility-target |
 |---|---|---|---|---|
-| The skill's paste installs only when all twelve checks pass, and refuses when only the mod check changed (stub installer) | ✅ Confirmed | `skills/dev-cycle/SKILL.md:326` — `case "$n" in 12) ./devcontainer-config/install.sh`; fact-check claims 11 and 27 (executed) | Fact-check | for-orchestrator-synthesis |
+| The skill's paste installs only when all twelve checks pass, and refuses when only the mod check changed (stub installer) | ✅ Confirmed | `skills/dev-cycle/SKILL.md:326` — `case "$n" in 12) ./devcontainer-config/install.sh`; pass 1 fact-check claims 11 and 27, pass 2 claim 45 (executed) | Fact-check | for-orchestrator-synthesis |
 | No launch path in `cc-isolated.sh` starts Claude Code before the mod check has passed | ✅ Confirmed | `devcontainer-config/cc-isolated.sh:768` — `probe_mods "$@" \|\| return 1`; fact-check claims 25 and 26 (executed, stubbed CLI; all paths listed) | Fact-check | for-orchestrator-synthesis |
 | The new hook, scan, floor and merge cases fail without the change | ✅ Confirmed | `test/hooks/live-verify-gate.bats:195`; fact-check claim 28 (executed, by mutation) | Fact-check | for-orchestrator-synthesis |
 
@@ -90,4 +96,4 @@ To pass review: all 🔴 items must be resolved. All 🟡 items must be either f
 carry a qualifying author note (a discoverable TODO or a concrete revisit trigger; see
 "Qualifying author note" in `skills/code-review/references/rubric.md`). 🟢 items are optional.
 
-Iteration scope: pass 1 full branch, one fact-check run.
+Iteration scope: pass 1 full branch, one fact-check run; pass 2 full branch, three fact-check runs. Row IDs C1-C9 and A1-A6 cite pass 1's fact-check numbers (its report is in git at 61321382). The fix-drift check on pass 1's fixes found one unclear sentence in the setup guide, fixed in f351b14c.

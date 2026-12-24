@@ -1,38 +1,34 @@
-Commit: a3f42d18
+Commit: f351b14c
 
-# Performance Review — feat/mod-check-gate-code
+# Performance Review — feat/mod-check-gate-code (final confirming pass)
 
-**Scope:** `git diff main...HEAD` (one commit, a3f42d18; merge base 025837a9)
+**Scope:** `git diff main...HEAD` at f351b14c, worktree `/workspace/.worktrees/wt-2026-12-23-mod-check-gate-code`
 **Date:** 2026-12-23
-**Based on:** the fact-check summary in shared/block-2.md (29 claims)
+**Based on:** the merged fact-check summary in `shared2/block-2.md` (three replicates, no Incorrect)
 
 ### Data Flow and Hot Paths
 
-All paths here are cold: per commit, per merge, per release, per image build or per test run.
+Outside tests, comments and docs, the diff changes three executable lines:
 
-- **Patterns.** `GATE_CODE` and the hook's `enforcement` each gain one alternative. They are matched against changed-path lists, typically tens of entries. No process, loop or read is added.
-- **Release paste.** It checks one more path, which costs two more `git rev-parse` calls per release.
-- **Mod check.** Only the header comment of `scripts/cc-mod-check.sh` changes. The launcher already ran the check before each session, so launches gain no work.
-- **Image layers.**
-  - The Dockerfile edit is a comment inside the per-project tail (lines 495-499), below every toolchain layer. Comments are not part of a layer's cache key, so the shared layers above stay cached.
-  - The release does re-run the tail once. The changed `claude-home/` payload invalidates `COPY claude-home/` (line 516), and the new `CC_CONFIG_HASH` applies to the RUNs after it, including the two mod checks. Every bless that ships a payload change already does this.
-  - I read this from the Dockerfile; I ran no image build.
+- **`GATE_CODE`** (`scripts/lib/dev-cycle-read.sh:1065`) gains one alternative. It is matched with bash `=~`, once per changed path, in `floor()` and in the `build-loop.sh` checks at lines 1955, 2945 and 3045. N is the number of files in a branch (this one has 28). The path is cold: a merge or check decision.
+- **`enforcement`** (`hooks/live-verify-gate.sh`) gains one alternative. One `grep -E` runs per `git commit` the hook matches, and no process is added to that step. `scripts/live-verify-trailer-scan.sh` also matches it once per path listed in its commit range (cold, an occasional watch).
+- **A heading string** in `devcontainer-config/cc-verify.sh`. It has no cost.
 
-**Test time**, from `bats --timing` with the host at load average about 45, so noisy:
+Two secondary effects:
 
-| Test | /workspace main (ab8dabce) | This branch |
+- A commit touching `scripts/cc-mod-check.sh` now also runs `comment_only_diff`, which is one or two `git diff` calls plus a line loop over that file's diff.
+- The release paste loops over ten paths instead of nine, adding two or three `git rev-parse` calls per release.
+
+The diff does not change how often the mod check itself runs. The Dockerfile and `cc-mod-check.sh` edits are comments only.
+
+**Probe** (mine, on a loaded machine, so noisy): I matched the old and new `GATE_CODE` against all 6,893 tracked paths, three alternating rounds.
+
+| Pattern | Range over three rounds | Mean per path |
 |---|---|---|
-| Release paste, broken at every word (existing test), run 1 | 30.2 s | 36.4 s |
-| Same test, run 2 | 36.5 s | 40.6 s |
-| Two new hook cases | n/a | 1.5 s and 0.4 s |
-| New trailer-scan case | n/a | 0.7 s |
-| `merge-gate-STEM-SHA12` case (one more loop entry) | not measured | 9.9 s |
+| old | 0.59–1.05 s | about 119 µs |
+| new | 0.88–1.23 s | about 155 µs |
 
-- The branch was slower in both pairs, by 6.3 s and 4.0 s. The spread between two runs of the same code was 6.4 s and 4.1 s, so these runs do not separate a real increase from noise.
-- /workspace main is ahead of this branch's merge base, so the comparison is approximate.
-- Structurally, one more path adds one word to the paste, so one more break position in each of the two `broken` passes. It also adds one more "changed after M" round, run under up to three shells.
-- Each such round checks every path, so that part grows with the square of the path count. The count is now 10 including the installer, so this does not matter at this size.
-- All the tests in the table passed.
+The new pattern was slower in every round, by roughly 36 µs per path on average. For a 28-file branch that is about 1 ms per matching pass, which is not worth a finding. The new pattern matched one more path than the old one (23 against 22).
 
 ### Findings
 
@@ -40,22 +36,23 @@ No findings.
 
 ### Endorsements
 
-- The Dockerfile comment sits in the per-project tail, after the last toolchain layer. `[read: devcontainer-config/Dockerfile:489-516]`
-- Changing only this comment causes no rebuild of the layers above line 494. `[unverified — submitted as claim]`
+- The new hook path sits inside the existing `enforcement` pattern, so it reuses the existing `grep -E "$enforcement"` pipeline and adds no second one. `[read: hooks/live-verify-gate.sh, the enforcement= and boundary_touched= lines]`
 
 ### Summary Table
 
 | # | Finding | Severity | Location | Confidence |
 |---|---------|----------|----------|------------|
-| — | None | — | — | — |
+| – | none | – | – | – |
 
 ### Overall Assessment
 
-The change has no material performance cost. It adds one regex alternative in two cold-path patterns, one path to a paste run once per release, and a few seconds of tests at most. The slowest item it touches is the paste test, at 30-41 s under heavy load, and most of that time was there before this branch. No profiling is needed before landing.
+The change has no material performance effect. It adds one regex alternative to each of two patterns, both evaluated per changed path on cold paths. I saw no new loop, cache, lock or unbounded collection in the changed lines. No further profiling is needed. The larger cost is the owner's time: a merge entry for each change to the script. That is the PR's stated intent, not a performance defect.
 
 ### Goal-Alignment Note
 
-- **Success criterion restated:** a complete critique in the performance-reviewer skill's structure, returned as the final message.
-- **Answered:** yes. No findings; image layer cache effects were read from the Dockerfile, and test run time was measured.
-- **Out of scope:** what the mod check does, its exit codes and its existing per-launch cost; the paste test's existing run time; the fact-check's wording items.
+- **Success criterion restated:** a complete critique of `main...HEAD` in the performance-reviewer structure, returned as the final message.
+- **Answered:** yes. There are no findings, so nothing from the performance side blocks landing.
+- **Out of scope:** what the mod check does and how long it takes at build or launch, the other `GATE_CODE` paths, and the items settled in pass 1. I did not run the test suites or time the hook end to end.
 - **Escalate:** nothing.
+
+The probe has exited. Its scratch directory is under `/tmp/claude-1000/s/197459234517/scratchpad/2026-12-23-mod-check-gate-code/p2/`, and I wrote nothing to the worktree.

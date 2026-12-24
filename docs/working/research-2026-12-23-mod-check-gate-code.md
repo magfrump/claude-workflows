@@ -59,7 +59,7 @@ One-line notes on the smaller choices:
 ## Gotchas
 
 - Failure-pattern grep: FP-153, FP-192
-  - Command: `grep -inE 'gate_code|gate-code|live-verify|trailer|mod-check|pinned|digest|count' docs/failure-patterns.md`; the other hits concern evals and other counts.
+  - Command: `grep -inE 'gate_code|gate-code|live-verify|trailer|mod-check|pinned|digest|count' docs/failure-patterns.md`; no other hit bears on this change.
   - FP-153: counts written from memory. The paste's count is computed in the test, and "PATHS' nine" gets a pin here.
   - FP-192: a paste broken at a path argument ran something else. The paste keeps its shape; only its numbers and PATHS change, and the test breaks it at every word.
 - `scripts/cc-mod-check.sh --help` prints its header, so the header is output as well as comment.

@@ -1,138 +1,131 @@
-Commit: a3f42d18
+Commit: f351b14c
 
-# API Consistency Review — feat/mod-check-gate-code
+# API Consistency Review — feat/mod-check-gate-code (pass 2, confirming)
 
-**Scope:** `git diff main...HEAD` (a3f42d18), worktree `/workspace/.worktrees/wt-2026-12-23-mod-check-gate-code`
+**Scope:** `main...HEAD` at f351b14c, plus a repo-wide search for statements the diff left behind
 **Date:** 2026-12-23
-**Based on:** the fact-check summary in the shared block (29 claims). By reading and search only; I ran no tests.
+**Based on:** block-2.md (merged fact-check summary, settled items)
+
+Result: no Breaking or Inconsistent findings. Three Minor, one Informational. None needs to block the landing.
 
 ### Baseline Conventions
-- `GATE_CODE` is one regex in `scripts/lib/dev-cycle-read.sh`. It is copied literally in dev-cycle step 7, as PATHS in step 0.1, and in the orchestrator test. It is copied in prose in the `build-loop.sh` header.
-- Script stems in the regex are alphabetical, and exact files are anchored with `$`.
-- The hook has two single-quoted set lines, `enforcement` (`Live-verified:`) and `host_tools` (`Host-tool-tested:`). `scripts/live-verify-trailer-scan.sh` parses both.
-- Files gated but not hashed under their repo path are named as explicit exceptions beside the list. `install.sh` (decision 035) is the precedent.
-- The release paste's count is PATHS + 3 (the `cd`, the tip, the installer).
+- **`GATE_CODE`:** one regex in `scripts/lib/dev-cycle-read.sh`. Copies are the skill's PATHS line, the skill's heading rule, the test literal, and two prose comments. Script names inside the group are alphabetical.
+- **Hook:** two single-line patterns, one per trailer. `enforcement` asks for `Live-verified:` and `host_tools` asks for `Host-tool-tested:`. Changes to comments or blank lines only are exempt. `live-verify-trailer-scan.sh` reads both pattern lines and refuses any form it does not model.
+- **Release paste:** the count is the `cd`, the tip, each PATHS entry and the installer.
+- **"Enforcement file" has two senses, both already documented:**
+  - What `enforcement_files()` hashes (the setup guide's sequence).
+  - What the hook's patterns match (code-review mechanic 7, RPI's pre-mortem rule).
 
 ### Name-Pattern Audit
-The diff adds no functions, flags, exit codes or trailers. It adds one member to each of two lists.
+The diff adds no new public function, flag, trailer or exit code. It adds one list member.
 
 | New name | Category | Closest existing | Precedent path | Verdict |
 |---|---|---|---|---|
-| `cc-mod-check` in `GATE_CODE` | list member | `build-loop`, `d6`, `dev-cycle` | `scripts/lib/dev-cycle-read.sh:1065` | Consistent: same group, alphabetical, anchored |
-| `^scripts/cc-mod-check\.sh$` in `enforcement` | list member | `install\.sh$`, `cc-isolated\.sh` | `hooks/live-verify-gate.sh` | Consistent: anchored like `install\.sh$`; first path outside `devcontainer-config/` |
+| `cc-mod-check` in `GATE_CODE` | list member | `build-loop`, `d6`, `dev-cycle` | `scripts/lib/dev-cycle-read.sh:1065` | Consistent: alphabetical, inside the end-anchored group |
+| `^scripts/cc-mod-check\.sh$` in `enforcement` | list member | `install\.sh$` | `hooks/live-verify-gate.sh:119` | Consistent: anchored like the other addition that is outside the hashed list |
 
 ### Findings
 
-#### 1. code-review's mechanic 7 still describes the enforcement set without the mod check
+#### 1. The setup guide sends mod-check changes through a sequence whose test step omits the mod check's suite
+
 **Severity:** Minor
-**Location:** `skills/code-review/SKILL.md:763-767`
-**Move:** 3 (documentation drift)
-**Confidence:** High
-**Legibility-target:** an agent running a loop pass, deciding whether a diff is an "enforcement file"
+**Location:** `guides/devcontainer-setup.md:327-328` (new text) against `:351-352` (left behind)
+**Move:** 3, trace the consumer contract (documentation drift)
+**Confidence:** High on the text, Medium on impact
+**Legibility-target:** someone editing `scripts/cc-mod-check.sh` by following the guide
 
 Evidence:
 ```
-7. **Security on enforcement files.** If the reviewed diff touches an enforcement file (a path
-   matched by the `enforcement` or the `host_tools` regex in `hooks/live-verify-gate.sh`, which
-   mirror `devcontainer-config/cc-isolated.sh`'s `enforcement_files()` and `host_tool_files()`,
-   the owners of the lists, plus `install.sh`; host tools carry their own trailer but are
+`claude-home/`. The install stages `scripts/cc-mod-check.sh` under `claude-home/`, so a
+change to that script follows this sequence too.
 ```
-The regex is the operative definition, so an agent that reads it still behaves correctly. The gloss names the one exception that existed before, and there are now two. A reader who trusts the gloss would skip the security critic on a short-circuited pass over `scripts/cc-mod-check.sh`. The branch corrected the same "plus install.sh" wording in the hook and both guides, but not here.
+```
+1. **Unit layer, in the editing session.** `bats test/init-firewall-rules.bats
+   test/cc-isolated-functions.bats test/hooks/live-verify-gate.bats`, `shellcheck
+```
+Step 1 does not name `test/scripts/cc-mod-check.bats`, which exists and is the script's own suite. `cc-isolated-functions.bats` stubs the script's output and exit status, so it does not exercise the script. A reader who follows the sequence gets a green unit layer that never ran it. The only other mention in the guides is `:452`, for the "exit 4 persists" case. A full suite run or the image build would still catch a break.
 
-**Recommendation:** change to "plus `install.sh` and `scripts/cc-mod-check.sh`". The brief's scope limit names `skills/dev-cycle/SKILL.md`, not this file.
+**Recommendation:** add to step 1: "`test/scripts/cc-mod-check.bats` if the mod check changed", beside the existing "if the proxy changed" clause.
 
-#### 2. The setup guide's own definition of "enforcement files" omits the mod check
+#### 2. The README states the hook's trailer contract without the comment-only exemption that both guides now state
+
 **Severity:** Minor
-**Location:** `guides/devcontainer-setup.md:322-326`
-**Move:** 3 (documentation drift)
-**Confidence:** High on the text, Medium on the impact
-**Legibility-target:** the owner or an agent following "The sequence, every time an enforcement file changes"
+**Location:** `README.md:162`
+**Move:** 7, asymmetry between copies of one contract
+**Confidence:** High (also the fact-check's Mostly accurate, 3 of 3)
+**Legibility-target:** a README reader deciding whether a commit needs a trailer
 
 Evidence:
 ```
-Enforcement files are what `enforcement_files()` in `cc-isolated.sh` hashes:
-`Dockerfile`, `devcontainer.json`, `init-firewall.sh`, `cc-sni-proxy.py`,
-`link-claude-home.sh`, `cc-isolated.sh`, the `egress/*.txt` lists, every registered
-`projects/*.profile`, and the staged
-`claude-home/`.
+blocks a `git commit` touching a cc-isolated enforcement file (`scripts/cc-mod-check.sh` included) unless the message carries a `Live-verified:` trailer
 ```
-Row 96 calls the script "an enforcement file", and this guide's trailer bullet (edited by the branch, about 35 lines up) now lists it. The definition covers it only through `claude-home/`, which a reader will not connect to `scripts/cc-mod-check.sh`. The sequence does apply: `--probe-only` runs the script after an install. `install.sh` is missing from the same list, which is an older gap.
+Compare `guides/devcontainer-setup.md:290-291`:
+```
+  message carries a `Live-verified:` trailer (a change to comments or blank lines only
+  passes without one).
+```
+The omission predates this branch, but the branch rewrote this line and added the exemption to both guides. The README errs towards writing a trailer, so nothing slips through.
 
-**Recommendation:** add one sentence: "In the repo, `scripts/cc-mod-check.sh` (staged under `claude-home/`) follows this sequence too."
+**Recommendation:** add "(a change to comments or blank lines only passes without one)", or accept it as a summary.
 
-#### 3. The guide's repair steps for the script do not mention its new cost
+#### 3. The hook's `host_tools` comment describes `enforcement` as "not end-anchored", which now fits it less well
+
+**Severity:** Minor
+**Location:** `hooks/live-verify-gate.sh:125-126`
+**Move:** 3, documentation drift
+**Confidence:** High (fact-check, 1 of 3)
+**Legibility-target:** the next person adding a path to either pattern
+
+Evidence:
+```
+# Not end-anchored, like `enforcement`: a stray sibling such as cc-push.sh.orig is
+# gated too (it was, while the tools sat in `enforcement`).
+```
+Compare `:119`: `...|install\.sh$|egress/)|^scripts/cc-mod-check\.sh$'`
+
+Two `enforcement` entries are now end-anchored; before this branch only `install\.sh$` was. A maintainer could take "not anchored" as the rule for both lists. Behaviour is right, and the new test covering `.orig` pins it.
+
+**Recommendation:** "Not end-anchored, like most of `enforcement`". A comment-only edit needs no trailer from the hook, but the scan lists it, so carry the trailer anyway.
+
+#### 4. The hook wiring's description still uses the bare term "cc-isolated enforcement file"
+
 **Severity:** Informational
-**Location:** `guides/devcontainer-setup.md:443` and the "If exit 4 persists" paragraph just after it
-**Move:** 3 (consumer contract)
-**Confidence:** Medium
-**Legibility-target:** the owner, with launches blocked, following "When the mod check fails"
+**Location:** `hooks/wiring.json:32-33`
+**Move:** 3, places the diff left behind
+**Confidence:** High on the text, Low that it misleads
+**Legibility-target:** someone reading the wiring file to learn what the hook blocks
 
 Evidence:
 ```
-Commit every edit made in 1, 3, 4 or 5 (the file needs a `Live-verified:` trailer) and run
+    "live-verify-gate.sh (blocks a `git commit` of a cc-isolated enforcement file whose",
+    "message has no Live-verified: trailer, or of a host tool with no Host-tool-tested:",
 ```
-```
-If exit 4 persists, no mod was admitted, and the log wording has changed, the fix is in
-`judge()` in the script, and in the stub in `test/scripts/cc-mod-check.bats`.
-```
-The trailer reminder covers steps 1, 3, 4 and 5, which edit config files. An edit to `judge()` or `plant()` now needs the trailer as well. If a build loop makes it, it also needs an owner-answered merge entry. The hook's refusal explains the trailer, so nothing fails silently.
+This stays true in the hook-pattern sense, and it lists no files, so nothing in it is stale. The README made the same phrase explicit with "`scripts/cc-mod-check.sh` included".
 
-**Recommendation:** append "(that edit needs a `Live-verified:` trailer too)".
-
-#### 4. "The gate that runs differs" is not literally true for a mod-check-only change
-**Severity:** Informational
-**Location:** `skills/dev-cycle/SKILL.md:307`; same framing at `scripts/lib/dev-cycle-read.sh:1055` and `docs/decisions/log.md:119`
-**Move:** 3 (semantics of a widened list)
-**Confidence:** Medium
-**Legibility-target:** the dev cycle writing an `image-lag` entry, and the owner reading it
-
-Evidence:
-```
-   Exit 1: the gate that runs differs from main's. File one `you: terminal` entry
-```
-The merge gate never runs the mod check. When only that script changed, the image's merge gate equals main's and only its launch check differs. The lib comment gives the correct reason ("because the image build and every launch go on only when it passes"). Only step 0.1's summary sentence, and the refusal text "the gate's own code", are loose.
-
-**Recommendation:** no change here, because other wording in that file is out of scope. If the file is next edited, "gate code in the image differs from main's" is accurate for every member.
-
-#### 5. Two prose copies of the list are still unpinned, and the settled item's revisit trigger has fired
-**Severity:** Informational
-**Location:** `scripts/build-loop.sh:574-577`; `scripts/lib/dev-cycle-read.sh:1055-1062`
-**Move:** 3 (contract copies)
-**Confidence:** High
-**Legibility-target:** whoever adds the next gate-code file
-
-Evidence:
-```
-#                 lower-cased, is the gate's own code (the lib's GATE_CODE:
-#                 scripts/build-loop.sh, cc-mod-check.sh, d6.sh, dev-cycle.sh, questions.sh, anything
-```
-Both copies are correct today. The override log (L1175) settled hand-kept copies as Won't-Fix until "the next gate-code file", which is this branch. The branch pins "PATHS' nine" only. The plan's line 9 ("tests pin the copies that had no pin") overstates that, as the fact-check already reports.
-
-**Recommendation:** correct the plan sentence, and record in the rubric that the trigger was reached and what was decided. A new test is optional.
+**Recommendation:** none needed. Leaving it avoids another copy to maintain.
 
 ### What Looks Good
-- **All literal copies agree.** The lib regex, the step 7 heading rule, the PATHS line and the test literal match. PATHS has nine entries, the paste says 12 in both places, and the prose says twelve and nine. I found no leftover "eleven", "11 checks" or "PATHS' eight" in skills, scripts, guides or tests.
-- **The trailer choice is right.** `--probe-only` runs this script in the container. `cc-verify` stages `claude-home/` from the merge tree, so the `Live-verified:` trailer it prints is true for a branch that changes the script.
-- **The hook's parse contract is kept.** The new alternative sits inside the existing quotes on the one `enforcement=` line, so the scan should still read it.
-- **Consumers that defer to the regex need no edit:** `workflows/research-plan-implement.md:235`, `docs/constraints.md` (H1's check), the header of `scripts/live-verify-trailer-scan.sh`, `hooks/wiring.json`, and watch Q-387.
-- **The `CLAUDE.md` caller list is accurate.** The script calls `claude -p` with no `--bare`, with `--tools ""` and `--strict-mcp-config`. Its working directory holds a planted skill rather than being empty, which the probe needs.
-- **Compatibility:** additive tightening. Commits to the script that passed before now need a trailer. Until the next release the image's old gate still applies, and the research doc says so.
+- **All `GATE_CODE` copies agree:** the lib, PATHS, the heading rule, the test literal, the `build-loop.sh` header and the comment above the pattern. The paste says 12 in both places, and the prose "twelve" and "PATHS' nine" match (1 + 1 + 9 + 1). "PATHS' nine" is newly pinned by a test.
+- **The trailer choice fits the contract.** `Live-verified:` is debt a probe can pay, and `--probe-only` runs this script. `Host-tool-tested:` alone is refused, and a test covers that.
+- **The scan needs no edit.** The new alternative stays inside the one quoted pattern line that the scan models.
+- **Definitions by reference stay correct without edits:** `workflows/research-plan-implement.md:235`, root `CLAUDE.md:11`, watch Q-387, the scan's header and `docs/dev-cycle.md`. `docs/constraints.md:4` asks for new gate paths to join `GATE_CODE`, which this branch does.
+- **No leftover** "eleven", "11 checks" or "PATHS' eight" in live files. No other live file quotes the old `cc-verify.sh` step 6 heading.
+- **Tests I ran:** `live-verify-gate.bats` and `live-verify-trailer-scan.bats` gave 69 ok, 0 failures. The five `build-loop-orchestrator.bats` cases on PATHS, the paste and the heading rule also passed. I did not run the full suite, `build-loop-check.bats` or `build-loop-merge.bats`.
 
 ### Summary Table
 
 | # | Finding | Severity | Location | Confidence |
 |---|---|---|---|---|
-| 1 | Mechanic 7's gloss omits the mod check | Minor | `skills/code-review/SKILL.md:763-767` | High |
-| 2 | Guide's "Enforcement files are" list omits it | Minor | `guides/devcontainer-setup.md:322-326` | High / Medium |
-| 3 | Repair steps omit the trailer | Informational | `guides/devcontainer-setup.md:443` ff. | Medium |
-| 4 | "The gate that runs differs" is loose for this member | Informational | `skills/dev-cycle/SKILL.md:307` | Medium |
-| 5 | Two prose copies unpinned; revisit trigger fired | Informational | `scripts/build-loop.sh:574-577`, `scripts/lib/dev-cycle-read.sh:1055-1062` | High |
+| 1 | Sequence step 1 omits the mod check's own suite | Minor | `guides/devcontainer-setup.md:327-328`, `:351-352` | High / Medium |
+| 2 | README omits the comment-only exemption | Minor | `README.md:162` | High |
+| 3 | "Not end-anchored, like `enforcement`" is looser now | Minor | `hooks/live-verify-gate.sh:125` | High |
+| 4 | Wiring description uses the bare term | Informational | `hooks/wiring.json:32` | High / Low |
 
 ### Overall Assessment
-The change is consistent with the repo's conventions. Every machine-read copy of the gate-code list, the trailer contract and the release paste agree. There are no Breaking or Inconsistent findings. What the diff left behind is two prose definitions of "enforcement file", each fixable in one line. Neither changes what a gate does.
+The change is consistent with the repo's gate-code and trailer contracts. Every copy that something acts on agrees and is pinned by a test. The remaining points are wording, each fixable in one line. No consumer breaks. Existing commits are unaffected; the one new obligation is a trailer on future non-comment changes to the script, and it is documented wherever the hook's file set is spelled out.
 
 ### Goal-Alignment Note
-- **Success criterion restated:** a complete critique in the api-consistency-reviewer structure, covering the `GATE_CODE` copies, the trailer contract, the release paste and the docs that state them.
-- **Answered:** yes. I searched the repo for the hook's scope, "enforcement file" definitions and gate-code lists. Two definitions were left behind (findings 1 and 2), and no literal copy was missed.
-- **Out of scope:** what the check does and its exit codes, other `GATE_CODE` paths, other dev-cycle skill wording (finding 4 is a note only), and the older gaps the fact-check lists (README's host-tool list, comment-only wording).
-- **Escalate:** nothing blocks landing on consistency grounds.
+- **Success criterion restated:** a complete consistency critique in the skill's structure, covering the `GATE_CODE` copies, the trailer contract, the release paste and the docs that state them.
+- **Answered:** yes. All copies agree; three Minor and one Informational finding, none blocking.
+- **Out of scope:** the settled pass-1 items (not re-filed), what the mod check does, and the stale plan, pre-mortem and research wording already in the fact-check.
+- **Escalate:** nothing.

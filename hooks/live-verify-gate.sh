@@ -122,7 +122,7 @@ enforcement='^devcontainer-config/(Dockerfile|devcontainer\.json|init-firewall\.
 # live probe can exercise them, so they carry their own trailer, `Host-tool-tested:`
 # (what was run on a host, or `no — <reason>`), and `Live-verified: no` stays a
 # list of debt a probe can pay. A commit touching both kinds needs both trailers.
-# Not end-anchored, like `enforcement`: a stray sibling such as cc-push.sh.orig is
+# Not end-anchored, like most of `enforcement`: a stray sibling such as cc-push.sh.orig is
 # gated too (it was, while the tools sat in `enforcement`).
 host_tools='^devcontainer-config/(cc-exit-scan\.sh|cc-gitdir\.sh|cc-push\.sh|cc-verify\.sh|cc-first-open\.sh)'
 boundary_touched="$(printf '%s\n' "$files" | grep -E "$enforcement" | sort -u)"

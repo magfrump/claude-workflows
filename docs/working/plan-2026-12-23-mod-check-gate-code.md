@@ -2,7 +2,7 @@
 
 - **Goal**: Treat `scripts/cc-mod-check.sh` as gate code everywhere the repo lists gate code.
 - **Project state**: This branch adds one path to the gate-code and enforcement lists · follow-up to merges f54d2405 and df82044d · not blocked (cite: docs/working/briefs/2026-12-23-mod-check-gate-code.md)
-- **Task status**: in-progress (implementing)
+- **Task status**: in-progress (implementation and review)
 
 Research: [research-2026-12-23-mod-check-gate-code.md](research-2026-12-23-mod-check-gate-code.md)
 

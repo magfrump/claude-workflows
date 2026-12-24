@@ -349,7 +349,8 @@ accepting it. Their commits carry
 `Host-tool-tested:` (what ran on a host, or `no — <reason>`), not `Live-verified:`.
 
 1. **Unit layer, in the editing session.** `bats test/init-firewall-rules.bats
-   test/cc-isolated-functions.bats test/hooks/live-verify-gate.bats`, `shellcheck
+   test/cc-isolated-functions.bats test/hooks/live-verify-gate.bats`,
+   `bats test/scripts/cc-mod-check.bats` if the mod check changed, `shellcheck
    -S warning` on every touched script, `python3 test/test_cc_sni_proxy.py`
    if the proxy changed (`-m unittest` fails: the stdlib `test` package shadows the
    directory; `test/cc-sni-proxy-unittest.bats` runs it in the full suite). Green
