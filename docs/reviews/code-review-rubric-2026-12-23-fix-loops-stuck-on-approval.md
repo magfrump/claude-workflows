@@ -125,3 +125,17 @@ All core critics ran; no skips applied.
 To pass review: all 🔴 items must be resolved. All 🟡 items must be either fixed or
 carry a qualifying author note (a discoverable TODO or a concrete revisit trigger; see
 "Qualifying author note" in `skills/code-review/references/rubric.md`). 🟢 items are optional.
+
+---
+
+## Send-back merge (dispatch 3, 2026-12-23)
+
+The gate refused the ready tip 7b1095f6: main had taken FP-217 and FP-218, so the merge held FP-217 twice. Merge 58a16215 brings main (1fba01f1) in. Both conflicts were rows added at the end of a file, both sides kept: this branch's entry in `docs/failure-patterns.md` is now FP-219, and `docs/reviews/override-log.md` has both sets of rows. This loop's reports still say FP-217.
+
+No review pass ran after the merge, and the loop stays at 3 of 3 iterations. The send-back check in `workflows/review-fix-loop.md` ("A send-back with an unchanged code diff needs no cap decision") exits 1 on the merged tip, so no `Cap-exempt:` line is claimed. The cause is not the merge. It is dbfafdf5, the fixes made after pass 3 (rows A19 and C18), which no reviewer has read. Outside `docs/` they are:
+
+- one row of `guides/sandbox-tool-map.md`: where a scratch file may go, and "can still ask" for "still asks";
+- two lines of the usage text in `runs/guard-subagent-deny-2026-12-23/replay.py.txt`;
+- the name of one test in `test/hooks/guard-subagent-deny.bats`.
+
+A further pass would be iteration 4, which needs the owner's word. None was started: pass 3 left nothing open, and the owner reviews this branch before it merges.
