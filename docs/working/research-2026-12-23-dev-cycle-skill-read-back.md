@@ -23,7 +23,7 @@ The fault is still live. The design's `ctx2.py`, run over 2026-12-23 alone, foun
 
 ## Do the steps the rule names still exist and fall where it needs them?
 
-Yes, all of them. The commits since the design's last reading (ecc696df) changed only the merge entry's "Open points" line and its neighbours in step 7.
+Yes, all of them. The commits since the design's last reading (ecc696df) changed step 7's merge entry (the "Open points" line and its neighbours), one dispatch bullet in step 10 and the final message's list. No step the rule names moved.
 
 | The rule says | In the skill now |
 |---|---|
@@ -33,16 +33,18 @@ Yes, all of them. The commits since the design's last reading (ecc696df) changed
 | after step 10's wait for the health check | step 10's "The check's result", which waits inside the iteration and then always lands |
 | the end of its Wait paragraph | the file's last paragraph |
 
-The 20,000-character place holds too: the rule sits between the intro and `## Rules`, and ends at character 2,316.
+The 20,000-character place holds too: the rule sits between the intro and `## Rules`, and ends at character 2,392.
 
 ## What I changed from the design's text, and why
 
-- **A failed read-back is a stop too, not only an unreadable file.** The design says to check that the last sentence came, but not what to do when it did not. H2 (fail closed and loudly) wants a refusal, so both cases stop.
+- **"Whole" means no gap, not only that the last sentence is there.** The design's check was the last sentence alone. The review showed two honest slips that pass it: a middle range that errored or came back short while the last one succeeded, and an earlier Read of the tail only. The rule now asks that the copy and the reads together run without a gap to the last sentence, and says that a short range is read again.
+- **A gap that stays is a stop too, not only an unreadable file.** The design said to check that the last sentence came, but not what to do when it did not. H2 (fail closed and loudly) wants a refusal.
 - **The stop points to the Rules and adds what the final message says.** The Rules already say what a stop does (end the iteration, file it once, name it in the final message), and they sit inside the first 20,000 characters, so a cut copy has them. Restating them would be a second copy (S3).
-- **"a summary's own mention of it does not count" is new.** A summary may describe the skill's ending in its own words or quote it, while the middle of the file is still missing.
-- **"When to look" and "where to look" are now two sentences.** The design had them in one of about 75 words. The occasions are the same.
+- **"a summary's own mention of that sentence does not count" is new.** A summary may describe the skill's ending in its own words or quote it, while the middle of the file is still missing.
+- **What whole means now comes before when to check.** The occasions are the design's.
 - **The wakeup sentence gives its reason**: bare `/dev-cycle` adds the whole skill again each time (29 of 29 in the design). It does not claim that `/loop /dev-cycle` adds none on today's Claude Code, because no such wakeup has been seen after 2.1.337. `wake.py`, run again for this unit, still shows none since 2026-12-10.
-- **The rule says "as line ranges" and gives no size.** The design expected the missing part to exceed what one Read returns. In this session one Read of the installed copy from step 4b's heading (line 707) returned everything to the last sentence. Limits vary, so the rule asks only that the ranges leave no gap.
+
+Kept from the design, though its reason did not hold here: "as line ranges", with no size given. The design expected the missing part to exceed what one Read returns. In this session one Read of the installed copy from step 4b's heading (line 707) returned everything to the last sentence. Limits vary, so the rule asks only that the ranges leave no gap.
 
 No choice here had three or more viable options, so divergent design was not run. The design settled the approach; the placement (own paragraph before the Rules, or a first bullet in them) had two, and the paragraph is read first.
 
@@ -52,7 +54,7 @@ Searched with `git grep` for `wakeup`, `wake-up` and `ScheduleWakeup`, and for `
 
 - Nothing gives bare `/dev-cycle` as a wakeup's prompt. The skill's description, its closing words to the owner and decision log row 72 already say `/loop /dev-cycle`.
 - The skill's other uses of "wakeup" (step 9's reader test, step 10's check) say not to wait by one, and name no prompt.
-- So nothing else changed. The skill is the only place that describes this behaviour, and it is its own documentation.
+- So nothing else changed. The skill is the only place that tells a session what to do here, and it is its own documentation (a Done line in `docs/roadmap.md` describes the loading and agrees).
 
 ## Gotchas
 
@@ -67,12 +69,15 @@ Searched with `git grep` for `wakeup`, `wake-up` and `ScheduleWakeup`, and for `
 
 One step: the rule, the wakeup sentence and two tests, about 40 lines. The skill is not an enforcement file by `hooks/live-verify-gate.sh`'s patterns, so no trailer or pre-mortem is due.
 
+Not run: `/self-eval dev-cycle` (pr-prep step 3a). The change adds one rule and one sentence, and no step, input or output that the rubric scores.
+
 Each change below was made to the skill by a script, and the test named went red, then the file was put back:
 
 | Change | Red test |
 |---|---|
 | rule removed; rule moved across the 20,000 mark | first |
 | path made relative; "Only that file counts" removed; the stop removed; an occasion removed | first |
+| the no-gap condition, the reread of a short range or the "summary's own mention" clause removed | first |
 | rule quotes the last sentence; last sentence removed; text added after the Wait paragraph | first |
 | step 7's heading renamed; step 10's wait reworded | first |
 | the wakeup prompt made bare `/dev-cycle` | second |
@@ -88,7 +93,7 @@ How to run it, from any directory you can write to:
 3. Read the list printed last but two, one item per summary: its time, the cut, the minutes to the first read, how many iterations started on the cut copy, the last heading in that copy, and the ranges read within 5 minutes. Count only items whose number of iterations is above 0.
 4. Compare the ranges with the line of that heading in the installed file. A range the script prints as `other` was read by a command it cannot parse and has to be looked up in the transcript.
 
-The script prints counts, times and headings only. If it says "cannot tell", the test has no result and the script needs repair. Six such summaries were estimated at about 9 days. At the rate of 2026-12-23 (8 in one day) they come sooner.
+The script prints no conversation text, only counts, times, headings, line ranges, versions and names, and it writes `ctx2.json` in the current directory. "cannot tell: no cycle record on or after that day" means DAY has no record yet: run it again later. Any other "cannot tell" means that the test has no result and the script needs repair. Six such summaries were estimated at about 9 days. At the rate of 2026-12-23 (8 in one day) they come sooner.
 
 ## Files read
 
@@ -111,7 +116,7 @@ skills/code-review/SKILL.md
 1. **When the image that carries this rule is released, file a watch** (route `trigger`, `docs/working/watching.md`): "Did the read-back rule work?", with the test and the four steps above. It closes at the sixth summary that counts.
    - All six read back whole within 5 minutes: unit 2 of the design (two rarely used blocks moved to reference files) goes to Next.
    - Any other result: a roadmap item for the design's option 10, a hook that puts the text back after a summary. Unit 2 is then not built.
-   - "Cannot tell": a roadmap item to repair the script.
+   - "cannot tell", other than for a DAY with no record yet: a roadmap item to repair the script.
 2. **In the same watch, note two facts:** whether the first `/loop /dev-cycle` wakeup added a copy of the skill (the design's Appendix C, `wake.py`), and whether the cut is still at 60,000 characters. If a wakeup does add a copy, the prompt stays and only the design's cost estimate changes.
 3. **Until that release**, an iteration on a cut copy follows the design's interim: read the installed file from the last heading in sight to the end.
 4. No question for the owner.
