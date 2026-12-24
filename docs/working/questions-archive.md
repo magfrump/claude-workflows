@@ -445,6 +445,7 @@ full. IDs are stable forever: `Q-014` means the same thing here as it did there.
 | [Q-469](#q-469--merge-2026-12-15-fact-check-report-names-404031d17863) | Q-469: [1] | 2026-12-14 |
 | [Q-470](#q-470--merge-2026-12-15-fix-drift-replay-02b0d490a4e1) | Q-470: [1] (from docs/human-author/answers-12-14-26.txt:11) | 2026-12-14 |
 | [Q-471](#q-471--merge-2026-12-15-lite-review-unparsed-rows-09a9d3c26f93) | Q-471: [1] (from docs/human-author/answers-12-14-26.txt:13) | 2026-12-14 |
+| [Q-472](#q-472--lite-review-strict-mcp-host-check) | Q-472: passed (sent in session, 2026-12-24): with the flag "mcp_servers":[]; without the flag, four claude.... | 2026-12-14 |
 | [Q-473](#q-473--merge-2026-12-15-lite-review-pin-sonnet-cd2de0185ebb) | Q-473: [1] | 2026-12-14 |
 | [Q-474](#q-474--mod-gap-managed-file-host-check) | Q-474: does not stop it | 2026-12-14 |
 | [Q-477](#q-477--merge-gate-2026-12-15-bound-review-by-choice-1d0275f1b3eb) | Q-477: [1] | 2026-12-14 |
@@ -17633,5 +17634,32 @@ sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git r
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
+
+
+### Q-472 · lite-review-strict-mcp-host-check
+**Needs:** you: terminal · **Opened:** 2026-12-14 · **Status:** ANSWERED
+Q-472: passed (sent in session, 2026-12-24): with the flag "mcp_servers":[]; without the flag, four claude.ai connectors listed; the lite-review call on claude-sonnet-5-5 printed 2 Low findings and exit=0
+
+Run one command to confirm that `--strict-mcp-config` keeps your account's MCP connectors out of a headless `claude -p` call, now that the lite-review parser fix has merged (your Q-471 [1], merge 757c3a42)?
+
+**If you say no:** the repo `CLAUDE.md`'s line on headless calls keeps saying that `--strict-mcp-config` removes account MCP connectors with only Claude Code's documentation behind it, and `scripts/lite-review.py` (the one-call fix-drift check a review-fix loop runs after each batch of fixes) keeps passing a flag nobody has watched work. Nothing breaks meanwhile: if the flag made the call fail, the script exits non-zero rather than reporting a clean check.
+
+What it is: the merged fix added the flag to the script's headless call, and its loop had no live `claude` to try it on. The paste makes two tiny headless calls with no tools, in an empty temporary directory, one with the flag and one without, and prints the MCP server list each call started with. It runs on the host, or in any cc-isolated session with a `!` in front. It was not run in the sandbox: the call shape is the one the loop's security review suggested, and the cycle runs no model calls of its own.
+
+It passes when the first line ends `"mcp_servers":[]` and the second lists at least one server. If the second line is empty too, the check shows nothing either way, so say that. Answer `Q-472: passed`, or paste the two lines.
+
+**Also at this sitting (added 2026-12-14, iteration 2026-12-15-0725 UTC):** the Sonnet 5.5 default for the same script merged at 421dfef9 on your Q-473 [1], and its loop could make no live call either. The paste's second line makes one real fix-drift call on the new model id, over the small commit that changed the default (e48e454c, 18 lines), from your host checkout; it names the model outright, so it tests the id whatever branch that checkout is on. It costs about 20 cents at list price. It passes when it prints findings or `FINDINGS: NONE` and then `exit=0`; an error naming the model means the id does not resolve on your plan, so say that.
+
+- **Paste corrected 2026-12-15 (iteration 2026-12-16-0008 UTC):** your first run of the first line failed on the paste's own quoting: with the flag empty, the prompt after it was read as the value of `--tools`. The first line now sends the prompt on stdin and passes the flag through `"$@"`, and removes its temp dir (from the lite-review list-envelope loop's research doc, "For the dev cycle"; run against a stub `claude`, not a live one). Your second line crashed in `lite-review.py` on a list-shaped JSON reply (`AttributeError` at line 289); that fix self-merged at 79c1c1b8, so run the second line from a host checkout at or past that commit. Expected for the first line: "with the flag" prints `"mcp_servers":[]`, "without the flag" your connectors, if any.
+- **Read:** `docs/working/research-2026-12-15-lite-review-unparsed-rows.md`, section "For the dev cycle"; the repo `CLAUDE.md`, section "Code", the headless-call rule.
+- **Blocks:** nothing.
+- **Interim:** the flag is on main and reaches the installed copy of the script at your next install. It can share a sitting with Q-458 (the first-open check's host run), in either order.
+
+**Your run of 2026-12-23 settled neither line** (`docs/human-author/answers-12-23-26.txt`, lines 23 to 34). The host's Claude Code login has expired, so the second line could not sign in. The first printed an empty server list both with and without the flag, which shows nothing either way. The new paste below replaces the host one: type it in a Claude Code session in this repository's sandbox, where the login works and connectors are listed. It also removes its temporary folder, which the old one left behind (`/tmp/tmp.ptT4v4rHS3` on your host is safe to delete). Your host login still needs `claude auth login` for your own use there.
+
+```bash
+! ( d="$(mktemp -d)" && cd "$d" || exit 1; for label in with without; do if [ "$label" = with ]; then set -- --strict-mcp-config; else set --; fi; printf '%s the flag: ' "$label"; printf '%s\n' 'Reply with the single word ok.' | claude -p --output-format stream-json --verbose --tools "" "$@" | grep -m1 -o '"mcp_servers":\[[^]]*\]'; echo; done; cd / && rm -r -- "$d" ); ( cd /workspace && python3 scripts/lite-review.py --repo . --range 'e48e454c^..e48e454c' --mode fix-drift --model claude-sonnet-5-5; echo "exit=$?" )
+```
+
 
 
