@@ -30,7 +30,7 @@ What could go wrong: the line reads as clearance (the "none" form says "that the
 
 ## Design choices
 
-Seeded with `docs/constraints.md` and the brief. H1 to H4 rule out nothing below: no option adds a gate or a script.
+Seeded with `docs/constraints.md` and the brief. H1 to H4 rule out nothing below: no kept option adds a gate or a script.
 
 **1. How the cycle finds commits no review pass read.** The draft used four commands and an ancestor check for each side branch.
 
@@ -48,7 +48,7 @@ Path A: b is shorter and never worse on the evidence below.
 | Option | Every rule holds | Size | Kept? |
 |---|---|---|---|
 | a. The draft word for word | yes | 46 lines, 3,925 bytes | no |
-| b. The draft's rules, reworded, with choice 1's command | yes | 42 lines, 3,565 bytes before review, 45 and 3,924 after | **yes** |
+| b. The draft's rules, reworded, with choice 1's command | yes | 42 lines, 3,565 bytes before review, 47 and 4,173 after | **yes** |
 | c. b without the points few entries had | no | about 3 lines less | no |
 | d. A reference file read only when an entry is filed | yes | one pointer line | no: the brief puts the paragraph in step 7 |
 
@@ -72,7 +72,12 @@ One-line choices: the specimens of the three forms live in the test, not the ski
   - Step 10 gives the loop the entry's ID for every [3], as step 7 already says, and the [3] row asks for a note when no point names [3].
   - The line is in the cycle's own words, since the Rules ban quoted text at column 0.
 - **After the merge of main at ecc696df**: a fix brief for a failed health check is now written in step 10, and its review reason goes on the record's `10.` line, not the `8.` line. The reasons name both.
-- **Known limits.** A commit after the stamp that edits only `docs/working/` or `docs/reviews/`, another brief included, is not listed (the loop prompt forbids that edit). A `Commit:` stamp that is valid but wrong goes unseen.
+- **Changed after review pass 3**, no review pass having read these edits:
+  - The two sources go to a file and are read to their end, and a file not read to its end is "not checked". 25 of 98 recent research docs are over 30,000 bytes, which the Bash tool cuts to a short preview with exit 0.
+  - `--submodule=short`, since a user's `diff.submodule=log` prints a submodule change without its `diff --git` line.
+  - The filter lets git's `diff: warning` through and the line then says "not checked": git compares no merge of three or more parents, and says so on stdout.
+  - A failed check's fix brief has its reason on the next record's `0.` line when the land of its `10.` line was refused.
+- **Known limits.** A commit after the stamp that edits only `docs/working/` or `docs/reviews/`, another brief included, is not listed (the loop prompt forbids editing another brief). A `Commit:` stamp that is valid but wrong goes unseen. A green rubric row that names a limit is not a point, as in the design, which left green rows out to keep the line short. A `fact-check-runs` line with no count is not a point either; `How it was reviewed` shows it.
 - **Smaller changes**: a git call that warned is "not checked" too; at the last dispatch [4] is named beside [3]; the cycle record is the one that wrote the brief; the docs-only words add that no review was required.
 - **Wording only**: "a commit named under one point is not named again" is now "a commit is named once"; "In this line, never state ..." is now "This line never says ...".
 - The clause on enforcement files now says that being one "alone does not put a path there", since "is not one" was unclear. The step 10 clause changed as said above. The other two are as drafted.
@@ -85,23 +90,23 @@ One-line choices: the specimens of the three forms live in the test, not the ski
 |---|---|---|
 | 8386920a (Q-488) | 258c310c | 6cfd5a3d, 27 insertions and 15 deletions: the design doc's 42 lines |
 | b6bbb898 (Q-487) | fe2dd03c | 8e60e6c2, 9 and 2 |
-| 6f47bd1b (Q-501, not merged) | 27c2635a | 4365118b, 19 and 14 |
-| f1ff9b7e (Q-500, not merged) | d1551d1f | b74eb930, 7 and 5 |
+| 6f47bd1b (Q-501, not merged when first run) | 27c2635a | 4365118b, 19 and 14 |
+| f1ff9b7e (Q-500, not merged when first run) | d1551d1f | b74eb930, 7 and 5 |
 | e3316992 (Q-491) | 0fc972f7 | nothing: only records follow the stamp |
 | ab6ef295^2 (the design doc's branch) | aeeb02ee | nothing; for its research doc alone, 64d62b3d, 49 and 39 |
 | d6395450 (kept its own side of a conflict) | its first parent, with `dfc78e9ab^1` as main | itself, one file (nothing without `--sparse`) |
 
-The first five rows and the last were run again with the command and filter the skill now has, with the same result.
+All seven rows were run again with the command and filter the skill now has, with the same result.
 
 **Against the draft's commands.** Of the 80 newest build-loop merges, 68 have a rubric with a usable stamp. On all 68 (main at 782b3b75), the draft's commit and merge commands and the new one named the same commits; 30 had at least one. So none of them holds an unread side branch, and that case rests on a scratch repo and the new test.
 
-**The test fails on the old text.** With the skill of 782b3b75, the new case fails at "no single Open points paragraph", and the two updated cases fail at their changed phrase. With `--sparse`, `--remerge-diff` or `--not refs/heads/main` taken out of the command, the new case fails on the hashes.
+**The test fails on the old text.** With the skill of 782b3b75, the new case fails at "no single Open points paragraph", and the two updated cases fail at their changed phrase. With `--sparse`, `--remerge-diff`, `--submodule=short` or `--not refs/heads/main` taken out of the command, the new case fails on the hashes; with `diff: warning` taken out of the filter, it fails on the warning.
 
-**Size.** Against main at ecc696df, `skills/dev-cycle/SKILL.md` gains 47 lines and 4,146 bytes (52 lines added, 5 removed; 129,448 to 133,594 bytes). The paragraph is 45 lines and 3,924 bytes of that, against the draft's 46 and 3,925.
+**Size.** Against main at ecc696df, `skills/dev-cycle/SKILL.md` gains 49 lines and 4,395 bytes (54 lines added, 5 removed; 129,448 to 133,843 bytes). The paragraph is 47 lines and 4,173 bytes of that, against the draft's 46 and 3,925: the rewording saved about 360 bytes, and the three passes' fixes added about 610.
 
 ## Where the review stands
 
-Pass 1 of at most 3 finished, and its fixes are in. Pass 2 (full branch at 7c56d451) did not finish: two of its three fact-check runs reported, the third hung and was stopped after 32 minutes, and no critic ran. Its one behavioural defect, the missing `--sparse`, is fixed and tested. It counts as a pass. The second dispatch merged main in and ran pass 3, the confirming one; the rubric (`docs/reviews/code-review-rubric-2026-12-22-merge-entry-open-points.md`) holds its result. No self-eval was run: one paragraph changes none of its five scores.
+Pass 1 of at most 3 finished, and its fixes are in. Pass 2 (full branch at 7c56d451) did not finish: two of its three fact-check runs reported, the third hung and was stopped after 32 minutes, and no critic ran. Its red finding, the missing `--sparse`, is fixed and tested. It counts as a pass. The second dispatch merged main in and ran pass 3, the confirming one, in full at 57528709: no red finding, one amber on the skill text (a long source file cut short when read), and small faults in this doc. All are fixed, and no review pass has read those last fixes, since three passes is the cap; the new test case covers the git parts. The rubric (`docs/reviews/code-review-rubric-2026-12-22-merge-entry-open-points.md`) has each row. No self-eval was run: one paragraph changes none of its five scores.
 
 ## Gotchas
 
@@ -132,6 +137,7 @@ Does the `**Open points:**` line on merge entries tell the owner the truth, and 
 
 2. The line takes effect at the next image release, since the cycle runs the image's copy of the skill.
 3. The plan's F21 row and the pointer in the November walkthrough doc are done, so that roadmap item can drop both.
+4. A roadmap Idea, from the tech-debt critic of pass 3: have the gate print the commits made after a rubric's `Commit:` line, as one more advisory `rubric` line (`rubric_lines` in `scripts/lib/rubric-check.sh`). The long git command could then leave the skill. Take it when that file is next opened, or when the command shows another defect.
 
 ## Files read
 

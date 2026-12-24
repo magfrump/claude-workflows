@@ -982,16 +982,17 @@ verdict and adds no check.
 **Open points.** Every merge entry has, right after its `**If you say no:**` line, one line
 `**Open points:** WHAT. You are asked because REASON.`, in place of the grammar's `**Why it's
 yours:**` line, in the cycle's own words, never a quote. Read its two sources on the branch, the
-rubric and the loop's research doc, with `git -C WT show 'TIP:PATH'`. WHAT names each point below
-that holds for TIP, the weightiest first, in plain words, with the option that acts on it (a
-commit is named once, with every point it meets):
+rubric and the loop's research doc, to their end: send `git -C WT show 'TIP:PATH'` to a file in
+the orchestrator's directory and read that (the Bash tool shortens a long output). WHAT names
+each point below that holds for TIP, the weightiest first, in plain words, with the option that
+acts on it (a commit is named once, with every point it meets):
 - a `rubric` line reads `open` or `stale`, or `unread` for a fault in the file, or counts paths
   outside `docs/` with no rubric ([3]; the row or the reason stays in `**How it was
   reviewed:**`);
 - commits no review pass read ([3]), each with its changed lines. Send the output of
-  `git -C WT -c log.showSignature=false log --no-color --full-history --sparse --remerge-diff --shortstat -p --format=%h STAMP..TIP --not refs/heads/main -- ':(top)' ':(top,exclude)docs/reviews/' ':(top,exclude)docs/working/'`
+  `git -C WT -c log.showSignature=false log --no-color --full-history --sparse --remerge-diff --submodule=short --shortstat -p --format=%h STAMP..TIP --not refs/heads/main -- ':(top)' ':(top,exclude)docs/reviews/' ':(top,exclude)docs/working/'`
   (or `refs/heads/master`) to a file in the orchestrator's directory, then read only
-  `grep -aE '^([0-9a-f]+$|diff --git | [0-9]+ files? changed)' FILE`: each hash followed by a
+  `grep -aE '^([0-9a-f]+$|diff --git |diff: warning| [0-9]+ files? changed)' FILE`: each hash followed by a
   `diff --git` line is one (under a merge, a file resolved by hand). STAMP is the `Commit:` line
   of the newest rubric a `rubric` line names, hex only and an ancestor of TIP. When the brief's
   deliverable is a file under `docs/working/`, run it with that path alone after `--` too. The
@@ -1005,13 +1006,14 @@ commit is named once, with every point it meets):
   foresaw it is named by its Q-ID and settles nothing;
 - the merge leaves something one `git revert` does not undo ([2] or [3]);
 - the entry's own text gives another reason to prefer [2] or [3].
-A point whose source could not be read (no usable STAMP beside a rubric, a git call that failed
-or warned, an `unread` line naming a failed read, a `--marker` skip) reads "not checked: WHY".
-One that an owner answer the Rules name asks for or settles reads "settled by you: POINT
-(WHERE)", WHERE its Q-ID and option, if any, and PATH:LINE; an approval of an earlier tip
-settles nothing about code changed since. With no point, none "not checked" and none settled,
-WHAT is "none that the record shows"; with only settled ones, "none open; settled by you: ...".
-Never say that there is nothing to decide, or that the change is safe.
+A point whose source could not be read (no usable STAMP beside a rubric, a file not read to its
+end, a git call that failed or warned, a `diff: warning` in FILE, an `unread` line naming a
+failed read, a `--marker` skip) reads "not checked: WHY". One that an owner answer the Rules
+name asks for or settles reads "settled by you: POINT (WHERE)", WHERE its Q-ID and option, if
+any, and PATH:LINE; an approval of an earlier tip settles nothing about code changed since. With
+no point, none "not checked" and none settled, WHAT is "none that the record shows"; with only
+settled ones, "none open; settled by you: ...". Never say that there is nothing to decide, or
+that the change is safe.
 The [3] row says what a bare [3] asks for: every point marked [3], if it says nothing else; with
 no such point, that [3] needs a note. When the brief has used its last dispatch, the line says
 that [3] and [4] start no new loop run.
@@ -1019,11 +1021,11 @@ REASON is the first of these that applies: the gate refused PATH (its `deny` lin
 quoted lines at the end); the approved tip changed, for a re-asked entry; the change edits gate
 code (PATH), for a `merge-gate-` heading; this repo's `Build-loop policy:` is review or unset;
 the brief's stated reason ("its brief says ..."); the reason on the `8.` line (for a failed
-check's fix brief, the `10.` line) of the record that wrote the brief ("the cycle record says
-..."); else "its brief says review, without giving a reason". This line never says that the
-floor or a gate rule holds a path unless a gate line for TIP shows it; where a stated reason
-claims that, give only the kind of file it names. The line is the cycle's reading: it changes no
-verdict and removes no option.
+check's fix brief, the `10.` line, or the next record's `0.` line after a refused land) of the
+record that wrote the brief ("the cycle record says ..."); else "its brief says review, without
+giving a reason". This line never says that the floor or a gate rule holds a path unless a gate
+line for TIP shows it; where a stated reason claims that, give only the kind of file it names.
+The line is the cycle's reading: it changes no verdict and removes no option.
 
 **A merge refused for files in the main checkout.** When `--merge`, with or without
 `--approved`, refuses with `holds an untracked or ignored PATH, a path the merge adds` or

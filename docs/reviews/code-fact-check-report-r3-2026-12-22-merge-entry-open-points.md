@@ -1,648 +1,483 @@
+Commit: 57528709
+
 # Code Fact-Check Report
 
-**Repository:** /workspace (worktree `/workspace/.worktrees/wt-2026-12-22-merge-entry-open-points`)
-**Commit:** 7c56d451
-**Scope:** `git diff main...HEAD` on feat/merge-entry-open-points, `docs/reviews/` left out, plus the three commit messages
-**Checked:** 2026-12-22
-**Total claims checked:** 35
-**Summary:** 22 verified, 6 mostly accurate, 1 stale, 6 incorrect, 0 unverifiable
+**Repository:** /workspace/.worktrees/wt-2026-12-22-merge-entry-open-points (feat/merge-entry-open-points)
+**Scope:** `git diff main...HEAD` (merge base ecc696df), `docs/reviews/` left out; commit messages 95abf87e and 57528709
+**Checked:** 2026-12-24 UTC (local 2026-12-23)
+**Total claims checked:** 24
+**Summary:** 20 verified, 1 mostly accurate, 1 stale, 1 incorrect, 1 unverifiable
 
-The six Incorrect verdicts have one root cause. The skill's git command dropped the draft's `--sparse`, and it then misses a merge of main that kept the branch's own side, once main has moved past the commit that was merged. The author's test and most of its evidence never put main in that position.
+No defect found in the skill text or the test. All four non-verified claims are in the research doc. No claim matches a logged hallucination pattern.
 
-**Execution provenance (all `executed` claims).** Scripts and raw output are in `LOGS` = `/tmp/claude-1000/s/673972873223/scratchpad/2026-12-22-merge-entry-open-points/fc-final.logs.4vm6fc/`.
-- Each run was `bash fcf_N.sh > fcf_N.log 2>&1`, started in LOGS. Each script first makes and enters its own `fc-final.*` scratch directory.
-- Exit code was 0 for N = 1, 2, 5, 6, 7, 9, 10, 11 and 12. The exit code of fcf_3 was not recorded; its last probe (the "containing merge" lines) errored and is not used here.
-- Times were 2026-12-23T04:25Z to 04:29Z, with git 2.39.5.
-- Inner exit codes, such as the mutated tests' `exit 1`, are printed in the logs.
+**Provenance for every `executed` claim.** Git is 2.39.5. S = `/tmp/claude-1000/s/756918319133/scratchpad/2026-12-22-merge-entry-open-points/r3`. `S/cmd.sh` extracts the command and the filter from the skill text itself, then runs them.
 
-"Same tree" below always means the tree outside `docs/reviews/` and `docs/working/`.
+| Run | Command | cwd | Exit | UTC | Output |
+|---|---|---|---|---|---|
+| E1 scratch repo | `bash S/scratch.sh` | S/repo | 0 | 01:05:40 | `S/out-scratch.txt` |
+| E2 real tips | `bash S/tips.sh` | worktree | 0 | 01:05:40 | `S/out-tips.txt` |
+| E3 80 merges | `bash S/many.sh` | worktree | 0 | 01:05:40 | `S/out-many.txt` |
+| E4 main not moved, and NUL byte | `bash S/extra.sh` | S/repo2 | 0 | 01:05:40 | `S/out-extra.txt` |
+| E5 mutations | `bats -f 'Open points line on every merge entry' test/scripts/build-loop-orchestrator.bats` | S/mut (archive of HEAD) | per claim | 01:01:39 | `S/bats-*.txt` |
+| E6 suite | `timeout 480 scripts/run-tests.sh --jobs 4 test/scripts/build-loop-orchestrator.bats` | worktree | 0, 76 ok, 0 not ok | 01:05:23 | `S/suite.txt` |
+| E7 counts | `scripts/questions.sh counts --since 2026-01-01` over the 782b3b75 questions files | S/q | not recorded | 01:05:40 | `S/out-counts.txt` |
 
 ---
 
-## Claim 1: "merge entries' `Open points` line added to the register and the success test"; "in place of `Why it's yours` (step 7 of `skills/dev-cycle/SKILL.md`)"
+## Claim 1: "on merge entries, the `**Open points:**` line in place of `Why it's yours` (step 7 of `skills/dev-cycle/SKILL.md`)"; success test names the line
 
-**Location:** `docs/audiences/owner.md:21-22`, `:54-57`, `:138-140`
+**Location:** `docs/audiences/owner.md:55-57`, `:138-140`, `:8-9`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers that both places name the line and that step 7 says the same; does not establish that readers can use the line.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers agreement with step 7 and the grammar, and that both named places were edited; does not establish that an owner can in fact answer from those lines alone.
 
-Step 7 says "in place of the grammar's `**Why it's yours:**` line" (`skills/dev-cycle/SKILL.md:977-978`). The success test now reads "`If you say no`, a merge entry's `Open points` line and the table alone" (`docs/audiences/owner.md:138-139`).
+Step 7 says "in place of the grammar's `**Why it's yours:**` line" (`skills/dev-cycle/SKILL.md:982-984`). The grammar has `- **Why it's yours:** <what only the user can decide — omit if obvious>` (`global-instructions/CLAUDE.md:247`). The `Changes` note names exactly the two places edited.
 
-**Evidence:** `docs/audiences/owner.md:21-22`, `docs/audiences/owner.md:54-57`, `docs/audiences/owner.md:138-140`, `skills/dev-cycle/SKILL.md:976-978`
+**Evidence:** `docs/audiences/owner.md:52-57`, `skills/dev-cycle/SKILL.md:982-984`, `global-instructions/CLAUDE.md:247`
 
 ---
 
-## Claim 2: The F21 row equals the text in the threat-model refresh doc
+## Claim 2: F21 row: "bounded only by the cc-isolated container (...), `permissions.deny` and the hooks; ... cc-isolated has no Claude Code sandbox (decision-log rows 53 and 88)"
 
-**Location:** `docs/working/plan-build-loop-handoff.md:148`
-**Type:** Reference
+**Location:** `docs/working/plan-build-loop-handoff.md:149`
+**Type:** Reference / Configuration
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers byte equality of the one `| F21 |` row and that log rows 53 and 88 support "no Claude Code sandbox"; does not re-test the container's bounds.
+**Verification mode:** static
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers byte identity with the source row and support from log rows 53 and 88; does not establish the container's live openness to each path named.
 
-`diff` of the two rows is empty, and the plan has exactly one such row. Row 88 opens "cc-isolated keeps no Claude Code Bash sandbox" (`docs/decisions/log.md:111`).
+A `diff` of this row against the F21 row in the refresh doc's "For the dev cycle" 1 is empty. Row 88 says "cc-isolated keeps no Claude Code Bash sandbox" and "The boundary stays as row 53 records it for cc-isolated: `permissions.deny` and the hook, with no sandbox". Row 53 says "a glob spelling gets past both matchers anyway", which supports "Bash can get round them".
 
-**Evidence:** `docs/working/plan-build-loop-handoff.md:148`, `docs/decisions/log.md:76`, `docs/decisions/log.md:111`, `LOGS/fcf_12.log`
+**Evidence:** `docs/working/plan-build-loop-handoff.md:149`, `docs/working/research-2026-12-22-threat-model-checks-refresh.md` ("For the dev cycle" 1), `docs/decisions/log.md` rows 53 and 88
 
 ---
 
-## Claim 3: "`...threat-model-checks-refresh.md` replaces checks C2, C3 and C8 and row R2 here; read it first."
+## Claim 3: "replaces checks C2, C3 and C8, row R2, row R8's trigger and the "4-7 | R2" script line here; read it first"
 
 **Location:** `docs/working/research-2026-11-20-threat-model-walkthrough-prep.md:7`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the four parts named; does not establish that they are the only parts replaced. The target also replaces three places that repeat R2's old bound (the "4-7 | R2" script line, a clause of §6's Scope bullet, the R2 clause of "Worth raising when filing") and row R8's trigger.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers each item listed; does not establish that the list is complete. The refresh doc's opening also retires two clauses that repeat R2's old bound.
 
-The target's own headline is the same list: "checks C2, C3 and C8 in its §4, and row R2 of its §3". It lists the others itself, so a reader who follows the pointer finds them.
+The words match the refresh doc's item 3: "(replaces checks C2, C3 and C8, row R2, row R8's trigger and the "4-7 | R2" script line)". The two unlisted places are the clause of §6's "Scope" bullet and the R2 clause of "Worth raising when filing".
 
-**Evidence:** `docs/working/research-2026-12-22-threat-model-checks-refresh.md:3`
+**Evidence:** `docs/working/research-2026-11-20-threat-model-walkthrough-prep.md:7,34,40,79`, `docs/working/research-2026-12-22-threat-model-checks-refresh.md:1` and "For the dev cycle" 2 and 3
 
 ---
 
-## Claim 4: "Nothing that runs reads the new line: `--approved` reads the heading and the answer, `--check-answer` the answer. The new test case runs `--check-answer` on entries that hold the line."
+## Claim 4: "Every rule of the draft holds, or its loss is named below", with the departures list
 
-**Location:** `docs/working/research-2026-12-22-merge-entry-open-points.md:11`
-**Type:** Architectural
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers `scripts/`, `hooks/` and `workflows/`; does not cover sessions that read entries as prose.
-**Legibility-target:** for-orchestrator-synthesis
-
-A grep for `Open points` in those directories prints nothing. `approval()` tests the `check_answer` result, then `[[ "$ANSWER_HEADING" == "$1 · $s" ]]` (`scripts/build-loop.sh:1990-2015`). The test's three specimens each return `keep Q-120`.
-
-**Evidence:** `scripts/build-loop.sh:1990-2015`, `test/scripts/build-loop-orchestrator.bats:1704-1713`, `LOGS/fcf_9.log`, `LOGS/fcf_6.log`
-
----
-
-## Claim 5: "the Q-487 merge (6977b1a4) changed the skill. It touched none of the sentences this unit edits, and the draft's anchors are all still there."
-
-**Location:** `docs/working/research-2026-12-22-merge-entry-open-points.md:13`
+**Location:** `docs/working/research-2026-12-22-merge-entry-open-points.md:18`, `:59-78`
 **Type:** Reference
 **Verdict:** Verified
-**Confidence:** High
+**Confidence:** Medium
 **Verification mode:** static
-**Scope:** Covers 6977b1a4's diff of `skills/dev-cycle/SKILL.md`; does not cover later merges to main (none of them touches the skill either).
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers a clause-by-clause comparison of the draft's paragraph and four clauses with the skill; does not establish that every wording change is listed.
 
-That diff (12 lines added, 7 removed) changes the release paste, section 7c, the GATE_CODE regex and the record template (paraphrased — no quote available because the change is spread over six hunks). It changes none of the four edited clauses.
+I found no lost rule that goes unnamed (paraphrased — no quote available because the comparison spans about 90 lines across two files). Three small unlisted changes lose nothing:
+- An earlier approval is "named by its Q-ID", where the draft had it "quoted here".
+- `--no-color` is added to the command.
+- The `git show 'TIP:PATH'` reading command is added.
 
-**Evidence:** `skills/dev-cycle/SKILL.md:926`, `skills/dev-cycle/SKILL.md:929`
+**Evidence:** `docs/working/research-2026-12-22-single-live-option-entries.md:203` onward, `skills/dev-cycle/SKILL.md:982-1026`
 
 ---
 
-## Claim 6: "Every rule of the draft holds, or its loss is named below."
+## Claim 5: "H1 to H4 rule out nothing below: no option adds a gate or a script."
 
-**Location:** `docs/working/research-2026-12-22-merge-entry-open-points.md:18`
-**Type:** Invariant
+**Location:** `docs/working/research-2026-12-22-merge-entry-open-points.md:33`
+**Type:** Reference
 **Verdict:** Incorrect
 **Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers one draft rule, that a merge resolved by hand counts even when it kept the branch's side; the other rules are checked in Claims 14 and 25-27.
-**Legibility-target:** for-author
-
-The draft lists merges with `log --first-parent --merges --sparse --remerge-diff` (`docs/working/research-2026-12-22-single-live-option-entries.md:220-222`). Its Gotchas say why: "`--sparse`, without which git skips a merge that kept the branch's own side of every conflict (d6395450 is a real case)" (`:314`). The new command loses such merges when main has moved on (Claim 24a). Neither "Departures" nor "Known limits" names that loss, and the departure note says there is none (Claim 13a).
-
-**Evidence:** `docs/working/research-2026-12-22-single-live-option-entries.md:220-222`, `docs/working/research-2026-12-22-single-live-option-entries.md:314`, `LOGS/fcf_1.log`, `LOGS/fcf_9.log`
-
----
-
-## Claim 7: Option b "Finds what the draft's finds: yes"; "b is shorter and never worse on the evidence below."
-
-**Location:** `docs/working/research-2026-12-22-merge-entry-open-points.md:40`, `:44`
-**Type:** Behavioral
-**Verdict:** Incorrect
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers what each command finds; "shorter" is true, and the two agree on all 68 replayed build-loop tips (Claim 19).
-**Legibility-target:** for-author
-
-On `d6395450^1..d6395450`, the last row of the doc's own evidence table, with the doc's stated base `MERGE^1` (79c8a6a6f, the first parent of dfc78e9ab, which brought it to main):
-- the skill's command prints nothing;
-- the draft's merge command prints `d63954508` and one `diff --git` line;
-- the skill's command with `--sparse` added prints it too.
-
-So b is worse on that row.
-
-**Evidence:** `LOGS/fcf_9.log`, `LOGS/fcf_2.log`
-
----
-
-## Claim 8: "`git diff STAMP TIP` ... also counts what a merge of main brought in (78 files outside `docs/` on Q-480)"
-
-**Location:** `docs/working/research-2026-12-22-merge-entry-open-points.md:41`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the count for tip 822bfd9a1f5d with its go-ahead-probe rubric's stamp 67c7415b; does not re-check that none of the 78 came from the loop's own commits.
-**Legibility-target:** for-orchestrator-synthesis
-
-The run printed `outside-docs=78`.
-
-**Evidence:** `LOGS/fcf_9.log`
-
----
-
-## Claim 9: "S2: cost scales with what is loaded each cycle"
-
-**Location:** `docs/working/research-2026-12-22-merge-entry-open-points.md:46`
-**Type:** Reference
-**Verdict:** Mostly accurate
-**Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the paraphrase of S2 only; does not judge the choice it supports.
 **Legibility-target:** for-author
+**Scope:** Covers the stated reason only; does not refute the conclusion that H1 to H4 rule out no option, and changes no choice made.
 
-S2 reads "Cost scales by passes, tasks and rounds: add no new mandatory agent dispatch per pass and no more than about 30 lines to always-loaded context" (`docs/constraints.md:16`, excerpt; the line goes on with an "unless" clause — read). The precise version is that S2 limits agent dispatches and always-loaded context. A skill loaded each cycle is an extension of that, not S2's own words.
+The first table under that sentence has option d, "A script or a gate line that prints them", rejected because "the brief rules out script changes". So one option does add a script or gate line. The accurate form is "no kept option adds a gate or a script". Impact is low: one clause in a working doc.
 
-**Evidence:** `docs/constraints.md:16`
-
----
-
-## Claim 10: Sizes: 46 net lines, 4,093 bytes, 51 added and 5 removed, 124,407 to 128,500; paragraph 44 lines and 3,871 bytes (42 and 3,565 before review); draft 46 and 3,925
-
-**Location:** `docs/working/research-2026-12-22-merge-entry-open-points.md:50-51`, `:98`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers every size figure at 782b3b75, cbab1902 and 7c56d451, the paragraph counted without its trailing blank line; does not cover token counts.
-**Legibility-target:** for-orchestrator-synthesis
-
-`wc` gives 124407 and 128500 bytes, and `--numstat` gives 51 and 5. The paragraph with its trailing blank line is 45/3872 now and 43/3566 at cbab1902. The draft block is 46/3925.
-
-**Evidence:** `LOGS/fcf_5.log`, `skills/dev-cycle/SKILL.md:976-1019`
+**Evidence:** `docs/working/research-2026-12-22-merge-entry-open-points.md:33`, option d in the table under choice 1
 
 ---
 
-## Claim 11: "Each of the seven has a case among the design doc's 26 entries: ... 'removes' (Q-462), 'not undone by a revert' (Q-467) and 'other' (Q-452). Settled points have Q-486."
-
-**Location:** `docs/working/research-2026-12-22-merge-entry-open-points.md:55`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the design doc's table; does not re-derive that table from the entries.
-**Legibility-target:** for-orchestrator-synthesis
-
-The table's rows read "unreviewed, removes" (Q-462), "unreviewed (document), limit, not undone by a revert" (Q-467) and "limit, other" (Q-452). Q-486 reads "none: Q-484 [2] settled its gap".
-
-**Evidence:** `docs/working/research-2026-12-22-single-live-option-entries.md` ("The entries" table)
-
----
-
-## Claim 12: "`--full-history` stays although removing it changed no output on git 2.39.5"
+## Claim 6: "`--full-history` stays although removing it changed no output on git 2.39.5"
 
 **Location:** `docs/working/research-2026-12-22-merge-entry-open-points.md:57`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** Medium
 **Verification mode:** executed
-**Scope:** Covers 48 scratch repos, one `-s ours` side merge and the new test; does not establish it for every history shape or other git versions.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the new test's fixture on git 2.39.5; does not re-establish the claim on real tips or other git versions.
 
-Output was identical in all 48 repos and in the `-s ours` case. The new test still passes with the flag removed, so the test does not pin it.
+With `--full-history` cut from a copy of the skill, the new case still passes (E5, exit 0). So no test pins this flag, which fits the doc's account.
 
-**Evidence:** `LOGS/fcf_9.log`, `LOGS/fcf_6.log`
-
----
-
-## Claim 13a: "The draft's `--sparse` is gone: with `--full-history` it changed none of the commits listed with a diff."
-
-**Location:** `docs/working/research-2026-12-22-merge-entry-open-points.md:61`
-**Type:** Behavioral
-**Verdict:** Incorrect
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the flag's effect in general; on the 68 real build-loop tips the statement does hold (0 differ).
-**Legibility-target:** for-author
-
-In 48 scratch repos, the command without `--sparse` missed the kept merge in 12. With `--sparse` it matched the per-commit ground truth in all 48. `--sparse` also brings back d6395450 (Claim 7). Adding it changed nothing on the 68 real tips.
-
-**Evidence:** `LOGS/fcf_1.log`, `LOGS/fcf_2.log`, `LOGS/fcf_9.log`, `LOGS/fcf_12.log`
+**Evidence:** `S/bats-no-full-history.txt`
 
 ---
 
-## Claim 13b: "a side branch's own commits are listed by hash"; "A side branch that changed only `docs/reviews/` or `docs/working/` no longer counts"
+## Claim 7: The tip table's "Printed" column, and "The first five rows and the last were run again with the command and filter the skill now has, with the same result"
 
-**Location:** `docs/working/research-2026-12-22-merge-entry-open-points.md:61`
+**Location:** `docs/working/research-2026-12-22-merge-entry-open-points.md:81-94`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers side branches forked from main and merged with or without `-s ours`; does not cover a side branch whose commits main already holds.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers all seven rows and that each of the first six STAMPs is the tip's rubric `Commit:` line; does not cover the "not merged" labels (Claim 8).
 
-A merged side branch printed its code commit with a `diff --git` line. Its commit that changed only `docs/working/` was not printed.
-
-**Evidence:** `LOGS/fcf_2.log`
-
----
-
-## Claim 14: The "Departures" list and its "Wording only" entry cover the changes from the draft
-
-**Location:** `docs/working/research-2026-12-22-merge-entry-open-points.md:62-76`
-**Type:** Reference
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers a clause-by-clause comparison with the draft and its four extra clauses, `--sparse` aside (Claims 6 and 13a). Every listed item except Claims 13a and 16 is described correctly.
-**Legibility-target:** for-author
-
-No other rule is lost, but four changes are not listed:
-- The docs-only form changed from "no review record, docs only" to "no review pass read it (docs only, so none was required)", which claims more (Claim 25).
-- "a failed git call" became "a git call that failed or warned".
-- "[3] starts no new pass" became "[3] and [4] start no new loop run".
-- "the reason in the record's `8.` line" became "the reason on the `8.` line of the record that wrote the brief".
-
-**Evidence:** `docs/working/research-2026-12-22-single-live-option-entries.md` ("Criterion 4"), `skills/dev-cycle/SKILL.md:991-992`, `skills/dev-cycle/SKILL.md:1002-1003`, `skills/dev-cycle/SKILL.md:1010-1011`, `skills/dev-cycle/SKILL.md:1015-1016`
-
----
-
-## Claim 15: "the gate also closes a row whose Status says `Open` or `Stands` when its author note qualifies"; "patches ran to 98,678 bytes on one tip"
-
-**Location:** `docs/working/research-2026-12-22-merge-entry-open-points.md:68-69`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** The closing rule holds for amber rows only (a red needs an answered Q-ID) and was read, not run; the byte figure was run.
-**Legibility-target:** for-orchestrator-synthesis
-
-For an amber, `classify` returns `("closed", $qids)` on a Q-ID, override, TODO, roadmap or trigger word, whatever the Status word. The lib's comment says "An amber, whatever its first word, closes on a qualifying author note". The largest output over the 68 tips was 98,678 bytes, at 565bcb9c.
-
-**Evidence:** `scripts/lib/rubric-check.sh` (`rubric_parse`, sub `classify`), `LOGS/fcf_5.log`
-
----
-
-## Claim 16: "Known limits": "A `Commit:` stamp that is valid but wrong goes unseen, as the gate's own fix count has it."
-
-**Location:** `docs/working/research-2026-12-22-merge-entry-open-points.md:74`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the two limits named and the comparison with the gate; the list also leaves out the limit in Claim 24a.
-**Legibility-target:** for-author
-
-Both limits are real. The comparison is loose, because the gate never reads the `Commit:` line. Its count starts at the rubric file's last change: `last="$(gate_git rev-list -1 "$sha" "^$base" -- "$f")"` (`scripts/lib/rubric-check.sh`, `rubric_lines`; excerpt, function read to its end). The precise version: the gate's fix count has a similar blind spot, a fix committed before the rubric's last edit.
-
-**Evidence:** `scripts/lib/rubric-check.sh` (`rubric_lines`), `scripts/build-loop.sh:2470-2530`
-
----
-
-## Claim 17: Real tips table, first six rows
-
-**Location:** `docs/working/research-2026-12-22-merge-entry-open-points.md:84-89`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers stamps, hashes and line counts, with `MERGE^1` as base for merged tips; the seventh row is Claim 18.
-**Legibility-target:** for-orchestrator-synthesis
-
-All six rows reproduce through the skill's command and filter: 6cfd5a3d 27/15, 8e60e6c2 9/2, 4365118b 19/14, b74eb930 7/5, nothing, nothing. The design doc's path alone gives 64d62b3d, 49/39. The stamps match the rubrics' `Commit:` lines.
-
-**Evidence:** `LOGS/fcf_3.log`
-
----
-
-## Claim 18: "d6395450 (kept its own side of a conflict) | its first parent | itself, one file", under "For a tip already merged, `MERGE^1` stands in for `refs/heads/main`"
-
-**Location:** `docs/working/research-2026-12-22-merge-entry-open-points.md:90`, with `:80` and `:92`
-**Type:** Behavioral
-**Verdict:** Incorrect
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the row under the base rule stated above the table; the row does reproduce with another base, the merge's own second parent.
-**Legibility-target:** for-author
-
-| Base after `--not` | Printed |
+| Tip | Hashes followed by a `diff --git` line (E2) |
 |---|---|
-| 79c8a6a6f, the `MERGE^1` of dfc78e9ab | nothing |
-| `d6395450^2` (cebb32cde) | d63954508, 1 file, 100 deletions |
+| 8386920a | 6cfd5a3d, 27 insertions and 15 deletions |
+| b6bbb898 | 8e60e6c2, 9 and 2 |
+| 6f47bd1b | 4365118b, 19 and 14 |
+| f1ff9b7e | b74eb930, 7 and 5 |
+| e3316992 | none |
+| ab6ef295^2 | none; for its research doc alone, 64d62b3d, 49 and 39 |
+| d6395450 | itself, one file; nothing at all without `--sparse` |
 
-The second base is the case where main's tip is exactly the merged commit, which hides the defect. The doc does not say it used a different base for this row. Line 92's "run again ... with the same result" has the same problem for "the last".
+The command also prints bare hashes with no diff line. The table rightly leaves them out.
 
-**Evidence:** `LOGS/fcf_9.log`, `LOGS/fcf_3.log`
+**Evidence:** `S/out-tips.txt`; the without-`--sparse` run of d6395450 was seen on the terminal only (0 bytes)
 
 ---
 
-## Claim 19: "Of the 80 newest build-loop merges, 68 have a rubric with a usable stamp. On all 68 ... named the same commits; 30 had at least one. So none of them holds an unread side branch"
+## Claim 8: "6f47bd1b (Q-501, not merged)" and "f1ff9b7e (Q-500, not merged)"
 
-**Location:** `docs/working/research-2026-12-22-merge-entry-open-points.md:94`
-**Type:** Behavioral
-**Verdict:** Verified
+**Location:** `docs/working/research-2026-12-22-merge-entry-open-points.md:88-89`
+**Type:** Staleness
+**Verdict:** Stale
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers main at 782b3b75; does not establish equivalence outside this sample, which holds no merge of the kind in Claim 24a.
-**Legibility-target:** for-orchestrator-synthesis
+**Legibility-target:** for-author
+**Scope:** Covers the merge state at ecc696df, which this branch has merged in; does not affect the printed results, which hold with `MERGE^1`.
 
-The replay printed `total=80 usable=68 same_as_draft=68 nonempty=30`. A wider scan of all 226 build-loop merges on main, 38 with a merge on the branch, also found no commit the command missed. The miss has therefore not yet happened on a build-loop branch.
+Both tips are ancestors of ecc696df but not of 782b3b75. They landed on 2026-12-23 as f54d2405 (`feat/cc-mod-check`) and 2105ca8b (`fix/override-log-silent-skips`). Following the table as labelled, with `refs/heads/main`, now prints nothing for either tip. The `MERGE^1` rule stated above the table now applies to them.
 
-**Evidence:** `LOGS/fcf_5.log`, `LOGS/fcf_7.log`
+**Evidence:** `S/out-tips.txt` (last two blocks); `git merge-base --is-ancestor` for each tip against ecc696df and 782b3b75
 
 ---
 
-## Claim 20: The new case fails on the old skill at "no single Open points paragraph", the two updated cases fail at their changed phrase, and removing `--remerge-diff` or `--not refs/heads/main` fails on the hashes
+## Claim 9: "Of the 80 newest build-loop merges, 68 have a rubric with a usable stamp. On all 68 ... named the same commits; 30 had at least one."
 
 **Location:** `docs/working/research-2026-12-22-merge-entry-open-points.md:96`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers these mutations in a scratch clone at 7c56d451; does not establish that the test catches other weakenings (Claim 28).
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers commit and hand-resolved-merge lists for those merges at 782b3b75; does not compare the draft's separate side-branch check.
 
-All five failures reproduced with the stated messages. On the unmodified branch the whole suite passes, 71 of 71.
+My own reimplementation printed `merges 80 usable 68 nonempty 30 differing 0`.
 
-**Evidence:** `LOGS/fcf_6.log`, `LOGS/fcf_10.log`
+**Evidence:** `S/out-many.txt`, `S/many.sh`
 
 ---
 
-## Claim 21: Gotchas: the failure-pattern grep and its readings, and "`--not refs/heads/main` prints nothing for a tip that main already holds"
+## Claim 10: "With the skill of 782b3b75, the new case fails at "no single Open points paragraph", and the two updated cases fail at their changed phrase. With `--sparse`, `--remerge-diff` or `--not refs/heads/main` taken out of the command, the new case fails on the hashes."
 
-**Location:** `docs/working/research-2026-12-22-merge-entry-open-points.md:102-106`
+**Location:** `docs/working/research-2026-12-22-merge-entry-open-points.md:98`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the grep's three hits, their one-line readings and the `--not` behavior; does not cover the zsh note at `:107`.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers one flag removed at a time and the whole old skill; does not cover removal of `-a` from the filter, which the fixture (no NUL byte) does not exercise.
 
-The grep matches exactly FP-184, FP-212 and FP-213, and the readings fit. d6395450 with base `refs/heads/main` printed nothing.
+- **Unmutated:** exit 0.
+- **Each of the three flags removed:** exit 1 at the `[ "$got" = ... ]` line, with the "want side ..., code ..., kept ..." message.
+- **Old skill, new case:** "no single Open points paragraph".
+- **Old skill, the two updated cases:** both fail as `missing:` followed by the changed phrase, one the step 10 clause and one the step 7 bullet.
 
-**Evidence:** `docs/failure-patterns.md:326`, `docs/failure-patterns.md:354-355`, `LOGS/fcf_3.log`
+**Evidence:** `S/bats-base.txt`, `S/bats-no-sparse.txt`, `S/bats-no-remerge-diff.txt`, `S/bats-no-not_refs_heads_main.txt`, `S/bats-old.txt`; the two updated cases' output was seen on the terminal only
 
 ---
 
-## Claim 22a: "144 of 148 answers were [1] before the line existed."
+## Claim 11: "gains 47 lines and 4,146 bytes (52 lines added, 5 removed; 129,448 to 133,594 bytes). The paragraph is 45 lines and 3,924 bytes of that, against the draft's 46 and 3,925."
 
-**Location:** `docs/working/research-2026-12-22-merge-entry-open-points.md:123`
-**Type:** Staleness
-**Verdict:** Stale
+**Location:** `docs/working/research-2026-12-22-merge-entry-open-points.md:100`
+**Type:** Configuration
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers all figures, and the earlier "42 lines, 3,565 bytes before review"; does not judge whether the size is justified.
+
+`wc` gives 1540 lines and 129448 bytes at ecc696df, and 1587 and 133594 at HEAD; numstat is 52/5. The paragraph is 46 lines and 3925 bytes with its trailing blank line, so 45 and 3924 without. The draft is 46 and 3925 with no trailing blank. At cbab1902 the paragraph is 43 and 3566 with the blank, so 42 and 3565.
+
+**Evidence:** `skills/dev-cycle/SKILL.md:982-1026`; `git diff --numstat ecc696df HEAD`
+
+---
+
+## Claim 12: "Its one behavioural defect, the missing `--sparse`, is fixed and tested."
+
+**Location:** `docs/working/research-2026-12-22-merge-entry-open-points.md:104`
+**Type:** Reference
+**Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the count only; the point it supports (an all-[1] record proves nothing) is unaffected.
 **Legibility-target:** for-author
+**Scope:** Covers what pass 2 found about how the command and filter behave; does not verify the 32-minute figure (the handoff commit says only "past the 30-minute limit").
 
-The figure was the design doc's. `questions.sh counts --since 2026-01-01`, run on this branch, now gives 153 answered merge entries, 149 with the first option. The line does not exist in any entry yet, so "before the line existed" already covers more than 148. Date the figure or update it.
+`--sparse` is fixed and tested (Claim 10). Pass 2 also found a second, smaller behavioural fault. Rubric row A13 reads "A NUL byte in a patch makes the filter print no hashes, with exit 0". I reproduced it: without `-a`, grep prints only "binary file matches" and exits 0. It is fixed by `grep -aE` but not tested. The precise version is "its one red defect", or name both.
 
-**Evidence:** `LOGS/fcf_12.log`, `docs/working/research-2026-12-22-single-live-option-entries.md:305`
+**Evidence:** `docs/reviews/code-review-rubric-2026-12-22-merge-entry-open-points.md` rows R1 and A13, `S/out-extra.txt`
 
 ---
 
-## Claim 22b: The watch text otherwise carries the falsifier in `watching.md`'s grammar, and "The line takes effect at the next image release"
+## Claim 13: "The second dispatch merged main in and ran pass 3, the confirming one; the rubric (...) holds its result."
 
-**Location:** `docs/working/research-2026-12-22-merge-entry-open-points.md:111-128`
+**Location:** `docs/working/research-2026-12-22-merge-entry-open-points.md:104`
+**Type:** Reference / Staleness
+**Verdict:** Unverifiable
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the rubric as committed at HEAD; does not establish what pass 3 will conclude or that its result will be written there.
+
+The sentence describes the pass now running. At 57528709 the rubric still reads "Commit: cbab1902", "Fact-check runs: 1, 2" and "INCOMPLETE: pass 2 of at most 3 did not finish". So the sentence is not true yet. Committing the pass 3 rubric settles it; if pass 3 does not finish, the sentence must change. The merge of main half is true (6ba26b0a).
+
+**Evidence:** `docs/reviews/code-review-rubric-2026-12-22-merge-entry-open-points.md:1-14`
+
+---
+
+## Claim 14: "149 of 153 answers were [1] at 782b3b75, before the line existed."
+
+**Location:** `docs/working/research-2026-12-22-merge-entry-open-points.md:129`
+**Type:** Configuration
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the repo's own counter over the 782b3b75 questions files; does not audit how the counter classes each entry.
+
+The counter prints `| merge | 155 | 153 | 149 |` (opened, answered, first option).
+
+**Evidence:** `S/out-counts.txt`
+
+---
+
+## Claim 15: "a `rubric` line reads `open` or `stale`, or `unread` for a fault in the file, or counts paths outside `docs/` with no rubric"; the docs-only `none`; "an `unread` line naming a failed read"
+
+**Location:** `skills/dev-cycle/SKILL.md:988-990`, `:997-998`, `:1008-1009`
+**Type:** Reference / Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers every line form `rubric_lines` can print; does not establish that an agent sorts each `unread` reason correctly.
+
+`rubric_lines` (read whole) prints:
+- `rubric $a: open $p $id $tier: $st`
+- `rubric $a: stale $p: $nfix fix(...) commits on $br follow its last change in ...`
+- `rubric $a: none: $br changes $code paths outside docs/ and adds or changes no code-review rubric under docs/reviews/`
+- `rubric $a: none: $br changes only docs/, so no rubric is needed`
+
+The `unread` forms fall into the two groups the paragraph uses:
+- **File faults:** a bad line, no red or amber table, not a regular file.
+- **Failed reads:** could not be read, parsed, sorted or listed.
+
+`build-loop.sh` calls the function as its last step in `--check`.
+
+**Evidence:** `scripts/lib/rubric-check.sh` (`rubric_lines`), `scripts/build-loop.sh:1947`, `:1964`
+
+---
+
+## Claim 16: "each hash followed by a `diff --git` line is one (under a merge, a file resolved by hand)"
+
+**Location:** `skills/dev-cycle/SKILL.md:991-996`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the cases below plus Claims 7 and 9, on git 2.39.5; does not cover octopus merges, submodule changes, a valid but wrong STAMP, or a tip main already holds.
+
+In E1, main moved on after the last merge. The result was the expected set and no other:
+
+| Case | Listed as unread? |
+|---|---|
+| Kept-ours merge | yes |
+| Kept-theirs merge | yes |
+| Hand-edited conflict | yes |
+| Commit touching `docs/working/` and code | yes (only `c.txt` shown) |
+| Side-branch commit | yes |
+| Binary file; mode-only change | yes, both |
+| Records-only commit | no (bare hash) |
+| Clean merge of main; clean side merge; empty marker | no (bare hashes) |
+| Main's own commits | not printed |
+
+Without `--sparse` only the kept-ours merge is lost. In E4, with main still at the merged commit, it is found even without the flag. That matches the doc's "once main has moved past the merged commit".
+
+**Evidence:** `S/out-scratch.txt`, `S/out-extra.txt`, `S/out-tips.txt`
+
+---
+
+## Claim 17: Borrowed terms: "a `--marker` skip", "an owner answer the Rules name", "its `deny` lines", "for a `merge-gate-` heading", "`Build-loop policy:` is review or unset", "the grammar's `**Why it's yours:**` line"
+
+**Location:** `skills/dev-cycle/SKILL.md:983-984`, `:1008-1010`, `:1018-1020`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the grammar, the thresholds and the release timing; does not establish that the re-run would find every wrong "none", since it uses the same command and inherits Claim 24a's miss.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers that each term exists with the meaning used; does not establish that each REASON case will arise in practice.
 
-The heading, `**Needs:** trigger` line and question line match open watch Q-499. The conditions (10 answered entries, one case or two, 8 of the first 10) match the design doc's "Falsifier". The skill says "a gate change merged here runs from the next image release" (Rules, "Scripts run through d6").
+- **`deny` lines:** `rows+=("deny $a ${ss[$i]} $shown: $DENY")` (`scripts/build-loop.sh:1957`).
+- **`--marker` skip:** `echo "skip $a: its marker could not be read"` and its siblings (`scripts/build-loop.sh:1389-1426`).
+- **Owner answer:** the Rules list "a questions file's answer line, an answers file ... or a `docs/decisions/` record naming the owner's call, never a loop's branch or marker" ("One decision per entry"). This matches "WHERE its Q-ID and option, if any, and PATH:LINE".
+- **`merge-gate-`:** step 7's own heading rule, keyed on GATE_CODE.
+- **Policy unset:** `POLICY_LINE='policy review unset: ...'` (`scripts/build-loop.sh:1232-1239`).
+- **`Why it's yours`:** `global-instructions/CLAUDE.md:247`.
 
-**Evidence:** `docs/working/watching.md:364`, `docs/working/research-2026-12-22-single-live-option-entries.md` ("Falsifier"), `skills/dev-cycle/SKILL.md` (Rules)
-
----
-
-## Claim 23: "being an enforcement file alone does not put a path there"
-
-**Location:** `skills/dev-cycle/SKILL.md:931-932`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers `floor()`'s categories; does not list which enforcement files are held for another reason, such as gate code.
-**Legibility-target:** for-orchestrator-synthesis
-
-`floor()` refuses only by `truthrule`, `GATE_CODE`, foreign `docs/working/` or `docs/reviews/` files, the import walk, and paths below such names. It has no enforcement-file category (paraphrased — no quote available because the property is the absence of a branch across the whole function).
-
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1091-1112`
+**Evidence:** `scripts/build-loop.sh:1232-1239,1389-1426,1957`, `scripts/lib/dev-cycle-read.sh:1064`, `skills/dev-cycle/SKILL.md:121` onward
 
 ---
 
-## Claim 24a: "commits no review pass read ... each hash followed by a `diff --git` line is one (under a merge, a file resolved by hand)", for a merge of main that kept the branch's own side
+## Claim 18: "the reason on the `8.` line (for a failed check's fix brief, the `10.` line) of the record that wrote the brief"
 
-**Location:** `skills/dev-cycle/SKILL.md:985-989`
-**Type:** Behavioral
-**Verdict:** Incorrect
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers merges of main whose result has the same tree as the branch parent; merges that also bring in another path are found.
-**Legibility-target:** for-author
-
-The kept merge is dropped when both of these hold:
-1. Main's tip is no longer the commit that was merged.
-2. The merge changed nothing on the branch outside the two records directories: every such path main brought in was a conflict kept as the branch's own.
-
-| Conflict kept as own side | Main's tip is the merged commit | Main has moved on, merge also brings another path | Main has moved on, nothing else outside the records directories |
-|---|---|---|---|
-| text, binary, modify/delete (both directions), rename/rename, add/add | found | found | **missed** (12 of 12 repos) |
-
-- With no other code commit after the stamp, the command and filter print nothing at all, so the entry would read "none that the record shows".
-- The state is ordinary here. In a scratch repo, main brought one conflict plus a `docs/working/` file and then took one more `docs/working/` commit, as each dev-cycle landing does. The merge was missed.
-- `merge -s ours` of main is missed the same way.
-- Likely cause (my reading of git's history simplification, not traced in its source): `--not refs/heads/main` marks the main-side parent as uninteresting, so git compares the merge only with its branch parent, sees no change and skips it.
-- `--sparse` beside `--full-history` fixed all 48 scratch repos and changed none of the 68 real tips. The bare hashes it adds have no `diff --git` line, so the paragraph's reading rule already ignores them. `--show-pulls` did not fix it.
-
-**Evidence:** `LOGS/fcf_1.log`, `LOGS/fcf_2.log`, `LOGS/fcf_9.log`, `LOGS/fcf_11.log`, `LOGS/fcf_12.log`
-
----
-
-## Claim 24b: The same command and filter for code commits, side branches, other hand-resolved merges and records-only branches
-
-**Location:** `skills/dev-cycle/SKILL.md:985-991`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers code, binary, mode-only, rename and empty-file commits, a side branch, records-only and empty commits, and the one-path form; does not cover submodule or textconv settings, nor Claim 24a's shape.
-**Legibility-target:** for-orchestrator-synthesis
-
-Each code commit printed its hash, a shortstat line and a `diff --git` line. A records-only branch printed nothing (grep exits 1). A cleanly merged side branch shows its own commits, and the merge shows as a bare hash. The filter dropped patch bodies and `remerge CONFLICT` lines and lost no hash. The `STAMP` rules match `skills/code-review/references/rubric.md:22` ("The file's first line is `Commit: <reviewed HEAD short SHA>`").
-
-**Evidence:** `LOGS/fcf_2.log`, `LOGS/fcf_3.log`
-
----
-
-## Claim 24c: The filter reads only hashes, file headers and counts
-
-**Location:** `skills/dev-cycle/SKILL.md:987-988`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers what the filter lets through beyond those three kinds; it cannot invent a commit, since patch lines never start with a hex digit or `diff --git`.
-**Legibility-target:** for-author
-
-An unchanged context line whose text starts "3 files changed" passes, because git prints context with a leading space and the pattern ` [0-9]+ files? changed` has no end anchor. The scratch run printed a stray ` 3 files changed`. The effect is at most a wrong-looking count under the right commit.
-
-**Evidence:** `LOGS/fcf_2.log`
-
----
-
-## Claim 25: "The docs-only `none` is this point, as 'no review pass read it (docs only, so none was required)'"
-
-**Location:** `skills/dev-cycle/SKILL.md:991-992`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers what the gate's line supports; does not establish how often a docs-only branch is reviewed without a committed rubric.
-**Legibility-target:** for-author
-
-The gate prints "changes only docs/, so no rubric is needed" (`scripts/lib/rubric-check.sh`, `rubric_lines`). That shows no rubric was committed, not that no pass read the change. "None was required" is supported. The draft's "no review record, docs only" is the precise version.
-
-**Evidence:** `scripts/lib/rubric-check.sh` (`rubric_lines`), `docs/working/research-2026-12-22-single-live-option-entries.md` ("Criterion 4")
-
----
-
-## Claim 26: The paragraph's words for the gate's lines: `open`, `stale`, `unread` (fault or failed read), the `none` that counts paths, `deny`, a `--marker` skip
-
-**Location:** `skills/dev-cycle/SKILL.md:982-984`, `:1002-1003`, `:1012-1013`
+**Location:** `skills/dev-cycle/SKILL.md:1021-1023`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers that each word matches a printed form; does not cover how the cycle ranks them.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers agreement with steps 8 and 10 as merged from ecc696df; does not establish that past records carry a reason in either place.
 
-- `rubric_lines` prints `open`, `stale`, `unread` and "none: $br changes $code paths outside docs/ and adds or changes no code-review rubric".
-- Its `unread` lines split into file faults ("not a regular file", "line N") and failed reads ("could not be read", "parsed", "listed", "sorted"), the split step 7 already uses.
-- `check_line` prints `deny` rows (`scripts/build-loop.sh:1894-1966`), and `marker()` prints `skip $a: WHY` (`scripts/build-loop.sh:1384-1431`).
+Step 8: "the record's `8.` line gives the path or the rule that refuses it, as `(review: REASON)`", and by-choice reasons go there too. Step 10, "The check's result": "its path and any review reason go on the `10.` line, as the `8.` line stays as it landed".
 
-**Evidence:** `scripts/lib/rubric-check.sh` (`rubric_lines`), `scripts/build-loop.sh:1384-1431`, `scripts/build-loop.sh:1894-1966`
+**Evidence:** `skills/dev-cycle/SKILL.md:1185-1191`, `:1532-1545`
 
 ---
 
-## Claim 27: Agreement with the rest of the skill: the research doc, the orchestrator's directory, the last dispatch, policy "review or unset", the `8.` line, the [3] send-back, the final message
+## Claim 19: "being an enforcement file alone does not put a path there"
 
-**Location:** `skills/dev-cycle/SKILL.md:978-979`, `:987`, `:1009-1016`, `:1492-1494`, `:1517-1518`
+**Location:** `skills/dev-cycle/SKILL.md:937-938`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the floor function and one enforcement file; does not list which enforcement files are on the floor for another reason.
+
+`hooks/live-verify-gate.sh:116` lists `init-firewall\.sh` as an enforcement file. The floor tests instruction rules, GATE_CODE, `docs/working/`, `docs/reviews/` and imports, but not the enforcement set. Calling `floor` in the worktree (about 01:06 UTC) gave exit 1 (not refused) for `devcontainer-config/init-firewall.sh`, and exit 0 for `skills/dev-cycle/SKILL.md`.
+
+**Evidence:** `scripts/lib/dev-cycle-read.sh:1064`, `:1091-1108`, `hooks/live-verify-gate.sh:116`; output seen on the terminal only
+
+---
+
+## Claim 20: Step 10: "whose answer carries a note for the loop or is a merge entry's [3], or that offered [4] ... a bare [3] asks for what its row says"; "[3] and [4] start no new loop run"
+
+**Location:** `skills/dev-cycle/SKILL.md:1505-1508`, `:1015-1017`
 **Type:** Architectural
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers that each thing named exists and agrees; does not establish that a past record's `8.` line always gives a reason (the paragraph has a fallback).
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers agreement between steps 7 and 10; does not cover a merge entry filed before this text ships, whose [3] row may not say what a bare [3] asks for.
 
-- The loop prompt force-adds `docs/working/research-$s.md`, and `git -C WT show 'TIP:PATH'` can read it because worktrees share objects.
-- The Rules define `dev-cycle-orchestrator/` as the scratch directory.
-- "DISPATCHED 4 (the cap, D1) or more is never dispatched again" (step 10) supports the last-dispatch sentence.
-- Step 8 writes `(review: REASON)` on the `8.` line; the 2026-12-22 record has examples.
-- Step 7 says "`done` re-dispatches it, naming the ID", which step 10's new clause follows. The clause "with their open points and anything not checked, if any" is as drafted.
-- `Applied:` is used only as the existing ID list, unchanged.
+Step 7 on a merge entry: "`done` re-dispatches it, naming the ID", where 3 reads as `done`. On an entry offering [4], an `unrecognized` answer "re-dispatches as `done`". Step 10 now passes every such [3], so the two agree. The last-dispatch sentence agrees with "A brief `--status` read with DISPATCHED 4 (the cap, D1) or more is never dispatched again".
 
-**Evidence:** `scripts/build-loop.sh:2470-2530`, `skills/dev-cycle/SKILL.md` (Rules; steps 7, 8 and 10), `docs/working/cycles/cycle-2026-12-22.md:261`
+**Evidence:** `skills/dev-cycle/SKILL.md:1015-1017`, step 7's "A merge entry:" bullet, `:1502-1525`
 
 ---
 
-## Claim 28: Test title: "its git command and filter find what no pass read"
+## Claim 21: Final message: "(merge entries marked, with their open points and anything not checked, if any; several open ones also as one block ...)"
 
-**Location:** `test/scripts/build-loop-orchestrator.bats:1674`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** True of the test's one fixture, where main's tip is the merged commit; not true once main moves on.
-**Legibility-target:** for-author
-
-I added one commit to main after the fixture's merges. The case then failed: it wanted the side, code and kept commits and got only the side and code ones. The title needs that qualifier, or the fixture needs that extra commit, which would have caught Claim 24a.
-
-**Evidence:** `LOGS/fcf_10.log`, `test/scripts/build-loop-orchestrator.bats:1714-1732`
-
----
-
-## Claim 29: The test's comments (specimens, the fixture's four steps, "Every hash above a "diff --git" line, and no other") and the two updated pins
-
-**Location:** `test/scripts/build-loop-orchestrator.bats:535`, `:1595`, `:1704-1732`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers that the comments describe the code and the pins match the skill; does not extend to other history shapes.
-**Legibility-target:** for-orchestrator-synthesis
-
-The fixture makes a records-only commit, a code commit, a merge of main resolved with `git checkout -q --ours f`, and a side merge, in that order. The `awk` compares exactly the hashes that have a `diff --git` line. The two changed pins are longer than before, not looser. The suite passes, and `hermeticity-lint --root .` exits 0.
-
-**Evidence:** `test/scripts/build-loop-orchestrator.bats:1704-1732`, `LOGS/fcf_10.log`, `LOGS/fcf_9.log`
-
----
-
-## Claim 30: Commit cbab1902: "the paragraph keeps every rule of the design doc's draft; departures are listed in ..."
-
-**Location:** commit `cbab1902` (message body)
-**Type:** Behavioral
-**Verdict:** Incorrect
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the "every rule" and "departures are listed" clauses; the rest of the message (placement, one command for three, owner profile, F21 row) matches the diff.
-**Legibility-target:** for-author
-
-Same fact as Claim 6. The paragraph still says a merge's hand-resolved file counts, but its command no longer finds a kept own side when main has moved on, and the listed departure denies any loss. Restoring `--sparse` makes the statement true of the branch as a whole.
-
-**Evidence:** `LOGS/fcf_1.log`, `LOGS/fcf_9.log`
-
----
-
-## Claim 31: Commits 779f651f and 7c56d451: what each says it changed
-
-**Location:** commits `779f651f`, `7c56d451` (message bodies)
+**Location:** `skills/dev-cycle/SKILL.md:1565-1567`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the changes named; "any rubric Status" means red and amber rows only, as the skill says; does not verify that the fix-drift check was what found the last item.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers agreement with the draft's clause and the paragraph's "not checked" form; does not require the final message to repeat settled points.
 
-779f651f adds the research doc as a source, the plain `Fixed`/`Resolved` rule, the filter, the settled, [3] and quoting changes, the test's filter run and the pass 1 records. 7c56d451 changes one line, the enforcement-file clause among the departures.
+The draft's text is "(merge entries marked, with their open points and anything not checked, if any; …", and the skill has it word for word.
 
-**Evidence:** `skills/dev-cycle/SKILL.md:976-1019`, `docs/working/research-2026-12-22-merge-entry-open-points.md:76`, `LOGS/fcf_9.log`
+**Evidence:** `skills/dev-cycle/SKILL.md:1565-1567`, `docs/working/research-2026-12-22-single-live-option-entries.md` ("Four clauses go elsewhere")
+
+---
+
+## Claim 22: The new bats case's comments: "without --sparse git then skips the kept merge"; "Every hash above a "diff --git" line, and no other"; "A specimen of each form no real example showed ... An entry holding one answers as before"
+
+**Location:** `test/scripts/build-loop-orchestrator.bats:1760-1821`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the comments and what the case proves (text pinned, command and filter taken from the skill, three entry forms still answered); does not prove kept-theirs, hand-edited or binary cases, `-a`, `--full-history`, or "the weightiest first".
+
+The suite is green at HEAD, 76 of 76 (E6), and the mutations fail as in Claim 10. The fixture builds the four things its comment lists, in that order: a records-only commit, a code commit, a kept-side merge of main and a side-branch merge. None of the design doc's three examples shows a "not checked", settled or [4] form. Each specimen asserts `keep Q-120` from `--check-answer`.
+
+**Evidence:** `S/suite.txt`, `S/bats-no-sparse.txt`, `test/scripts/build-loop-orchestrator.bats:1760-1821`
+
+---
+
+## Claim 23: 95abf87e: "Without it git skips a merge that kept the branch's own side once main has moved past the merged commit ... The test now moves main on and fails without the flag. The filter reads a patch with a NUL byte as text."
+
+**Location:** commit 95abf87e
+**Type:** Behavioral / Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the mechanism, the test, the NUL case and the history it cites; does not independently confirm that the third fact-check hung, beyond the handoff commit and the rubric saying so.
+
+- **Mechanism and test:** Claims 10 and 16.
+- **NUL byte:** with `-a` both hashes print; without it, none (E4).
+- **"Two fact-check runs of review pass 2 found it":** the rubric's R1 cites r1 18b and r3 24a.
+- **"cbab1902's 'keeps every rule'":** that commit says "the paragraph keeps every rule of the design doc's draft".
+
+**Evidence:** `S/out-extra.txt`, `S/bats-no-sparse.txt`, `docs/reviews/code-review-rubric-2026-12-22-merge-entry-open-points.md` row R1
+
+---
+
+## Claim 24: 57528709: "Main now writes a failed health check's fix brief in step 10 and puts its review reason on the 10. line ... the test pins it."
+
+**Location:** commit 57528709
+**Type:** Behavioral / Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers step 10 on main and the pin; does not establish that any cycle has yet written such a brief.
+
+For step 10's text see Claim 18. With the parenthesis cut from a copy of the skill, the new case fails: "missing or out of order: (for a failed check's fix brief, the `10.` line) of the record that wrote the brief".
+
+**Evidence:** `skills/dev-cycle/SKILL.md:1541-1544`, `test/scripts/build-loop-orchestrator.bats:1760-1821`; the mutation's output was seen on the terminal only
 
 ---
 
 ## Claims Requiring Attention
 
 ### Incorrect
-One fix covers all six: put `--sparse` beside `--full-history` in the skill's command, move main past the merged commit in the test's fixture, and correct the research doc.
-- **Claim 24a** (`skills/dev-cycle/SKILL.md:985-989`): the command misses a merge of main that kept the branch's side once main has moved on, so the line can read "none that the record shows" over an unread hand-resolved merge.
-- **Claim 13a** (`docs/working/research-2026-12-22-merge-entry-open-points.md:61`): dropping `--sparse` does change which commits are found.
-- **Claim 18** (`docs/working/research-2026-12-22-merge-entry-open-points.md:90`): with the stated base `MERGE^1`, the d6395450 row prints nothing, not "itself, one file".
-- **Claim 7** (`docs/working/research-2026-12-22-merge-entry-open-points.md:40`, `:44`): option b does not find everything the draft's commands find, and is worse on the d6395450 row.
-- **Claim 6** (`docs/working/research-2026-12-22-merge-entry-open-points.md:18`): one draft rule is lost and the loss is not named.
-- **Claim 30** (commit `cbab1902`): "keeps every rule" is untrue for the same reason; true again once the flag is back.
+- **Claim 5** (`docs/working/research-2026-12-22-merge-entry-open-points.md:33`): "no option adds a gate or a script" contradicts option d of the first table. Say "no kept option". Low impact.
 
 ### Stale
-- **Claim 22a** (`docs/working/research-2026-12-22-merge-entry-open-points.md:123`): 144 of 148 is now 149 of 153; date it or update it.
+- **Claim 8** (`docs/working/research-2026-12-22-merge-entry-open-points.md:88-89`): 6f47bd1b and f1ff9b7e are merged (f54d2405, 2105ca8b). The rows now need `MERGE^1`, since `refs/heads/main` prints nothing.
 
 ### Mostly Accurate
-- **Claim 9** (`docs/working/research-2026-12-22-merge-entry-open-points.md:46`): S2 limits dispatches and always-loaded context, not "what is loaded each cycle".
-- **Claim 14** (`docs/working/research-2026-12-22-merge-entry-open-points.md:62-76`): four wording changes are not listed.
-- **Claim 16** (`docs/working/research-2026-12-22-merge-entry-open-points.md:74`): the gate's fix count never reads the `Commit:` stamp; it has a similar blind spot, not the same one.
-- **Claim 24c** (`skills/dev-cycle/SKILL.md:987-988`): a context line starting "N files changed" passes the filter; it adds noise and no false commit.
-- **Claim 25** (`skills/dev-cycle/SKILL.md:991-992`): the gate shows no committed rubric, not that no pass read the change.
-- **Claim 28** (`test/scripts/build-loop-orchestrator.bats:1674`): true only while main's tip is the merged commit.
+- **Claim 12** (`docs/working/research-2026-12-22-merge-entry-open-points.md:104`): pass 2 found two behavioural faults, not one. The NUL-byte fault (A13) is fixed but untested.
 
 ### Unverifiable
-- None.
+- **Claim 13** (`docs/working/research-2026-12-22-merge-entry-open-points.md:104`): "the rubric holds its result" is not true at HEAD. It becomes true once the pass 3 rubric is committed.
 
 ## Goal-Alignment Note
 
-- **Success criterion:** "a report in the skill's format that verdicts every checkable claim the diff adds or changes."
-- **Answered:** all seven listed areas. Together, the command and filter do not show exactly the unread commits: they fail for one shape of kept-side merge (Claim 24a) and held in every other shape I ran. Closely related claims share one verdict block.
-- **Out of scope:** code quality, whether the line helps the owner, and the other review reports for this unit, which I did not open.
-- **Escalate:** Claim 24a. It gives a silent wrong "none", the outcome the design doc set out to prevent, and the watch's re-check uses the same command, so it would not catch it. It has not yet occurred on any of the 226 build-loop merges on main.
+- **Success criterion:** a code-fact-check report on the claims in the branch's diff, structured per the code-fact-check skill, returned as your final message.
+- **Answered:** all seven listed areas. The command and filter ran exactly as the skill writes them, on every case asked for and on all seven table rows. They listed every unread code commit and no other.
+- **Out of scope:** main's own changes, the `docs/reviews/` records beyond what the claims cite, and the full test suite.
+- **Escalate:** nothing blocks. Before the merge entry is filed, the pass 3 rubric has to be committed, or Claim 13's sentence is false.
 - **Decisions I made:**
-  - I kept execution logs in the scratch directory, not `docs/reviews/execution-logs/`, because the brief forbids writing in the repo.
-  - I compared against the hallucination-pattern log and found no match; none of the Incorrect claims is a fabricated symbol, so nothing needs adding there.
+  - Claim 5 is Incorrect rather than Mostly accurate because the skill bars the softer verdict when a stated reason is refuted.
+  - No hallucination-log entry: none of the non-verified claims is a fabricated symbol, and this pass is read-only.
+  - Mutations ran in an archive copy under my scratch directory. The worktree is unchanged and no process of mine is left running.
+  - A few outputs were seen on the terminal and not saved to a file; those claims say so.

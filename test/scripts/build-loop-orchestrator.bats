@@ -1765,7 +1765,7 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
     # o: that paragraph alone, up to the next bold one.
     [ "$(grep -c '^\*\*Open points\.\*\*' "$K")" -eq 1 ] || { echo "no single Open points paragraph"; return 1; }
     o="$(awk '/^\*\*Open points\.\*\*/ { on = 1; print; next } on && /^\*\*/ { exit } on' "$K" | tr '\n' ' ' | tr -s ' ')"
-    want "$o" "Every merge entry has, right after its ${q}**If you say no:**$q line, one line ${q}**Open points:** WHAT. You are asked because REASON.$q, in place of the grammar's ${q}**Why it's yours:**$q line, in the cycle's own words, never a quote. Read its two sources on the branch, the rubric and the loop's research doc, with ${q}git -C WT show 'TIP:PATH'$q." || return 1
+    want "$o" "Every merge entry has, right after its ${q}**If you say no:**$q line, one line ${q}**Open points:** WHAT. You are asked because REASON.$q, in place of the grammar's ${q}**Why it's yours:**$q line, in the cycle's own words, never a quote. Read its two sources on the branch, the rubric and the loop's research doc, to their end: send ${q}git -C WT show 'TIP:PATH'$q to a file in the orchestrator's directory and read that (the Bash tool shortens a long output)." || return 1
     # The points, with the option each names.
     in_order "$o" "the weightiest first, in plain words, with the option that acts on it" \
         "- a ${q}rubric$q line reads ${q}open$q or ${q}stale$q, or ${q}unread$q for a fault in the file, or counts paths outside ${q}docs/$q with no rubric ([3];" \
@@ -1776,13 +1776,13 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
         "- the merge leaves something one ${q}git revert$q does not undo ([2] or [3]);" \
         "- the entry's own text gives another reason to prefer [2] or [3]." || return 1
     # The forms, and what the line never says.
-    in_order "$o" "A point whose source could not be read (no usable STAMP beside a rubric, a git call that failed or warned, an ${q}unread$q line naming a failed read, a ${q}--marker$q skip) reads \"not checked: WHY\"." \
+    in_order "$o" "A point whose source could not be read (no usable STAMP beside a rubric, a file not read to its end, a git call that failed or warned, a ${q}diff: warning$q in FILE, an ${q}unread$q line naming a failed read, a ${q}--marker$q skip) reads \"not checked: WHY\"." \
         "One that an owner answer the Rules name asks for or settles reads \"settled by you: POINT (WHERE)\"" \
         "With no point, none \"not checked\" and none settled, WHAT is \"none that the record shows\"; with only settled ones, \"none open; settled by you: ...\"." \
         "Never say that there is nothing to decide, or that the change is safe." "The [3] row says what a bare [3] asks for" "with no such point, that [3] needs a note." "[3] and [4] start no new loop run" || return 1
     # Why the owner is asked: the first reason that applies, so the order is the rule.
     in_order "$o" "REASON is the first of these that applies: the gate refused PATH" "the approved tip changed" "the change edits gate code (PATH), for a ${q}merge-gate-$q heading" \
-        "${q}Build-loop policy:$q is review or unset" "\"its brief says ...\"" "(for a failed check's fix brief, the ${q}10.$q line) of the record that wrote the brief (\"the cycle record says ...\")" "else \"its brief says review, without giving a reason\"" \
+        "${q}Build-loop policy:$q is review or unset" "\"its brief says ...\"" "(for a failed check's fix brief, the ${q}10.$q line, or the next record's ${q}0.$q line after a refused land) of the record that wrote the brief (\"the cycle record says ...\")" "else \"its brief says review, without giving a reason\"" \
         "This line never says that the floor or a gate rule holds a path unless a gate line for TIP shows it; where a stated reason claims that, give only the kind of file it names." \
         "it changes no verdict and removes no option." || return 1
     want "$(sect '### 7. Collect')" "(rows 680, 683; being an enforcement file alone does not put a path there)" || return 1
@@ -1805,10 +1805,13 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
     git checkout -q main; echo main > f; commit_all theirs
     git checkout -q -b side; echo s > side.txt; commit_all side; X="$(git rev-parse --short HEAD)"
     git checkout -q loop; mkdir -p docs/reviews; echo r > docs/reviews/r.md; commit_all record
-    echo c > code.txt; commit_all code; C="$(git rev-parse --short HEAD)"
+    # A NUL past the first 8000 bytes: git prints the patch as text, and grep needs -a to read it.
+    { printf 'a%.0s' {1..9000}; printf '\n\0\n'; } > code.txt; commit_all code; C="$(git rev-parse --short HEAD)"
     run git merge -q main; [ "$status" -ne 0 ] || { echo "the fixture's merge did not conflict"; return 1; }
     git checkout -q --ours f; commit_all kept; M="$(git rev-parse --short HEAD)"
     git merge -q --no-edit side
+    # A submodule commit, under a user setting that would print it without a "diff --git" line.
+    git config diff.submodule log; git update-index --add --cacheinfo "160000,$S,sub"; git commit -qm sub; L="$(git rev-parse --short HEAD)"
     # main moves on, as each landing moves it: without --sparse git then skips the kept merge.
     git checkout -q main; echo later > later.txt; commit_all later; git checkout -q loop
     f="$(grep -oE "${q}grep -aE '[^']*' FILE$q" "$K")"; [ "$(grep -c . <<<"$f")" -eq 1 ] || { echo "the filter was not found once: $f"; return 1; }
@@ -1817,5 +1820,10 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
     [[ "$output" != *$'\n+'* ]] || { echo "patch text got through the filter"; show; return 1; }
     # Every hash above a "diff --git" line, and no other.
     got="$(awk '/^[0-9a-f]+$/ { h = $0 } /^diff --git / && !seen[h]++ { print h }' <<<"$output" | LC_ALL=C sort)"
-    [ "$got" = "$(printf '%s\n' "$X" "$C" "$M" | LC_ALL=C sort)" ] || { echo "want side $X, code $C, kept $M; got: $got"; show; return 1; }
+    [ "$got" = "$(printf '%s\n' "$X" "$C" "$M" "$L" | LC_ALL=C sort)" ] || { echo "want side $X, code $C, kept $M, submodule $L; got: $got"; show; return 1; }
+    # Git compares no merge of three parents: its warning is on stdout, so the filter must let it through.
+    for n in a b; do git checkout -q -b "$n" "$S"; echo "$n" > "$n.txt"; commit_all "$n"; done
+    git checkout -q -b three "$S"; echo t > t.txt; commit_all t; git merge -q --no-edit a b; echo hand > t.txt; git commit -qa --amend --no-edit
+    bash -c "$g" _ "$R" "$S" three > "$BATS_TEST_TMPDIR/log" || return 1
+    run bash -c "${f/ FILE/ \"\$1\"}" _ "$BATS_TEST_TMPDIR/log"; [[ "$output" == *"diff: warning"* ]] || { echo "the octopus warning was dropped"; show; return 1; }
 }
