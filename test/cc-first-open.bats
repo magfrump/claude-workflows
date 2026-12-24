@@ -49,6 +49,14 @@ with_hook() {  # a checkout whose hook runs an in-checkout script
 launch() { fo_launch "$WS" pid123 > "$OUT"; }
 narrowed() { [ "${FO_CLAUDE[*]}" = "--setting-sources user" ]; }
 widened() { [ "${#FO_CLAUDE[@]}" -eq 0 ]; }
+# hold_clock, slow: SECONDS as a plain variable that moves only when slow adds the 2 s a slow read would take. The
+# real one follows the wall clock, so 2 s of sleep reads as none when that clock steps back 2 s.
+# It starts at 100, so that a file or record read that sets it back to 0 misses the overrun and fails the test.
+# stopped: slow ran once. Each loop has more to read, so a second call means it went on past the deadline, which the
+# message in $OUT cannot show: the final check after the loops prints the same one.
+hold_clock() { unset SECONDS; SECONDS=100; SLOW_READS=0; }
+slow() { SECONDS=$((SECONDS + 2)); SLOW_READS=$((SLOW_READS + 1)); }
+stopped() { [ "$SLOW_READS" -eq 1 ] || { echo "$1: $SLOW_READS slow reads, expected 1"; return 1; }; }
 digest() { sed -n 's/^Digest: //p' "$OUT"; }
 
 @test "a checkout with no project configuration keeps settings on; every find runs with LC_ALL=C exported" {
@@ -211,8 +219,16 @@ digest() { sed -n 's/^Digest: //p' "$OUT"; }
 @test "reading the matched files past FO_TIMEOUT keeps settings off and names the gap" {
   mkdir -p "$WS/a/.claude" "$WS/b/.claude"
   printf '{}\n' | tee "$WS/a/.claude/settings.json" "$WS/b/.claude/settings.json" > /dev/null
-  fo_jq() { sleep 2; }  # a slow read; the deadline is checked before the next file
-  FO_TIMEOUT=1 launch; narrowed
+  # First, the script's own clock runs: a read sees SECONDS move, which it does within about a second, step or not.
+  fo_jq() {
+    [ ! -e "$TEST_TMPDIR/moved" ] || return 0  # seen in the first file: no second wait
+    local from=$SECONDS n=0
+    until ((SECONDS != from)); do ((n++ < 40)) || return 1; sleep 0.1; done
+    : > "$TEST_TMPDIR/moved"
+  }
+  launch; [ -e "$TEST_TMPDIR/moved" ]
+  hold_clock; fo_jq() { slow; }  # a slow read; the deadline is checked before the next file
+  FO_TIMEOUT=1 launch; narrowed; stopped "the matched files"
   grep -q 'check incomplete: reading the matched files took longer than FO_TIMEOUT (1s)' "$OUT"
   rm -r "$WS/b"; FO_TIMEOUT=1 launch; narrowed  # the only file: a final check sees the overrun
   grep -q 'check incomplete: reading the matched files took longer than FO_TIMEOUT (1s)' "$OUT"
@@ -223,14 +239,14 @@ digest() { sed -n 's/^Digest: //p' "$OUT"; }
   printf 'x\n' > "$WS/.claude/hooks/a.sh"
   jq -n '{hooks: {Stop: [{hooks: [{type: "command", command: "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/a.sh"},
                                   {type: "command", command: "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/a.sh"}]}]}}' > "$WS/.claude/settings.json"
-  fo_cmd() { sleep 2; }  # one slow record: the next one must not be modelled
-  FO_TIMEOUT=1 launch; narrowed
+  hold_clock; fo_cmd() { slow; }  # one slow record: the next one must not be modelled
+  FO_TIMEOUT=1 launch; narrowed; stopped "one file's records"
   grep -q 'check incomplete: reading the matched files took longer than FO_TIMEOUT (1s)' "$OUT"
   unset -f fo_cmd
   # shellcheck source=../devcontainer-config/cc-first-open.sh
   source "$CONFIG_SRC/cc-first-open.sh"
-  fo_rec() { [[ "$1" != *a.sh ]] || sleep 2; FO_REC+=(x); }  # the named script slow to hash
-  FO_TIMEOUT=1 launch; narrowed
+  hold_clock; fo_rec() { [[ "$1" != *a.sh ]] || slow; FO_REC+=(x); }  # the script, named twice, slow to hash
+  FO_TIMEOUT=1 launch; narrowed; stopped "the named scripts"
   grep -q 'check incomplete: reading the matched files took longer than FO_TIMEOUT (1s)' "$OUT"
 }
 

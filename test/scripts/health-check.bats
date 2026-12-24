@@ -152,13 +152,33 @@ _isolated_skills_dir() {
   printf '%s' "$dir"
 }
 
+# The two tests below look at gate 1 alone but run the whole script, so a stub
+# stands in for shellcheck there: the real one lints every shell file each
+# time, and the gate 6 tests cover it. The stub passes only the
+# call check_shellcheck makes, on a file that exists. Anything else exits 2 and
+# says so on stdout (the script drops stderr), which _run_linted_by_stub refuses:
+# a failed lint would otherwise satisfy the tests' non-zero exit.
+_run_linted_by_stub() {
+  local bin="$BATS_TEST_TMPDIR/shellcheck-bin"
+  mkdir -p "$bin"
+  cat > "$bin/shellcheck" <<'STUB'
+#!/bin/sh
+[ $# -eq 8 ] && [ "$1 $2 $3 $4 $5 $6 $7" = "-x -e SC1091 -s bash -S warning" ] && [ -f "$8" ] && exit 0
+echo "shellcheck stub: unexpected call: $*"
+exit 2
+STUB
+  chmod +x "$bin/shellcheck"
+  PATH="$bin:$PATH" HEALTH_CHECK_SKILLS_DIR="$1" run bash "$SCRIPT"
+  [[ "$output" != *"shellcheck stub: unexpected call"* ]] || { echo "$output"; return 1; }
+}
+
 @test "detects skill file with no YAML frontmatter" {
   local skills_dir
   skills_dir="$(_isolated_skills_dir)"
   printf '# A skill file with no YAML frontmatter\n\nJust plain markdown.\n' \
     > "$skills_dir/_test_no_frontmatter.md"
 
-  HEALTH_CHECK_SKILLS_DIR="$skills_dir" run bash "$SCRIPT"
+  _run_linted_by_stub "$skills_dir"
 
   echo "$output"
   [ "$status" -ne 0 ]
@@ -171,7 +191,7 @@ _isolated_skills_dir() {
   printf -- '---\nname: test-broken-skill\n---\n\nBody text.\n' \
     > "$skills_dir/_test_missing_desc.md"
 
-  HEALTH_CHECK_SKILLS_DIR="$skills_dir" run bash "$SCRIPT"
+  _run_linted_by_stub "$skills_dir"
 
   echo "$output"
   [ "$status" -ne 0 ]
@@ -260,6 +280,15 @@ STUB
   printf '%s' "$stub"
 }
 
+# A PATH directory for running the gates with neither bats nor shellcheck: only
+# what health-check.sh needs to load and reach the two tool checks.
+_path_without_linters() {
+  local bin="$BATS_TEST_TMPDIR/no-linters"
+  mkdir -p "$bin"
+  ln -s "$(command -v dirname)" "$bin/dirname"
+  printf '%s' "$bin"
+}
+
 # Run check_bats with the stub; prints FAIL=<n> last. Gate-5 guard unset here,
 # and HEALTH_CHECK_JOBS too unless STUB_JOBS is set, so a value whoever ran
 # this suite exported never reaches the gate under test.
@@ -336,6 +365,57 @@ _run_check_bats() {
   [ "$(wc -l < "$STUB_LOG")" -eq 2 ]
 }
 
+# _run_with_load <runner line...>: check_bats in a throwaway repo, with stub load
+# files in $LOAD and a runner that runs the lines. $LOGS is the run-log directory.
+# load_of <avg10> <running threads> sets the machine's load, for the runner too.
+_run_with_load() {
+  export LOAD="$BATS_TEST_TMPDIR/load" LOGS="$BATS_TEST_TMPDIR/repo/.bats/.bats/run-logs"
+  mkdir -p "$LOAD/proc/pressure" "$LOAD/proc/7/task/7" "$LOAD/proc/7/task/8" "$LOAD/cgroup" "$LOGS"
+  echo '7 (a) S b) R 1 7' > "$LOAD/proc/7/task/7/stat"
+  echo '8 (R x) S 1 7' > "$LOAD/proc/7/task/8/stat"
+  echo 'some avg10=3.50 avg60=4.50 avg300=0.00 total=1' > "$LOAD/cgroup/cpu.pressure"
+  load_of() {
+    echo "some avg10=$1 avg60=2.00 avg300=0.00 total=1" > "$LOAD/proc/pressure/cpu"
+    echo "1.0 1.0 1.0 $2/900 12345" > "$LOAD/proc/loadavg"
+  }
+  export -f load_of
+  load_of 1.25 2
+  [ -z "${NO_LOAD_FILES:-}" ] || rm -r "$LOAD"
+  # A failed test in the log of an earlier run is not this run's.
+  printf 'failed /old.bats\tt\n' > "$LOGS/2026-01-01 00:00:00 UTC.log"
+  printf '%s\n' '#!/usr/bin/env bash' "$@" > "$BATS_TEST_TMPDIR/runner"
+  chmod +x "$BATS_TEST_TMPDIR/runner"
+  run env -u HEALTH_CHECK_SKIP_BATS -u HEALTH_CHECK_JOBS HEALTH_CHECK_RUN_TESTS="$BATS_TEST_TMPDIR/runner" \
+    timeout -s KILL 60 bash -c 'trap "" TERM; source "$1"; REPO_ROOT="$2" LOAD_PROC="$3/proc" LOAD_CGROUP="$3/cgroup" LOAD_POLL=0.1
+      check_bats; echo "FAIL=$FAIL"' _ "$SCRIPT" "$BATS_TEST_TMPDIR/repo" "$LOAD"
+  echo "$output"
+}
+
+@test "gate 5: a red set prints the load at the time of the failure, not after the run" {
+  # The runner lowers the load only once the failure's reading is there.
+  _run_with_load 'log="$LOGS/2026-01-02 00:00:00 UTC.log"; load_of 88.00 40' \
+    'printf "passed /a.bats\tt\nfailed /a.bats\tu\n" > "$log"' \
+    'for i in {1..200}; do [ -s "${RUN_TESTS_NOT_RUN_FILE%/*}/load" ] && break; sleep 0.1; done' \
+    'load_of 1.25 2; exit 1'
+  [[ "$output" == *"✗ Fast BATS suites failed"*"as tests failed"*", 1 failed so far:"* ]]
+  [[ "$output" == *"this container: CPU pressure 3.50% over 10 s and 4.50% over 60 s; 1 running thread(s)"* ]]
+  [[ "$output" == *"system-wide: CPU pressure 88.00% over 10 s and 2.00% over 60 s; 40 running thread(s)"* ]]
+  [[ "$output" != *"1.25%"* && "$output" == *"FAIL=1"* ]]
+}
+
+@test "gate 5: with no failed test in the log the load is read after the run; files it cannot read are named; a green set prints none" {
+  _run_with_load '[ "$1" = --fast ]'
+  [[ "$output" == *"✗ Slow BATS suites failed"*"No failed test was seen"*"system-wide: CPU pressure 1.25%"* ]]
+  [[ "$output" == *"FAIL=1"* ]]
+  _run_with_load 'exit 0'
+  [[ "$output" != *"CPU pressure"* && "$output" == *"FAIL=0"* ]]
+  NO_LOAD_FILES=1 _run_with_load 'exit 1'
+  local l="$BATS_TEST_TMPDIR/load"
+  [[ "$output" == *"this container: CPU pressure not read ($l/cgroup/cpu.pressure); running threads not read ($l/proc/<pid>/task)"* ]]
+  [[ "$output" == *"system-wide: CPU pressure not read ($l/proc/pressure/cpu); running threads not read ($l/proc/loadavg)"* ]]
+  [[ "$output" == *"FAIL=1"* ]]
+}
+
 @test "gate 5: HEALTH_CHECK_SKIP_BATS=1 skips the runner with a warning, not a pass" {
   local stub
   stub="$(_stub_runner)"
@@ -350,6 +430,21 @@ _run_check_bats() {
   [ ! -s "$STUB_LOG" ]
 }
 
+@test "gate 5: a missing bats fails the gate and names what was not run; under HEALTH_CHECK_SKIP_BATS=1 it only warns" {
+  local stub bin; stub="$(_stub_runner)"; bin="$(_path_without_linters)"
+  export STUB_LOG="$BATS_TEST_TMPDIR/stub.log"; : > "$STUB_LOG"
+  run env -u HEALTH_CHECK_SKIP_BATS PATH="$bin" HEALTH_CHECK_RUN_TESTS="$stub" \
+    "$BASH" -c 'source "$1"; check_bats; echo "FAIL=$FAIL"' _ "$SCRIPT"
+  echo "$output"
+  [[ "$output" == *"✗ bats is not installed, so no BATS suite was run — install it"* ]]
+  [[ "$output" == *"FAIL=1"* ]]
+  [ ! -s "$STUB_LOG" ]
+  run env HEALTH_CHECK_SKIP_BATS=1 PATH="$bin" \
+    "$BASH" -c 'source "$1"; check_bats; echo "FAIL=$FAIL"' _ "$SCRIPT"
+  echo "$output"
+  [[ "$output" == *"⚠ HEALTH_CHECK_SKIP_BATS=1"* && "$output" == *"FAIL=0"* ]]
+}
+
 # ── Negative tests: one gate at a time against a broken fixture repo ────────
 #
 # Same seam as gate 5: source health-check.sh (main only runs when executed),
@@ -362,8 +457,7 @@ _run_check_bats() {
 # control.
 #
 # Not covered here: gate 9 (fixture coverage — an informational count with no
-# pass/fail branch). Gate 11 (doc freshness) has one fixture-git test below, for
-# the field spellings docs/thoughts/ uses.
+# pass/fail branch).
 
 # Minimal repo: the three instruction files each reference workflows/rpi.md.
 _fixture_repo() {
@@ -456,6 +550,201 @@ _run_gate() {
   [[ "$output" == *"✗ No shell files found"* ]]
 }
 
+# The tests below run gate 6 on 20 files, more than it lints at once, with a stub
+# first on PATH. The stub takes only the gate's own call on one existing file (as
+# _run_linted_by_stub's does, but a refusal exits 99, which the gate reports), then
+# runs the given lines with the file's path in $f. File names and the root have a
+# space in them.
+_twenty_files() {   # <stub lines>: sets root and bin
+  local i
+  root="$BATS_TEST_TMPDIR/a repo"; bin="$BATS_TEST_TMPDIR/gate6-bin"
+  mkdir -p "$root" "$bin"
+  for i in {01..20}; do echo 'echo ok' > "$root/f $i.sh"; done
+  {
+    echo '#!/bin/bash'
+    echo '[ $# -eq 8 ] && [ "$1 $2 $3 $4 $5 $6 $7" = "-x -e SC1091 -s bash -S warning" ] && [ -f "$8" ] || exit 99'
+    echo 'f="$8"'
+    printf '%s\n' "$1"
+  } > "$bin/shellcheck"
+  chmod +x "$bin/shellcheck"
+}
+
+# The gate's verdict lines for the 20 files, in the order the gate lists them;
+# file 13's is $1.
+_expected_verdicts() {
+  local f
+  find "$root" -type f -name '*.sh' | while IFS= read -r f; do
+    f="${f##*/}"
+    if [[ "$f" == "f 13.sh" ]]; then printf '%s\n' "$1"; else echo "  ✓ $f"; fi
+  done
+}
+
+# Verdict lines as printed, without colour codes.
+_verdicts() { printf '%s\n' "$output" | sed $'s/\x1b\\[[0-9;]*m//g' | grep -E '^  [✓✗]'; }
+
+@test "gate 6: one failing file among many is named, in list order, under its own finding" {
+  local root bin
+  mkdir "$BATS_TEST_TMPDIR/running"
+  # Each call logs how many run beside it. Earlier-listed files are not always
+  # the first to end.
+  _twenty_files 'r="'"$BATS_TEST_TMPDIR"'/running"; : > "$r/$$"; ls "$r" | wc -l >> "$r.log"
+sleep "0.$(( RANDOM % 3 + 1 ))"; rm "$r/$$"
+case "$f" in *13.sh) echo "finding in 13"; exit 1 ;; esac'
+  PATH="$bin:$PATH" _run_gate "$root" check_shellcheck
+  [[ "$output" == *"FAIL=1"* ]]
+  diff <(_expected_verdicts "  ✗ f 13.sh") <(_verdicts)
+  printf '%s\n' "$output" | grep -A1 -F "finding in 13" | grep -qF "✗ f 13.sh"
+  local most; most="$(sort -n "$BATS_TEST_TMPDIR/running.log" | tail -1)"
+  echo "most at once: $most"
+  (( most > 1 && most <= 8 ))
+}
+
+@test "gate 6: a shellcheck that is killed fails the gate and says so" {
+  local root bin
+  _twenty_files 'case "$f" in *13.sh) kill -KILL $$ ;; esac'
+  PATH="$bin:$PATH" _run_gate "$root" check_shellcheck
+  [[ "$output" == *"FAIL=1"* ]]
+  diff <(_expected_verdicts "  ✗ f 13.sh: shellcheck could not start or did not finish (exit status: 137)") <(_verdicts)
+}
+
+@test "gate 6: a shellcheck that cannot start fails every file and says so" {
+  local root bin
+  _twenty_files ''
+  printf '#!/no/such/interpreter\n' > "$bin/shellcheck"
+  PATH="$bin:$PATH" _run_gate "$root" check_shellcheck
+  [[ "$output" == *"FAIL=1"* ]]
+  [[ "$output" != *"✓"* ]]
+  [ "$(_verdicts | grep -cE '✗ f [0-9]{2}\.sh: shellcheck could not start or did not finish \(exit status: 12[67]\)$')" -eq 20 ]
+}
+
+@test "gate 6: a file whose lint gives no result fails the gate" {
+  local root bin
+  # Kills the process that would have recorded the status.
+  _twenty_files 'case "$f" in *13.sh) kill -KILL "$PPID" ;; esac'
+  PATH="$bin:$PATH" _run_gate "$root" check_shellcheck
+  [[ "$output" == *"FAIL=1"* ]]
+  diff <(_expected_verdicts "  ✗ f 13.sh: shellcheck could not start or did not finish (exit status: none)") <(_verdicts)
+}
+
+@test "gate 6: no temporary directory fails the gate" {
+  local root bin
+  _twenty_files ''
+  PATH="$bin:$PATH" TMPDIR="$BATS_TEST_TMPDIR/absent" _run_gate "$root" check_shellcheck
+  [[ "$output" == *"FAIL=1"* ]]
+  [[ "$output" == *"✗ no temporary directory for shellcheck's output, so nothing was linted"* ]]
+}
+
+@test "gate 6: a missing shellcheck fails the gate and says nothing was linted" {
+  local root bin; root="$(_fixture_repo)"; bin="$(_path_without_linters)"
+  echo 'echo ok' > "$root/good.sh"
+  run env PATH="$bin" "$BASH" -c 'source "$1"; REPO_ROOT="$2"; check_shellcheck; echo "FAIL=$FAIL"' _ "$SCRIPT" "$root"
+  echo "$output"
+  [[ "$output" == *"✗ shellcheck is not installed, so no shell file was linted — install it"* ]]
+  [[ "$output" == *"FAIL=1"* ]]
+}
+
+# The locked directories are empty, so rm -rf can remove them though nothing
+# unlocks them; find fails on an empty one all the same.
+@test "gate 6: a directory the listing cannot read fails the gate by name; one in a skipped directory does not" {
+  [ "$(id -u)" -ne 0 ] || skip "root reads every directory"
+  local root bin
+  _twenty_files ''
+  mkdir -p "$root/.worktrees/locked"; chmod 000 "$root/.worktrees/locked"
+  PATH="$bin:$PATH" _run_gate "$root" check_shellcheck
+  [[ "$output" == *"FAIL=0"* ]]
+  mkdir "$root/locked"; chmod 000 "$root/locked"
+  PATH="$bin:$PATH" _run_gate "$root" check_shellcheck
+  [[ "$output" == *"✗ could not list every shell file in three tries, so some may not have been linted"* ]]
+  [[ "$output" == *"$root/locked"*": Permission denied"* ]]
+  [[ "$output" == *"FAIL=1"* ]]
+  [ "$(_verdicts | grep -c '✓ f ')" -eq 20 ]   # what could be listed is still linted
+}
+
+@test "gate 6: a directory deleted, or a file renamed, while the listing runs does not fail it, and the renamed file is linted" {
+  local root bin real; real="$(command -v find)"
+  _twenty_files ''
+  mkdir "$root/doomed"; echo 'echo ok' > "$root/doomed/z.sh"
+  # The real find. The first call deletes doomed/ after reading its name and before
+  # entering it; the second try's first call (the third) renames a file it has listed.
+  cat > "$bin/find" <<EOF
+#!/bin/bash
+"$real" "\$1" '(' -name doomed -exec rm -r {} ';' -false ')' -o '(' "\${@:2}" ')'
+rc=\$?; echo "\$rc" >> "$BATS_TEST_TMPDIR/find.log"
+[ "\$(wc -l < "$BATS_TEST_TMPDIR/find.log")" -ne 3 ] || mv "$root/f 13.sh" "$root/f 99.sh"
+exit "\$rc"
+EOF
+  chmod +x "$bin/find"
+  PATH="$bin:$PATH" _run_gate "$root" check_shellcheck
+  # Three tries of two calls: the deletion failed the first, the rename the second.
+  [ "$(tr '\n' ' ' < "$BATS_TEST_TMPDIR/find.log")" = "1 0 0 0 0 0 " ]
+  [[ "$output" == *"FAIL=0"* ]]
+  [[ "$output" == *"✓ f 99.sh"* && "$output" != *"f 13.sh"* ]]
+  [ "$(_verdicts | grep -c '✓ f ')" -eq 20 ]
+}
+
+@test "gate 6: the lint gives the same result from any starting directory" {
+  command -v shellcheck >/dev/null 2>&1 || skip "shellcheck not installed"
+  local root dir first=""; root="$(_fixture_repo)"
+  mkdir -p "$root/lib" "$BATS_TEST_TMPDIR/away/lib"
+  # Clean only when shellcheck follows lib/v.sh, a path from the repo root; the
+  # last starting directory has a lib/v.sh of its own, which does not set it.
+  printf '#!/bin/bash\nexport shared=1\n' > "$root/lib/v.sh"
+  printf '#!/bin/bash\n# shellcheck source=lib/v.sh\nsource "$1"\necho "$shared"\n' > "$root/user.sh"
+  printf '#!/bin/bash\n' > "$BATS_TEST_TMPDIR/away/lib/v.sh"
+  for dir in "$root" "$root/lib" / "$BATS_TEST_TMPDIR/away"; do
+    cd "$dir"
+    _run_gate "$root" check_shellcheck
+    [[ "$output" == *"✓ user.sh"* && "$output" == *"FAIL=0"* ]]
+    [[ -n "$first" ]] || first="$output"
+    [ "$output" = "$first" ]
+  done
+}
+
+# Mode 444 as well as 000: names can be listed, but nothing in the directory reached.
+@test "gates 1 and 4: a directory that cannot be read fails the gate by name, and the rest is checked" {
+  [ "$(id -u)" -ne 0 ] || skip "root reads every directory"
+  local root d mode; root="$(_fixture_repo)"
+  mkdir -p "$root/skills/good" "$root/test/skills/ok/fixtures"
+  printf -- '---\nname: good\ndescription: a good one\n---\n' > "$root/skills/good/SKILL.md"
+  touch "$root/test/skills/ok/fixtures/a.md"
+  echo 'EXPECTED_VERDICT["a.md"]="pass"' > "$root/test/skills/ok/expected-verdicts.bash"
+  export HEALTH_CHECK_SKILLS_DIR="$root/skills"
+  _run_gate "$root" check_skill_frontmatter
+  [[ "$output" == *"FAIL=0"* ]]
+  _run_gate "$root" check_fixture_verdicts
+  [[ "$output" == *"FAIL=0"* ]]
+
+  mkdir -p "$root/skills/locked" "$root/test/skills/locked" "$root/test/skills/shut/fixtures"
+  touch "$root/test/skills/shut/expected-verdicts.bash"
+  for mode in 000 444; do
+    for d in skills/locked skills; do
+      chmod "$mode" "$root/$d"
+      _run_gate "$root" check_skill_frontmatter
+      chmod 755 "$root/$d"
+      [[ "$output" == *"✗ cannot read the directory $d, so what it holds may not have been checked"* && "$output" == *"FAIL=1"* ]]
+      [[ "$d" == skills || "$output" == *"✓ good"* ]]
+    done
+    for d in test/skills/locked test/skills/shut/fixtures test/skills; do
+      chmod "$mode" "$root/$d"
+      _run_gate "$root" check_fixture_verdicts
+      chmod 755 "$root/$d"
+      [[ "$output" == *"✗ cannot read the directory $d, so what it holds may not have been checked"* && "$output" == *"FAIL=1"* ]]
+      [[ "$d" == test/skills || "$output" == *"✓ ok: all fixtures have verdicts"* ]]
+    done
+  done
+}
+
+@test "gates 2, 4 and 8: finding nothing to check fails the gate" {
+  local root; root="$(_fixture_repo)"
+  echo 'no references' > "$root/AGENTS.md"
+  _run_gate "$root" check_workflow_crossrefs
+  [[ "$output" == *"✗ AGENTS.md: no workflow references found, so none were checked"* && "$output" == *"FAIL=1"* ]]
+  _run_gate "$root" check_fixture_verdicts
+  [[ "$output" == *"✗ No fixtures found under test/skills/, so none were checked"* && "$output" == *"FAIL=1"* ]]
+  _run_gate "$root" check_hook_permissions
+  [[ "$output" == *"✗ No hook scripts found in hooks/, so none were checked"* && "$output" == *"FAIL=1"* ]]
+}
+
 @test "gate 7: a workflow without value-justification warns (soft gate)" {
   local root; root="$(_fixture_repo)"
   printf '# no frontmatter\n' > "$root/workflows/bare.md"
@@ -495,6 +784,20 @@ JSON
   [[ "$output" == *"⚠ wired but target missing: $cfg/hooks/absent.sh"* ]]
   [[ "$output" == *"⚠ permissions.deny is empty"* ]]
   [[ "$output" != *"all targets present"* ]]
+}
+
+@test "gate 8b: a wiring file that cannot be read to its end is not a pass" {
+  command -v jq >/dev/null 2>&1 || skip "jq not installed"
+  local root cfg; root="$(_fixture_repo)"; cfg="$BATS_TEST_TMPDIR/cfg"
+  mkdir -p "$root/hooks" "$cfg"
+  echo '{}' > "$root/hooks/wiring.json"; echo '{}' > "$cfg/settings.json"
+  CLAUDE_CONFIG_DIR="$cfg" _run_gate "$root" check_hook_wiring
+  [[ "$output" == *"⚠ found no hook command in hooks/wiring.json, or could not read them all"* && "$output" != *"all targets present"* ]]
+  # jq stops at the entry without hooks, after one command that is wired.
+  echo '{"hooks":{"A":[{"hooks":[{"command":"bash /dev/null"}]},{},{"hooks":[{"command":"bash /x"}]}]}}' > "$root/hooks/wiring.json"
+  echo '{"hooks":{"A":[{"hooks":[{"command":"bash /dev/null"}]}]}}' > "$cfg/settings.json"
+  CLAUDE_CONFIG_DIR="$cfg" _run_gate "$root" check_hook_wiring
+  [[ "$output" == *"⚠ found no hook command in hooks/wiring.json, or could not read them all"* && "$output" != *"all targets present"* ]]
 }
 
 @test "gate 12: a persona last sampled long ago is reported stale" {
@@ -620,4 +923,186 @@ STUB
   [[ "$output" == *"docs/thoughts/ticked.md: fresh"* ]]
   [[ "$output" != *"untracked.md"* ]]
   [[ "$output" == *"Freshness: 3 checked, 1 fresh, 2 stale, 0 missing fields"* ]]
+}
+
+# FAIL= is printed after the check, so seeing it shows that the run went on.
+@test "gate 11: a doc without a date, without paths or without either is warned about, and the run goes on" {
+  local root doc; root="$(_fixture_repo)"
+  mkdir -p "$root/docs/spikes"
+  printf 'Relevant paths: src/a.sh\n' > "$root/docs/spikes/no-date.md"
+  printf 'Last verified: 2021-01-01\n' > "$root/docs/spikes/no-paths.md"
+  printf '# neither\n' > "$root/docs/spikes/neither.md"
+  printf 'Last verified: someday\nRelevant paths: src/a.sh\n' > "$root/docs/spikes/bad-date.md"
+  _run_gate "$root" check_doc_freshness
+  for doc in no-date no-paths neither; do
+    [[ "$output" == *"⚠ docs/spikes/$doc.md: missing freshness fields (Last verified / Relevant paths)"* ]]
+  done
+  [[ "$output" == *"⚠ docs/spikes/bad-date.md: 'Last verified' is not a valid date: someday"* ]]
+  [[ "$output" == *"Freshness: 0 checked, 0 fresh, 0 stale, 4 missing fields"* ]]
+  [[ "$output" == *"FAIL=0"* ]]
+}
+
+@test "gate 11: dir/ and globs are followed; a path git does not know and a date that is no real day are warned about" {
+  local root doc; root="$(_fixture_repo)"
+  mkdir -p "$root/docs/spikes" "$root/src/sub"
+  export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_{AUTHOR,COMMITTER}_{NAME,EMAIL}=t
+  git -C "$root" init -q
+  echo a > "$root/src/a.sh"; echo b > "$root/src/sub/b.sh"; echo g > "$root/gone.sh"
+  git -C "$root" add -A
+  GIT_COMMITTER_DATE=2020-01-01T00:00:00 git -C "$root" commit -qm init
+  git -C "$root" rm -q gone.sh
+  GIT_COMMITTER_DATE=2020-06-01T00:00:00 git -C "$root" commit -qm gone
+  echo a2 >> "$root/src/a.sh"
+  GIT_COMMITTER_DATE=2022-01-01T00:00:00 git -C "$root" commit -qam touch-a
+  _doc() { printf '**Last verified:** %s\n**Relevant paths:** %s\n' "$2" "$3" > "$root/docs/spikes/$1.md"; }
+  _doc dir 2021-01-01 'src/'
+  _doc glob 2021-01-01 '`src/*.sh`'
+  _doc star 2021-01-01 '**/a.s?'
+  _doc quiet 2021-01-01 'src/sub/, src/s*/b.sh, gone.sh (e.g. was/here.sh)'
+  _doc typo 2021-01-01 'src/sub/, scr/'
+  _doc noglob 2021-01-01 'src/*.py, src/a.sh'
+  _doc noday 2021-02-30 'src/a.sh'
+  _run_gate "$root" check_doc_freshness
+  for doc in dir glob star noglob; do
+    [[ "$output" == *"⚠ docs/spikes/$doc.md: STALE — 1 commit(s)"* ]]
+  done
+  # A deleted path was tracked once, and what is in parentheses is commentary.
+  [[ "$output" == *"✓ docs/spikes/quiet.md: fresh"* && "$output" != *"quiet.md: lists"* ]]
+  [[ "$output" == *"⚠ docs/spikes/typo.md: lists scr/, which matches nothing in git's index or this branch's history"* ]]
+  [[ "$output" != *"typo.md: fresh"* ]]
+  [[ "$output" == *"⚠ docs/spikes/noglob.md: lists src/*.py, which matches nothing"* ]]
+  [[ "$output" == *"⚠ docs/spikes/noday.md: 'Last verified' is not a valid date: 2021-02-30"* ]]
+  [[ "$output" == *"Freshness: 5 checked, 1 fresh, 4 stale, 2 missing fields"* && "$output" == *"FAIL=0"* ]]
+}
+
+# A frontmatter without a key, a file without references and a verdicts file without
+# an entry each once ended the whole run at a grep that found nothing.
+@test "gate 1: a frontmatter with no key at all fails the gate, and the run goes on" {
+  local root; root="$(_fixture_repo)"
+  mkdir -p "$root/skills/keyless"
+  printf -- '---\njust words\n---\n' > "$root/skills/keyless/SKILL.md"
+  HEALTH_CHECK_SKILLS_DIR="$root/skills" _run_gate "$root" check_skill_frontmatter
+  [[ "$output" == *"✗ keyless: missing 'name' field"* ]]
+  [[ "$output" == *"✓ 1 skill(s) checked"* && "$output" == *"FAIL=1"* ]]
+}
+
+@test "gate 3: a file with no references beside ones that have some fails the gate, and the run goes on" {
+  local root; root="$(_fixture_repo)"
+  echo 'no references' > "$root/AGENTS.md"
+  _run_gate "$root" check_md_consistency
+  [[ "$output" == *"✗ In global-instructions/CLAUDE.md but not AGENTS.md: rpi.md"* && "$output" == *"FAIL=1"* ]]
+  # The other way round: the first file, which the others are compared with, has none.
+  printf 'Use **rpi.md**.\n' > "$root/AGENTS.md"
+  echo 'no references' > "$root/global-instructions/CLAUDE.md"
+  _run_gate "$root" check_md_consistency
+  [[ "$output" == *"✗ In GEMINI.md but not global-instructions/CLAUDE.md: rpi.md"* && "$output" == *"FAIL=1"* ]]
+}
+
+@test "gate 1: a skill directory without a SKILL.md is named" {
+  local root; root="$(_fixture_repo)"
+  mkdir -p "$root/skills/good" "$root/skills/empty" "$root/skills/dangling"
+  printf -- '---\nname: good\ndescription: a good one\n---\n' > "$root/skills/good/SKILL.md"
+  ln -s nowhere "$root/skills/dangling/SKILL.md"
+  HEALTH_CHECK_SKILLS_DIR="$root/skills" _run_gate "$root" check_skill_frontmatter
+  [[ "$output" == *"⚠ empty: no SKILL.md in this directory"* && "$output" == *"⚠ dangling: no SKILL.md in this directory"* ]]
+  [[ "$output" != *"good: no SKILL.md"* && "$output" != *"skills: no SKILL.md"* && "$output" == *"FAIL=0"* ]]
+
+  # No directory at all: the flat layout.
+  rm -r "$root/skills"/*
+  printf -- '---\nname: flat\ndescription: a flat one\n---\n' > "$root/skills/flat.md"
+  HEALTH_CHECK_SKILLS_DIR="$root/skills" _run_gate "$root" check_skill_frontmatter
+  [[ "$output" == *"✓ flat"* && "$output" != *"no SKILL.md"* && "$output" == *"FAIL=0"* ]]
+}
+
+@test "gate 4: a verdicts file with no fixtures/ beside it fails the gate" {
+  local root; root="$(_fixture_repo)"
+  mkdir -p "$root/test/skills/orphan"
+  echo 'EXPECTED_VERDICT["gone.md"]="pass"' > "$root/test/skills/orphan/expected-verdicts.bash"
+  _run_gate "$root" check_fixture_verdicts
+  [[ "$output" == *"✗ orphan: has expected-verdicts.bash but no fixtures/"* && "$output" == *"FAIL=1"* ]]
+}
+
+@test "gate 4: a verdicts file with no entry fails the gate, and the run goes on" {
+  local root; root="$(_fixture_repo)"
+  mkdir -p "$root/test/skills/foo/fixtures"
+  echo '# no entries' > "$root/test/skills/foo/expected-verdicts.bash"
+  _run_gate "$root" check_fixture_verdicts
+  [[ "$output" == *'✗ foo: no EXPECTED_VERDICT["<fixture>"] entry found in expected-verdicts.bash'* ]]
+  [[ "$output" != *"✓ foo"* && "$output" == *"FAIL=1"* ]]
+}
+
+@test "gates 1, 4 and 11: a grep or sort that fails partway is not a match that found nothing" {
+  local root real; root="$(_fixture_repo)"; real="$(command -v grep)"
+  mkdir -p "$root/test/skills/foo/fixtures" "$root/skills/s" "$root/docs/spikes" "$root/sort" "$root/grep"
+  touch "$root/test/skills/foo/fixtures/a.md"
+  printf 'EXPECTED_VERDICT["%s"]="x"\n' a.md gone.md > "$root/test/skills/foo/expected-verdicts.bash"
+  printf '#!/bin/sh\nhead -n 1\nexit 2\n' > "$root/sort/sort"
+  # Only the calls with -o (the lists) fail, after one line.
+  cat > "$root/grep/grep" <<EOF
+#!/bin/bash
+[[ "\$1" == -o* ]] || exec "$real" "\$@"
+"$real" "\$@" | head -n 1; exit 2
+EOF
+  chmod +x "$root/sort/sort" "$root/grep/grep"
+  local tool
+  for tool in sort grep; do
+    PATH="$root/$tool:$PATH" _run_gate "$root" check_fixture_verdicts
+    [[ "$output" == *"✗ foo: could not read every entry in expected-verdicts.bash"* ]]
+    [[ "$output" != *"✓ foo"* && "$output" == *"FAIL=1"* ]]
+  done
+
+  # Checks 1 and 11 end the run there, and the EXIT trap names them.
+  printf -- '---\nname: s\ndescription: a skill\nwhen: now\nbogus: x\n---\n' > "$root/skills/s/SKILL.md"
+  PATH="$root/grep:$PATH" HEALTH_CHECK_SKILLS_DIR="$root/skills" _run_gate "$root" check_skill_frontmatter
+  [[ "$output" != *"✓"* && "$output" != *"FAIL=0"* ]]
+  printf 'Last verified: 2021-01-01\nRelevant paths: src/a.sh, src/b.sh\n' > "$root/docs/spikes/s.md"
+  PATH="$root/grep:$PATH" _run_gate "$root" check_doc_freshness
+  [[ "$output" != *"✓"* && "$output" != *"FAIL=0"* ]]
+}
+
+@test "gate 11: what it cannot read or compare is warned about, never fresh" {
+  local root; root="$(_fixture_repo)"
+  mkdir -p "$root/docs/spikes" "$root/docs/thoughts" "$root/bin"
+  printf 'Last verified: 2021-01-01\nRelevant paths: src/a.sh\n' > "$root/docs/spikes/s.md"
+  printf '#!/bin/sh\nexit 128\n' > "$root/bin/git"; chmod +x "$root/bin/git"
+  PATH="$root/bin:$PATH" _run_gate "$root" check_doc_freshness
+  [[ "$output" == *"⚠ docs/spikes/s.md: git log failed for its tracked paths"* ]]
+  [[ "$output" == *"Freshness: 0 checked, 0 fresh"* && "$output" == *"FAIL=0"* ]]
+
+  [ "$(id -u)" -ne 0 ] || return 0   # root reads everything
+  cp "$root/docs/spikes/s.md" "$root/docs/thoughts/t.md"
+  chmod 000 "$root/docs/spikes/s.md" "$root/docs/thoughts/t.md"
+  _run_gate "$root" check_doc_freshness
+  [[ "$output" == *"⚠ docs/spikes/s.md: cannot be read"* && "$output" == *"⚠ docs/thoughts/t.md: cannot be read"* ]]
+  [[ "$output" == *"Freshness: 0 checked"* && "$output" == *"FAIL=0"* ]]
+  rm -r "$root/docs/thoughts"
+  local d
+  for d in docs/spikes docs; do
+    chmod 000 "$root/$d"
+    _run_gate "$root" check_doc_freshness
+    chmod 755 "$root/$d"
+    [[ "$output" == *"✗ cannot read the directory $d,"* && "$output" == *"FAIL=1"* && "$output" != *"nothing to check"* ]]
+  done
+}
+
+@test "a run killed outright is reported by the process that holds its lock" {
+  local root="$BATS_TEST_TMPDIR/killed"
+  mkdir -p "$root/scripts"
+  GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git -C "$root" init -q
+  echo 'kill -9 $$' > "$root/scripts/health-check.sh"
+  run env -u HEALTH_CHECK_LOCK_HELD bash -c 'source "$1"; REPO_ROOT="$2"; take_lock' _ "$SCRIPT" "$root"
+  echo "$output"
+  [ "$status" -eq 137 ]
+  [[ "$output" == *"The health check, or a command in it, was killed (exit status 137): some checks may not have run"* ]]
+}
+
+@test "a run that stops partway names the check it stopped in; one that ends normally does not" {
+  run bash -c 'source "$1"; export HEALTH_CHECK_LOCK_HELD=1
+    check_skill_frontmatter() { section "First thing"; false; }
+    main' _ "$SCRIPT"
+  echo "$output"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *'✗ The run stopped early, in "First thing": the rest of that check and every later one did not run'* ]]
+  [[ "$output" != *"checks passed"* && "$output" != *"checks failed"* ]]
+  [[ "$HC_OUTPUT" == *"All checks passed."* && "$HC_OUTPUT" != *"stopped early"* ]]
 }
