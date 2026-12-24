@@ -196,7 +196,10 @@ The hook test suites cover the same ground offline: `bats test/hooks/` and
   matcher by name.
 - Taint is keyed on the session id. Workflow subagents report their parent's id, so
   one subagent's fetch taints the parent and all its siblings (observed 2026-11-19).
-  Whether Agent-tool subagents share the parent's id is not verified.
+  Agent-tool subagents do too (Claude Code 2.1.357).
+- In a tainted session a subagent's Bash command that would ask is denied, with the way
+  round in the message, because a background agent's prompt can wait unseen. Its `Edit`
+  or `Write` to a soft policy file still asks, and can still wait.
 - The guard's Bash write detection is regex heuristics, not a shell parse, so an
   obfuscated write can get past it. The backstop is sandbox `denyWrite ~/.claude`, and
   only where a sandbox is actually configured. The PostToolUse config audit is wired

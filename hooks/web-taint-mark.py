@@ -4,8 +4,9 @@ Marks this session as having ingested untrusted web content. Non-blocking; exit 
 NOTE: taint covers WebSearch|WebFetch only — add MCP web tool names to the matcher.
 Taint is keyed on `session_id`. Workflow subagents report the parent's session_id,
 so they share its taint: one subagent's fetch taints the parent and every sibling
-(observed 2026-11-19, philosophy-research harness feedback F-021). Whether Agent-tool
-subagents report the parent's id too is not verified. Single-user machine assumption:
+(observed 2026-11-19, philosophy-research harness feedback F-021). Agent-tool
+subagents do the same (Claude Code 2.1.357, runs/guard-subagent-deny-2026-12-23/).
+Single-user machine assumption:
 markers live under a 0700 dir so other local users can't forge them.
 
 The marker's EXISTENCE is the taint signal (guard-trusted-writes.py checks only
@@ -81,8 +82,8 @@ try:
         n = 0
     nth = f" (fetch #{n} this session)" if n else ""
     print(json.dumps({"systemMessage":
-        f"⚠ web taint: {tool} {target or '(no target)'}{nth} — later writes to policy "
-        f"files (skills, CLAUDE.md, .claude/) will ask for review. Log: {marker}"}))
+        f"⚠ web taint: {tool} {target or '(no target)'}{nth} — most later writes to policy "
+        f"files (skills, CLAUDE.md, .claude/) will ask for review or be refused. Log: {marker}"}))
     # ensure_ascii (the default) on stdout: valid JSON whatever the locale's encoding.
 except Exception:
     pass

@@ -1,0 +1,86 @@
+#!/bin/bash
+# Live check for the subagent deny (2026-12-23): the real `claude` against the
+# fake Messages API of runs/edit-deny-probe-2026-12-15/harness/ (no model, no
+# quota, no network). One session per guard: the main thread starts a subagent
+# with the Agent tool; the subagent and the main thread each issue the same Bash
+# command, which writes a scratch file and names an installed skill.
+#
+# usage: run-live.sh NEW_CHECKOUT BASE_COMMIT OUT_FILE
+#   NEW_CHECKOUT  checkout whose hooks/guard-trusted-writes.py is under test
+#   BASE_COMMIT   commit whose guard is the earlier one (read with git show)
+# Stored with a .txt suffix so the health check's shellcheck and bats sweeps
+# skip it; copy it out and drop the suffix to run.
+#
+# The hook command marks the session as web-tainted, logs the
+# session id and whether agent_id is set, then runs the guard unchanged.
+set -u
+NEW=$(realpath -- "$1") BASE=$2 OUTF=$(realpath -- "$3")
+SRC=$NEW/runs/edit-deny-probe-2026-12-15/harness
+[ -f "$SRC/run-probe.sh.txt" ] || { echo "no harness in $NEW" >&2; exit 1; }
+W=$(mktemp -d) || exit 1
+cd "$W" || exit 1
+trap 'cd / && rm -rf -- "$W"' EXIT
+mkdir -p harness tmp old/hooks || exit 1
+for f in "$SRC"/*.txt; do cp -- "$f" "harness/$(basename "$f" .txt)" || exit 1; done
+chmod +x harness/*.sh harness/*.py || exit 1
+git -C "$NEW" show "$BASE:hooks/guard-trusted-writes.py" > old/hooks/guard-trusted-writes.py || exit 1
+export TMPDIR="$W/tmp"
+cd harness || exit 1
+python3 -I mksettings.py "$NEW/hooks/wiring.json" . || exit 1
+python3 -I - <<'EOF' || exit 1
+import json
+# Two scripts, picked by the conversation's first message: the subagent's holds QPP-SUB.
+src = open("fakeapi.py").read()
+def sub(old, new):
+    global src
+    assert src.count(old) == 1, old
+    src = src.replace(old, new)
+sub("        issued = 0\n",
+    "        issued = 0\n"
+    "        role = 'sub' if 'QPP-SUB' in json.dumps(msgs[:1]) else 'main'\n"
+    "        cmds = COMMANDS[role]\n")
+sub("issued < len(COMMANDS)", "issued < len(cmds)")
+sub("c = COMMANDS[issued]", "c = cmds[issued]")
+# Log the tool results of every message, not only the last one's.
+sub("        last = msgs[-1] if msgs else {}\n        if isinstance(last.get(\"content\"), list):\n",
+    "        for last in [m for m in msgs if isinstance(m.get('content'), list)]:\n")
+sub('"toolu_qpp_%03d" % issued', '"toolu_%s_%03d" % (role, issued)')
+open("fakeapi.py", "w").write(src)
+
+hold = "echo x > @T@/note.txt; cat @CFG@/skills/s/SKILL.md"
+json.dump({"main": [{"name": "Agent", "input": {
+                        "description": "probe", "prompt": "QPP-SUB go",
+                        "subagent_type": "general-purpose"}}, hold],
+           "sub": [hold, "cat @CFG@/skills/s/SKILL.md"]}, open("sub-cmds.json", "w"))
+
+s = json.load(open("e3-guard.json"))
+hook = s["hooks"]["PreToolUse"][0]["hooks"][0]
+assert hook["command"] == 'python3 "$QPP_W/hooks/guard-trusted-writes.py"', hook
+hook["command"] = (
+    'export CC_WEB_TAINT_DIR="$QPP_T/taint"; '
+    'tee "$QPP_T/in.$$" | jq -r .session_id | { read -r s; mkdir -p "$QPP_T/taint"; : > "$QPP_T/taint/$s"; }; '
+    'jq -c "{session_id, has_agent_id: (.agent_id != null), agent_type, command: .tool_input.command}" '
+    '"$QPP_T/in.$$" >> "$QPP_T/hookin.log"; '
+    'python3 "$QPP_W/hooks/guard-trusted-writes.py" < "$QPP_T/in.$$"')
+s["permissions"]["allow"] += ["Bash(cat:*)", "Bash(echo:*)"]
+json.dump(s, open("sub-guard.json", "w"), indent=1)
+EOF
+{
+  echo "claude --version: $(claude --version)"
+  echo "guard under test: $(git -C "$NEW" hash-object hooks/guard-trusted-writes.py)"
+  echo "base guard: $(git -C "$NEW" rev-parse "$BASE:hooks/guard-trusted-writes.py") (commit $BASE)"
+  for which in base new; do
+    co=$W/old; [ "$which" = new ] && co=$NEW
+    QPP_W=$co QPP_TIER=user QPP_TIMEOUT=60 timeout 120 ./run-probe.sh "sub-$which" sub-guard.json sub-cmds.json >/dev/null \
+      || { echo "ABORT: probe $which failed"; exit 1; }
+    o=../out/sub-$which
+    echo "== $which guard"
+    echo "hook input:"; cat "$o/hookin.log"
+    echo "prompts the client was sent (can_use_tool):"
+    jq -c 'select(.subtype == "can_use_tool") | {tool, command: .input.command}' "$o/driver.jsonl"
+    echo "tool results Claude Code returned:"
+    jq -c 'select(.kind == "tool_result" and .id != "toolu_main_000") | {id, is_error, content: (.content | tostring | .[0:1700])}' "$o/api.jsonl" | sort -u
+    echo "commands the shell was given:"; grep -o 'echo x > .*\|cat .*SKILL.md' "$o/shell.log" 2>/dev/null | cut -c1-200
+  done
+} 2>&1 | sed "s#$W/tmp/[^/ \"\\\\]*#T#g" > "$OUTF"
+echo "done: $OUTF"
