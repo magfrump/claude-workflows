@@ -3,7 +3,7 @@
 - **Goal**: Make every text a review loop reads about when to stop point to the exit conditions in `workflows/review-fix-loop.md`.
 - **Problem framing**: The exit rule changed at cde93201 and texts that say "merge" or "clean" were left behind. Considered and discarded: "the next-action verdicts are wrong"; they are right for a review outside a loop, so they stay.
 - **Project state**: this branch delivers wording and its test pins · follows the one-clean-pass change · not blocked (cite: docs/working/briefs/2026-12-23-review-loop-exit-texts.md)
-- **Task status**: in-progress (built, in review)
+- **Task status**: complete (built and reviewed; waits for the owner to merge, since the policy in the brief is review)
 
 ## What exists
 
