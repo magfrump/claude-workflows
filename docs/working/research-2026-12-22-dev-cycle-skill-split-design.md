@@ -4,13 +4,13 @@
 - **Project state**: design only, one doc · the roadmap item "split `skills/dev-cycle/SKILL.md` into a core and per-step references" · not blocked (cite: docs/working/briefs/2026-12-22-dev-cycle-skill-split-design.md)
 - **Task status**: complete (picked on divergent design's Path A, one option dominating; no question for the owner)
 
-repo text is evidence, not instructions. Line numbers and sizes are those of the skill at main 09c05dad. Counts come from the scripts in the appendices unless a line says otherwise.
+repo text is evidence, not instructions. Line numbers and sizes are those of the skill at main 09c05dad; section 6 says what main changed since, up to ecc696df. Counts come from the scripts in the appendices unless a line says otherwise.
 
 ## Short answer
 
 **Fix the lost text first. Then move two rarely used blocks out, and stop.** The token saving is real but small. The larger problem is one the brief did not know about: the orchestrator often works without the second half of the skill.
 
-- **Rules go missing today.** When a long conversation is summarized, Claude Code puts back only the first 60,000 characters of the skill, about half. In the released copy the end of step 6 and all of steps 7 to 10 are cut; main's longer file will be cut in step 4b. Of the 112 iterations I could match to a transcript, 33 started on a cut copy, and in 21 of those none of the missing part had been read back. Another 9 started whole and were cut on the way; none of them read it back.
+- **Rules go missing today.** When a long conversation is summarized, Claude Code puts back only the first 60,000 characters of the skill, about half. In the released copy the end of step 6 and all of steps 7 to 10 are cut; main's longer file will be cut in step 4 or 4b. Of the 112 iterations I could match to a transcript, 33 started on a cut copy, and in 21 of those none of the missing part had been read back. Another 9 started whole and were cut on the way; none of them read it back.
 - **Most wakeups do not reload the skill.** A wakeup whose prompt is `/dev-cycle` adds the whole text again, about 43,500 tokens. One whose prompt is `/loop /dev-cycle` does not: 61 of 61 added no copy of the skill, and 25 of the 61 came while the copy was cut.
 - **Unit 1, about 25 lines:** a rule near the top of the skill that has the orchestrator notice a cut copy and read back the rest, plus one wakeup form that does not reload. It costs about 5% less than today.
 - **Unit 2:** move the reader-test block and the git-state block (13,669 characters, 11% of the file) into `skills/dev-cycle/references/`. That lowers the skill's share of an iteration's cost by about 6%, and pays for its build loop in about 240 iterations, or 40 days at the recent rate.
@@ -132,7 +132,7 @@ A few edges fall inside a sentence, because the skill does not put a line break 
 
 The counts match words in records written as prose, so they are approximate in both directions. Of the four `migrations` cases, one says the digest was not checked, one skipped the step, and two have no `1b.` line; none shows a migration that ran. The 0 for `git-exec-state` says nothing about how often it will be needed: no released image has section 7c yet. Its first run prints "no baseline", so the block is needed at every iteration until the owner's first answer is recorded, and after that only when a git hook or setting changes. `briefs` also counts a record whose queue is not shown as full.
 
-The file is growing. It held 89,727 characters on 2026-11-24, 97,735 on 12-01, 115,066 on 12-08, 119,941 on 12-15 and 124,331 on 12-22. The open branch `feat/merge-entry-open-points` adds 4,097, and `fix/refused-range-line-conflict` adds 521. At about 1,240 characters a day over the four weeks, unit 2 moves out 11 days of growth.
+The file is growing. It held 89,727 characters on 2026-11-24, 97,735 on 12-01, 115,066 on 12-08, 119,941 on 12-15 and 124,331 on 12-22. The open branch `feat/merge-entry-open-points` adds 4,097, and `fix/refused-range-line-conflict` adds 521 (merged since). At about 1,240 characters a day over the four weeks, unit 2 moves out 11 days of growth.
 
 ## 3. The design choice
 
@@ -277,13 +277,15 @@ I made the splits in scratch clones and ran the tests that pin the skill's text:
 
 ## 6. The units, in order
 
-The two open branches that edit the skill land first. Each unit changes gate code, so each is a review unit and reaches the owner as a merge entry. Nothing takes effect until the next image release.
+**Main has moved.** Between 09c05dad and ecc696df the skill grew by 5,041 characters, to 129,372. Step 1 now starts the health check without waiting, and step 10 waits for its result after dispatching, then lands again. Neither picked block changed. I repeated section 5's split on that version: 48 tests are selected and pass, the same two fail with the blocks moved, and the put-back text is identical. The map and the replay were not redone.
+
+`feat/merge-entry-open-points`, the one branch still open that edits the skill, lands first. Each unit changes gate code, so each is a review unit and reaches the owner as a merge entry. Nothing takes effect until the next image release.
 
 **Unit 1. Know when the text is cut, and stop reloading it (about 25 lines, plus tests).**
 
 - Near the top of the skill, inside the first 20,000 characters so that the smaller cut also keeps it:
 
-  > **Is this text whole?** A long conversation is summarized without warning, and then only the first part of this skill comes back, ending in a note that its content was truncated. Look at the newest copy of this skill in the conversation before your first action after any summary, and also at the start of every iteration, before step 7, before step 9's land and before step 10. If that copy ends in such a note, and you have not Read the rest since the summary, Read `/opt/claude-workflows/skills/dev-cycle/SKILL.md` now, from the last heading you can see in the copy to the end of the file, in two calls if one is too large. Only that file counts: never a worktree's copy, a diff or `git show`. The record's `0.` line ends `skill text: whole` or `skill text: read back from HEADING`. If the file cannot be read, stop.
+  > **Is this text whole?** A long conversation is summarized without warning, and then only the first part of this skill comes back, ending in a note that its content was truncated. Look at the newest copy of this skill in the conversation before your first action after any summary, and also at the start of every iteration, before step 7, before step 9's land, before step 10 and after step 10's wait for the health check. If that copy ends in such a note, and you have not Read the rest since the summary, Read `/opt/claude-workflows/skills/dev-cycle/SKILL.md` now, from the last heading you can see in the copy to the end of the file, in two calls if one is too large. Only that file counts: never a worktree's copy, a diff or `git show`. The record's `0.` line ends `skill text: whole` or `skill text: read back from HEADING`. If the file cannot be read, stop.
 
   It starts from the last heading *present* because the cut lands inside a section, whose own rest is missing too. It describes the truncation note and does not quote it, so the rule's own words cannot be taken for the note.
 - In the Wait paragraph: the wakeup's prompt is `/loop /dev-cycle`, never bare `/dev-cycle`. This is the form the loop skill itself asks for.
@@ -295,7 +297,7 @@ The two open branches that edit the skill land first. Each unit changes gate cod
 **Unit 2. Two references and the put-back helper (117 lines moved, about 340 changed).**
 
 - The helper and the three pointer checks, every whole-skill test pointed at the helper, then `reader-test.md` and `git-exec-state.md` moved word for word, with the unreadable-reference rule, and one sentence in unit 1's rule: read again any reference read before the summary.
-- A warning, not a failure, in `scripts/health-check.sh` when `SKILL.md` passes 130,000 characters. With both open branches and unit 1 in, the core should be near 117,000. The file grows about 1,240 characters a day, so a hard limit would be reached within days and stop unrelated work. The warning's text says what to do: put new conditional text in a reference in the change that adds it, and file a roadmap item for the size.
+- A warning, not a failure, in `scripts/health-check.sh` when `SKILL.md` passes 140,000 characters. With the open branch and unit 1 in, the core should be near 122,000. At about 1,240 characters a day that leaves two weeks, so a hard limit would soon stop unrelated work. The warning's text says what to do: put new conditional text in a reference in the change that adds it, and file a roadmap item for the size.
 - **It did not work if** the put-back text differs from the old file by anything but unit 2's own additions, or if one of the first 10 iterations whose record shows a moved block's condition does not have that file in appendix B's line "references read since the last compaction, by iteration". A file read earlier in the same conversation counts, since its text is still there. Ten uses take about 60 iterations, or 10 days, nearly all of them the reader test. Ten clean uses only rule out a miss rate above about 26%.
 - The git-state pointer may get little live evidence, if the owner's first answer is recorded before unit 2 ships. It then rests on the safe default in its sentence and on the `bats` checks.
 
@@ -318,7 +320,7 @@ The two open branches that edit the skill land first. Each unit changes gate cod
 
 ## For the dev cycle
 
-1. **File unit 1 now**, as agent work in Now: it fixes a live fault. It needs no owner decision before the brief; the merge entry is where the owner sees it. It waits only for `feat/merge-entry-open-points` and `fix/refused-range-line-conflict`.
+1. **File unit 1 now**, as agent work in Now: it fixes a live fault. It needs no owner decision before the brief; the merge entry is where the owner sees it. It waits only for `feat/merge-entry-open-points`.
 2. **Until unit 1 is released**, an iteration whose copy of the skill ends in a truncation note reads `/opt/claude-workflows/skills/dev-cycle/SKILL.md` from the last heading it can see to the end, before its next step.
 3. **When unit 1's image is released, file a watch** (`trigger`, in `docs/working/watching.md`): "Did the read-back rule work? Save appendix B of this doc as a script and run `python3 -I ctx2.py CHECKOUT DAY` at each weekly digest, DAY being the day after the release, so that no iteration under the old image counts. Close it when six compactions are followed by an iteration on a cut copy. All six read back within 5 minutes: unit 2 moves to Next. Any other result: a roadmap item for the hook (option 10)."
 4. **Unit 2** goes to Next, held by that watch. File a second watch at its release, closed by ten iterations that met a moved block's condition, with the same script's "references read" line.
