@@ -33,7 +33,7 @@ value-justification: "Replaces ad-hoc architectural debates with structured mult
 
 ### Output discipline (steps 1-3): compact console, full prose to the working doc
 
-Steps 1–3 generate a lot of text — 8–15 candidates with a generation health check, the pre-generation grep results, a full constraint list, and a compatibility matrix. Dumping all of it to the console floods the scrollback before the human ever reaches the step-4 decision block, which is the surface actually built for scrutiny: its **Acceptance checklist (structure gate)** holds it to *progressive disclosure* — show the index first, open detail on demand. That checklist governs only the step-4 surface; the flood happens one diamond earlier, upstream of it. Apply the same convention here: **write the full diverge / diagnose / match prose to a working doc, and emit only a compact one-line summary per step to the console.**
+Steps 1–3 generate a lot of text — 8–15 candidates with a generation health check, the pre-generation grep results, a full constraint list, and a compatibility matrix. Dumping all of it to the console floods the scrollback before the human ever reaches the step-4 decision block, which is the surface actually built for scrutiny. So **write the full diverge / diagnose / match prose to a working doc, and emit only a compact one-line summary per step to the console.**
 
 - **Working doc** — write each step's full output to `docs/working/dd-{topic}.md` (the DD scratch doc for this decision). When DD is running as a sub-procedure within RPI, fold the prose into the calling loop's research doc instead of creating a second file. This is where the candidate descriptions, the pre-generation grep results, the health-check notes, the constraint statements, and the compatibility matrix live in full — nothing here is dropped, only relocated off the console.
 - **Console** — emit exactly one compact line per step as it completes, per the **Console output (compact)** note in each step below. The console becomes a short trail that sits *above* the step-4 decision block rather than burying it:
@@ -45,9 +45,9 @@ Steps 1–3 generate a lot of text — 8–15 candidates with a generation healt
 ◇ step 3 match       4 of 12 survived → [2] [4] [6] [1]
 ```
 
-The per-step contents differ by what each step's index actually is: step 1 shows the candidate count plus the numbered one-line headlines (the search-space index); step 2 shows the constraint count with its hard/soft split; step 3 shows the surviving-candidate count plus the surviving IDs (the set that becomes the step-4 scorecard). In every case the console line is an index pointing at the working doc, never a replacement for the full prose — a reader who wants the detail opens the doc, exactly as they would expand a step-4 candidate card.
+The per-step contents differ by what each step's index actually is: step 1 shows the candidate count plus the numbered one-line headlines (the search-space index); step 2 shows the constraint count with its hard/soft split; step 3 shows the surviving-candidate count plus the surviving IDs (the set step 4 compares). In every case the console line is an index pointing at the working doc, never a replacement for the full prose — a reader who wants the detail opens the doc.
 
-This convention covers steps 1–3 only. Step 4 already renders its own purpose-built decision block (governed by its Acceptance checklist) and step 5 writes the archival decision record; neither is replaced by a compact console line.
+This convention covers steps 1–3 only. Step 4 shows its own decision block and step 5 writes the archival decision record; neither is replaced by a compact console line.
 
 ### 1. Diverge — generate many possibilities
 
@@ -180,7 +180,7 @@ Step 4 expects 3-5 survivors, but pruning can leave fewer. Do not loosen a hard 
 
 #### Console output (compact)
 
-Per the **Output discipline** convention above, write the full compatibility matrix and the fix sketches for surviving approaches to the working doc. To the console, emit only the surviving-candidate count and the surviving IDs — the set that becomes the step-4 scorecard:
+Per the **Output discipline** convention above, write the full compatibility matrix and the fix sketches for surviving approaches to the working doc. To the console, emit only the surviving-candidate count and the surviving IDs — the set step 4 compares:
 
 ```
 ◇ step 3 match       4 of 12 survived → [2] [4] [6] [1]
@@ -202,22 +202,22 @@ For the top 3-5 survivors, create a detailed comparison:
 
 Each surviving candidate must also carry a **falsifiable hypothesis** in the form: *"If we choose this, we expect [observable outcome] within [window]; counter-evidence would be [X]."* For example: *"If we adopt the queue-based ingest, we expect p99 latency under 200ms within two weeks of rollout; counter-evidence would be sustained p99 above 400ms or queue depth growing across a full traffic cycle."* This makes the candidate's success conditions checkable post-decision and pre-prunes candidates whose claimed benefits can't be stated in falsifiable terms.
 
-#### Optional: per-criterion scorecard calibration via `matrix-analysis`
+#### Optional: per-criterion matrix calibration via `matrix-analysis`
 
-The tradeoff matrix above can be filled two ways. The default is to score every cell yourself — one agent reasoning across all candidates and all axes at once. The alternative, available when the survivor set is wide enough that single-agent calibration drift is a real risk, is to **invoke the `matrix-analysis` skill as a sub-procedure** so each axis is scored by its own sub-agent that sees every candidate on that one dimension and nothing else. This instantiates the parallel-evaluation pattern DD's header already names ([orchestrated review](../patterns/orchestrated-review.md), "candidate approaches as the units of parallel evaluation") — `matrix-analysis` is that pattern packaged, and the [self-eval](../docs/reviews/self-eval-divergent-design.md) already records the clean division of labor (matrix-analysis owns the *evaluation* sub-step; DD owns diverge/diagnose/decide). This sub-step changes only *how the comparable cells are produced*; the scorecard render, hypothesis, stress-test, and decision paths are untouched.
+The tradeoff matrix above can be filled two ways. The default is to score every cell yourself — one agent reasoning across all candidates and all axes at once. The alternative, available when the survivor set is wide enough that single-agent calibration drift is a real risk, is to **invoke the `matrix-analysis` skill as a sub-procedure** so each axis is scored by its own sub-agent that sees every candidate on that one dimension and nothing else. This instantiates the parallel-evaluation pattern DD's header already names ([orchestrated review](../patterns/orchestrated-review.md), "candidate approaches as the units of parallel evaluation") — `matrix-analysis` is that pattern packaged, and the [self-eval](../docs/reviews/self-eval-divergent-design.md) already records the clean division of labor (matrix-analysis owns the *evaluation* sub-step; DD owns diverge/diagnose/decide). This sub-step changes only *how the comparable cells are produced*; the hypothesis, stress test, decision presentation and decision paths are untouched.
 
-**When to engage (opt-in).** Use it when 3-5 candidates survived step 3 **and** the effort/risk axes turn on judgment rather than a known number — i.e., where one agent scoring all cells at once tends to anchor each candidate's later cells on its earlier ones. Skip it when ≤2 candidates survive, when one approach already dominates at >80% confidence (Path A — the scorecard is a formality, not a decision aid), or when the three axes are mechanically determined and need no calibration. The mechanism costs three parallel sub-agents; spend them only when independent calibration could actually change a glyph.
+**When to engage (opt-in).** Use it when 3-5 candidates survived step 3 **and** the effort/risk axes turn on judgment rather than a known number — i.e., where one agent scoring all cells at once tends to anchor each candidate's later cells on its earlier ones. Skip it when ≤2 candidates survive, when one approach already dominates at >80% confidence (Path A — the matrix is a formality, not a decision aid), or when the three axes are mechanically determined and need no calibration. The mechanism costs three parallel sub-agents; spend them only when independent calibration could actually change a rating.
 
 **The mapping.** `matrix-analysis` takes *items × criteria*; DD supplies:
 
 - **items** = the 3-5 step-3 survivors. Pass each candidate's short name, its step-3 compatibility-matrix row, and its one-line description as the item context in the prompt, rather than pointing sub-agents at the DD working doc: that doc also holds your own reasoning across the candidates, and a curated prompt keeps each agent on the one axis it scores (the drift-prevention rule in [context curation](../patterns/orchestrated-review.md#context-curation)), so everything they score on must be in the prompt.
-- **criteria** = exactly the three comparable scorecard axes — **effort**, **risk**, **coverage** — each framed *higher-is-better* so the returned rating maps onto DD's fixed glyph legend without inversion: define **effort** as "lower implementation cost rates Strong," **risk** as "lower residual risk rates Strong," and **coverage** as "more step-3 hard-constraints satisfied rates Strong" (pass coverage's raw met/total count from the step-3 matrix as the sub-agent's starting evidence; the sub-agent calibrates whether a partial-coverage row reads `◐` or `○`). `key downside` is **not** a criterion — it is a residual DD names, not a dimension scored.
-- **scoring** = `matrix-analysis`'s default Strong/Adequate/Weak, which maps one-to-one onto the scorecard glyphs: **Strong → ●**, **Adequate → ◐**, **Weak → ○**. A cell rated **Insufficient information** (`?`) has no glyph: score it yourself in the stress-test pass and record the gap and how it was resolved as a stress-test mitigation, so the rendered grid still uses only the legend's three glyphs. A candidate that fails a hard constraint is already a `✗` from step 3 and should not have survived into this scorecard — surface it, don't re-score it. Pass the three axes as *given* criteria (not "items, please propose criteria") so `matrix-analysis`'s Stage-1 "confirm criteria with the user" step is pre-satisfied and never issues a prompt — this is what keeps the composition safe inside a non-interactive Path C run, such as a build loop.
+- **criteria** = exactly the three comparable matrix axes — **effort**, **risk**, **coverage** — each framed *higher-is-better* so every returned rating reads in one direction: define **effort** as "lower implementation cost rates Strong," **risk** as "lower residual risk rates Strong," and **coverage** as "more step-3 hard-constraints satisfied rates Strong" (pass coverage's raw met/total count from the step-3 matrix as the sub-agent's starting evidence; the sub-agent calibrates whether a partial-coverage row rates Adequate or Weak). `key downside` is **not** a criterion — it is a residual DD names, not a dimension scored.
+- **scoring** = `matrix-analysis`'s default Strong/Adequate/Weak, which gives the matrix's risk cell directly: **Strong → low**, **Adequate → medium**, **Weak → high**. The effort and coverage cells keep their estimate and met/total count, with the rating beside them. Score a cell rated **Insufficient information** (`?`) yourself in the stress-test pass, and record the gap and how it was resolved as a stress-test mitigation. A candidate that fails a hard constraint should not have survived step 3 — surface it, don't re-score it. Pass the three axes as *given* criteria (not "items, please propose criteria") so `matrix-analysis`'s Stage-1 "confirm criteria with the user" step is pre-satisfied and never issues a prompt — this is what keeps the composition safe inside a non-interactive Path C run, such as a build loop.
 - **decision-intent** (`matrix-analysis` Stage 1 Step 4) = the one-line step-2 diagnosis goal, so each axis is scored against what the decision is *for* rather than in the abstract.
 
-**What stays with DD.** `matrix-analysis` scores only the three comparable cells. Everything else in step 4 remains DD's: the per-candidate **falsifiable hypothesis**, the **stress-test pass** (which may still revise a glyph the sub-agents set — when it does, record the change as a stress-test mitigation), the **key downside**, the **Decision presentation block**, and the **Decision** path (A/B/C). Ingest the per-criterion ratings back into the step-4 tradeoff matrix and the scorecard grid; the effort/risk/coverage glyphs are now sub-agent-calibrated, but the rendering, hypothesis, stress-test, and decision logic are unchanged — the Acceptance checklist (structure gate) still governs the rendered block exactly as before.
+**What stays with DD.** `matrix-analysis` scores only the three comparable cells. Everything else in step 4 remains DD's: the per-candidate **falsifiable hypothesis**, the **stress-test pass** (which may still revise a rating the sub-agents set — when it does, record the change as a stress-test mitigation), the **key downside**, the **decision presentation**, and the **Decision** path (A/B/C). Put the per-criterion ratings back into the step-4 tradeoff matrix; nothing after that changes.
 
-**Output disposition.** Per the steps 1-3 **Output discipline** convention, fold `matrix-analysis`'s per-criterion detail into the DD working doc (`docs/working/dd-{topic}.md`) rather than leaving it as a second console artifact; `matrix-analysis`'s record is the detailed scoring archive, cross-referenced from the step-5 decision record's *Decision and rationale* section — so pass it a per-decision output path, `docs/reviews/matrix-analysis-{topic}.md`, rather than letting it overwrite its shared default `docs/reviews/matrix-analysis.md`, which the next run would clobber under the decision record's link. Tell it to skip its chat synthesis and defer its Recommendation to DD (DD's Decision presentation owns the recommendation), and emit only the calibrated scorecard grid to the console, exactly as the non-composed path would.
+**Output disposition.** Per the steps 1-3 **Output discipline** convention, fold `matrix-analysis`'s per-criterion detail into the DD working doc (`docs/working/dd-{topic}.md`) rather than leaving it as a second console artifact; `matrix-analysis`'s record is the detailed scoring archive, cross-referenced from the step-5 decision record's *Decision and rationale* section — so pass it a per-decision output path, `docs/reviews/matrix-analysis-{topic}.md`, rather than letting it overwrite its shared default `docs/reviews/matrix-analysis.md`, which the next run would clobber under the decision record's link. Tell it to skip its chat synthesis and defer its Recommendation to DD (DD's Decision presentation owns the recommendation), so the console shows only the decision block, exactly as on the non-composed path.
 
 #### Stress-test pass
 
@@ -234,111 +234,67 @@ After building the tradeoff matrix, pressure-test the surviving approaches using
 | **Implementation org chart** | Who builds this? Who maintains it? What skills does the team actually have vs. need to acquire? | Use when the approaches require different skills or team structures to build and maintain, or involve build-vs-buy tradeoffs. |
 | **Failure-driven** | What new failure modes does each candidate enable that we haven't enumerated? Where could this break in ways the requirements didn't anticipate? | Use when the cost of an unanticipated failure category is high — security, billing, compliance, regulatory. Unlike push-to-extreme (extending existing logic) or scale test (load on known dimensions), this move enumerates new failure *categories* each candidate introduces. **Callout:** for high-stakes decisions, follow this move by invoking `/pre-mortem` on the top candidate; the one-line failure modes from this row become narrative seeds. |
 
-**Callout:** when the leading candidate rests on assumptions you cannot check from here, or its second-order effects reach beyond the decision's own scope, invoke `/what-if-analysis` on the top 1-2 survivors. Record each of its findings that changes a glyph, a key downside, or a hypothesis as a stress-test mitigation (move: *What-if*), exactly as for the moves above.
+**Callout:** when the leading candidate rests on assumptions you cannot check from here, or its second-order effects reach beyond the decision's own scope, invoke `/what-if-analysis` on the top 1-2 survivors. Record each of its findings that changes a rating, a key downside, or a hypothesis as a stress-test mitigation (move: *What-if*), exactly as for the moves above.
 
 Apply 2-4 of the most relevant moves to each surviving approach. Update the tradeoff matrix if the stress test reveals new information — a changed risk rating, a previously unnoticed downside, or a boring alternative that should have been a candidate from the start.
 
 #### Decision presentation
 
-Scrutiny happens *during* the decision, not after it. So before writing anything to `docs/decisions/` (step 5), render the tradeoff matrix and stress-test findings as a CLI-native decision block — the primary display surface the human reads at the moment of choosing. The step-5 markdown record is the *archive* of a decision already scrutinized here; it is not the surface you scrutinize on.
+Before writing anything to `docs/decisions/` (step 5), show the decision in the console as one block. This is what the user reads while choosing; the step-5 record is the archive. The block adds no analysis: it lays out the matrix, hypotheses and stress-test results you already have.
 
-The block's data is exactly what you already produced: the step-4 tradeoff matrix (one row per surviving candidate), the per-candidate falsifiable hypothesis, and the 2-4 stress-test moves applied to each. This sub-step only *renders* that data — it introduces no new analysis. Render it as console text (fenced block, box-drawing characters, matching the repo's existing CLI layouts) in three regions.
+The layout is yours, as long as the reader can find:
 
-The three fenced blocks below are a **fill-in template, not an example to imitate**: each `<…>` is a slot you substitute with this decision's real candidate data, while the surrounding box-drawing, columns, legend, and ordering are fixed and copied verbatim. **Acceptance bar: no `<…>` slot may survive in a rendered block** — a residual `<token>` means a slot went unfilled. (The two placeholders already in the banner — `<…>` for the decision goal and `<N>` for the survivor count — follow this same convention; the template just extends it to every candidate-data cell.)
+- **The recommendation**: the recommended option first and marked, then a closing line `▶ recommend [ID] name · confidence N%`, using the option's step-1 ID. When the runner-up is close, that line also names it and the axis of disagreement (see `#### Decision` below).
+- **Every surviving option**, compared on effort, risk and coverage, with its key downside. If the stress test found a way to reduce that downside, say how.
+- **For each of them, its falsifiable hypothesis and what the stress test changed**, or that it changed nothing. Step 5 and the Path B question reuse both.
 
-Token key — substitute each slot with real data. The glyph legend (`●`/`◐`/`○`/`✗`) is fixed vocabulary, never a slot:
-
-- `<decision-goal>` — the one-line decision goal from the step-2 diagnosis (same text as the recommendation banner).
-- `<N>` — count of candidates that survived step-3 pruning.
-- `<ID>` — the candidate's step-1 number.
-- `<approach>` — the candidate's short name (1–5 words).
-- `<g>` — the cell glyph drawn from the legend (`●` strong/low, `◐` partial/medium, `○` weak/high, or `✗` for a hard-constraint failure that should already have been pruned — surface it, don't hide it).
-- `<effort>` — the step-4 cost estimate beside its glyph (e.g. a day/week count or token prediction).
-- `<risk>` — the risk label beside its glyph (low/med/high).
-- `<met>`/`<hard>` — hard-constraints satisfied / total, from the step-3 matrix.
-- `<soft-met>`/`<soft>` — soft-constraints satisfied / total (candidate card only).
-- `<downside>` — the single worst residual; append ` (mitig.)` only when a stress-test mitigation addressed it.
-- `<cost-detail>` — the parenthetical cost breakdown on the card (e.g. a token estimate).
-- `<hypothesis>` — the candidate's falsifiable hypothesis verbatim, in the step-4 *"If chosen, `<expected>` within `<window>`; counter-evidence = `<X>`."* form.
-- `<move>` / `<what-it-changed>` — one stress-test move applied and the matrix change it produced (one bullet per move).
-- `<conf>` — recommendation confidence percent.
-- `<runner-up-ID>` / `<axis>` — the runner-up's ID and the axis of disagreement, included only when two candidates score within ~1 cell.
-
-**Region 1 — Scorecard grid.** A banner naming the decision, then one row per surviving candidate, scored with glyphs so the whole field is comparable at a glance. The recommended candidate is marked `★`; rows are ordered recommendation-first, then by descending coverage.
+For example:
 
 ```
-┌─ DECISION: <decision-goal> ────────────────────────────────────────────┐
-│ <N> candidates survived step-3 pruning · scored on the step-4 axes     │
-└────────────────────────────────────────────────────────────────────────┘
+DECISION: how to turn features on for one customer · 3 of 11 candidates survived
 
-  legend   ● strong / low   ◐ partial / medium   ○ weak / high   ✗ fails hard constraint
+        approach             effort  risk  coverage                key downside
+  ★ [2] hosted flag service  2 days  low   5 of 5 hard             fee grows with seats (mitigated: yearly cap)
+    [7] own flags table      6 days  med   5 of 5 hard             we build and maintain the admin page
+    [4] flags in config      1 day   high  4 of 5 hard, 1 partial  every change needs a deploy
 
-   #    approach              effort     risk    coverage   key downside
-  ───  ───────────────────  ─────────  ──────  ──────────  ─────────────────────────
-   <ID> ★ <approach>          <g> <effort>  <g> <risk>  <g> <met>/<hard> hard  <g> <downside>
-   ┄ one row per surviving candidate; recommendation-first (★ on the recommended row), then by descending coverage ┄
+  [2] If we choose this, we expect support to switch a flag without an engineer within 2 weeks;
+      counter-evidence would be any flag request reaching engineering after that.
+      Stress test: at 10x seats the fee triples, so the contract needs a yearly cap.
+  [7] If we choose this, we expect the admin page to ship within 2 weeks and need under 1 day of
+      upkeep a month; counter-evidence would be 2 days or more in any month.
+      Stress test: the only person who knows the admin framework is leaving, so risk went low → med.
+  [4] If we choose this, we expect under 3 flag changes a month over the next quarter;
+      counter-evidence would be 3 or more in any month.
+      Stress test: changed nothing.
+
+▶ recommend [2] hosted flag service · confidence 85%
 ```
-
-Column semantics: `effort` carries the step-4 cost estimate (token or hour/day prediction) next to its glyph; `coverage` is hard-constraint satisfaction count from the step-3 matrix; `key downside` is the single worst residual, tagged `(mitig.)` when a stress-test mitigation addressed it. A `✗` in any cell flags a candidate that should already have been pruned — surface it, don't hide it.
-
-**Region 2 — Candidate cards (drill-down target).** For any candidate, render an expanded card carrying everything the scorecard row compresses: the falsifiable hypothesis verbatim, every stress-test move applied and what it changed, and coverage broken out hard/soft. This is the unit of scrutiny — the human reads the card before endorsing the row. This same card format is the single source for the Path B `AskUserQuestion` option `preview` (see `#### Decision` → Path B): on the interactive path the card is what a focused option renders, so keep it bounded to ~12 lines.
-
-```
-╭─ [<ID>] <approach>   ★ recommended ─────────────────────────────────────╮
-│ effort    <effort> (<cost-detail>)          risk   <risk>               │
-│ coverage  <met>/<hard> hard · <soft-met>/<soft> soft                    │
-│ hypothesis  <hypothesis verbatim — "If chosen, <expected> within        │
-│             <window>; counter-evidence = <X>.">                         │
-│ stress-tests applied                                                    │
-│   · <move> → <what-it-changed>                                          │
-│   · <move> → <what-it-changed>                                          │
-│ key downside  <downside — name the residual and, if a stress-test       │
-│               mitigated it, how (cross-ref Stress-test mitigations,     │
-│               step 5)>                                                   │
-╰─────────────────────────────────────────────────────────────────────────╯
-```
-
-**Region 3 — Drill-down protocol.** Default to the scorecard grid plus the recommended candidate's card expanded; keep the rest collapsed to their rows. Expand any other candidate's card on request (the human names a `#`), then collapse it again. Never dump all cards at once — the grid is the index, the cards are opened on demand, so the comparison stays legible while detail is one step away.
-
-Close the block with a one-line recommendation banner that states the chosen `#`, its confidence, and — when two candidates score within ~1 cell — the axis of disagreement (per the tie-handling in `#### Decision` below):
-
-```
-▶ recommend [<ID>] <approach> · confidence <conf>% · runner-up [<runner-up-ID>], axis = <axis>
-```
-
-##### Acceptance checklist (structure gate)
-
-The brainstorm display surface reads as structurally cleaner than an ad-hoc decision dump because it holds to three conventions — **boxed regions** (every region is a self-contained box-drawn frame), **progressive disclosure** (the index is shown first; detail is opened on demand, not dumped), and **one decision per screen** (a screen carries a single choice, never interleaved). This block adopts those same conventions, so "brainstorm's formatting is structurally nicer" becomes a concrete gate rather than a vibe: before the human scrutinizes the block, confirm it passes the checks below. These are drawn from the display property set (`docs/human-author/property-tests.json`: `discoverability-on-creation`, `conceptual-model-coherence`, `mapping-naturalness`) — each property names one way the rendered block can fail to communicate, and each check is the pass condition that closes it. A block that fails any check is re-rendered before the decision proceeds; it is not narrated around.
-
-- [ ] **Discoverability on creation** *(can the reader act without instruction?)* — On first render, the recommended candidate is visibly marked (`★`), the legend defines **every** glyph used in the grid, and the drill-down affordance (expand a card by naming its `#`) is stated on screen. A reader seeing the block for the first time can tell what is recommended and how to ask for more, with no out-of-band explanation. *(one-decision-per-screen: a single `DECISION:` banner heads the block; no second decision is interleaved.)*
-- [ ] **Conceptual-model coherence** *(is it one decision, or three artifacts?)* — The scorecard grid, the candidate cards, and the recommendation banner are views of the **same** decision: identical candidate set, identical axis names, and consistent ordering (recommendation-first, then descending coverage). No candidate, score, or axis appears in one region that contradicts or is absent from another. *(boxed regions: each region is its own box-drawn frame, so the reader can see at a glance which view they are reading.)*
-- [ ] **Mapping naturalness** *(does the encoding match the data?)* — Glyph severity runs one consistent direction in every column (`●` strong/low → `◐` partial/medium → `○` weak/high → `✗` fails a hard constraint), row position encodes recommendation priority, and an expanded card carries **exactly** its scorecard row's data — the hypothesis, stress-test moves, and coverage it compresses — with nothing added and nothing dropped. *(progressive-disclosure: the grid is the index, cards are the detail; the mapping from a row to its card is one-to-one and lossless.)*
 
 #### Decision
 
-The decision resolves down exactly one of three mutually-exclusive paths. **Only the interactive-consult path (B) issues a live prompt.** The other two render the static Decision presentation block and proceed without ever blocking on input, so a non-interactive run — a build loop, or any `/away` batch — cannot hang waiting for an answer that will never arrive.
+The decision resolves down exactly one of three mutually-exclusive paths. **Only the interactive-consult path (B) issues a live prompt.** The other two show the decision block above and proceed without ever blocking on input, so a non-interactive run — a build loop, or any `/away` batch — cannot hang waiting for an answer that will never arrive.
 
-**Path A — one approach dominates (>80% confidence).** Document the decision and proceed. The Decision presentation block (the static fenced scorecard grid + recommended card) is already rendered above and carries into the step-5 record; do **not** call `AskUserQuestion` — there is nothing to consult on.
+**Path A — one approach dominates (>80% confidence).** Document the decision and proceed. The decision block is already shown and carries into the step-5 record; do **not** call `AskUserQuestion` — there is nothing to consult on.
 
 **Path B — tradeoff genuinely unclear, human present (interactive session).** This is the one path that consults the user, and it does so through a native `AskUserQuestion` prompt rather than a typed-out prose question:
 
-1. First render the Decision presentation block exactly as specified above (scorecard grid → recommended card → drill-down). The glyph-scored grid is the comparative view; it is shown **once**, here — the prompt that follows must **not** re-draw it.
-2. Then issue a single `AskUserQuestion` whose options are the surviving candidates. The grid is the comparison; this question is the choice affordance that follows it.
+1. First show the decision block. It is the comparison of the whole field and is shown **once**, here — the prompt that follows must **not** re-draw it.
+2. Then issue a single `AskUserQuestion` whose options are the surviving candidates. The question is only the means to choose.
 
 Construct the prompt as:
-- **question** — the one-line decision goal from the step-2 diagnosis (the same text as the scorecard banner).
+- **question** — the one-line decision goal from the step-2 diagnosis (the same text as the block's first line).
 - **header** — a ≤12-char label for the decision (a short topic tag).
-- **options** — one per surviving candidate, ordered recommendation-first (the same order as the grid):
+- **options** — one per surviving candidate, ordered recommendation-first (the same order as the block):
   - **label** = the approach name (the candidate's short name, 1–5 words). Mark the recommended candidate by placing it **first** and appending ` (Recommended)` to its label.
-  - **description** = the candidate's **key downside** (the scorecard's `key downside` cell, including any `(mitig.)` tag) followed by its **falsifiable hypothesis** verbatim (the step-4 *"If we choose this, we expect … within …; counter-evidence would be …"* line). These two facts are what distinguish the choice; the glyph-scored comparison already lives in the grid above, so the option text does not repeat it.
-  - **preview** = that candidate's **expanded card** — the exact Region 2 candidate-card render, so focusing the option natively opens its full evaluation instead of leaving it as fenced text the reader scrolls past. This is what turns the during-decision matrix into a *focus-to-expand* surface: the scorecard grid is the index, and the focused option's `preview` renders the same card Region 2 specifies. Populate it with exactly three things, all already produced in step 4 — (1) the candidate's **scorecard row** (its `effort` / `risk` / `coverage` / `key downside` cells), (2) the **stress-test moves applied to it** and what each changed, and (3) its **falsifiable hypothesis verbatim**. The `preview` introduces no new analysis; it re-renders what the grid row and Region 2 card already hold. **Bound each card to ~12 lines** so it fits the preview pane without truncation (Region 2's example card is already this length); if a candidate's analysis runs longer, keep the hypothesis verbatim and compress the stress-test lines to one each. Previews are per-option — only the focused option's card renders, so cards are never collectively dumped.
-- **Source-surface guarantee.** The `preview` pane is an enhancement, not the source of truth: the **static fenced scorecard grid** (Region 1) rendered in step 1 above remains the guaranteed source surface. If the preview pane is unavailable, or a card truncates, the grid still carries every candidate's row — and the recommended candidate's full card is still expanded inline per Region 3. Never move data *out* of the grid so it lives in the `preview` only; the `preview` re-renders what the grid and Region 2 cards already contain, so the decision stays legible even with no preview pane at all.
-- **Path B only.** This `preview` enrichment is scoped strictly to Path B — it is the one path that issues `AskUserQuestion`. Paths A and C (and so every non-interactive run) never call `AskUserQuestion` at all (see their definitions in this section), so they have no preview surface: they render only the static fenced scorecard grid (Region 1) plus the inline recommended card (Region 3) and proceed without prompting.
+  - **description** = the candidate's **key downside** (with its mitigation, if any) followed by its **falsifiable hypothesis** verbatim (the step-4 *"If we choose this, we expect … within …; counter-evidence would be …"* line). These two facts are what distinguish the choice; the comparison across options is already in the block above, so the option text does not repeat it.
+  - **preview** = everything the block says about that candidate: its effort, risk, coverage and key downside, its falsifiable hypothesis verbatim, and what the stress test changed. Keep it to ~12 lines so the preview pane does not truncate it; if it runs longer, compress the stress-test lines, not the hypothesis.
+- **The block stays complete.** The `preview` repeats the block and never holds anything the block lacks, so the decision is still readable if the pane is missing or cuts a preview off.
 - The tool always appends an **Other** choice, so the user can reject every listed candidate or name one not shown — state in the question what "Other" means here.
 
-**Option-count cap.** `AskUserQuestion` allows at most 4 options. When 5 candidates survive into step 4, list the **top 4 by recommendation priority** as options; the 5th remains visible in the preceding scorecard grid (which always shows the full survivor set) and selectable via **Other**. Say in the question that the full field is in the grid above. Never silently drop the 5th — the grid carries it; the cap only limits the native option slots.
+**Option-count cap.** `AskUserQuestion` allows at most 4 options. When 5 candidates survive into step 4, list the **top 4 by recommendation priority** as options; the 5th remains visible in the block (which always shows every survivor) and selectable via **Other**. Say in the question that the full field is in the block above, so the 5th is never silently dropped.
 
-**Path C — tradeoff unclear, no human present (a build loop / any non-interactive overnight run).** Do **not** call `AskUserQuestion`; a prompt in a non-interactive run blocks forever and hangs the loop. Instead render the static Decision presentation block, record the tentative recommendation with its reasoning and the axis of disagreement (below), and proceed on the tentative pick. The unresolved choice then reaches the user *asynchronously* through one artifact:
+**Path C — tradeoff unclear, no human present (a build loop / any non-interactive overnight run).** Do **not** call `AskUserQuestion`; a prompt in a non-interactive run blocks forever and hangs the loop. Instead show the decision block, record the tentative recommendation with its reasoning and the axis of disagreement (below), and proceed on the tentative pick. The unresolved choice then reaches the user *asynchronously* through one artifact:
 
 - **A `docs/working/questions.md` entry.** File one entry per unresolved Path-C decision, using the entry grammar in `global-instructions/CLAUDE.md` § "Running questions document": the ID from `~/.claude/scripts/questions.sh next-id` (in claude-workflows, `scripts/questions.sh` is the same file; use the next unused `Q-NNN` if the script is not installed), route `**Needs:** you: judgment`, the one-line decision goal as the question, a `**Read:**` link to the decision record, and an options table with one row per surviving candidate — `What it means` from the candidate's approach, `Cost to you` from its effort cell, `If it's wrong` from its key downside. The `**Interim:**` line is the tentative pick and the tiebreaker that chose it; `**If the answer differs:**` names what gets redone. Run `~/.claude/scripts/questions.sh index` afterwards where the script is installed (`init` first if the project has no questions doc yet). This entry is how the choice reaches the user; nothing else in the loop puts it in front of them.
 
@@ -414,13 +370,12 @@ When this variant is used, the step-5 decision record's **Decision and rationale
 - [ ] Each surviving candidate declares a predicted implementation cost — a token estimate or an hour estimate; treat as a soft prediction, not a strict cap
 - [ ] At least 2-4 stress-test moves were applied to each surviving approach
 - [ ] Tradeoff matrix is updated with any findings from the stress test
-- [ ] The Decision presentation block was rendered before any step-5 doc was written — scorecard grid (one glyph-scored row per surviving candidate, recommended row marked `★`), the recommended candidate's card expanded, and a recommendation banner — and it passes the Decision-presentation **Acceptance checklist (structure gate)**: discoverability on creation, conceptual-model coherence, and mapping naturalness. It is what the user scrutinizes if consulted
-- [ ] The decision resolved down exactly one path: **(A)** one approach dominates at >80% confidence — documented, no prompt; **(B)** tradeoff unclear with a human present — consulted via a native `AskUserQuestion` issued *after* (and not duplicating) the scorecard grid, with one option per surviving candidate (label = approach name, recommended one first with ` (Recommended)`; description = key downside + verbatim falsifiable hypothesis; `preview` = that candidate's expanded Region 2 card — scorecard row + stress-test moves applied + verbatim hypothesis, bounded to ~12 lines; ≤4 options, 5th survivor reachable via the grid + "Other"); or **(C)** tradeoff unclear in a non-interactive run (a build loop / overnight) — **no prompt issued**, static block rendered, the choice filed as a `you: judgment` entry in `docs/working/questions.md` (one options row per surviving candidate, `Interim:` = the tentative pick)
-- [ ] The `preview` enrichment was scoped strictly to Path B; the static fenced scorecard grid remained the guaranteed source surface (every candidate's row present even if the preview pane is unavailable or a card truncates), and Paths A and C rendered only that static grid and never called `AskUserQuestion`
+- [ ] The decision block was shown before any step-5 doc was written, with the recommended option marked, a `▶ recommend [ID]` line, and every surviving option's key downside, falsifiable hypothesis and stress-test result
+- [ ] The decision resolved down exactly one path: **(A)** one approach dominates at >80% confidence — documented, no prompt; **(B)** tradeoff unclear with a human present — consulted via a native `AskUserQuestion` issued *after* (and not re-drawing) the decision block, with one option per surviving candidate (label = approach name, recommended one first with ` (Recommended)`; description = key downside + verbatim falsifiable hypothesis; `preview` = what the block says about that candidate, ~12 lines at most; ≤4 options, 5th survivor reachable via the block + "Other"); or **(C)** tradeoff unclear in a non-interactive run (a build loop / overnight) — **no prompt issued**, decision block shown, the choice filed as a `you: judgment` entry in `docs/working/questions.md` (one options row per surviving candidate, `Interim:` = the tentative pick)
 - [ ] If 2+ candidates scored within ~1 cell on the tradeoff matrix, the axis of disagreement and the project's stated preference (or the tiebreaker rule used in its absence) are recorded explicitly
 - [ ] The chosen approach is stated explicitly with a one-sentence rationale
 - [ ] *If the Trigger-bound decision rule variant was engaged*: the decision rule names a specific, thresholded observable for each of Continue / Revisit / Reverse, and the Reverse branch pre-names a specific step-3 survivor candidate as fallback (only fires when the variant trigger applies; default-path decisions skip this gate)
-- [ ] *If the per-criterion scorecard calibration was engaged*: the step-4 tradeoff cells (effort/risk/coverage) were produced by `matrix-analysis` sub-agents — one per axis, each framed higher-is-better, the three axes passed as *given* criteria so no Stage-1 user prompt fires — with ratings mapped Strong→● / Adequate→◐ / Weak→○ into the scorecard grid; the falsifiable hypothesis, stress-test pass, key downside, and decision path remained DD-owned (only fires when the optional mechanism is engaged; default-path decisions skip this gate)
+- [ ] *If the per-criterion matrix calibration was engaged*: the step-4 tradeoff cells (effort/risk/coverage) were produced by `matrix-analysis` sub-agents — one per axis, each framed higher-is-better, the three axes passed as *given* criteria so no Stage-1 user prompt fires — with the ratings put back into the tradeoff matrix; the falsifiable hypothesis, stress-test pass, key downside, and decision path remained DD-owned (only fires when the optional mechanism is engaged; default-path decisions skip this gate)
 
 ### 5. Document
 
