@@ -35,7 +35,7 @@ By design it cannot: the hook could only turn a prompt into a run. Checked two w
 | Asks or denied | **Runs** | **0** |
 | Not issued | Not issued | 2 (their rule set removes the Bash tool) |
 
-`rerun.out.txt` lists the 16. They include `cd /tmp; ls`, `cd sub && mv a b`, `cat $HOME/x`, `echo $'a\tb\n'`, `ls 1>&-` and a heredoc holding `$HOME`. The corpus samples what asks; it gives no rule for it. The review's live probes on the same version found more, every part allowed: `ls /tmp`, `cd sub && ls` and `cd sub && git log` ask, while `cd ./sub && ls` runs.
+`rerun.out.txt` lists the 16. They include `cd /tmp; ls`, `cd sub && mv a b`, `cat $HOME/x`, `echo $'a\tb\n'`, `ls 1>&-` and a heredoc holding `$HOME`. The corpus samples what asks; it gives no rule for it. The review's live probes on the same version found two more that ask although every part is allowed: `ls /tmp` and `cd sub && git log`.
 
 **The stored verdicts of the 2.1.354 re-run** (`runs/probe-rerun-2-1-354-2026-12-22/expected/retest-verdicts.tsv`): each probe with the real hook against its twin with none, 129 pairs over seven probes. 53 go from running to asking, 0 the other way. That run used the hook from before its narrowing. [observed]
 
@@ -113,7 +113,8 @@ jq '[.hooks[][]?.hooks[]? | .command // "" | select(contains("auto-approve"))] |
 Also:
 - Watch Q-098 (whether to ship a global allow list) can close, as the roadmap item says.
 - The next image build redoes every layer below the removed one. It is slower once, and it installs that day's Claude Code even though `CLAUDE_CODE_REFRESH` did not move, so a failure of the mod check there need not come from this change.
-- Watch Q-492 (re-run the permission probes when Claude Code moves on) also asks for the hook's two trust probes, and three roadmap ideas build on the hook: the version re-probe script (its corpus is the deleted test file, so it must take that from 105c7dc8), "Claude Code can drop a whole settings file the hook accepts", and "The hook reads project settings from its working directory's git root". The last two can close.
+- Watch Q-492 (re-run the permission probes when Claude Code moves on) also asks for the hook's two trust probes, and three roadmap ideas build on the hook: the version re-probe script (its corpus is the deleted test file, so it must take that from 105c7dc8), "Claude Code can drop a whole settings file the hook accepts", and "The hook reads project settings from its working directory's git root". The last two can close. A fourth, "`guard-trusted-writes.py`'s `ask` can turn a Bash deny into a prompt", contrasts the guard with the hook and rests on #39344.
+- No wiring test covers a hook group that mixes a hook of ours with the user's: with `all` changed to `any` in `hooks/lib/wiring-merge.jq`, every case still passes. The merge program is right today and is not changed here; add the case with its next change.
 - Decision-log row 53 (the hook's accepted gaps, retired by row 97) still says "Revisit if", so the digest prints it each cycle. Earlier rows are out of this unit's scope; the cycle can close that trigger.
 - `hooks/guard-trusted-writes.py`, `test/hooks/guard-trusted-writes.bats` and one comment in `test/link-claude-home-wiring.bats` still state issue #39344 ("a hook ask overrides a deny") as fact, which the re-tests did not find. `hooks/wiring.json` is corrected here. The rest needs an item of its own once the build that is changing the guard has merged: that build does not plan it.
 
