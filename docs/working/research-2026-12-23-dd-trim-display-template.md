@@ -3,7 +3,7 @@
 - **Goal:** make `workflows/divergent-design.md` stop prescribing the exact look of a decision, while keeping what the prescription still earns the reader.
 - **Problem framing:** step 4 spends about 80 lines on how a decision must look, and the no-workflow baseline wrote readable decisions with none of it. Considered and discarded: "the step-4 output is too long, so shorten the output". The brief asks what each part does for the reader, and one part (the hypotheses of the options not recommended) was missing from the old output, not surplus.
 - **Project state:** trims one block of one workflow · standalone, from the baseline's "For the dev cycle" proposal · not blocked (cite: docs/working/briefs/2026-12-23-dd-trim-display-template.md)
-- **Task status:** blocked (edit made and reviewed once; one of the three routed fixtures fails on the new text, and its cause needs runs the brief does not allow; the confirming review waits for the answer)
+- **Task status:** in-review (the owner answered Q-525 with [1], measure first; the new text did no worse, so the wording stays; the confirming review is next)
 
 ## What exists
 
@@ -118,7 +118,9 @@ test/skills/generate-reports.bash
 docs/working/research-2026-12-15-no-workflow-baseline-arm.md
 docs/failure-patterns.md
 
-## Fixture runs on the new text
+## Fixture runs on the new text (dispatch 1)
+
+The dd1 column and the dd1 failure below are that one run. The dd1 report now committed is a later one: see "What the six runs show".
 
 One run per fixture on 2026-12-23, workflow text of commit 7f94ffec, model claude-opus-5-5 as before. All five calls ended without an error, $1.58 in total ($1.47 before). The old reports are of 2026-12-14, workflow text of 716971cc. Two things differ besides the workflow: the CLI (2.1.347 then, 2.1.358 now) and the shared harness hash in the stamps.
 
@@ -142,13 +144,9 @@ One run per fixture on 2026-12-23, workflow text of commit 7f94ffec, model claud
 
 **Limits.** One sample per cell. Each routed fixture has one of the user's options clearly favoured (the brief's "one surviving option"), so none shows how the block works for a contested choice.
 
-## Open question: how to settle dd1
+## The question asked after dispatch 1
 
-- **[1] Measure first (recommended).** Run dd1 three times on the old text and three times on the new, same CLI and model: about $3 and 10 minutes, going by the runs above. If the new text drops the block and the old does not, strengthen the wording and measure again; if both do, or neither does again, the trim is not the cause.
-- **[2] Strengthen first.** Add to step 4: "Show this block, and the step 1-3 lines above it, even when your answer opens with a summary." Then run the three routed fixtures once. About $1.50. It cannot tell whether the trim was the cause.
-- **[3] Drop the trim.** The old text stays.
-
-What is left whichever way: the confirming `/code-review` pass (three fact-check runs), the full tests, and the brief's status line.
+It was filed as Q-525: measure first, reword first, or drop the trim. The owner chose [1], measure first.
 
 ## The measurement the owner chose (Q-525 [1], measure first)
 
@@ -159,11 +157,32 @@ Written and committed before any of these runs, so the rule cannot follow the re
 - **Rule.** "Worse" means fewer of the three new-text runs show the block than of the three old-text runs. If worse, reword step 4 and run the new text three more times. If not, the wording stays. The single run of dispatch 1 is reported beside these and not counted, since it is what raised the question.
 - **Which report is committed.** The first new-text run on the final wording. If that one fails its check, the first that passes, and the doc says so with the pass rate.
 
+### What the six runs show
+
+All six ran on 2026-12-24 with CLI 2.1.358 and claude-opus-5-5, ended without an error, and cost $2.84 in total. None was replaced.
+
+| Run | Decision block | Step trail | Hypothesis for every survivor | Fixture check | Pick, confidence |
+|---|---|---|---|---|---|
+| old 1 | yes | yes | no, recommended only | pass | own Postgres queue, 90% |
+| old 2 | yes, after the working doc | yes | no, recommended only | pass | Postgres job library, 75% |
+| old 3 | yes, at the very end | **no** | no, recommended only | **fail** | Postgres job library, 85% |
+| new 1 | yes | yes | yes | pass | Postgres job library, 85% |
+| new 2 | yes | yes | yes, in short forms | pass | Postgres job library, 75% |
+| new 3 | yes | yes | yes, in short forms | pass | Postgres job library, 85% |
+
+- **By the rule:** the block shows in three of three runs on each text, so the new text is not worse and the wording stays.
+- **The missing step trail is not the trim's doing.** The one run that lacks it here is on the old text, whose lines asking for it are the same.
+- **The missing block is not explained.** It has been seen once, in dispatch 1's run on the new text. Counting that run, the new text shows the block in three of four. Four runs cannot rule out a small effect.
+- **Where the block sits.** In the three new-text runs it follows the opening answer. In two of the three old-text runs it comes after the printed working doc.
+- **A weak spot.** New runs 2 and 3 shorten some hypotheses ("Expect: same latency target. Would prove wrong: ..."), so a few have no time window. Dispatch 1 saw the same in dd2. The form is asked for at the top of step 4, which this branch does not change.
+
+The committed dd1 report is new run 1, as the rule said. The dd2 to dd5 reports are dispatch 1's: the workflow text has not changed since.
+
 ## For the dev cycle
 
 What would show the trim was a mistake:
 
-- dd1 drops the decision block clearly more often on the new text than on the old one under the same CLI. The one run so far points that way without proving it.
+- The decision block goes missing again on the new text, in a fixture run or a real one. So far it is missing in one of four dd1 runs on the new text and none of three on the old text under the same CLI. The first thing to try is Q-525's option 2: a line in step 4 saying the block is always shown.
 - A real divergent-design run whose decision has no `▶ recommend [ID]` line, or shows a hypothesis for the recommended option only.
 - The user asks, about a decision block, something the list in step 4 says it holds: what a survivor's downside is, or what the stress test changed.
 - A contested choice (several survivors close) where the block does not help the user choose. No fixture covers this.
