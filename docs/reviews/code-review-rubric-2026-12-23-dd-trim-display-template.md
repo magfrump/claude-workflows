@@ -1,11 +1,12 @@
-Commit: 064f4614
-Fact-check runs: 1
+Commit: 768c3193
+Fact-check runs: 1, 3
 
 # Code Review Rubric
 
-**Scope:** main...HEAD (full branch) | **Reviewed:** 2026-12-23 | **Status: 🟡 CONDITIONAL PASS** — every amber fixed in the commit that added this file, except A4 (a commit message, which cannot be edited); the confirming pass is still to come
+**Scope:** main...HEAD (full branch) | **Reviewed:** 2026-12-24 | **Status: 🟡 CONDITIONAL PASS** — every amber of both passes is fixed, except the uneditable A4; a last full pass follows
 
-Iteration 1 of 3 (`--loop-pass`). One fact-check run and the api-consistency critic, each reading one shared block. A self-eval of the workflow ran beside them.
+Iteration 1 of 3 (`--loop-pass`, at 064f4614): one fact-check run, api-consistency, a self-eval.
+Iteration 2 of 3 (full branch, at 768c3193): three fact-check runs, api-consistency, tech-debt-triage. It found new ambers (A12-A21), so iteration 3 follows. Agents read the diff themselves, because it is over the inline budget with the transcripts in it. "This commit" below is the one that adds these rows.
 
 ---
 
@@ -30,6 +31,16 @@ None.
 | A9 | Path B took its question from "the block's first line", which no rule asked for | Workflow text | Mostly accurate | Fact-check 24, self-eval 3 | for-author | — | ✅ Fixed | In the commit that adds this row: what is being decided is on the list |
 | A10 | The block no longer named the stress-test move, which step 5's record requires | API | Inconsistent | api-consistency 1, self-eval 2 | for-author | — | ✅ Fixed | In the commit that adds this row |
 | A11 | The runner-up part had no stated form; with a name in it, the dd1 check passes a wrong pick and the dd3 check fails a right one. "Close" and "within ~1 cell" were two wordings, and the second had lost its scale | API | Inconsistent | api-consistency 2, fact-check 10, self-eval 1 and 6 | for-author | — | ✅ Fixed | In the commit that adds this row: ID-only form given, "close" defined once |
+| A12 | The self-eval said nothing committed shows the calibration section in use, and asked the owner about dropping it; three docs record a use | Docs | Incorrect (doc only) | Fact-check F1 | for-author | — | ✅ Fixed | In the commit that adds this row |
+| A13 | The six-run table said old run 1 gave only the recommended hypothesis; its working doc gives the rest | Docs | Incorrect (doc only) | Fact-check F2 | for-author | — | ✅ Fixed | In the commit that adds this row |
+| A14 | The old reports were said to be made on the text of 716971cc; they were made on f9aeebed's | Docs | Incorrect (doc only) | Fact-check F3 | for-author | — | ✅ Fixed | In the commit that adds this row |
+| A15 | The self-eval's old-text failure count lacked "under the same CLI version" | Docs | Mostly accurate | Fact-check F5 | for-author | — | ✅ Fixed | In the commit that adds this row |
+| A16 | The research doc overstated what the old reports lacked and what dispatch 1's dd1 answer lacked | Docs | Mostly accurate | Fact-check F6, F7 | for-author | — | ✅ Fixed | In the commit that adds this row |
+| A17 | The lines asking for the step trail were called unchanged; the instructions are, the wording around them is not | Docs | Mostly accurate | Fact-check F8 | for-author | — | ✅ Fixed | In the commit that adds this row |
+| A18 | Two scratch copies were claimed; there were six | Docs | Mostly accurate | Fact-check F9 | for-author | — | ✅ Fixed | In the commit that adds this row |
+| A19 | "New run 1" is first by label only; new run 2 started first | Docs | Mostly accurate | Fact-check F10 | for-author | — | ✅ Fixed | In the commit that adds this row |
+| A20 | `workflows/divergent-design.md:218` and `:380` sent all calibration ratings to the matrix, `:215` only the risk rating | Workflow text | Mostly accurate | Fact-check F11 | for-author | — | ✅ Fixed | In the commit that adds this row |
+| A21 | "Close" (`workflows/divergent-design.md:305`) left out an option that is cheaper but riskier than the pick, so Paths B and C could lack the axis they need | API | Inconsistent | api-consistency 1 | for-author | — | ✅ Fixed | In the commit that adds this row |
 
 ---
 
@@ -42,12 +53,16 @@ None.
 | C3 | The closing checklist restated part of the list and left out confidence and the three axes | api-consistency 5 | Minor | for-author | — | ✅ Fixed: it points to the list |
 | C4 | `med` against `medium`, and calibrated ratings that could reach the block | api-consistency 6, self-eval 5 | Informational | for-orchestrator-synthesis | — | ✅ Fixed |
 | C5 | About eleven places in step 4 that were already unclear on main, such as Path B or C when the session is interactive but the user is away | self-eval 8-18 | Not rated | for-author | — | Deferred: outside the brief; named in the research doc for the dev cycle |
+| C6 | The list no longer asked for the hypothesis "verbatim" though Path B copies it verbatim (`workflows/divergent-design.md:249`) | api-consistency 2, tech-debt-triage D1 | Minor | for-author | — | ✅ Fixed |
+| C7 | The effort and coverage ratings of the optional calibration had no stated use | tech-debt-triage D2 | Low | for-author | — | ✅ Fixed: they help decide whether the choice is close |
+| C8 | Two ties between step 4 and the fixture checks were recorded only in the research doc | tech-debt-triage D3 | Low | for-author | — | ✅ Fixed: a note in `eval-criteria.md` |
+| C9 | Path B's option contents are written out twice | tech-debt-triage D4 | Low | for-orchestrator-synthesis | — | Deferred: older than the branch; override-log row |
 
 ---
 
 ## ↩️ Considered Overrides
 
-Scan: pre-filter, 89 of 1150 rows
+Scan: pre-filter, 150 of 1165 rows
 
 | Override (PR ref / Date) | Prior finding | Original → Override | Reason | This run's treatment |
 |---|---|---|---|---|
@@ -57,7 +72,7 @@ Scan: pre-filter, 89 of 1150 rows
 
 ## ✅ Confirmed Good
 
-Left to the confirming pass.
+Left to the last pass, with the three routed endorsement claims of api-consistency (pending verification until then).
 
 ---
 
@@ -71,7 +86,7 @@ All findings' evidence resolved.
 
 | Critic | Reason | Signal |
 |---|---|---|
-| security-reviewer | Prose only, with no shell, path, auth or input-handling text changed | `git diff --stat` lists three Markdown files; Path C's "never prompts" rule is unchanged (fact-check 23) |
+| security-reviewer | Prose only, with no shell, path, auth or input-handling text changed | the diff holds Markdown and generated reports only; Path C's "never prompts" rule is unchanged (fact-check 23) |
 | performance-reviewer | Prose only | the same |
 
 ---
@@ -81,6 +96,8 @@ All findings' evidence resolved.
 | Cluster | File / lines | Fragments | Disposition |
 |---|---|---|---|
 | 1 | `workflows/divergent-design.md:247-272` | A7, A8, A9, A10, A11, C1, C2 | distinct defects: each states its own missing field and fix; the critic already names the shared cause (the token key also defined fields later steps read) |
+| 2 | `workflows/divergent-design.md:209-220` | A20, C7 | distinct defects: a contradiction and an unused output, each with its own fix; tech-debt-triage already states the shared cause |
+| 3 | `workflows/divergent-design.md:247-305` | A21, C6 | distinct defects: a definition and a missing word |
 
 ---
 

@@ -14,7 +14,7 @@ Read at 064f4614. Condensed by the build loop from the evaluator's returned repo
 | Testability investment | Adequate | The artifacts have checkable structure (8+ candidates, `success:` lines, one hypothesis per survivor, a `▶ recommend [ID]` line), and fixtures with a planted hard constraint have a known wrong answer. Whether wider divergence led to a better decision still needs human judgment, and step 4's free layout can be checked only for content, not shape. |
 | Trigger clarity | Adequate | The "3+ viable options that differ on a tradeoff axis" test is sharp, and both negative fixtures stay unrouted. But the phrase list includes "X vs Y" and "should we use X or Y", which name two options, and a bare "architecture". `matrix-analysis` claims nearly the same phrases for options the user has already named, and this file never says which of the two to use then. |
 | Overlap and redundancy | Adequate | No other tool covers the whole diverge, diagnose, match, decide sequence. The overlaps are in sub-steps with stated boundaries: `matrix-analysis` owns the evaluation sub-step while DD owns diverge/diagnose/decide; `what-if-analysis` and `pre-mortem` are called from the stress test; `design-space-situating` is used only after the Double Diamond fails. |
-| Test coverage | Strong | Five fixtures with committed reports (`test/skills/divergent-design-eval.bats`; all five pass; dd1 has failed one of four runs on the trimmed text and one of three on the old, see `docs/working/research-2026-12-23-dd-trim-display-template.md`) plus router, section and pivot suites. Real use: 10 `docs/working/dd-*.md` docs and 13 decision records with a "Pruned candidates" section. |
+| Test coverage | Strong | Five fixtures with committed reports (`test/skills/divergent-design-eval.bats`; all five pass; dd1 has failed one of four runs on the trimmed text and one of three on the old under the same CLI version, see `docs/working/research-2026-12-23-dd-trim-display-template.md`) plus router, section and pivot suites. Real use: 10 `docs/working/dd-*.md` docs and 13 decision records with a "Pruned candidates" section. |
 | Pipeline readiness | Strong | Works standalone through its router skill. RPI step 2 calls it as a sub-procedure, spike hands off in both directions, and the dev cycle routes choices among 3+ approaches to it. |
 
 ---
@@ -60,10 +60,10 @@ Read at 064f4614. Condensed by the build loop from the evaluator's returned repo
 
 **Automated findings:**
 - Router skill, RPI and spike hand-offs, `matrix-analysis`, `design-space-situating`, `docs/constraints.md`: EXIST.
-- Per-criterion calibration: no `docs/reviews/matrix-analysis-{topic}.md` report was found, so nothing committed shows it has been used.
+- Per-criterion calibration: no separate `docs/reviews/matrix-analysis-{topic}.md` report exists. `docs/working/dd-015-step4-isolation-mechanism.md` (section 4.1) and two archived divergent-design docs show it used, with the detail folded in.
 
 **Questions for the reviewer:**
-- Should the calibration section stay if it is not being used?
+- Is the calibration section used often enough to stay?
 
 ---
 

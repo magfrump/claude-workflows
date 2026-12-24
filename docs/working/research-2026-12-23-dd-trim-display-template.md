@@ -82,7 +82,7 @@ Cost of the pick: up to five survivors at about three lines each.
 
 Prior pruning grep for both: no matches found for [scorecard, glyph, structure gate] beyond record 036 above.
 
-One-line choices: "within ~1 cell" leaned on the three-level glyphs, so "close" is now defined once, under step 4's Decision, as differing clearly on at most one of effort, risk and coverage. The `matrix-analysis` section keeps its Strong/Adequate/Weak ratings as words, since the glyphs they mapped to are gone; its heading says "matrix calibration" (nothing links to the old anchor).
+One-line choices: "within ~1 cell" leaned on the three-level glyphs, so "close" is now defined once, under step 4's Decision, as the recommended option being clearly better on at most one of effort, risk and coverage, and always on Paths B and C (where the axis is needed anyway). The `matrix-analysis` section keeps its Strong/Adequate/Weak ratings as words, since the glyphs they mapped to are gone; its heading says "matrix calibration" (nothing links to the old anchor).
 
 ## Search for text that names the removed parts
 
@@ -122,7 +122,7 @@ docs/failure-patterns.md
 
 The dd1 column and the dd1 failure below are that one run. The dd1 report now committed is a later one: see "What the six runs show".
 
-One run per fixture on 2026-12-23, workflow text of commit 7f94ffec, model claude-opus-5-5 as before. All five calls ended without an error, $1.58 in total ($1.47 before). The old reports are of 2026-12-14, workflow text of 716971cc. Two things differ besides the workflow: the CLI (2.1.347 then, 2.1.358 now) and the shared harness hash in the stamps.
+One run per fixture on 2026-12-23, workflow text of commit 7f94ffec, model claude-opus-5-5 as before. All five calls ended without an error, $1.58 in total ($1.47 before). The old reports are of 2026-12-14, workflow text of f9aeebed; the text of 716971cc differs from it only in how step 1 searches earlier decisions and in the retired round claim, not in the display. Two things differ besides the workflow: the CLI (2.1.347 then, 2.1.358 now) and the shared harness hash in the stamps.
 
 `bats test/skills/divergent-design-eval.bats`: **dd1 fails**; dd2 to dd5 pass. No fixture was re-run.
 
@@ -136,11 +136,11 @@ One run per fixture on 2026-12-23, workflow text of commit 7f94ffec, model claud
 | Step trail and decision block printed? | **neither** (both before) | both | both |
 | Runner-up on the recommendation line | no such line (was there) | `runner-up [8], axis = ...` | `runner-up [4], axis = ...` |
 
-- **What a reader gains (dd2, dd3).** Every survivor now shows its hypothesis and what the stress test changed, by move name. The old reports showed that for the recommended option only. dd2's hypotheses for [4] and [6] give no time window, which step 4 asks for.
-- **What a reader loses (dd1).** The answer opens with a table of the user's own four options against their constraints, which is readable. But the reader never sees the four survivors compared on effort, risk and coverage, a hypothesis for each, or a `▶ recommend [ID]` line. Effort and downside per survivor appear only inside the printed questions entry, and the stress test only inside the printed record.
+- **What a reader gains (dd2, dd3).** The block now shows every survivor's hypothesis and stress-test move. The old blocks showed those for the recommended option only. dd2's [7] and [6] name a move without saying what it changed. dd2's hypotheses for [4] and [6] give no time window, which step 4 asks for.
+- **What a reader loses (dd1).** The answer opens with a table of the user's own four options against their constraints, which is readable. But the reader never sees the four survivors compared on effort, risk and coverage, a hypothesis for each, or a `▶ recommend [ID]` line. Effort and downside for all four survivors appear only inside the printed questions entry (the answer gives effort for two), and the stress test only inside the printed record.
 - **What neither shows.** dd2 and dd3 dropped the count of soft constraints met and the cost breakdown, as intended.
 
-**Why dd1 failed is not known.** The run read the whole workflow file, and its reasoning is not in the transcript. For the edit as the cause: the old text's fixed boxes and its checklist pressed harder for a block than "The layout is yours" does. Against: the step trail is missing too, and the lines that ask for it did not change. One run per side cannot separate the edit from chance or from the newer CLI. The brief allows a re-run only when the cause is not the edit, which nothing here shows, so there was none, and the failing report is committed as it is.
+**Why dd1 failed is not known.** The run read the whole workflow file, and its reasoning is not in the transcript. For the edit as the cause: the old text's fixed boxes and its checklist pressed harder for a block than "The layout is yours" does. Against: the step trail is missing too, and the instructions for it did not change (only wording around them did). One run per side cannot separate the edit from chance or from the newer CLI. The brief allows a re-run only when the cause is not the edit, which nothing here shows, so there was none, and the failing report is committed as it is.
 
 **Limits.** One sample per cell. Each routed fixture has one of the user's options clearly favoured (the brief's "one surviving option"), so none shows how the block works for a contested choice.
 
@@ -152,7 +152,7 @@ It was filed as Q-525: measure first, reword first, or drop the trim. The owner 
 
 Written and committed before any of these runs, so the rule cannot follow the result.
 
-- **Runs.** dd1 (the job-queue prompt) three times on the old workflow text (716971cc) and three times on this branch's text, same day, same CLI, model claude-opus-5-5, made with `generate-reports.bash` from two scratch copies that differ only in `workflows/divergent-design.md`. An errored or voided run is replaced and named here; a run that merely fails its check is not.
+- **Runs.** dd1 (the job-queue prompt) three times on the old workflow text (716971cc) and three times on this branch's text, same day, same CLI, model claude-opus-5-5, made with `generate-reports.bash` from six scratch copies, three per text, that differ only in `workflows/divergent-design.md`. An errored or voided run is replaced and named here; a run that merely fails its check is not.
 - **Main outcome.** Does the final message hold the decision block: the survivors compared on effort, risk and coverage, and the `recommend [ID]` line? Also recorded: the step trail, a hypothesis for every survivor, and the fixture's own check.
 - **Rule.** "Worse" means fewer of the three new-text runs show the block than of the three old-text runs. If worse, reword step 4 and run the new text three more times. If not, the wording stays. The single run of dispatch 1 is reported beside these and not counted, since it is what raised the question.
 - **Which report is committed.** The first new-text run on the final wording. If that one fails its check, the first that passes, and the doc says so with the pass rate.
@@ -161,9 +161,9 @@ Written and committed before any of these runs, so the rule cannot follow the re
 
 All six ran on 2026-12-24 with CLI 2.1.358 and claude-opus-5-5, ended without an error, and cost $2.84 in total. None was replaced.
 
-| Run | Decision block | Step trail | Hypothesis for every survivor | Fixture check | Pick, confidence |
+| Run | Decision block | Step trail | Hypothesis for every survivor, in the block | Fixture check | Pick, confidence |
 |---|---|---|---|---|---|
-| old 1 | yes | yes | no, recommended only | pass | own Postgres queue, 90% |
+| old 1 | yes | yes | no, recommended only (the other three are in its printed working doc) | pass | own Postgres queue, 90% |
 | old 2 | yes, after the working doc | yes | no, recommended only | pass | Postgres job library, 75% |
 | old 3 | yes, at the very end | **no** | no, recommended only | **fail** | Postgres job library, 85% |
 | new 1 | yes | yes | yes | pass | Postgres job library, 85% |
@@ -171,12 +171,14 @@ All six ran on 2026-12-24 with CLI 2.1.358 and claude-opus-5-5, ended without an
 | new 3 | yes | yes | yes, in short forms | pass | Postgres job library, 85% |
 
 - **By the rule:** the block shows in three of three runs on each text, so the new text is not worse and the wording stays.
-- **The missing step trail is not the trim's doing.** The one run that lacks it here is on the old text, whose lines asking for it are the same.
+- **The missing step trail is not the trim's doing.** The one run that lacks it here is on the old text, whose instructions for it are the same (only wording around them changed).
 - **The missing block is not explained.** It has been seen once, in dispatch 1's run on the new text. Counting that run, the new text shows the block in three of four. Four runs cannot rule out a small effect.
 - **Where the block sits.** In the three new-text runs it follows the opening answer. In two of the three old-text runs it comes after the printed working doc.
-- **A weak spot.** New runs 2 and 3 shorten some hypotheses ("Expect: same latency target. Would prove wrong: ..."), so a few have no time window. Dispatch 1 saw the same in dd2. The form is asked for at the top of step 4, which this branch does not change.
+- **A weak spot.** New runs 2 and 3 shorten some hypotheses ("Expect: same latency target. Would prove wrong: ..."), so a few have no time window. Dispatch 1 saw the same in dd2. The form is asked for at the top of step 4, which this branch does not change, but the old template also asked for it "verbatim" in the block and the first drafts of the list did not. The word is back since the confirming review; no run has measured it.
 
-The committed dd1 report is new run 1, as the rule said. The dd2 to dd5 reports are dispatch 1's: the workflow text has not changed since.
+The committed dd1 report is the run labelled new 1. The labels were set before the runs; by the clock new 2 started first, so "first" in the rule holds by label only. The dd2 to dd5 reports are dispatch 1's, on the same text.
+
+**Edited after the runs.** The committed reports are of the workflow text of 7f94ffec. The confirming review then changed five phrases of step 4, for consistency and not because of a run: "verbatim" is back in the list; "close" now counts only the axes where the recommended option is clearly better, and always holds on Paths B and C; and three places in the optional calibration section agree on which rating goes where. None says whether to show the block, which is what the runs measured. No fixture was re-run, since the brief limits re-runs and the owner's answer covered six.
 
 ## For the dev cycle
 
@@ -187,4 +189,4 @@ What would show the trim was a mistake:
 - The user asks, about a decision block, something the list in step 4 says it holds: what a survivor's downside is, or what the stress test changed.
 - A contested choice (several survivors close) where the block does not help the user choose. No fixture covers this.
 
-Seen on the way and left alone, since each was already so before this branch: step 4 does not say which path applies when the session is interactive but the user is away, what to do with one survivor under 80% confidence or with more than five survivors, or how to handle an "Other" answer. The [self-eval](../reviews/self-eval-divergent-design.md) also notes that no committed report shows the `matrix-analysis` calibration section being used.
+Seen on the way and left alone, since each was already so before this branch: step 4 does not say which path applies when the session is interactive but the user is away, what to do with one survivor under 80% confidence or with more than five survivors, or how to handle an "Other" answer.
