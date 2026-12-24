@@ -38,7 +38,7 @@ Install the release that carries the eight merges you approved today?
 
 **If you say no:** sessions and the cycle keep running the image built on 2026-12-23. In it, scratch files still prompt after a web fetch, a cycle can go on running with half its instructions after a long conversation is summarized, and a review can follow the copy of its rules in the branch it reviews.
 
-**Health check, still running:** wait for it. The full check (every test and lint in the repo) runs now on the state this entry installs, `07b3aea5`; this line and the day's record will give its result. The last state that passed is `ac85a317`, before today's last three merges.
+**Ready to install.** The full check (every test and lint in the repo) passed on the state this entry installs, `07b3aea5`: 3,014 tests, no failure. It cannot build the image, so this install is the first test of that.
 
 - C (the image): `09bb6e068d22370a1af5e0b41277464e21595304`; M (main): `07b3aea554c65353ca3dfc32eacc5afbf3699fda`
 - **Merged without your review:**
