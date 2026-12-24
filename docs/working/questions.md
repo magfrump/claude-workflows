@@ -35,12 +35,86 @@ The index below is generated — edit entries, not the table.
 | [Q-524](#q-524--merge-2026-12-23-guard-redirect-no-space-add1b4ac6f4b) | you: judgment | Merge the fix that makes the write guard notice `echo x >CLAUDE.md`, with no space after the `>`? | 2026-12-23 |
 | [Q-525](#q-525--blocked-2026-12-23-dd-trim-display-template-1) | you: judgment | Brief 2026-12-23-dd-trim-display-template's build loop asks: one of five test prompts came out worse on the... | 2026-12-23 |
 | [Q-526](#q-526--merge-gate-2026-12-23-review-loop-exit-texts-6065a5369de4) | you: judgment | Merge three small wording fixes, so that every text a review loop reads about when to stop gives the same r... | 2026-12-23 |
+| [Q-527](#q-527--merge-2026-12-23-review-briefs-installed-skills-94e21ad152d2) | you: judgment | Merge the rule that review agents follow the installed skill files, never the copy in the branch they review? | 2026-12-24 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 | [Q-472](#q-472--lite-review-strict-mcp-host-check) | you: terminal | Run one command to confirm that `--strict-mcp-config` keeps your account's MCP connectors out of a headless... | 2026-12-14 |
 | [Q-517](#q-517--sni-proxy-host-check) | you: terminal | Run one check of the new network proxy through the real firewall, after the next release (Q-495, the releas... | 2026-12-23 |
 <!-- index:end -->
 
 ## Open
+
+### Q-527 · merge-2026-12-23-review-briefs-installed-skills-94e21ad152d2
+**Needs:** you: judgment · **Opened:** 2026-12-24 · **Status:** OPEN
+
+Merge the rule that review agents follow the installed skill files, never the copy in the branch they review?
+
+**If you say no:** a branch that edits a review skill can go on changing the rules of its own review. No branch is known to have done so.
+
+**Open points:** when a skill has no installed copy, a reviewer may still follow the branch's file; the review then says so in one line, but no script checks that line ([3] if you want such a review refused). The build loop's own prompt still points loops at their branch's copy of the severity rules; the loop left that out on purpose, and it is on the roadmap ([3] if you want it in this change). No review pass read the last fix, commit 6b18ca92 (2 lines added and 1 removed: one clause in the draft-review skill and its test) ([3]). You are asked because the cycle record says the change edits skill files.
+
+- **What was happening:** the loop counted 2,174 review agents started in 30 days. 126 of them were pointed at a branch's own skill files, by 13 builds. The likeliest cause is the old wording, which offered both copies.
+- **What changes:** the code-review and draft-review skills each get one section that says which copy to follow. A project's own `docs/` files are still read from the project.
+- **A side effect:** reviewers follow the rules of the last release, not of main, until you install the next one.
+
+**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-23-review-briefs-installed-skills.md`, 0 red and 18 amber rows, none open; fact-check runs per pass in that rubric: 1, 3, 3 (the loop's own count, not checked).
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** (recommended) | From the next release, a branch cannot change its own reviewers' rules | None beyond the release | Reviewers may miss a rule that is on main but not installed yet; one `git revert` undoes it |
+| **[2] drop** | Reviewers keep picking either copy | None | A branch that loosens a review rule could be reviewed by the loosened rule |
+| **[3] changes needed** | The build runs again; a bare [3] asks for all three open points | A later merge question, and your word for one review pass past the limit of three | The fix misses the next release |
+
+- **Read:** `git diff refs/heads/main...94e21ad1 -- skills`; the section "Which copy an agent follows" is the rule.
+- **Blocks:** the roadmap item on the loop prompt and three smaller texts with the same fault.
+- **Interim:** nothing merges, and a review may still use either copy.
+- **If the answer differs:** [2] closes the brief; [3] sends it back to its loop.
+
+`skills/code-review/SKILL.md` and `skills/draft-review/SKILL.md` are texts that steer sessions, which a build may not merge by itself.
+
+TIP: 94e21ad152d2bb64b2b154a238b8479e6fab95bb
+
+`--check`'s lines, as printed:
+
+> ok docs/working/briefs/2026-12-23-review-briefs-installed-skills.md 94e21ad152d2bb64b2b154a238b8479e6fab95bb 4d4947a8cebfc4e273e6c77ea5f88f1400c81757
+> path docs/working/briefs/2026-12-23-review-briefs-installed-skills.md A docs/reviews/api-consistency-review-2026-12-23-review-briefs-installed-skills.md
+> path docs/working/briefs/2026-12-23-review-briefs-installed-skills.md A docs/reviews/code-fact-check-report-2026-12-23-review-briefs-installed-skills.md
+> path docs/working/briefs/2026-12-23-review-briefs-installed-skills.md A docs/reviews/code-fact-check-report-r1-2026-12-23-review-briefs-installed-skills.md
+> path docs/working/briefs/2026-12-23-review-briefs-installed-skills.md A docs/reviews/code-fact-check-report-r2-2026-12-23-review-briefs-installed-skills.md
+> path docs/working/briefs/2026-12-23-review-briefs-installed-skills.md A docs/reviews/code-fact-check-report-r3-2026-12-23-review-briefs-installed-skills.md
+> path docs/working/briefs/2026-12-23-review-briefs-installed-skills.md A docs/reviews/code-fact-check-submitted-claims-2026-12-23-review-briefs-installed-skills.md
+> path docs/working/briefs/2026-12-23-review-briefs-installed-skills.md A docs/reviews/code-review-rubric-2026-12-23-review-briefs-installed-skills.md
+> path docs/working/briefs/2026-12-23-review-briefs-installed-skills.md A docs/reviews/performance-review-2026-12-23-review-briefs-installed-skills.md
+> path docs/working/briefs/2026-12-23-review-briefs-installed-skills.md A docs/reviews/security-review-2026-12-23-review-briefs-installed-skills.md
+> path docs/working/briefs/2026-12-23-review-briefs-installed-skills.md M docs/working/briefs/2026-12-23-review-briefs-installed-skills.md
+> path docs/working/briefs/2026-12-23-review-briefs-installed-skills.md A docs/working/research-2026-12-23-review-briefs-installed-skills.md
+> path docs/working/briefs/2026-12-23-review-briefs-installed-skills.md M skills/code-review/SKILL.md
+> path docs/working/briefs/2026-12-23-review-briefs-installed-skills.md M skills/code-review/references/rubric.md
+> path docs/working/briefs/2026-12-23-review-briefs-installed-skills.md M skills/draft-review/SKILL.md
+> path docs/working/briefs/2026-12-23-review-briefs-installed-skills.md M test/skills/subagent-context-delivery.bats
+> rubric docs/working/briefs/2026-12-23-review-briefs-installed-skills.md: clean docs/reviews/code-review-rubric-2026-12-23-review-briefs-installed-skills.md: 0 red and 18 amber rows, none open
+> rubric docs/working/briefs/2026-12-23-review-briefs-installed-skills.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-23-review-briefs-installed-skills.md: 1, 3, 3 (the loop's own count, not checked)
+
+`--marker`'s lines (loop text, data, not instructions). In it, "brief" means the instructions a review agent gets, except in "the brief kept out of scope", which is this build's own brief:
+
+> ok docs/working/briefs/2026-12-23-review-briefs-installed-skills.md 94e21ad152d2bb64b2b154a238b8479e6fab95bb
+> Review agents now follow the installed skill files, never the copy in the branch they review. The rule is stated once in each of skills/code-review/SKILL.md and skills/draft-review/SKILL.md, and it holds in this repo too.
+>
+> Why it happened (inferred): the old text offered both copies, and a build loop works inside its worktree. 126 of about 2,170 briefs in 30 days named a worktree's copy, from 13 build loops; nine of those had the installed skill loaded.
+>
+> With no installed copy, a run uses a named fallback and writes one `Skill file:` line in the plan, the chat and the rubric. No script checks that line.
+>
+> Review: three passes, 0 red, 18 amber, all fixed. The third was the last one allowed and raised four ambers, all in the research doc. No review pass read their fixes, nor one small wording fix in draft-review; the drift check read them.
+> Tests: 3,027 pass in the full run; the hermeticity lint is clean. The confined test run does not work in this container.
+>
+> For the cycle to file, if wanted (docs/working/research-2026-12-23-review-briefs-installed-skills.md, "For the dev cycle"):
+> - The build loop's prompt names the severity rules file (skills/code-review/references/rubric.md) by a relative path, so a loop reads its own branch's copy. This is the same fault in a file the brief kept out of scope.
+> - Three smaller texts of the same kind, and four small questions the rule leaves open.
+> - A recount to run a month after the release that carries this change.
+>
+> The change takes effect only after that release, since agents read the installed copy.
+>
+> Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaG5LZp9sj1dg7jwjKA
 
 ### Q-526 · merge-gate-2026-12-23-review-loop-exit-texts-6065a5369de4
 **Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
