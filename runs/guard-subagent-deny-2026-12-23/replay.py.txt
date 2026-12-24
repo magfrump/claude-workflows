@@ -4,7 +4,8 @@ usage: replay.py GUARD SUBAGENTS_DIR [--no-agent-id] [--until=ISO_TIME] [--list]
   GUARD           the hooks/guard-trusted-writes.py to ask
   SUBAGENTS_DIR   ~/.claude/projects/<project>/<session id>/subagents
   --no-agent-id   leave agent_id out, as the guard before 2026-12-23 saw every call
-  --until=TIME    only calls made before TIME (a session goes on after it was measured)
+  --until=TIME    only calls made before TIME, an ISO time with a zone such as
+                  2026-12-23T08:46:00Z (a session goes on after it was measured)
   --list          also print each asked or denied call's tool, wait and agent (no content)
 
 Every Bash, Edit, Write and MultiEdit call in the folder's own *.jsonl files (not in

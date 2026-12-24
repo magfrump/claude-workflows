@@ -98,7 +98,7 @@ real_writes() {
   done
 }
 
-@test "a real write to a policy file never passes: ask on the main thread, deny in a subagent" {
+@test "a write the text rules catch never passes: ask on the main thread, deny in a subagent" {
   real_writes
   local c
   for c in "${REAL[@]}"; do

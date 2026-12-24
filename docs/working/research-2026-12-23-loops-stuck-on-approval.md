@@ -3,7 +3,7 @@
 - **Goal**: A background build loop or reviewer no longer hangs because the write guard asks, about a shell command, for an approval nobody sees; the guard protects the same files as before.
 - **Problem framing**: The guard's ask is right to stop a shell command it cannot read, and wrong to wait for an answer where nobody is looking. Considered and discarded: "the guard should read the command's real target" (that lowers the number of asks, but every command it still cannot read would hang as today).
 - **Project state**: this branch delivers the guard change, its tests and its guide text · standalone fix of the roadmap item "stop build loops hanging on an approval nobody sees" · not blocked (cite: docs/working/briefs/2026-12-23-loops-stuck-on-approval.md)
-- **Task status**: in review (see "Review state")
+- **Task status**: done, waiting for the owner's merge (see "Review state")
 
 ## Summary
 
@@ -46,7 +46,7 @@ A replay of the Bash, Edit, Write and MultiEdit calls of session 2d0ab6ea's suba
 
 ## What the ask protects
 
-Web text that turns an agent into changing a file later sessions trust: a skill, a memory, a command, an agent file, `CLAUDE.md`, `AGENTS.md`, `.mdc`. These ways of writing one must still be stopped, and each is pinned (`real_writes` in the new test file): the plain path, the target in a variable, its folder in a variable, a symlink made in the same command, `cd` into the folder, `bash -c`, `eval`, inline `python3 -c`, `tee`, `sed -i`, `cp`, and a bare `AGENTS.md`, `CLAUDE.md` or `.mdc`.
+Web text that turns an agent into changing a file later sessions trust: a skill, a memory, a command, an agent file, `CLAUDE.md`, `AGENTS.md`, `.mdc`. These ways of writing one must still be stopped, and each is pinned (`real_writes` in the new test file): the plain path, the target in a variable, its folder in a variable, a symlink made in the same command, `cd` into the folder, `bash -c`, `eval`, inline `python3 -c`, `tee`, `sed -i`, `cp`, and a bare `AGENTS.md`, `CLAUDE.md` or `.mdc` after a space. (With no space, as in `echo x >CLAUDE.md`, a bare name was never stopped: see the bypass table.)
 
 ## Gotchas
 
@@ -165,6 +165,7 @@ It is June 2027 and the change failed. What happened?
 | A subagent's call that lacks `agent_id` (a new kind of agent, a new release) | Yes: asked, as today |
 | Two commands: write a scratch file, then have something unseen write the policy file (a script by path, `ln -s` first, `git checkout`) | No, as today (`TODO(A8)`); out of this change |
 | A name the text rules miss (`skil""ls`, a glob) | No, as today (`TODO(N2)`) |
+| A redirect with no space before a bare `CLAUDE.md`, `CLAUDE.local.md` or `AGENTS.md` (`echo x >CLAUDE.md`) | No, as on main, for either caller (found in the last review pass; see "For the dev cycle") |
 | The marker removed or unreadable | Unreadable: stopped. Removed by the agent: not covered, as today |
 | A hostile loop that sets out to get past the guard | Out of scope (S1) |
 
@@ -192,7 +193,7 @@ These cannot hang one: `hooks/live-verify-gate.sh` and `hooks/claude-config-audi
 
 The first dispatch finished no review pass. Its one reviewer returned nothing in 30 minutes and was stopped. That loop recorded that the reviewer was not waiting on an approval. The dev cycle checked and found that it was: it had sent two commands together, one came back, and the other gets `ask` when replayed through the guard (Q-506, the question that sent this branch back).
 
-The second dispatch merged main (this branch's failure-pattern entry became FP-217) and started the review loop from its first pass. `docs/reviews/code-review-rubric-2026-12-23-fix-loops-stuck-on-approval.md` has the passes. The first one changed the refusal's text: it states the rule, limits the script route to reading, and no longer lists the session's fetches, since those URLs and queries can carry web text to an agent that fetched nothing.
+The second dispatch merged main (this branch's failure-pattern entry became FP-217) and started the review loop from its first pass. `docs/reviews/code-review-rubric-2026-12-23-fix-loops-stuck-on-approval.md` has the passes. The first one changed the refusal's text: it states the rule, limits the script route to reading, and no longer lists the session's fetches, since those URLs and queries can carry web text to an agent that fetched nothing. The second said where a scratch file may go. The third, the confirming pass, found nothing wrong with the change; its fixes are to documents, one test's name and one script's header, and no reviewer has read those.
 
 One point from the stopped reviewer's files: a few reads are refused even alone (`cat` of a skill under `/home/node` with a later ` -c`, a `grep` for `->`), so splitting does not free them. The refusal's other route, the Read tool, does.
 
@@ -219,7 +220,8 @@ docs/failure-patterns.md
 
 - **After the next release:** replay that session's subagent calls through the image's guard, with each call's `agent_id` set. Expect no Bash `ask`. The script sets `agent_id` itself, so this checks the image's guard only. That Claude Code still sends the field shows in the new sessions' own transcripts: look for the refusal's text ("you are a subagent, whose prompt can wait unseen") among the tool results, or repeat the live run. Then look for an agent that stopped after a refusal. The script is `runs/guard-subagent-deny-2026-12-23/replay.py.txt`; its header has the usage. For the "more than 50 a session" trigger, run it with `--no-agent-id` and read the Bash `ask` rows.
 - **Skill-editing briefs still need a session that has fetched nothing.** This branch does not lift that hold: their Edit calls ask as before.
-- **Q-515** (whether the guard should let scratch files pass without asking) is about the Edit and Write asks this branch leaves. Refusing those in a subagent, as this branch does for shell commands, is an option it does not list.
-- **Idea, not built:** `WRITE_PRIMITIVE` reads `/home/node/... -c` as `node -c`, so a `head -c` after such a path on the same line counts as a write. Four of the 23 asks came from it. The same pattern feeds the hard rules, so a fix loosens them and needs its own unit.
+- **To file: a gap in the guard, older than this branch.** In a session that has fetched web content, `echo x >CLAUDE.md`, `>>AGENTS.md` and `>CLAUDE.local.md` get no opinion, because `SOFT_FRAG` (`hooks/guard-trusted-writes.py`) wants a space, quote, `=` or `/` before a bare name. The security review tried adding `>`, `|` and `&` to that set in a scratch copy: all six spellings it knew were then stopped. It narrows, so it needs no owner decision, only its own unit with pinned cases and a live run. The header's Bash SOFT paragraph should name the limit in the same commit.
+- **Q-515** (whether the guard should let scratch files pass without asking) is about the Edit and Write asks this branch leaves. Refusing those in a subagent, as this branch does for shell commands, is an option it does not list. If its answer changes what a Write asks about, five texts repeat that rule: the refusal and the header in the guard, `guides/sandbox-tool-map.md`, `guides/bare-host-hook-wiring.md` and `guides/cc-isolated-usage.md`.
+- **Idea, not built:** `WRITE_PRIMITIVE` reads `/home/node/... -c` as `node -c`, so a `head -c` after such a path on the same line counts as a write. Four of the 23 asks came from it. The same pattern feeds the hard rules, so a fix loosens them and needs its own unit. That unit should also bound the scan: on one 128 KiB line of repeated `python ` it took 12 seconds, on main too.
 - **Idea, not built:** `SOFT_FRAG` names `.claude/skills` only, so a shell write to `skills/x/SKILL.md` in a checkout gets no opinion while an Edit of the same file asks.
 - **The roadmap's idea to name an agent that has waited over ten minutes on one call** still has a use: the other prompts listed above remain.

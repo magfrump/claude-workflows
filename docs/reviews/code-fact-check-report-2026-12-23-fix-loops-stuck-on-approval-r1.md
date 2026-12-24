@@ -1,645 +1,575 @@
 # Code Fact-Check Report
 
-**Commit:** e5a0d1c2
+**Commit:** c6514336
 
-**Repository:** /workspace/.worktrees/wt-2026-12-23-loops-stuck-on-approval
-**Scope:** full branch `fix/loops-stuck-on-approval` at e5a0d1c2a against main (merge-base diff), including the branch's rubric and override-log rows
-**Checked:** 2026-12-23 (runs at 2026-12-24T01:12Z to 01:16Z)
-**Total claims checked:** 38
-**Summary:** 30 verified, 4 mostly accurate, 1 stale, 1 incorrect, 2 unverifiable
+**Repository:** claude-workflows, checkout /workspace/.worktrees/wt-2026-12-23-loops-stuck-on-approval
+**Scope:** full branch `fix/loops-stuck-on-approval` at c6514336d against main
+**Checked:** 2026-12-24 (UTC)
+**Total claims checked:** 34
+**Summary:** 29 verified, 1 mostly accurate, 2 stale, 1 incorrect, 1 unverifiable
 
-The one Incorrect and the Stale are in earlier commit messages, and the tree at HEAD already corrects both. No sentence of the refusal text is false. The hallucination log was read; no claim matches a pattern in it. The earlier pass's verdicts were not used.
+The four claims that are not verified or unverifiable are all sentences in commit messages. Three of them are already recorded in rubric row C13; the fourth (Claim 31) is new. I found no wrong statement in the code, tests, guides, research doc, rubric or override log at HEAD.
 
-**Execution provenance.** S = `/tmp/claude-1000/s/756918319133/scratchpad/2026-12-23-loops-stuck-on-approval/r1`. Cwd is the checkout unless noted.
+**Executed runs.** Working directory of each command: the checkout. S = `/tmp/claude-1000/s/756918319133/scratchpad/2026-12-23-loops-stuck-on-approval/t1`.
+- **E1**: `timeout 120 python3 S/probe.py`, 2026-12-24T01:28:18Z, exit 0, output `S/probe.log`. It covers:
+  - about 35 Bash commands and 41 file paths through the guard, both HEAD's and 8077cfd5's
+  - a comparison of the refusal text with live.txt, and the taint-mark message
+  - replay.py on a transcript I made myself
+  - the new bats file on both guards
+- **E2**: `timeout 60 python3 S/probe2.py`, 01:30:54Z, exit 0, output `S/probe2.log`. Unreadable, missing and wrong-type taint directories, and the two N2 shapes.
+- **E3**: `timeout 118 bats --jobs 6 test/hooks/guard-trusted-writes.bats test/hooks/web-taint-mark.bats`, 01:31:20Z, exit 0, output `S/suites.log`. 144 ok, 0 not ok.
 
-| ID | Command | Exit | UTC | Output |
-|---|---|---|---|---|
-| E1 | `TMPDIR=S/bt timeout 120 bats test/hooks/guard-subagent-deny.bats` | Not captured (my echo was blank); 8 `ok`, 0 `not ok` | 01:12:48 | `S/bats-head.txt` |
-| E2 | The same test file on the guard at 8077cfd5 (copied tree), once as at HEAD and once as at 6aa5b6e6b | Not captured (piped); 5 `not ok`, 3 `ok` each | about 01:13 | `S/bats-base-head.txt`, `S/bats-base-first.txt` |
-| E3 | `timeout 120 bats test/hooks/web-taint-mark.bats test/hooks/guard-trusted-writes.bats --jobs 4` | 0 | about 01:13 | `S/bats-old.txt` |
-| E4 | `timeout 120 python3 -I S/probe.py` (JSON piped to the HEAD and base guards; HOME and CC_WEB_TAINT_DIR in S) | 0 | 01:14:35 | `S/probe.txt` |
-| E5 | `timeout 120 python3 S/mkreplay.py` (replay script on a transcript I made) | 0 for each of 3 inner runs | 01:15:53 | `S/replay-synthetic.txt` |
-
-`git status --short` was empty afterwards. `run-live.sh.txt` was not run, and no private transcript was opened.
+I compared the claims with `docs/reviews/hallucination-patterns.md`. None matches a logged pattern.
 
 ---
 
-## Claim 1: "ask on soft policy paths when the session is web-tainted (a subagent's Bash command is denied there instead of asked)"
+## Claim 1: README: "ask on soft policy paths when the session is web-tainted (a subagent's Bash command is denied there instead of asked)"
 
 **Location:** `README.md:160`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers Bash and file-tool decisions in a tainted session; does not mention the unreadable-marker case, which behaves the same way.
+**Scope:** Covers the main and subagent answers for soft Bash commands in a marked session; does not establish the unreadable-marker case, which the line leaves out.
 **Legibility-target:** for-orchestrator-synthesis
 
-`if subagent_bash and (err or tainted):` leads to `emit("deny", …)` (`hooks/guard-trusted-writes.py:300-305`; whole function read). E4 gives deny for the subagent and ask for the main thread.
+`echo x > AGENTS.md` gives `deny` with an `agent_id` and `ask` without one (E1).
 
-**Evidence:** `hooks/guard-trusted-writes.py:294-314`, `S/probe.txt`
+**Evidence:** `hooks/guard-trusted-writes.py:303-318`, `hooks/guard-trusted-writes.py:714-720`, `S/probe.log`
 
 ---
 
-## Claim 2: FP-217 row
+## Claim 2: FP-217: symptom, cause `environment-divergence`, fix `rekey-the-guard`, ref
 
 **Location:** `docs/failure-patterns.md:359`
 **Type:** Reference / Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the categories, the number, the ref and the described cause; "87 minutes" matches the brief but was not re-measured.
+**Scope:** Covers the number, both vocabulary terms, the ref and the "asked every caller" cause; does not establish the 87 minutes (Claim 9).
 **Legibility-target:** for-orchestrator-synthesis
 
-Both categories exist: `environment-divergence` (`docs/failure-patterns.md:63`) and `rekey-the-guard` (`:89`). The ref file exists. The brief says "The 12 waits were 10 to 87 minutes".
+- Main's last entry is FP-216, so 217 is the next number.
+- Both terms are in the file's vocabulary: "`environment-divergence` | the code assumed a default the target environment does not have" (`docs/failure-patterns.md:63`) and "`rekey-the-guard` | key the check on the property that actually discriminates" (`:89`).
 
-**Evidence:** `docs/failure-patterns.md:63`, `docs/failure-patterns.md:89`, `docs/working/briefs/2026-12-23-loops-stuck-on-approval.md`
-
----
-
-## Claim 3: "What exists" (soft tier, `soft_gate` asks, one marker per session, the quoted `agent_id` description)
-
-**Location:** `docs/working/research-2026-12-23-loops-stuck-on-approval.md:18-21`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Describes the guard before the change. "Nothing in the hook reads who is calling" is no longer true at HEAD, by design.
-**Legibility-target:** for-orchestrator-synthesis
-
-- The kinds match `SOFT_FRAG`: `\.claude/(skills|memories|commands|agents)` and `(AGENTS|CLAUDE|CLAUDE\.local)\.md|\.mdc(\b|$)` (`hooks/guard-trusted-writes.py:639-641`).
-- The installed 2.1.357 binary holds the text: "Present only when the hook fires from within a subagent (e.g., a tool called by an AgentTool worker). Absent for the main thread, even in --agent sessions. Use this field (not agent_type) to distinguish subagent calls from main-thread calls."
-
-**Evidence:** `hooks/guard-trusted-writes.py:639-658`, `hooks/web-taint-mark.py:52-60`, `/usr/local/share/npm-global/lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe`
+**Evidence:** `docs/failure-patterns.md:63`, `docs/failure-patterns.md:89`, `docs/failure-patterns.md:359`
 
 ---
 
-## Claim 4a: The measured table and the replay result ("no Bash call of the session asks, and the two Write asks stay")
+## Claim 3: The rubric's "Fixed" rows A1 to A17, C1 to C4, C6, C12, C14 to C16
 
-**Location:** `docs/working/research-2026-12-23-loops-stuck-on-approval.md:27-30`, `:189`; `runs/guard-subagent-deny-2026-12-23/results/replay.txt`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers agreement between the document and the recorded output, and the record's internal sums; does not re-derive the counts from the private transcripts.
-**Legibility-target:** for-orchestrator-synthesis
-
-- The record without `agent_id` gives Bash asks of 5, 6 and 12, and Write asks of 1, 0 and 1. That is the table.
-- With `agent_id` set there is no `Bash ask` row, and two `Write ask` rows.
-- The rows sum to the stated 3465 and 4191 calls. The named guard blob, 4fceec43, is HEAD's.
-
-**Evidence:** `runs/guard-subagent-deny-2026-12-23/results/replay.txt:1-33`
-
----
-
-## Claim 4b: Transcript details ("None writes a policy file", "Four hold no write at all", "324 calls … no ask", "17.7 minutes", some short ones preceded the first fetch)
-
-**Location:** `docs/working/research-2026-12-23-loops-stuck-on-approval.md:32-34`, `:177`
-**Type:** Behavioral
-**Verdict:** Unverifiable
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers only the facts read from the session's transcripts; the record does not contradict any of them.
-**Legibility-target:** for-orchestrator-synthesis
-
-Checking needs the private transcripts, which the brief puts off limits. The committed record holds counts by wait band only (paraphrased — no quote available because the claim covers absence of data).
-
-**Evidence:** `runs/guard-subagent-deny-2026-12-23/results/replay.txt:1-33`
-
----
-
-## Claim 5: "`WRITE_PRIMITIVE` reads `/home/node/... -c` as `node -c`, so `head -c` on a skill counts as a write"
-
-**Location:** `docs/working/research-2026-12-23-loops-stuck-on-approval.md:223` (also `:33`, "as in `head -c 29000`")
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the order of path and `-c`; does not dispute that four of the asks came from this pattern.
-**Legibility-target:** for-author
-
-The pattern needs `node` before ` -c`: `\b(python[0-9.]*|node|perl|ruby)\b[^\n]*\s-[ce]\b` (`hooks/guard-trusted-writes.py:616`). E4, HEAD guard, subagent:
-
-- `head -c 29000 /home/node/.claude/skills/s/SKILL.md`: no opinion
-- `cat /home/node/.claude/skills/s/SKILL.md | head -c 100`: deny
-
-Precise version: a `head -c` that comes after a `/home/node/…` path on the same line counts as a write. The wording at `:197` ("with a later ` -c`") is already right.
-
-**Evidence:** `hooks/guard-trusted-writes.py:609-617`, `S/probe.txt`
-
----
-
-## Claim 6a: "5 of the 8 cases fail there; the other 3 pin what must not change"
-
-**Location:** `docs/working/research-2026-12-23-loops-stuck-on-approval.md:38`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the test file both as first committed and at HEAD, against the guard at 8077cfd5.
-**Legibility-target:** for-orchestrator-synthesis
-
-It still holds at HEAD. In E2, cases 1, 2, 4, 5 and 7 fail and 3, 6 and 8 pass, for both versions of the file.
-
-**Evidence:** `S/bats-base-head.txt`, `S/bats-base-first.txt`
-
----
-
-## Claim 6b: "the first case shows `ask` for the brief's three shapes with an `agent_id`"
-
-**Location:** `docs/working/research-2026-12-23-loops-stuck-on-approval.md:38`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers what the test output shows on the old guard; the underlying fact, that all three asked, is right.
-**Legibility-target:** for-author
-
-The case stops at its first mismatch, so on the old guard it shows `ask` for the first shape only: "want '0 deny', got '0 ask' (agent 'agent1') for: cat > /tmp/scratch/a.py …". The other two follow from the code. The old guard never reads `agent_id`, and all three shapes ask on the main thread in E1. Precise version: "the first case fails with `ask` at the first of the brief's three shapes; all three ask on that guard".
-
-**Evidence:** `S/bats-base-head.txt`, `test/hooks/guard-subagent-deny.bats:92-99`
-
----
-
-## Claim 7: Prior failures, the Q-048 withdrawal, and decision 014's pruned option
-
-**Location:** `docs/working/research-2026-12-23-loops-stuck-on-approval.md:58-61`, `:65`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers that the entries exist and say what is attributed to them; not whether other relevant patterns were missed.
-**Legibility-target:** for-orchestrator-synthesis
-
-- FP-055, FP-127 and FP-185 carry `cause:overbroad-guard fix:narrow-the-guard`.
-- FP-073 is "guard-defers-to-deny-rules-that-were-never-wired". FP-203 is the raw-JSON reason that exited 1.
-- 014 line 77 reads "[4 deny-with-guidance hook]: dominated by the post-failure hint hook — predicting denials duplicates settings".
-- The Q-048 rubric file exists, and the guard header (`:103-108`) tells the same history.
-
-**Evidence:** `docs/failure-patterns.md:197`, `:215`, `:269`, `:327`, `:345`; `hooks/guard-trusted-writes.py:103-111`
-
----
-
-## Claim 8: Pre-mortem guards and the bypass table ("No family is newly open")
-
-**Location:** `docs/working/research-2026-12-23-loops-stuck-on-approval.md:150-171`
-**Type:** Invariant
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the listed families and about 40 probe commands against both guards; not every possible command. The code-level argument covers the rest: the only changed branch turns an ask into a deny.
-**Legibility-target:** for-orchestrator-synthesis
-
-- In E4 no command goes from ask or deny on the base to no opinion at HEAD.
-- `ln -sf`, `git checkout x -- CLAUDE.md`, `skil""ls` and a script by path get no opinion on both guards, as the table says.
-- `sed -i … skills/x/SKILL.md` also gets no opinion, as `:133-134` and `:224` say.
-- The new branch sits inside `if tier == "soft":` (`hooks/guard-trusted-writes.py:710`), after the hard check.
-
-**Evidence:** `hooks/guard-trusted-writes.py:686-717`, `S/probe.txt`
-
----
-
-## Claim 9: Which paths an Edit asks for
-
-**Location:** `docs/working/research-2026-12-23-loops-stuck-on-approval.md:178`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers all nine named paths in this checkout on the base and HEAD guards; the image's installed guard was not run.
-**Legibility-target:** for-orchestrator-synthesis
-
-E4: the first five paths ask and the last four get no opinion, on both guards. All nine get no opinion in an unmarked session. All nine files exist.
-
-**Evidence:** `S/probe.txt`
-
----
-
-## Claim 10: "What else can hang a background agent"
-
-**Location:** `docs/working/research-2026-12-23-loops-stuck-on-approval.md:175-183`
-**Type:** Architectural / Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers every hook wired in `hooks/wiring.json`; Claude Code's own prompt under `.claude/` rests on the cited comment and was not re-measured.
-**Legibility-target:** for-orchestrator-synthesis
-
-- `permissions` in `hooks/wiring.json:135-147` holds only `"deny"`.
-- The auto-approve hook "emits one decision, "allow", or nothing" (`hooks/auto-approve-allowed-commands.sh:53-54`). It refuses substitutions, loops, file redirects and the listed wrappers (`:734-736`, `:792`, `:924-944`).
-- `live-verify-gate.sh` and `claude-config-audit.sh` answer by exit 0 or 2. No `permissionDecision` occurs in them, nor in the logging and reminder hooks (paraphrased — no quote available because the claim covers absence of matching grep results).
-- `scripts/build-loop.sh:755-757`: "each Write there asks, and an allow rule does not stop that".
-
-**Evidence:** `hooks/wiring.json:54-147`, `hooks/live-verify-gate.sh:86-250`, `hooks/claude-config-audit.sh:41-124`, `scripts/build-loop.sh:755-757`
-
----
-
-## Claim 11: Results: tests pass, and the live-run summary
-
-**Location:** `docs/working/research-2026-12-23-loops-stuck-on-approval.md:187-188`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Tests were executed; the live run was checked from its record, not repeated.
-**Legibility-target:** for-orchestrator-synthesis
-
-E1 passes 8 of 8 and E3 passes 144 of 144. Neither older test file is in the branch diff. `live.txt` shows two prompts on the base and one on the new guard, and the same `session_id` for both callers in each run. The main thread's call is logged before the subagent's (`live.txt:5-6`), which fits a background agent.
-
-**Evidence:** `S/bats-head.txt`, `S/bats-old.txt`, `runs/guard-subagent-deny-2026-12-23/results/live.txt:3-29`
-
----
-
-## Claim 12: "Review state"
-
-**Location:** `docs/working/research-2026-12-23-loops-stuck-on-approval.md:191-197`
+**Location:** `docs/reviews/code-review-rubric-2026-12-23-fix-loops-stuck-on-approval.md`
 **Type:** Reference / Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the Q-506 account, the rubric pointer, the text changes and the two example reads; not the first reviewer's own files.
+**Scope:** Covers whether the stated fix is present at HEAD, and whether the fact-check numbers cited match the pass-1 and pass-2 reports; does not establish that the severities were right.
 **Legibility-target:** for-orchestrator-synthesis
 
-- Q-506: "the reviewer sent two commands together, one came back, and the other gets `ask` when replayed through the guard" (`docs/working/questions-archive.md:17030`).
-- E4: a skill `cat` with a later ` -c`, and `grep -n '->'` on a skill, are each denied alone. A Read call gets no opinion.
-- The rubric file exists.
+- **A1:** a fetch target is absent from the refusal and present in the main thread's ask (E1).
+- **A2, A5, A6, A7, A12, A14:** the wording is in `SUBAGENT_BASH` and its tail: "directly or through a script", "looks like it writes something", "where the owner can be asked", "CLAUDE.local.md", "not below a folder named .claude, skills, memories, commands or agents", "leave the fix to the owner" (`hooks/guard-trusted-writes.py:282-309`).
+- **A3, A13:** "the caller stops the call (H2)" (`:263`), "the other names in SOFT_FRAG" (`:117`), "stopped when tainted" (`:595`).
+- **A4, A17:** "most later writes … will ask for review or be refused" (`hooks/web-taint-mark.py:85-86`).
+- **C14:** `--bogus` and the shortened `--no-agent` both exit 2 (E1).
+- **C16:** live.txt line 3 names the base blob.
+- A8 to A11, A15, A16, C2, C6, C12 and C15 are in the texts they name (paraphrased — no quote available because they span five files; the claims below cover each).
 
-**Evidence:** `docs/working/questions-archive.md:17018-17031`, `S/probe.txt`
+**Evidence:** `hooks/guard-trusted-writes.py:117-128`, `hooks/guard-trusted-writes.py:258-309`, `hooks/web-taint-mark.py:85-86`, `S/probe.log`
 
 ---
 
-## Claim 13: "Agent-tool subagents do too (Claude Code 2.1.357)" and the bullet on subagents
+## Claim 4: The eight override-log rows, and the rubric's "this branch adds about 40 lines to it"
+
+**Location:** `docs/reviews/override-log.md` (the eight rows dated 2026-12-23 for this branch)
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers one-to-one agreement with the rubric and the facts each row states about the code; does not establish that deferring was the right call.
+**Legibility-target:** for-orchestrator-synthesis
+
+- The rows are C5, C7, C8, C9, C10, C11, C13 and C17, which are exactly the rubric's Won't-Fix and Deferred rows.
+- "One caller sets it" holds: `subagent_bash=` is passed only at `hooks/guard-trusted-writes.py:720`.
+- The live script stops on a mismatch: `assert src.count(old) == 1, old`.
+- The older test file has 1,523 lines.
+- The guard's numstat is +49/-8, so 41 net.
+
+**Evidence:** `hooks/guard-trusted-writes.py:714-720`, `runs/guard-subagent-deny-2026-12-23/run-live.sh.txt:35-38`
+
+---
+
+## Claim 5: Research, Summary: "No command that is stopped today passes"
+
+**Location:** `docs/working/research-2026-12-23-loops-stuck-on-approval.md:10-14`
+**Type:** Invariant
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the guard's decision for every Bash command and file-tool call; does not establish what an agent does after a refusal.
+**Legibility-target:** for-orchestrator-synthesis
+
+The only new decision branch is `if subagent_bash and (err or tainted):` → `emit("deny", …)` (`hooks/guard-trusted-writes.py:304-309`). It runs exactly where one of the two asks below it would have. In E1 every old `ask` became `deny` for a subagent, and every other answer stayed the same.
+
+**Evidence:** `hooks/guard-trusted-writes.py:298-318`, `S/probe.log`
+
+---
+
+## Claim 6: Research, What exists: the `SOFT_FRAG` list, one marker per `session_id`, a subagent carries the parent's id
+
+**Location:** `docs/working/research-2026-12-23-loops-stuck-on-approval.md:18-20`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the regex, the marker key and the recorded Agent-tool run; "Nothing in the hook reads who is calling" describes the guard before this branch.
+**Legibility-target:** for-orchestrator-synthesis
+
+- The regex is `\.claude/(skills|memories|commands|agents)` or `(AGENTS|CLAUDE|CLAUDE\.local)\.md` or `\.mdc` (`hooks/guard-trusted-writes.py:643-645`).
+- The marker is `marker = TAINT_DIR / sid` (`hooks/web-taint-mark.py`).
+- In live.txt the rows with `has_agent_id` false and true share one `session_id` in each run.
+
+**Evidence:** `hooks/guard-trusted-writes.py:643-662`, `runs/guard-subagent-deny-2026-12-23/results/live.txt:6-8`
+
+---
+
+## Claim 7: Claude Code 2.1.357 describes `agent_id` as "Present only when the hook fires from within a subagent … Absent for the main thread, even in --agent sessions …"
+
+**Location:** `docs/working/research-2026-12-23-loops-stuck-on-approval.md:21`; also the comment at `hooks/guard-trusted-writes.py:717-719`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the text in the installed binary and the recorded run; does not establish that every kind of subagent sends the field.
+**Legibility-target:** for-orchestrator-synthesis
+
+The installed binary (`claude --version` prints 2.1.357) holds: "Present only when the hook fires from within a subagent (e.g., a tool called by an AgentTool worker). Absent for the main thread, even in --agent sessions. Use this field (not agent_type) to distinguish subagent calls from main-thread calls."
+
+**Evidence:** `/usr/local/share/npm-global/lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe`, `hooks/guard-trusted-writes.py:714-720`
+
+---
+
+## Claim 8: The "Measured" table (Bash ask 5/6/12, Write ask 1/0/1) and "Results: Replay"
+
+**Location:** `docs/working/research-2026-12-23-loops-stuck-on-approval.md:25-30` and `:189`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers agreement between the doc and results/replay.txt, and that file's own sums; does not establish the counts against the private transcripts (Claim 9).
+**Legibility-target:** for-orchestrator-synthesis
+
+- replay.txt's first section has `Bash ask` 5, 6 and 12 and `Write ask` 1 and 1. Its rows sum to its stated 3465 calls.
+- The second section has no `Bash ask` row and the same two Write asks. Its rows sum to 4191.
+
+**Evidence:** `runs/guard-subagent-deny-2026-12-23/results/replay.txt:1-33`, `S/probe.log`
+
+---
+
+## Claim 9: Facts that rest on the transcripts: "The 12 are the brief's 12", "None writes a policy file", "Four hold no write at all", "324 calls … no ask", "17.7 minutes", and the 10 to 87 minutes
+
+**Location:** `docs/working/research-2026-12-23-loops-stuck-on-approval.md:32-34` and `:177`; the 10 to 87 minutes also at `hooks/guard-trusted-writes.py:124-125`
+**Type:** Reference
+**Verdict:** Unverifiable
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers these facts only; the repo's records agree with them (12 rows over 10 minutes; the brief states "The 12 waits were 10 to 87 minutes") but cannot prove them.
+**Legibility-target:** for-orchestrator-synthesis
+
+Checking needs the private transcripts, which my brief rules out. The mechanism behind "four hold no write" does hold (Claim 15). Rubric row C17 already records this.
+
+**Evidence:** `docs/working/briefs/2026-12-23-loops-stuck-on-approval.md`, `runs/guard-subagent-deny-2026-12-23/results/replay.txt:4-20`
+
+---
+
+## Claim 10: "On the guard at 8077cfd5 … the first case fails at the first of them (5 of the 8 cases fail there; the other 3 pin what must not change)"
+
+**Location:** `docs/working/research-2026-12-23-loops-stuck-on-approval.md:38`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers HEAD's test file against the 8077cfd5 guard in a scratch tree, and against HEAD's guard; does not cover the test file as first committed.
+**Legibility-target:** for-orchestrator-synthesis
+
+- **Old guard:** cases 1, 2, 4, 5 and 7 are `not ok`; 3, 6 and 8 are `ok`. Case 1 stops at the heredoc shape: "want '0 deny', got '0 ask'".
+- **HEAD's guard:** 8 of 8 `ok`.
+
+**Evidence:** `test/hooks/guard-subagent-deny.bats`, `S/probe.log`
+
+---
+
+## Claim 11: Prior failures, the 014 quotation, "What the ask protects" (each shape pinned) and the Q-048 reference
+
+**Location:** `docs/working/research-2026-12-23-loops-stuck-on-approval.md` ("What the ask protects", "Prior failures", "Divergent design")
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the existence and content of the references, and that all listed shapes are in `real_writes`; the 014 quotation replaces a dash with a comma.
+**Legibility-target:** for-orchestrator-synthesis
+
+- FP-055, FP-127 and FP-185 have `cause:overbroad-guard fix:narrow-the-guard`. FP-073 is "guard-defers-to-deny-rules-that-were-never-wired". FP-203 is the hook that "exited-1-which-blocks-nothing".
+- `docs/decisions/014-secure-tool-guidance-layers.md:77` reads "dominated by the post-failure hint hook — predicting denials duplicates settings".
+- The Q-048 rubric exists.
+- Test case 2 runs all 14 shapes for both callers and passes.
+
+**Evidence:** `docs/failure-patterns.md`, `docs/decisions/014-secure-tool-guidance-layers.md:77`, `test/hooks/guard-subagent-deny.bats:72-92`
+
+---
+
+## Claim 12: "Smaller choices": the file-tool ask also catches scratch files and fixtures; `sed -i` on `skills/x/SKILL.md` is unseen in a checkout; Q-515 covers these prompts
+
+**Location:** `docs/working/research-2026-12-23-loops-stuck-on-approval.md:133-136`
+**Type:** Behavioral / Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the guard's answers and Q-515's text; does not judge the choice to keep the ask.
+**Legibility-target:** for-orchestrator-synthesis
+
+- `/tmp/s/skills/a.md` and `/tmp/s/.claude/a.py` give `ask`. `sed -i s/a/b/ skills/x/SKILL.md` gives no opinion (E1).
+- Q-515 says "37 were scratch files, and that fix leaves them". None of its three options refuses these writes in a subagent, as the doc says under "For the dev cycle".
+
+**Evidence:** `hooks/guard-trusted-writes.py:418-430`, `docs/working/questions.md:42-66`, `S/probe.log`
+
+---
+
+## Claim 13: The pre-mortem's guards and the bypass table ("No family is newly open")
+
+**Location:** `docs/working/research-2026-12-23-loops-stuck-on-approval.md` ("Pre-mortem", "Bypass families")
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the rows I ran and the guards the four stories name; the split test uses one mixed command and four single ones, not all three of the brief's shapes.
+**Legibility-target:** for-orchestrator-synthesis
+
+- No `agent_id`, an empty one or a null one gives `ask`.
+- An unreadable marker gives `deny` to a subagent and `ask` to the main thread.
+- `ln -sf`, `git checkout CLAUDE.md`, a script run by path and `skil""ls` get no opinion on the old guard and the new one.
+- The hard text in a subagent is pinned by test case 8.
+
+**Evidence:** `test/hooks/guard-subagent-deny.bats:119-178`, `S/probe.log`, `S/probe2.log`
+
+---
+
+## Claim 14: "What else can hang a background agent": the nine Edit paths, the other prompts, and the hooks that cannot hang one
+
+**Location:** `docs/working/research-2026-12-23-loops-stuck-on-approval.md:177-183`
+**Type:** Behavioral / Architectural
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the nine paths on both guards and every hook in wiring.json; does not establish Claude Code's own prompting, which the doc takes from a comment in `scripts/build-loop.sh`.
+**Legibility-target:** for-orchestrator-synthesis
+
+- The five named paths give `ask` and the four others no opinion. All nine get no opinion in an unmarked session (E1).
+- `hooks/wiring.json` has only a `deny` key under `permissions`.
+- The auto-approve hook emits only `"permissionDecision":"allow"`. It refuses any node type outside `"File","CallExpr","BinaryCmd","Lit","SglQuoted","DblQuoted","ParamExp"`, and its `wrappers` list has bash, env and xargs.
+- `live-verify-gate.sh` and `claude-config-audit.sh` answer with exit 0 or 2. The logging and reminder hooks contain no `permissionDecision` (paraphrased — no quote available because the claim is an absence of matches).
+- "an allow rule does not stop that" is in the `--worktree-base` comment (`scripts/build-loop.sh:756-757`).
+
+**Evidence:** `hooks/wiring.json`, `hooks/auto-approve-allowed-commands.sh`, `hooks/live-verify-gate.sh:250`, `hooks/claude-config-audit.sh:121`, `scripts/build-loop.sh:750-763`, `S/probe.log`
+
+---
+
+## Claim 15: Reads refused even alone, and the two "Idea, not built" facts
+
+**Location:** `docs/working/research-2026-12-23-loops-stuck-on-approval.md:33`, `:197`, `:223-224`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the regex behaviour and the Read-tool route; does not establish how many such reads happened.
+**Legibility-target:** for-orchestrator-synthesis
+
+- `cat /home/node/.claude/skills/x/SKILL.md | head -c 29000` is denied to a subagent. The same command under `/srv/x` gets no opinion, and so does one with the `head -c` on a later line or before the path. That matches the doc's "after such a path on the same line".
+- `grep -- '->' <skill>` is denied.
+- The Read tool gets no opinion.
+- `echo x > skills/x/SKILL.md` gets no opinion, while an Edit of such a file asks.
+
+**Evidence:** `hooks/guard-trusted-writes.py:613-621`, `S/probe.log`
+
+---
+
+## Claim 16: "Results" (suites pass, live run) and "Review state"
+
+**Location:** `docs/working/research-2026-12-23-loops-stuck-on-approval.md:187-197`
+**Type:** Behavioral / Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the three test files, the live record's contents and agreement with Q-506; does not independently establish what the stopped reviewer was waiting on.
+**Legibility-target:** for-orchestrator-synthesis
+
+- The new file passes 8 of 8 (E1). The guard's 127 and the marker's 17 pass (E3), and the branch does not change those two files.
+- Q-506 says "the reviewer sent two commands together, one came back, and the other gets `ask` when replayed".
+- The first pass's text changes are in the diff as described.
+
+**Evidence:** `S/probe.log`, `S/suites.log`, `docs/working/questions-archive.md:17018-17040`
+
+---
+
+## Claim 17: "For the dev cycle": the refusal text to search for, the script's limits, and `--no-agent-id` for the 50-a-session trigger
+
+**Location:** `docs/working/research-2026-12-23-loops-stuck-on-approval.md:220-225`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the search phrase and the flag's effect; does not establish the result after a release.
+**Legibility-target:** for-orchestrator-synthesis
+
+"you are a subagent, whose prompt can wait unseen" appears verbatim in the emitted reason. With `--no-agent-id` the soft commands show as `ask` and the hard one stays `deny`, so the `ask` rows are the soft refusals.
+
+**Evidence:** `hooks/guard-trusted-writes.py:286`, `S/probe.log`
+
+---
+
+## Claim 18: Bare-host guide: Agent-tool subagents share the parent's id; a subagent's Bash command that would ask is denied; its Edit or Write still asks
 
 **Location:** `guides/bare-host-hook-wiring.md:199-202`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the shared session id on 2.1.357 and the guard's answers; not other releases.
+**Scope:** Covers all three statements at HEAD; the shared id rests on the 2.1.357 record.
 **Legibility-target:** for-orchestrator-synthesis
 
-Main and subagent rows share one id in both runs (`live.txt:5-7`, `:19-21`). In E1, case 8 asks for a subagent's Edit, Write and MultiEdit. The guide's manual check at `:170` sends no `agent_id`, so its "ask" still holds.
+E1 gives `deny` for Bash and `ask` for Edit and Write on a skill with an `agent_id`. live.txt shows the shared id.
 
-**Evidence:** `runs/guard-subagent-deny-2026-12-23/results/live.txt:5-21`, `S/bats-head.txt`
+**Evidence:** `S/probe.log`, `runs/guard-subagent-deny-2026-12-23/results/live.txt:6-8`
 
 ---
 
-## Claim 14: "The main thread is asked; a subagent's Bash command is refused instead … its Edit or Write still asks"
+## Claim 19: cc-isolated guide: "The main thread is asked; a subagent's Bash command is refused instead … its Edit or Write still asks"
 
-**Location:** `guides/cc-isolated-usage.md:205-207`
+**Location:** `guides/cc-isolated-usage.md:205-209`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers soft-tier files; hard-tier writes are refused for every caller, which this paragraph does not discuss.
+**Scope:** Covers the new sentence and its fit with "lists the last five"; does not cover the paragraph's egress statements.
 **Legibility-target:** for-orchestrator-synthesis
 
-Same evidence as claims 1 and 13. "Lists the last five" matches `_LOG_SHOWN = 5` (`hooks/guard-trusted-writes.py:213`), and the list now appears only in the ask.
+Same runs as Claim 18. The fetch list is attached only to the ask: `"before allowing." + fetch_summary(TAINT_DIR / sid)` (`hooks/guard-trusted-writes.py:318`), with `_LOG_SHOWN = 5`.
 
-**Evidence:** `hooks/guard-trusted-writes.py:213`, `:294-314`
+**Evidence:** `hooks/guard-trusted-writes.py:215`, `hooks/guard-trusted-writes.py:316-318`
 
 ---
 
-## Claim 15: New row, "In a subagent, after any web fetch in the session …"
+## Claim 20: The new sandbox-tool-map row
 
 **Location:** `guides/sandbox-tool-map.md:44`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the soft tier and the three alternatives; "skill or instruction file" is shorthand that leaves out memory, command and agent files. The global instruction file is refused for the main thread too.
+**Scope:** Covers the trigger, each route and the five folder names; the row does not say that a scratch file itself named `CLAUDE.md`, `AGENTS.md` or `*.mdc` also asks.
 **Legibility-target:** for-orchestrator-synthesis
 
-E4: the split commands, the Read tool, a Write to scratch and a pass by path all get no opinion.
+The split read and write, the Read tool, a Write to `/tmp/s/msg.txt` and `git commit -F` all get no opinion. `.md`, `.txt` and extensionless files below each of the five folders ask.
 
-**Evidence:** `S/probe.txt`
+**Evidence:** `S/probe.log`
 
 ---
 
-## Claim 16: Guard header, SOFT paragraph and Bash tiers
+## Claim 21: The guard header: the SOFT paragraph and the Bash tiers
 
-**Location:** `hooks/guard-trusted-writes.py:59-64`, `:120-126`
+**Location:** `hooks/guard-trusted-writes.py:59-64` and `:117-128`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the tier behaviour, "a deny lets nothing through that the ask stopped", and the 12 commands over ten minutes; the 87-minute maximum comes from the brief only.
+**Scope:** Covers the SOFT names, the subagent deny, the unchanged file tools and the count of 12; does not establish the 87 minutes (Claim 9).
 **Legibility-target:** for-orchestrator-synthesis
 
-The two passages now agree with each other and with `soft_gate`. `replay.txt:5` records `Bash ask over 10 min 12`.
+- `.claude/memories`, `.claude/commands`, `.claude/agents`, `AGENTS.md`, `~/AGENTS.md`, `CLAUDE.local.md`, `a.mdc` and a bare `CLAUDE.md` are all soft. `~/CLAUDE.md` is hard.
+- The two shapes in the `TODO(N2)` comment (`:592-596`) are stopped when tainted: `deny` for a subagent, `ask` for the main thread (E2).
 
-**Evidence:** `hooks/guard-trusted-writes.py:294-314`, `runs/guard-subagent-deny-2026-12-23/results/replay.txt:5`
-
----
-
-## Claim 17: "The first two shapes name a CLAUDE.md, so they are SOFT (ask when tainted, Q-035)"
-
-**Location:** `hooks/guard-trusted-writes.py:590-591`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers only the parenthesis, in a Bash comment the branch did not touch; the tier named is right.
-**Legibility-target:** for-author
-
-"Ask when tainted" now lacks a qualifier: for a subagent the same shapes are denied (`subagent_bash=bool(data.get("agent_id"))`, `:716`). Precise version: "SOFT (when tainted: ask, or deny in a subagent)". The similar comment at `:570` ("SOFT never denies") sits in `classify_path`, which serves only the file tools, and stays true there.
-
-**Evidence:** `hooks/guard-trusted-writes.py:588-601`, `:710-716`, `:568-571`
+**Evidence:** `hooks/guard-trusted-writes.py:647-662`, `S/probe.log`, `S/probe2.log`
 
 ---
 
-## Claim 18: `taint_state` docstring, "the caller stops the call (H2)"
+## Claim 22: `taint_state`'s docstring: "tainted is None and error names it, and the caller stops the call (H2)"
 
-**Location:** `hooks/guard-trusted-writes.py:257-265`
+**Location:** `hooks/guard-trusted-writes.py:259-267`
 **Type:** Error-handling
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers a too-long name and a taint dir that is a file; the unsearchable-dir case was read, not run.
+**Scope:** Covers a too-long id, an unsearchable directory, a taint path that is a file, a missing directory and a missing id; does not cover ELOOP.
 **Legibility-target:** for-orchestrator-synthesis
 
-`except (OSError, ValueError) as e: return None, …` (`:273-274`) leads `soft_gate` to deny (`:300`) or ask (`:306`). E4 shows both callers stopped and the error named. `soft_gate` is the only caller.
+The first three give `deny` to a subagent and `ask` to the main thread. The last two give no opinion.
 
-**Evidence:** `hooks/guard-trusted-writes.py:256-314`, `S/probe.txt`
+**Evidence:** `hooks/guard-trusted-writes.py:268-276`, `S/probe2.log`
 
 ---
 
-## Claim 19: Comment above `SUBAGENT_BASH` ("It leaves out the ask's fetch list")
+## Claim 23: The comment above `SUBAGENT_BASH`: "It leaves out the ask's fetch list"
 
-**Location:** `hooks/guard-trusted-writes.py:276-279`
+**Location:** `hooks/guard-trusted-writes.py:278-281`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the refusal's own text; not other places an agent could see fetch targets, such as the marker file.
+**Scope:** Covers the emitted text with a logged fetch; the error text on an unreadable marker is still included, and it holds a path and no fetch data.
 **Legibility-target:** for-orchestrator-synthesis
 
-`fetch_summary` is called only in the `if tainted:` ask (`:312-314`). Case 5 pins `!= *"example.test"*` in the refusal and its presence in the ask.
+`example.test` is absent from the refusal and present in the main thread's ask.
 
-**Evidence:** `hooks/guard-trusted-writes.py:294-314`, `test/hooks/guard-subagent-deny.bats:127-137`
+**Evidence:** `hooks/guard-trusted-writes.py:304-318`, `S/probe.log`
 
 ---
 
-## Claim 20: The refusal's opening statements and its ways round
+## Claim 24: The refusal `SUBAGENT_BASH`, every sentence
 
-**Location:** `hooks/guard-trusted-writes.py:281-292`
+**Location:** `hooks/guard-trusted-writes.py:282-296`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers each named route on simple examples with scratch paths; does not establish that every reading command can be split. `grep … skills > hits` and `cp <skill> /tmp/x` are single acts, and for those the Read tool or a read-only script is the working route.
+**Scope:** Covers the file kinds, each way round, the folder warning and "can be asked"; does not say that a scratch file itself named `CLAUDE.md`, `AGENTS.md` or `*.mdc` asks anywhere (E1), nor that Edit is denied for the global CLAUDE.md, which "can" allows for.
 **Legibility-target:** for-orchestrator-synthesis
 
-E4, subagent in a tainted session, all no opinion:
+- **File kinds:** they match `SOFT_FRAG` one for one.
+- **Two commands:** `echo x > /tmp/s/a` and `cat <skill>` each get no opinion. So does the `grep` over the skills folder alone.
+- **Read tool:** no opinion.
+- **`git commit -F <file>`, and a Write of prose or of a `.py` script to a scratch path:** no opinion.
+- **Running that script by path,** with or without the skill's path as an argument, and with its output sent to a scratch file: no opinion.
+- **Folder warning:** `.md`, `.txt` and extensionless files below each of the five folders ask. A `.py` file asks only below `.claude`, so "can ask" is the right strength. `hooks` is rightly absent: a file below it gets no opinion.
+- **"nothing ran":** live.txt's shell log for the new guard has only the follow-up `cat`.
 
-- `cat` of a skill alone, and `echo x > /tmp/s/a` alone
-- the Read tool on a policy path (it is also outside the hook's matcher)
-- `git commit -F /tmp/s/msg`
-- Write of `brief.md`, `msg.txt` and `read.py` to a scratch path
-- `python3 /tmp/s/read.py`, also with its output redirected, and `bash /tmp/s/read.sh`
-
-"The main thread would be asked" holds for every soft command probed. "Bash must not change such a file …" states a rule; the guard does not detect a script that breaks it, as the documents say.
-
-**Evidence:** `S/probe.txt`, `hooks/guard-trusted-writes.py:643-658`
+**Evidence:** `hooks/guard-trusted-writes.py:418-430`, `hooks/guard-trusted-writes.py:643-645`, `S/probe.log`, `runs/guard-subagent-deny-2026-12-23/results/live.txt:29-30`
 
 ---
 
-## Claim 21: "(a skill, memory, command or agent file, a CLAUDE.md, CLAUDE.local.md or AGENTS.md, or an .mdc rule)"
+## Claim 25: `soft_gate`'s docstring, and the refusal's tail for an unreadable marker
 
-**Location:** `hooks/guard-trusted-writes.py:281-283`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the kinds in `SOFT_FRAG`; the four folder kinds count only under `.claude/`, so a checkout's own `skills/x/SKILL.md` never triggers this text.
-**Legibility-target:** for-orchestrator-synthesis
-
-The list matches `SOFT_FRAG` (`:639-641`) kind for kind, and E4 denies one example of each.
-
-**Evidence:** `hooks/guard-trusted-writes.py:639-641`, `S/probe.txt`
-
----
-
-## Claim 22: "make that change with the Edit or Write tool, where the owner can be asked"
-
-**Location:** `hooks/guard-trusted-writes.py:290-291`
+**Location:** `hooks/guard-trusted-writes.py:298-309`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers "can be"; does not mean an ask always follows. A bare `CLAUDE.md` with the working directory at home is denied for Edit too.
+**Scope:** Covers when it asks, denies or returns, and the tail's text; does not establish that an agent will report the error.
 **Legibility-target:** for-orchestrator-synthesis
 
-Edit or Write asks on skill, agent, `.mdc`, `CLAUDE.local.md`, `AGENTS.md` and project `CLAUDE.md` paths (E4). The exception in the scope line was reproduced: Bash deny, then Edit deny.
+With a 300-character id the reason names "OSError: [Errno 36] File name too long" and ends "Name the guard's error in your report too, and leave the fix to the owner, outside Claude." The shipped deny rules name only settings, hooks and the two global CLAUDE.md files, so none names a soft path.
 
-**Evidence:** `S/probe.txt`, `hooks/guard-trusted-writes.py:757-766`
+**Evidence:** `hooks/wiring.json`, `S/probe.log`
 
 ---
 
-## Claim 23: Tail for an unreadable marker ("Name the guard's error in your report too: only the owner can fix it, outside Claude")
+## Claim 26: "Claude Code sets agent_id only for a subagent's call; agent_type is also set on the main thread of an --agent session. Absent … means ask"
 
-**Location:** `hooks/guard-trusted-writes.py:301-305`
-**Type:** Error-handling
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** executed
-**Scope:** Covers that the tail and the error text appear exactly when `err` is set; "only the owner can fix it" is a practical statement that matches the ask's own "outside Claude", not a tested limit.
-**Legibility-target:** for-orchestrator-synthesis
-
-E4 shows the tail with `File name too long` and with `Not a directory`, and not in the ordinary tainted refusal.
-
-**Evidence:** `S/probe.txt`, `test/hooks/guard-subagent-deny.bats:149-155`
-
----
-
-## Claim 24: `soft_gate` docstring
-
-**Location:** `hooks/guard-trusted-writes.py:295-298`
+**Location:** `hooks/guard-trusted-writes.py:717-719`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the three outcomes and the shipped deny rules; a user's own added deny rules are not considered.
+**Scope:** Covers the binary's description and the guard's answer for absent, empty, null and type-only input; I did not run an `--agent` session.
 **Legibility-target:** for-orchestrator-synthesis
 
-The deny condition, `err or tainted`, is the union of the two ask conditions below it (`:300`, `:306`, `:312`). The Edit denies in `hooks/wiring.json:142-145` name only hard paths.
+The description is quoted in Claim 7. The code is `subagent_bash=bool(data.get("agent_id"))`. The type-only, empty and null cases all give `ask`.
 
-**Evidence:** `hooks/guard-trusted-writes.py:294-314`, `hooks/wiring.json:135-147`
+**Evidence:** `hooks/guard-trusted-writes.py:714-720`, `S/probe.log`
 
 ---
 
-## Claim 25: Comment on `agent_id`, `agent_type` and absence
+## Claim 27: web-taint-mark.py: the docstring on Agent-tool subagents, and "most later writes to policy files … will ask for review or be refused"
 
-**Location:** `hooks/guard-trusted-writes.py:713-715`
-**Type:** Behavioral / Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers Claude Code 2.1.357's own description and the guard's answer to absent, empty and null values; an `--agent` session was not run.
-**Legibility-target:** for-orchestrator-synthesis
-
-The binary's text (claim 3) says the same. Case 6 shows ask for `agent_type` alone and for an empty or null `agent_id`. `live.txt` has `has_agent_id` true only on subagent rows.
-
-**Evidence:** `test/hooks/guard-subagent-deny.bats:139-147`, `runs/guard-subagent-deny-2026-12-23/results/live.txt:5-7`
-
----
-
-## Claim 26: Marker hook docstring, and "will ask for review or be refused"
-
-**Location:** `hooks/web-taint-mark.py:7-8`, `:85-86`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers writes the guard recognises; a write its text rules miss is neither asked nor refused, as `TODO(N2)` and `TODO(A8)` say.
-**Legibility-target:** for-orchestrator-synthesis
-
-Both outcomes occur in E4, and the marker suite passes in E3. The docstring's cited folder exists and shows the shared id.
-
-**Evidence:** `S/probe.txt`, `S/bats-old.txt`, `runs/guard-subagent-deny-2026-12-23/results/live.txt:5-7`
-
----
-
-## Claim 27: `replay.py.txt` header
-
-**Location:** `runs/guard-subagent-deny-2026-12-23/replay.py.txt:1-15`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers all options and the wait definition on a transcript I made. Not stated in the header: the guard runs with the caller's HOME, and `--list` also prints the answer and one line per call beside the counts. No content is printed.
-**Legibility-target:** for-orchestrator-synthesis
-
-E5: `--no-agent-id` turns the denies back into asks. `--until` drops the call made at exactly TIME. A 600 s wait falls in "1 to 10 min" and 601 s in "over 10 min". A Read call is ignored. The marker is made by `pathlib.Path(taint, "replay").touch()`.
-
-**Evidence:** `S/replay-synthetic.txt`, `runs/guard-subagent-deny-2026-12-23/replay.py.txt:16-75`
-
----
-
-## Claim 28: `run-live.sh.txt` header
-
-**Location:** `runs/guard-subagent-deny-2026-12-23/run-live.sh.txt:2-15`
+**Location:** `hooks/web-taint-mark.py:9-10` and `:85-86`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** Medium
-**Verification mode:** static
-**Scope:** Covers what the script sets up and logs, read whole; "no network" was not tested, since running it was out of bounds.
-**Legibility-target:** for-orchestrator-synthesis
-
-The main script holds an `Agent` call then `hold`; the subagent's holds `hold` then the `cat` (`"sub": [hold, "cat @CFG@/skills/s/SKILL.md"]`). The hook command creates the marker, logs with `jq`, and pipes the saved input to the guard. It also logs `agent_type` and the command, which the header leaves out.
-
-**Evidence:** `runs/guard-subagent-deny-2026-12-23/run-live.sh.txt:16-85`
-
----
-
-## Claim 29a: Live-verified trailer of e5a0d1c2: guard blob 4fceec43 and the behaviour described
-
-**Location:** commit e5a0d1c2a; `runs/guard-subagent-deny-2026-12-23/results/live.txt:1-29`
-**Type:** Reference / Behavioral
-**Verdict:** Verified
-**Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the blob, the refusal text and the recorded outcomes; the live run itself was not repeated.
+**Scope:** Covers the printed message and the ordinary routes; "most" is loose, since a shell write to `.claude/foo.txt` and a file-tool write to a `.py` file below `skills/` get no opinion.
 **Legibility-target:** for-orchestrator-synthesis
 
-- `git hash-object hooks/guard-trusted-writes.py` at HEAD gives `4fceec434226cd79a77bba54f0058e173c3425fe`, which is line 2 of the record.
-- The refusal in `live.txt:26` equals the text HEAD emits, character for character (E4: `live text == head text: True`).
-- The subagent prompted on the base (`:13`) and got the deny on the new guard (`:26`). Its follow-up read ran (`:27`). The main thread prompted on both (`:12`, `:25`).
-- The older trailer in 6aeac81f5 names e09e64d3, which is that commit's guard blob.
+The hook prints the quoted sentence. An Edit of a skill, `CLAUDE.md` or a project's `.claude/` file asks. A Bash write that names one asks or is refused. The global settings and CLAUDE.md are deferred to the deny rules.
 
-**Evidence:** `runs/guard-subagent-deny-2026-12-23/results/live.txt:1-29`, `S/probe.txt`
+**Evidence:** `hooks/web-taint-mark.py:85-86`, `S/probe.log`
 
 ---
 
-## Claim 29b: The same trailer, "base 8077cfd5"
+## Claim 28: replay.py.txt's header against its code
 
-**Location:** commit e5a0d1c2a
-**Type:** Reference
-**Verdict:** Unverifiable
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers only which commit served as the base; the recorded base behaviour fits that commit.
-**Legibility-target:** for-orchestrator-synthesis
-
-The record says only `== base guard` (`live.txt:3`). The script records the hash of the new guard and not of the base. 8077cfd5's guard blob is 279d869e, the same as main's. A record line with the base commit or blob would settle it.
-
-**Evidence:** `runs/guard-subagent-deny-2026-12-23/results/live.txt:1-3`, `runs/guard-subagent-deny-2026-12-23/run-live.sh.txt:68-75`
-
----
-
-## Claim 30: Test names and comments
-
-**Location:** `test/hooks/guard-subagent-deny.bats:1-177`
+**Location:** `runs/guard-subagent-deny-2026-12-23/replay.py.txt:1-20`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers each name against its assertions. "Never passes" (case 2) means the 14 listed shapes, and "names the error" (case 7) is tested for one error.
+**Scope:** Covers usage, all three options, what is left out, the wait and the output, on my own transcript; "as the guard before 2026-12-23 saw every call" describes the answers, since the old guard did receive the field and ignored it (live.txt, base run).
 **Legibility-target:** for-orchestrator-synthesis
 
-- Case 4 also asserts that `git commit -F` gets no opinion.
-- Case 5 asserts the rule sentence and that the fetch target is absent.
-- Case 8 now loops over Edit, Write and MultiEdit, and checks the hard text in marked and unmarked sessions.
+- A nested file, a row with no timestamp and a Read call were left out, with "1 untimed rows left out" printed.
+- `--until` dropped the later call.
+- `--list` printed tool, answer, seconds and agent, and no content.
+- The hard command stayed `deny` in both modes.
+- Unknown and shortened flags exit 2.
 
-**Evidence:** `S/bats-head.txt`, `test/hooks/guard-subagent-deny.bats:92-177`
+**Evidence:** `runs/guard-subagent-deny-2026-12-23/replay.py.txt:21-85`, `S/probe.log`
 
 ---
 
-## Claim 31: Rubric counts and "Fixed" rows
+## Claim 29: The live record, run-live.sh.txt's header, and the Live-verified trailer of c6514336
 
-**Location:** `docs/reviews/code-review-rubric-2026-12-23-fix-loops-stuck-on-approval.md:8-50`
+**Location:** commit c6514336d (trailer); `runs/guard-subagent-deny-2026-12-23/results/live.txt:1-30`; `runs/guard-subagent-deny-2026-12-23/run-live.sh.txt:2-15`
 **Type:** Reference / Behavioral
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the tallies and every Fixed row against HEAD; not the severities or the critics' reasoning.
+**Verification mode:** static
+**Scope:** Covers that the record shows what the trailer says, for the guard at HEAD; does not independently reproduce the live run, which my brief rules out.
 **Legibility-target:** for-orchestrator-synthesis
 
-- Tallies: 0 red, A1 to A10, C1 to C12, as stated.
-- A1, A2, A5, A6, A7, C4: present in the refusal (claims 19 to 23); A7 also in the research doc at `:18`.
-- A3: claims 16 and 18. A4: claim 26. A8: claim 14. A9: claim 10. A10: claim 28.
-- C1: the file exists. C2: claim 15. C3: the list now appears only in the ask. C6: the script is stored. C12: claim 30.
-- "Adds about 40 lines" to the hook: 43 added, 6 removed.
+- HEAD's guard is blob `471738a26dff956cf90f631a4bcb4a822ef96a60`, as live.txt line 2 and the trailer say. The base blob `279d869e…` is 8077cfd5's.
+- **Base run:** two prompts, and both callers' calls return `QPP-PROMPTED`.
+- **New run:** one prompt, for the main thread. The subagent's result is the refusal, and `toolu_sub_001` returns `QPP-RAN`.
+- The refusal in live.txt equals, character for character, the one HEAD's guard emits (E1).
+- The script's five replacement strings each occur once in the harness, so its assertions would hold.
+- The trailers of 6aeac81f5 and e5a0d1c2 also name the guard blobs of their own commits (`e09e64d3`, `4fceec43`).
 
-**Evidence:** `docs/reviews/code-review-rubric-2026-12-23-fix-loops-stuck-on-approval.md:20-50`, `S/probe.txt`
+**Evidence:** `runs/guard-subagent-deny-2026-12-23/results/live.txt:1-30`, `runs/guard-subagent-deny-2026-12-23/run-live.sh.txt:16-86`, `S/probe.log`
 
 ---
 
-## Claim 32: Six override-log rows
+## Claim 30: The test file's names and comments
 
-**Location:** `docs/reviews/override-log.md` (the last six rows)
-**Type:** Reference
+**Location:** `test/hooks/guard-subagent-deny.bats:3-178`
+**Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** static
-**Scope:** Covers agreement with rubric rows C5 and C7 to C11 and the factual parts of each reason. "Three pieces of advice" leaves out a fourth shared one, the Edit or Write route.
+**Verification mode:** executed
+**Scope:** Covers each case's name against its assertions; case 8 checks "unchanged" on one soft path and one hard path per file tool and one hard Bash shape, not every rule.
 **Legibility-target:** for-orchestrator-synthesis
 
-- Every disposition matches its rubric row.
-- "One caller sets it": only `hooks/guard-trusted-writes.py:716` passes `subagent_bash`.
-- "A mismatch stops the script at an assertion": `assert src.count(old) == 1, old`, followed by `|| exit 1`.
-- "Over 1,500 lines": the older test file has 1523.
+- Case 6 runs type-only, empty and null input.
+- Case 7 uses a 300-character id: "too long for a file name, for any uid".
+- Case 8 loops over Edit, Write and MultiEdit, and over a marked and a clean session for the hard rule.
+- All 8 pass at HEAD.
 
-**Evidence:** `hooks/guard-trusted-writes.py:710-716`, `:764-766`; `runs/guard-subagent-deny-2026-12-23/run-live.sh.txt:30-47`
+**Evidence:** `test/hooks/guard-subagent-deny.bats:92-178`, `S/probe.log`
 
 ---
 
-## Claim 33a: "one Write to a fixture under .claude/ still asks, by choice"
+## Claim 31: Commit 6aa5b6e6b: "Edit/Write asks in a subagent stay, as a question for the owner in the ready marker"
 
-**Location:** commit 6aeac81f5 (Notes)
-**Type:** Behavioral
-**Verdict:** Mostly accurate
+**Location:** commit 6aa5b6e6b (Notes)
+**Type:** Reference
+**Verdict:** Stale
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the count only; that a Write keeps its ask is right.
+**Scope:** Covers the plan to ask the owner; the first half (the asks stay) still holds.
 **Legibility-target:** for-author
 
-The record shows two Write asks: one over 10 minutes and one under 1 minute (`results/replay.txt:30-31`). The research doc at HEAD says "the two Write asks stay". This is history, so no file needs a change.
+A later commit dropped the question. c6514336d says "no question to the owner about a subagent's Edit and Write asks. Q-515, open, already covers those prompts", and the research doc says "this unit asks nothing more" (`:133`). Rubric row C13 lists three other commit-message statements and not this one. The current facts are in the research doc, so nothing at HEAD needs a change.
 
-**Evidence:** `runs/guard-subagent-deny-2026-12-23/results/replay.txt:30-31`
+**Evidence:** `docs/working/research-2026-12-23-loops-stuck-on-approval.md:133`
 
 ---
 
-## Claim 33b: "adds FP-214"
+## Claim 32: Commit 6aeac81f5: "adds FP-214"
 
 **Location:** commit 6aeac81f5
 **Type:** Staleness
@@ -649,49 +579,65 @@ The record shows two Write asks: one over 10 minutes and one under 1 minute (`re
 **Scope:** Covers the number only.
 **Legibility-target:** for-author
 
-After the merge of main the entry is FP-217. FP-214 is now another entry, the taint-check PermissionError of 2026-12-15 (`docs/failure-patterns.md:356`). The research doc records the renumbering at `:195`.
+The entry is now "**FP-217** 2026-12-23" (`docs/failure-patterns.md:359`); FP-214 is another entry, from main. Already recorded in rubric row C13 as Won't-Fix.
 
-**Evidence:** `docs/failure-patterns.md:356`, `docs/failure-patterns.md:359`
+**Evidence:** `docs/failure-patterns.md:356-359`
 
 ---
 
-## Claim 34: "The subagent was not waiting on an approval: its last command had returned 22 minutes before it was stopped"
+## Claim 33: Commit 6aeac81f5: "one Write to a fixture under .claude/ still asks"
+
+**Location:** commit 6aeac81f5 (Notes)
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the count only.
+**Legibility-target:** for-author
+
+Two Writes ask: replay.txt has `Write ask over 10 min 1` and `Write ask under 1 min 1`. The doc at HEAD says "the two Write asks stay". Already recorded in rubric row C13.
+
+**Evidence:** `runs/guard-subagent-deny-2026-12-23/results/replay.txt:17-18`, `runs/guard-subagent-deny-2026-12-23/results/replay.txt:29-30`
+
+---
+
+## Claim 34: Commit 16a315f59: "The subagent was not waiting on an approval"
 
 **Location:** commit 16a315f59
 **Type:** Behavioral
 **Verdict:** Incorrect
 **Confidence:** Medium
 **Verification mode:** static
-**Scope:** Rests on the later written finding in Q-506, not on the transcript, which was not opened.
+**Scope:** Covers the statement against the repo's later record; I did not open the transcript.
 **Legibility-target:** for-author
 
-Q-506: "The loop's note says its reviewer was not waiting on an approval. The cycle checked, and it was" (`docs/working/questions-archive.md:17030`). The tree already corrects this at `docs/working/research-2026-12-23-loops-stuck-on-approval.md:193`. The claim is in a commit message, so nothing in the files needs a fix.
+Q-506 says "The cycle checked, and it was: the reviewer sent two commands together, one came back, and the other gets `ask` when replayed through the guard." The research doc's "Review state" carries the correction. Already recorded in rubric row C13 as Won't-Fix. This is a wrong reading and not an invented symbol, so it does not belong in the hallucination log.
 
-**Evidence:** `docs/working/questions-archive.md:17030`
+**Evidence:** `docs/working/questions-archive.md:17030`, `docs/working/research-2026-12-23-loops-stuck-on-approval.md:193`
 
 ---
 
 ## Claims Requiring Attention
 
 ### Incorrect
-- **Claim 34** (commit 16a315f59): says the first reviewer was not held by an approval; it was. Already corrected in the research doc.
+- **Claim 34** (commit 16a315f59): says the reviewer was not waiting on an approval; it was. Recorded in rubric row C13 and corrected in the research doc. No action needed.
 
 ### Stale
-- **Claim 33b** (commit 6aeac81f5): "FP-214" is now FP-217. Already recorded in the research doc.
+- **Claim 31** (commit 6aa5b6e6b): announces an owner question that was later dropped. New; optional: add it to rubric row C13.
+- **Claim 32** (commit 6aeac81f5): FP-214 is now FP-217. Recorded in C13.
 
 ### Mostly Accurate
-- **Claim 5** (`docs/working/research-2026-12-23-loops-stuck-on-approval.md:223`, also `:33`): `head -c` counts as a write only when ` -c` comes after the `/home/node/…` path; `head -c N /home/node/…` gets no opinion.
-- **Claim 6b** (`docs/working/research-2026-12-23-loops-stuck-on-approval.md:38`): on the old guard the first test case stops at the first shape, so it shows `ask` for one, not three.
-- **Claim 17** (`hooks/guard-trusted-writes.py:591`): "ask when tainted" needs "or deny in a subagent". An edit here changes the guard blob, so the trailer and `live.txt` would no longer name HEAD's blob.
-- **Claim 33a** (commit 6aeac81f5): two Write asks stay, not one. History only.
+- **Claim 33** (commit 6aeac81f5): two Writes still ask, not one. Recorded in C13.
 
 ### Unverifiable
-- **Claim 4b** (`docs/working/research-2026-12-23-loops-stuck-on-approval.md:32-34`, `:177`): needs the private transcripts.
-- **Claim 29b** (commit e5a0d1c2a): `live.txt` does not record which commit the base guard came from.
+- **Claim 9** (`docs/working/research-2026-12-23-loops-stuck-on-approval.md:32-34`): needs the private transcripts. Recorded in C17.
 
 ## Goal-Alignment Note
 
-- **Success criterion:** "a code fact-check report in the skill's format, returned as your final message, giving every checkable claim in the diff a verdict."
-- **Answered:** every item on the brief's list, with verdicts from fresh runs of the guard, the tests and the replay script. Agreeing claims in one passage share a verdict. Not given a verdict: the divergent-design scores and predictions, which are judgments, and the author's anecdote about their own refused `sed -i`, which left no record.
-- **Out of scope:** the private transcripts, repeating the live run, the image's installed guard, and the quality of the design.
-- **Escalate:** nothing.
+**Success criterion:** "a code fact-check report in the skill's format, returned as your final message, giving every checkable claim in the diff a verdict."
+
+**Answered:** every item on the brief's list has a verdict. Closely related sentences that earned the same verdict share one claim. The checkout is unchanged, and nothing I started is still running.
+
+**Out of scope:** the private transcripts; repeating the live run against the real `claude`; the text of the branch's earlier review reports, which I used only to check the rubric's references; whether the design choices are right.
+
+**Escalate:** nothing. One residue for the synthesis, not a defect: the refusal and the guide row warn about folder names only, while a scratch file itself named `CLAUDE.md`, `AGENTS.md` or `*.mdc` also asks (Claims 20 and 24).

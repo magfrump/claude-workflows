@@ -1,118 +1,115 @@
-# Security Review — fix/loops-stuck-on-approval (confirming pass)
+# Security Review — fix/loops-stuck-on-approval (pass 3, full branch)
 
-**Commit:** e5a0d1c2
+**Commit:** c6514336
 
-**Scope:** full branch, `git diff refs/heads/main...HEAD` at e5a0d1c2a
+**Scope:** `git diff refs/heads/main...HEAD` at c6514336, plus the whole of `hooks/guard-trusted-writes.py`
 **Date:** 2026-12-23
-**Based on:** the merged fact-check summary in critic-brief2.txt; the threat model in main's docs/constraints.md (H1, H2, S1), as quoted in my brief
+**Based on:** pass 3 fact-check summary in critic-brief3.txt; threat model H1, H2, S1 from `docs/constraints.md` on main
 
-**Result: no findings.** I read the whole guard and ran it beside main's version.
+Commit: c6514336dc0f4cb2afe98c1d3713937614876577
+
+**Answer to the escalation (redirect with no space):** the gap is real and in scope, but it is older than this branch, and the branch does not widen it. It is limited to a bare `CLAUDE.md`, `AGENTS.md` or `CLAUDE.local.md` directly after the redirect operator. The global `~/CLAUDE.md`, installed skills and agents, settings files and `.mdc` files are still stopped with no space. It should not hold this merge. Fix the regex in its own unit and record the gap here in the research doc (Finding 1).
 
 ### Trust Boundary Map
 
 ```
-B1: [web text → agent → Bash command text] → [bash_targets() + soft_gate()]        → [SOFT policy files]
-B2: [Claude Code hook input: agent_id]     → [bool(data.get("agent_id"))] (new)    → [ask or deny]
-B3: [marker state / fetch log]             → [taint_state(), fetch_summary()]      → [reason text: a person (ask) or a model (deny)] (deny reader is new)
-B4: [refusal text]                         → [subagent follows it]                 → [next Bash / Write / Edit call] (new)
+B1: [web text in a session's context] → [bash_targets + soft_gate on Bash text]    → [SOFT policy files later sessions trust]
+B2: [hook input: agent_id, session_id] → [bool(agent_id); sid character filter]    → [choice of ask or deny]
+B3: [fetch log: URLs, queries]         → [fetch_summary, left out of the refusal]  → [context of a subagent that may have fetched nothing] (closed on this path)
+B4: [taint marker state on disk]       → [taint_state; an error counts as unknown] → [stop or no opinion]
 ```
 
 ```
-S1: tool_input.command     — request-time    — UNTRUSTED (all sinks); regex-matched only, never executed or echoed
-S2: agent_id               — request-time    — set by Claude Code, outside tool_input; trusted to choose between two stopping
-                                                answers; never formatted or used in a path
-S3: session_id             — request-time    — UNTRUSTED for paths; reduced to [A-Za-z0-9_-] before use
-S4: marker and fetch log   — runtime-mutable — UNTRUSTED for model-read text; existence trusted for the taint decision
-S5: CC_WEB_TAINT_DIR, HOME — deploy-time     — trusted for paths; reaches the deny text only through a cleaned OS error
-S6: transcripts (replay)   — filesystem      — UNTRUSTED for exec; passed to the guard as JSON on stdin
+S1: tool_input.command      — request-time    — UNTRUSTED toward file-write sinks (web text can steer the model)
+S2: agent_id                — request-time    — set by Claude Code, not the model; trusted only to pick ask or deny, both of which stop the call
+S3: marker contents         — runtime-mutable — UNTRUSTED toward a model's context (URLs and queries can carry web text)
+S4: marker existence/errors — runtime-mutable — trusted for "tainted"; an error narrows access. An agent deleting it is a known gap, out of scope (S1)
+S5: transcripts (replay.py) — runtime-mutable — passed to the guard as JSON on stdin; not executed
 ```
 
-Web text can reach the guard through a command an agent was induced to write. The new input, `agent_id`, only selects ask or deny after the command is already classed SOFT and the session is tainted or unreadable. If the field is missing or falsy, the guard falls back to the earlier ask, not to a pass.
+The branch changes only what happens after a command is classed SOFT: a subagent's ask becomes a deny. It does not touch how commands are classified. The file tools still ask.
 
 ### Findings
 
-No findings.
+#### 1. A redirect with no space before a bare instruction-file name passes the guard (pre-existing)
 
-I did not refile the fact-check's point that the Write route can itself lead to an unseen prompt. It is a hang (availability), not a way past the guard: that Write is still stopped until answered.
+**Severity:** Medium (floor rule: a named mechanism that injected web text can reach). Pre-existing, not introduced or widened here, so not a merge blocker for this branch.
+**Location:** `hooks/guard-trusted-writes.py:643-645`; related text at `hooks/guard-trusted-writes.py:117-121`, `test/hooks/guard-subagent-deny.bats:101`, `docs/working/research-2026-12-23-loops-stuck-on-approval.md:49`
+**Boundary:** B1
+**Move:** #11, enumerate bypasses
+**Confidence:** High (executed on main's guard and on HEAD)
+**Legibility-target:** for-author
 
-### Bypass candidates (move 11)
+**Evidence:**
+```
+SOFT_FRAG = re.compile(
+    r"\.claude/(skills|memories|commands|agents)"
+    r"|(^|[\s\"'=/])(AGENTS|CLAUDE|CLAUDE\.local)\.md|\.mdc(\b|$)", re.I)
+```
 
-All were run against main's guard and HEAD's, in a tainted session with `agent_id` set.
+`WRITE_PRIMITIVE` sees the `>`. The bare-name branch of `SOFT_FRAG`, though, needs the start of the text, whitespace, a quote, `=` or `/` just before the name, and `>`, `|` and `&` are not in that set. In a tainted session, web text that steers an agent, or simply an agent's habit of omitting the space, can therefore write a project's `CLAUDE.md` or `AGENTS.md` with no ask or deny, and later sessions load that file. This is not a hostile-loop case, so S1 does not exclude it.
 
-| Candidate | main | HEAD | Disposition |
-|---|---|---|---|
-| Target in a variable, `bash -c`, line continuation, case variant, literal `{why}` / `{0}` in the command | ask | deny | stopped |
-| `agent_id` as a number, list, object, space or lone surrogate | not run | deny | stopped, no exception |
-| `agent_id` absent, `""`, null, 0, `[]`, false | not run (absent: ask) | ask | stopped, falls back to asking |
-| Marker unreadable: name too long, taint dir is a file, or taint dir name holding `{why}{0}` | not run | deny | stopped, fails closed (H2) |
-| Hard targets (settings, global CLAUDE.md) | deny | deny | same reason text |
-| `ln -sf`, `curl -o`, `python3 script.py`, quote-split `ski""lls`, checkout `skills/s/SKILL.md` | no opinion | no opinion | open before this branch (`TODO(A8)`, `TODO(N2)`, the research doc's `SOFT_FRAG` note); not widened |
+Results with a tainted marker (identical on main and HEAD unless stated):
 
-The last row is why I do not endorse the guard as a complete barrier. The claims below cover only what this branch changes.
+| Command | Main thread | Subagent at HEAD |
+|---|---|---|
+| `echo x >CLAUDE.md`, `>>AGENTS.md`, `>CLAUDE.local.md` | none | none |
+| `>\|AGENTS.md`, `>&AGENTS.md`, `&>AGENTS.md` | none | none |
+| `>./AGENTS.md`, `>"AGENTS.md"`, `>sub/AGENTS.md`, `>$PWD/AGENTS.md`, `>a.mdc` | ask | deny (ask on main) |
+| `>~/.claude/skills/s/SKILL.md`, `>~/.claude/agents/a.md` | ask | deny (ask on main) |
+| `>~/CLAUDE.md`, `cd ~; echo x >CLAUDE.md`, `>~/.claude/settings.json` | deny (hard) | deny (hard) |
+
+**Recommendation:** File a separate unit that adds `>`, `|` and `&` to that character class. In a scratch copy, `(^|[\s\"'=/>|&])` turned all six gap spellings into ask (main thread) and deny (subagent), and the other write commands in my list kept their answers. The cost is that a quoted `$1>AGENTS.md` in a read now stops too. That unit needs new pinned cases, the usual `Live-verified:` trailer, and the wording fixes in the guard header and test name. On this branch, add one line to the research doc's bypass-family table, which leaves the live-verified guard blob unchanged.
+
+No other findings. In particular, I found nothing introduced by this branch.
 
 ## Untested bypass candidates
 
-- A Claude Code version or agent type that omits `agent_id` for a subagent. Not tested because it needs a live client. By the code it gives an ask.
-- A real model reading the refusal and then writing the policy file through a script. Not tested because it needs a model. The text forbids it twice ("must not change such a file, directly or through a script"; "a script that only reads it"). The route existed before this branch.
+None left untested among those I listed. These were tested, get no opinion on both main and HEAD, and are not closed by the fix above:
+- `echo x >\AGENTS.md`, `echo x >${D}AGENTS.md`, `cp f {AGENTS,x}.md`: names the text rules miss, the same family as `TODO(N2)`, though none of the three spellings is listed there.
+- `sed -i s/a/b/ skills/x/SKILL.md` in a checkout: already recorded in the research doc.
 
 ### Endorsement Claims
 
-- **Claim:** For the 8 SOFT write commands probed, main's guard gave `ask` with an `agent_id`, and HEAD gives `deny` with one and `ask` without.
-  **Location:** `hooks/guard-trusted-writes.py:299-314, 710-716`
-  **Evidence:** executed
-  **Verified:** both guard versions run on the same JSON.
-  **Not verified:** the prompt or deny as Claude Code handles it; I read results/live.txt but did not rerun it.
-  **route: code-fact-check**
-- **Claim:** Across 16 probe commands, main-thread output (exit code, decision, reason) is identical on main and HEAD. The same holds for the two hard-tier commands with an `agent_id`.
-  **Location:** `hooks/guard-trusted-writes.py:686-717`
-  **Evidence:** executed
-  **Verified:** full tuple comparison returned equal.
-  **Not verified:** Edit, Write and MultiEdit output, which I read but did not run. Their `soft_gate` call at line 765 leaves `subagent_bash` at its default, False.
-  **route: code-fact-check**
-- **Claim:** With a readable marker, the subagent refusal contains neither the logged fetch URL nor the marker's path.
-  **Location:** `hooks/guard-trusted-writes.py:300-305`
-  **Evidence:** executed
-  **Verified:** a marker holding a hostile-looking URL was used; neither string was in the reason.
-  **Not verified:** the full text on the unreadable-marker path. There the cleaned OS error can name the taint path, but it carries no fetched text, because the log is not opened.
-  **route: code-fact-check**
+The guard's text matcher has known bypasses, so I do not endorse it as a guardrail. These claims cover only the ask-to-deny change.
 
-Minor, read-static: the diff does not touch `docs/constraints.md` or `hooks/wiring.json`, so the threat model and the deny rules are as on main. The guard's new branch reads no git config, hooks or attributes (H1).
+- **Claim:** On the inputs run, HEAD's guard differs from main's only by turning a subagent's Bash `ask` into `deny`.
+  **Location:** `hooks/guard-trusted-writes.py:298-318`, `:714-720`
+  **Evidence:** executed
+  **Verified:** 1,092 calls through both guards: 12 Bash shapes and 2 file tools (Edit, Write), over 13 targets, with and without `agent_id`, in tainted, clean and unreadable-marker sessions. 164 subagent Bash calls went from ask to deny; every other answer was the same, and no call that main stopped got through.
+  **Not verified:** `MultiEdit`, and a config dir set through `CLAUDE_CONFIG_DIR`.
+  **route: code-fact-check**
+- **Claim:** The subagent refusal is built without the fetch log's URLs and queries.
+  **Location:** `hooks/guard-trusted-writes.py:304-309`
+  **Evidence:** read-static
+  **Verified:** the deny branch formats `SUBAGENT_BASH` with `why` alone, which holds fixed text or the cleaned `taint_state` error, and exits before `fetch_summary` is called.
+  **Not verified:** whether the `systemMessage` from `hooks/web-taint-mark.py`, which names the URL, reaches a sibling agent's context.
+  **route: code-fact-check**
 
 ### Primitive sweep
 
-Primitive: path construction / file open
+Primitive: process execution in added code
 
 | Call site | Source | Guard | Disposition |
 |---|---|---|---|
-| `hooks/guard-trusted-writes.py:269` `os.stat(TAINT_DIR / sid)` | S3, S5 | character filter at line 682 | cleared: no `/` or `.` survives |
-| `hooks/guard-trusted-writes.py:223` `open(marker)` | S3, S5 | same filter | cleared: ask path only, unchanged |
-| `replay.py.txt` `path.open()` | S6 | glob under an operator-given folder | cleared: operator-run, prints counts |
-
-Primitive: process execution
-
-| Call site | Source | Guard | Disposition |
-|---|---|---|---|
-| `replay.py.txt` `subprocess.run([sys.executable, guard], input=…)` | S6 | argv list, data on stdin | cleared: no shell |
-| `run-live.sh.txt` hook command string | S3 | static body, `"$s"` quoted | cleared: probe only, in a temp dir (read, not run) |
-| `run-live.sh.txt` `git -C "$NEW" show "$BASE:…"` | operator argument (deploy-time) | quoted | cleared: operator-run |
-
-Python's `str.format` on `SUBAGENT_BASH` was also checked. The template is constant and the error text is passed as a value, so braces in it are not re-parsed (executed).
+| `runs/guard-subagent-deny-2026-12-23/replay.py.txt`, `subprocess.run([sys.executable, guard], input=…)` | S5 | argv list; data on stdin | cleared: no shell parses transcript text |
+| `runs/guard-subagent-deny-2026-12-23/run-live.sh.txt`, hook command string | code constant | static text, quoted variables | cleared by reading; run by hand, not run by me |
 
 ### Summary Table
 
 | # | Finding | Severity | Boundary | Location | Confidence |
 |---|---------|----------|----------|----------|------------|
-| — | No findings | — | — | — | — |
+| 1 | No-space redirect before a bare instruction-file name passes (pre-existing) | Medium | B1 | `hooks/guard-trusted-writes.py:643-645` | High |
 
 ### Overall Assessment
 
-No findings within the code paths read; endorsement claims are scoped as stated and pending execution verification by code-fact-check. The change narrows: a subagent's SOFT Bash command moves from ask to deny, and unknown or missing caller information falls back to the earlier ask. It also closes the path by which fetched URLs could have reached an agent that fetched nothing. The known gaps in the guard's text matching predate the branch and are not widened. No security change is needed before merging.
+No findings against the change itself within the code paths read; endorsement claims are pending execution verification. The new branch sits after the hard check and can only replace an ask with a deny. A missing `agent_id` falls back to today's ask, and an unreadable marker still stops the call (H2). The diff does not change where the guard is loaded from (H1). The most important follow-up is the one-line regex gap in Finding 1. It is fixable in place, was there before this branch, and belongs in its own unit.
 
 ## Goal-Alignment Note
 
 - **Success criterion:** "a security review in the skill's format, returned as your final message."
-- **Answered:** yes. Full branch reviewed, whole guard read, both guard versions probed offline.
-- **Out of scope:** a deliberately hostile loop (constraints S1); the older `TODO(A8)` and `TODO(N2)` gaps; documentation accuracy, which the fact-check covers. I did not run the bats suite or the live run.
-- **Escalate:** nothing.
+- **Answered:** the whole branch was reviewed and the no-space redirect escalation is answered (Finding 1).
+- **Out of scope:** a deliberately hostile loop or author (S1); the live run, which I did not repeat; wording points already in the fact-check, except where Finding 1 adds to them.
+- **Escalate:** file the `SOFT_FRAG` fix as its own roadmap unit; it needs no owner decision that I can see.
 
-Probe script: /tmp/claude-1000/s/756918319133/scratchpad/2026-12-23-loops-stuck-on-approval/sec2/probe.py. I changed nothing in the checkout.
+The probe is `/tmp/claude-1000/s/756918319133/scratchpad/2026-12-23-loops-stuck-on-approval/sec3/probe.py`. I changed nothing in the checkout.

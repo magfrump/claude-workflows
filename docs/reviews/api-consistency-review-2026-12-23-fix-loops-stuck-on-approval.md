@@ -1,21 +1,23 @@
 # API Consistency Review: fix/loops-stuck-on-approval (confirming pass)
 
-**Commit:** e5a0d1c2
+**Commit:** c6514336
 
-**Scope:** `git diff main...HEAD` at e5a0d1c2, full branch
+**Scope:** `git diff refs/heads/main...HEAD` at c6514336, full branch
 **Date:** 2026-12-23
-**Based on:** the merged fact-check points in critic-brief2.txt, and pass 1's rubric and API review. I ran the guard on 13 calls and the replay script on a two-row fixture, both inside my scratch directory. I changed nothing in the checkout.
+**Based on:** the merged fact-check points in critic-brief3.txt, the rubric of passes 1 and 2, and pass 2's API review. I ran the guard on 17 calls and the replay script on a one-call fixture, inside my scratch directory (`/tmp/claude-1000/s/756918319133/scratchpad/2026-12-23-loops-stuck-on-approval/api3/probe.py`). I changed nothing in the checkout. Its `git status` lists the four fact-check reports under `docs/reviews/` as modified; I did not touch them.
 
-**Answer to the escalation:** the Write route problem is real but narrow, and I rate it Minor (finding 1). An ordinary scratch path gets no opinion. A Write below `.claude/`, or of a `.md`, `.txt` or suffixless file below a `skills`, `agents`, `commands` or `memories` folder, still asks. The refusal does not warn about this. It is not a reason to hold the merge.
+**Answer to the escalation (should the refusal and the guide row also warn about a scratch file's name and a scratch folder below `.claude`?):**
+- **Folder below `.claude`: already covered.** Both texts say not to put the file below a folder named `.claude`. What is missing is only where to go instead when the agent's own scratch directory is there.
+- **File name: not covered, and the gap is real.** It is unlikely to matter, though, because the texts send prose and read-only scripts to that file, and those rarely carry a policy file's name.
+- **Verdict:** Informational (finding 1). Fix the guide row if it is being edited anyway. Do not reopen the enforcement file for this alone.
 
 ### Baseline Conventions
 
-- **Decision output.** The guard answers through one `emit(decision, reason)` JSON envelope, or stays silent for "no opinion". `live-verify-gate.sh` blocks with stderr and exit 2. `auto-approve-allowed-commands.sh` emits only `allow`.
-- **Deny texts.** Each says what matched, states the rule, then gives a route per situation. A script is offered only as a read route.
-- **Ask texts.** They address a reviewer ("Review it for ... before allowing"). In the tainted case they end with the fetch list.
-- **Input fields.** They are read with `data.get(...)`, and a missing value never raises.
-- **Scratch files in agent-facing docs.** The neighbouring rows of `guides/sandbox-tool-map.md` name the place: "a `$TMPDIR` file", "`$TMPDIR` or the session scratchpad".
-- **Stored scripts.** They have a `usage:` line in the header and mostly positional arguments, without argument checks.
+- **Decision output.** The guard answers through one `emit(decision, reason)` JSON envelope, or stays silent for "no opinion".
+- **Deny texts.** Each says what matched, states the rule, then gives a route per situation. A script is offered only for reads.
+- **Ask texts.** They address a human reviewer. In a marked session they end with the fetch list.
+- **Scratch files in agent-facing docs.** Neighbouring rows of `guides/sandbox-tool-map.md` name `$TMPDIR` or the session scratchpad.
+- **Stored run scripts.** They are `.txt` files with a header saying how to run them, and mostly take positional arguments. The repo's own Python tools under `scripts/` use `argparse`.
 
 ### Name-Pattern Audit
 
@@ -23,108 +25,64 @@
 |---|---|---|---|---|
 | `SUBAGENT_BASH` | module constant | `WRITE_PRIMITIVE`, `SOFT_FRAG`, `HARD_FRAG` | `hooks/guard-trusted-writes.py` | Consistent |
 | `subagent_bash` | optional parameter | `what`, `review`, `limit=200` | `hooks/guard-trusted-writes.py` | Consistent: snake_case, last, defaulted |
-| `agent_id` | hook input field | `session_id`, `tool_name`, `tool_input` | `hooks/guard-trusted-writes.py` `main()` | Consistent: Claude Code's own name |
-| `run-live.sh NEW_CHECKOUT BASE_COMMIT OUT_FILE` | stored script | the same three arguments | `runs/guard-taint-check-2026-12-15/run-live.sh.txt:7` | Consistent: identical |
-| `replay.py GUARD SUBAGENTS_DIR` | stored script | `replay.py OLD_HOOK NEW_HOOK trusted\|untrusted` | `runs/auto-approve-narrowing-2026-12-22/replay.py.txt:4` | Consistent: hook path first |
-| `--no-agent-id`, `--until=TIME`, `--list` | flags | `--control`, `--help` | `runs/mod-gap-design-2026-12-22/tools/cc-mod-check.sh.txt:7` | Names consistent; handling is finding 2 |
+| `agent_id` | hook input field read | `session_id`, `tool_name`, `tool_input` | `hooks/guard-trusted-writes.py`, `main()` | Consistent: Claude Code's own name |
+| `run-live.sh NEW_CHECKOUT BASE_COMMIT OUT_FILE` | stored script | the earlier `run-live.sh` | `runs/guard-taint-check-2026-12-15/run-live.sh.txt` | Consistent: same arguments (per pass 2's audit) |
+| `replay.py GUARD SUBAGENTS_DIR` | stored script | `replay.py OLD NEW MODE` | `runs/auto-approve-narrowing-2026-12-22/replay.py.txt:20` | Consistent: hook path first |
+| `--no-agent-id`, `--until`, `--list` | flags | `--range`, `--log`, `--branch`, `--analyze-only` | `scripts/override-log-prefilter.py:190-192`, `scripts/cross-model-review.py:406` | Consistent: lowercase, hyphenated, `argparse` |
 
 ### Findings
 
-#### 1. The refusal's Write route does not say where the file may go, so following it can reach the unseen prompt
+#### 1. The place advice covers folders, but not the file's own name or a scratch directory that is itself below `.claude`
 
-**Severity:** Minor
-**Location:** `hooks/guard-trusted-writes.py:288-290`; same gap in `guides/sandbox-tool-map.md:44`
+**Severity:** Informational
+**Location:** `hooks/guard-trusted-writes.py:292-293`; `guides/sandbox-tool-map.md:44`
 **Move:** 4, error consistency
-**Confidence:** High on the behaviour (executed), Medium on how often it happens
+**Confidence:** High on the behaviour (executed); Low on how often it matters
 **Legibility-target:** for-author
 
-Evidence (`SUBAGENT_BASH`, truncated inside the string):
+Evidence (`SUBAGENT_BASH`, excerpt truncated inside the string):
 ```
-    "its own, use the Read tool. Put prose that names the file (a brief, a commit message), or "
-    "a script that only reads it, in a file with the Write tool and pass that file by path, as "
+    "in `git commit -F <file>`. Keep that file in your scratch directory, not below a folder "
+    "named .claude, skills, memories, commands or agents: there a Write can ask too. If the "
 ```
-Guide row, truncated: `put prose that names the file in a file with the Write tool and pass it by path`
+Guide row (truncated): `put prose that names the file in a scratch file with the Write tool (not below a folder named `.claude`, `skills`, `memories`, `commands` or `agents`) and pass it by path`
 
 Guard answers for a subagent's `Write` in a marked session:
 
 | Target | Answer |
 |---|---|
-| `/tmp/x/msg`, a session scratchpad `msg.txt`, `docs/working/briefs/b.md` | no opinion |
-| `skills/s/check.py` | no opinion |
-| `~/.claude/jobs/j1/tmp/msg.txt` | ask |
-| `.claude/msg.txt` in a project | ask |
-| `skills/s/msg.txt`, `agents/brief.md` | ask |
-| `CLAUDE.md` in a scratch folder | ask |
+| `/tmp/s/msg`, `/tmp/s/brief.md`, `/tmp/s/claude-md-draft.md`, `/tmp/s/CLAUDE.md.txt` | no opinion |
+| `/tmp/s/CLAUDE.md`, `/tmp/s/AGENTS.md`, `/tmp/s/agents.md`, `/tmp/s/x.mdc` | ask |
+| `~/.claude/jobs/j/tmp/msg.txt` | ask |
 
-- **Why it matters here:** the hard deny gives the same advice without a place, so the wording follows a sibling. But this refusal exists to avoid an unseen prompt.
-- **What the text leaves uncovered:** its closing advice ("If no one may be there to answer, leave the file as it is") follows the sentence about changing a policy file. An agent saving a commit message would not apply it.
-- **How likely:** most scratch paths are safe. In `results/replay.txt`, 2 of the session's 202 Write calls ask.
+- **Name.** An agent that copies a policy file's name for its scratch file follows the text exactly and still reaches the unseen prompt. An ordinary name, even one containing "claude-md", is safe.
+- **Folder.** For an agent whose scratch directory is below `~/.claude/jobs`, "in your scratch directory" and "not below `.claude`" conflict. The second half steers it correctly but names no other place. The neighbouring guide rows do (`$TMPDIR`).
+- **Sibling text.** The guard's hard refusal (`:707-713`) gives the same Write route with no place advice at all. The new text is already the more careful of the two, and the hard rules are meant to stay unchanged here.
 
-**Recommendation:** Name the place, for example "in a file in your scratch directory (not under a `.claude`, `skills`, `agents`, `commands` or `memories` folder, where a Write asks too)". The guide row can be fixed now at no cost. The hook text is in an enforcement file, so changing it needs a new live run and trailer. Do it if the hook is edited for another reason, or file it.
-
-#### 2. `replay.py` ignores a flag it does not recognise and prints counts for a different question
-
-**Severity:** Minor
-**Location:** `runs/guard-subagent-deny-2026-12-23/replay.py.txt:18-20` and `:27`
-**Move:** 4, error consistency
-**Confidence:** High (executed)
-**Legibility-target:** for-author
-
-Evidence:
-```
-args = [a for a in sys.argv[1:] if not a.startswith("--")]
-guard, root = args[0], pathlib.Path(args[1])
-with_id, listing = "--no-agent-id" not in sys.argv, "--list" in sys.argv
-until = next((parse(a[8:]) for a in sys.argv if a.startswith("--until=")), None)
-```
-
-On a fixture with one call before the cutoff and one after:
-
-- `--until=TIME` counted 1 call.
-- `--until TIME`, with a space, counted 2 and exited 0.
-- A misspelled `--no-agentid` also exited 0, with `agent_id` set.
-
-The summary line shows whether `agent_id` was set, but not the cutoff. The research document tells the next dev cycle to run this script. That run needs neither flag, so the exposure is small.
-
-**Recommendation:** Exit with the usage line on any unknown `--` argument or a wrong number of positional ones, and print the cutoff in the summary line.
-
-#### 3. The guide row leaves out the case where the command really changes the file
-
-**Severity:** Informational
-**Location:** `guides/sandbox-tool-map.md:44`
-**Move:** 3, documentation drift
-**Confidence:** High on the omission, Low on impact
-**Legibility-target:** for-author
-
-Evidence (truncated): `Split the read from the write; read with the Read tool; put prose that names the file in a file with the Write tool and pass it by path`
-
-The refusal sends a real change to Edit or Write, or to the report if nobody can answer. The row covers only commands that read or name the file. The refusal reaches the agent first, so little is lost.
-
-**Recommendation:** If the row is edited for finding 1, add "for a real change use Edit or Write, which still asks, or leave it and report it".
+**Recommendation:** In the guide row, extend the parenthesis to: "under `$TMPDIR` or the scratchpad, with an ordinary name: not `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md` or `*.mdc`, and not below a folder named …". Leave the hook text as it is. If it is next edited for another reason, add "and don't give it one of those names". Changing it now would need a new live run and trailer for a small gain.
 
 ### What Looks Good
 
-- **Pass 1's API findings.** Findings 1 to 4 are resolved in the text at HEAD. The refusal states its rule and limits the script route to reading. The guide has a row, the fetch-list descriptions are true again, and an unreadable marker's error is to be reported. Finding 5 (`--body-file`) is Won't-Fix, and I agree.
-- **Envelope and signature.** The refusal uses the existing `emit` envelope, and the file-tool caller of `soft_gate` is unaffected. (route: code-fact-check)
-- **Routes that work.** `git commit -F <file>` and `python3 <script>` by path get no opinion for a subagent in a marked session, even when the message file is under `~/.claude/jobs`. Only the Write that creates it there asks. (route: code-fact-check)
-- **Ask and deny differ for a reason.** The ask lists fetches for a person. The refusal leaves them out for a model, and a comment says why.
-- **Documents.** The README, both operator guides and the marker's message describe the split between main thread and subagent. I found no other current guide, workflow or skill that contradicts it. `docs/roadmap.md:344-345` still says "ask" without the subagent case, but it is a planning note.
+- **Pass 2's API findings are resolved.** The refusal and the guide row name the folders to avoid. The row has the real-change route. (route: code-fact-check)
+- **`replay.py` arguments.** An unknown flag and an unparsable `--until` now exit 2 with a message. `--until TIME` with a space is accepted, and the summary line prints the cutoff. The one remaining traceback, a time without a zone, is the fact-check's point; I do not refile it. (route: code-fact-check)
+- **Envelope and signature.** The refusal uses the existing `emit` envelope. `subagent_bash` defaults to off, so the file-tool caller of `soft_gate` is unaffected. (route: code-fact-check)
+- **Named routes work.** `git commit -F <file>` by path gets no opinion for a subagent in a marked session, even when the file is named `CLAUDE.md` in a `/tmp` folder or lies below `~/.claude/jobs`. Only creating such a file asks. (route: code-fact-check)
+- **Ask and deny differ for a stated reason.** The ask lists fetches for a person. The refusal leaves them out for a model, and a comment says why.
+- **Documents agree on the rule.** The README line, both operator guides, the tool-map row, the guard's header and the marker's message all describe the same split. None contradicts another on who is asked and who is refused.
 
 ### Summary Table
 
 | # | Finding | Severity | Location | Confidence |
-|---|---|---|---|---|
-| 1 | Write route names no safe place, so it can reach the unseen prompt | Minor | `hooks/guard-trusted-writes.py:288-290`; `guides/sandbox-tool-map.md:44` | High / Medium |
-| 2 | `replay.py` silently ignores unknown flags | Minor | `runs/guard-subagent-deny-2026-12-23/replay.py.txt:18-20`, `:27` | High |
-| 3 | Guide row omits the real-change route | Informational | `guides/sandbox-tool-map.md:44` | High / Low |
+|---|---------|----------|----------|------------|
+| 1 | Place advice omits the scratch file's name, and an alternative when scratch is below `.claude` | Informational | `hooks/guard-trusted-writes.py:292-293`; `guides/sandbox-tool-map.md:44` | High (behaviour) / Low (frequency) |
 
 ### Overall Assessment
 
-The change is consistent with the guard's existing contract, and I found nothing Breaking or Inconsistent. The intended narrowing from ask to deny, for one caller and one tool, is documented where operators and agents look. All three findings can be fixed in place, and none needs to hold the merge. Only the hook half of finding 1 would cost a new live run.
+The change is consistent with the guard's existing contract, and I found nothing Breaking, Inconsistent or Minor. The one contract change, ask to deny for a subagent's Bash command, is intended and is documented where operators and agents look. The single finding is a wording refinement that can be made in the guide alone, and it does not need to hold the merge.
 
 ## Goal-Alignment Note
 
 - **Success criterion:** "an API consistency review in the skill's format, returned as your final message."
-- **Answered:** I compared the refusal with the guard's other deny and ask texts and with the other deciding hooks. I also checked the input field, the stored scripts' command lines and the documents that describe the rule. The Write-route escalation is answered in finding 1.
-- **Out of scope:** exploitability, performance, and the fact-check's other points, which I did not refile. I did not run `run-live.sh.txt`, as instructed.
+- **Answered:** I compared the refusal with the guard's other deny and ask texts and with the hooks' output conventions. I also checked the scripts' command lines and the documents that describe the rule. The escalation is answered at the top and in finding 1.
+- **Out of scope:** exploitability (including the no-space redirect gap, which went to security-reviewer), performance, and the fact-check's other points. I did not run `run-live.sh.txt`, as instructed.
 - **Escalate:** nothing.
