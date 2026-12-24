@@ -51,7 +51,7 @@ Install the release that carries the five merges you approved today (Q-522, Q-52
   - `9482d577` (Q-526 [1]): every text a build's review loop reads about when to stop gives the same rule.
   - `20fe7a97` (Q-527 [1]): review agents follow the installed skill files, never the copy in the branch they review.
 - Routine: 17 cycle lands (records, roadmap, questions). No hand commits.
-- **Health check:** the last commit that passed is `587faf6f`, before these five merges. The full check of the merged state is running as this is written; its result goes in today's cycle record and is corrected here if it fails.
+- **Health check:** the full check (every test and lint in the repo) passed on the state this entry installs, with all five merges in: 3,037 tests, no failure (run at `af0a0ee2`, whose files equal `20fe7a97`).
 - Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 09bb6e068d22..20fe7a97866304afeef6de9ca8e415c0eb63aca5`
 - Paths changed outside `docs/`: `CLAUDE.md`, `README.md`, `devcontainer-config/Dockerfile`, `devcontainer-config/cc-verify.sh`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `guides/devcontainer-setup.md`, `guides/sandbox-tool-map.md`, `hooks/guard-trusted-writes.py`, `hooks/live-verify-gate.sh`, `scripts/build-loop.sh`, `scripts/cc-mod-check.sh`, `scripts/lib/dev-cycle-read.sh`, `skills/code-review/SKILL.md`, `skills/code-review/references/chat-synthesis.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `skills/draft-review/SKILL.md`, `workflows/parallel-worktrees.md`; under `runs/`: 7 paths; under `test/`: 9 paths; under `docs/`: 75 paths.
 
