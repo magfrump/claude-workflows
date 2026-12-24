@@ -241,6 +241,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-23 (iteration 2026-12-23-2055 UTC):** `scanned ca7e8e0d0129490d8f90ff2edcd2cc1e152e4fef..382179949c1a92a3faed1f92cc9646896fda99be commits=27 missing=0 next-cursor=382179949c1a92a3faed1f92cc9646896fda99be`. Not met.
 - **2026-12-23 (iteration 2026-12-23-2234 UTC):** `scanned 382179949c1a92a3faed1f92cc9646896fda99be..d1d2ec8fbd216b7b87fa8f634d0a2e18f722f89f commits=24 missing=0 next-cursor=d1d2ec8fbd216b7b87fa8f634d0a2e18f722f89f`. Not met.
 - **2026-12-23 (iteration 2026-12-23-2342 UTC):** `scanned d1d2ec8fbd216b7b87fa8f634d0a2e18f722f89f..dfc0c67765bdf2a5e1c615358ebfa0d7216a65d0 commits=10 missing=0 next-cursor=dfc0c67765bdf2a5e1c615358ebfa0d7216a65d0`. Not met.
+- **2026-12-23 (iteration 2026-12-24-0040 UTC):** `scanned dfc0c67765bdf2a5e1c615358ebfa0d7216a65d0..d3a04bd7c48248e9e460d90a01dbfb84a82cf6ad commits=11 missing=0 next-cursor=d3a04bd7c48248e9e460d90a01dbfb84a82cf6ad`. Not met.
 
 ### Q-413 · approval-carry-build-trigger
 **Needs:** trigger · **Opened:** 2026-12-02 · **Status:** OPEN
@@ -297,6 +298,7 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-23 (iteration 2026-12-23-1752 UTC):** `counts: code-changed=4 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. The new pair is Q-503 and Q-510: the re-ask came from renumbering a failure-pattern entry, which changes the diff, so a carry would not have saved it. Not met.
 - **2026-12-23 (iteration 2026-12-23-2234 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. The new pair is Q-464 and Q-512: main moved between them, so the change against it differs, and a carry by exact change would not have saved the second question. Not met.
 - **2026-12-23 (iteration 2026-12-23-2342 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. No new pair. Not met.
+- **2026-12-23 (iteration 2026-12-24-0040 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. No new pair. Not met.
 
 ### Q-446 · merge-approval-revisit-3
 **Needs:** trigger · **Opened:** 2026-12-09 · **Status:** OPEN
@@ -421,6 +423,7 @@ Does the owner still get a merge entry for a branch that could have merged itsel
 - **Fires on:** the first `nothing forced`. Then move the roadmap Idea "Flag a review brief that nothing forces to review" to Now.
 - **Before this watch:** nine such entries from 2026-12-09 to 12-15, two of them after the rule merged (Q-490, Q-491).
 - **2026-12-22 (iteration 2026-12-23-0311 UTC):** Q-500: `forced` (`skills/code-review/SKILL.md`, a skill file, and `docs/decisions/log.md`, both asked for by its brief). Q-501 is a self-merge brief, so it is not read. Not met.
+- **2026-12-23 (iteration 2026-12-24-0040 UTC):** three entries read, late: iterations since they were filed had not added their lines. Q-512 (the no-workflow baseline): `left to Q-482`; appendix B refuses only its own three review reports, which its brief does not ask for, and the brief's by-choice reason is model quota, which the rule excludes (the brief was written 2026-12-15, before any release carried the rule). Q-513 (the network proxy fix): `by choice`; nothing its brief asks for is refused, and the reason is whether the fix is worth its downside, which [2] or [3] can still change. Q-514 (the review-loop exit rule): `forced` (three `workflows/` files, on the never list, and two dot files). Not met.
 - **Closes unmet:** when ten cycle record files (`docs/working/cycles/cycle-*.md`) are dated after the Opened date, every entry opened so far is read, and none has fired it. A `Policy: review` brief written before the tenth record whose loop has not ended keeps it open until its entry is read or it is dropped. The closing line gives the count of each kind. If no entry was read as `forced`, `by choice` or `nothing forced`, it says `not shown`, which is no evidence that the rule works.
 - **Interim:** the rule stands as merged; no script checks it.
 
