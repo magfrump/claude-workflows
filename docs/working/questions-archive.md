@@ -474,7 +474,7 @@ full. IDs are stable forever: `Q-014` means the same thing here as it did there.
 | [Q-513](#q-513--merge-2026-12-23-sni-proxy-hold-relays-68845ebfd588) | Q-513: [1] | 2026-12-23 |
 | [Q-514](#q-514--merge-2026-12-23-one-clean-pass-ends-loop-c8d937654395) | Q-514: [1] | 2026-12-23 |
 | [Q-516](#q-516--merge-gate-2026-12-22-merge-entry-open-points-eb43ae3b7e3c) | Q-516: [1] | 2026-12-23 |
-| [Q-518](#q-518--merge-gate-2026-12-23-loops-stuck-on-approval-515dc4d6f489) | Q-518: [1] | 2026-12-23 |
+| [Q-518](#q-518--merge-2026-12-23-loops-stuck-on-approval-515dc4d6f489) | Q-518: [1] | 2026-12-23 |
 <!-- index:end -->
 
 ## Answered
@@ -17441,9 +17441,11 @@ TIP: 94e35b9a7a46ee77868a7147b214b005204fc325
 > Claude-Session: https://claude.ai/code/session_01LnnDaEZBp57tQZW4apYbmH
 
 
-### Q-518 · merge-gate-2026-12-23-loops-stuck-on-approval-515dc4d6f489
+### Q-518 · merge-2026-12-23-loops-stuck-on-approval-515dc4d6f489
 **Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** ANSWERED
 Q-518: [1]
+
+(Corrected by the dev cycle after the answer: the heading said `merge-gate-`, the label for a change to the gate's own code, which this branch does not make. The answer, the brief and the commit are unchanged.)
 
 Merge the fix that stops background builds hanging on a permission prompt nobody sees?
 
