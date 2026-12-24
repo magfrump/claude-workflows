@@ -47,8 +47,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 - **Agent: the write guard misses `>CLAUDE.md` with no space, and five owed failure-pattern entries**: `docs/working/briefs/2026-12-23-guard-redirect-no-space.md` (review: `docs/failure-patterns.md` never self-merges). When it merges, file a watch: after the next release, does the image's guard ask about `echo x >CLAUDE.md` in a session that has fetched a page?
 - **Agent: trim the display template in `workflows/divergent-design.md`**: `docs/working/briefs/2026-12-23-dd-trim-display-template.md` (review: `workflows/` never self-merges). One compact example replaces the token key, the structure gate and the triple card spec; the five committed fixtures are run again.
 - **Agent: two texts still give a review loop the old stopping advice**: `docs/working/briefs/2026-12-23-review-loop-exit-texts.md` (review: gate code and a skill's reference file). The review skill's next-action rule and the build loop's prompt both point to the loop's own exit conditions.
-- **Agent: what the write guard takes for a write**: `docs/working/briefs/2026-12-23-write-guard-write-detection.md` (self-merge, docs only). A study on recorded commands before any change: the guard misses ordinary edits such as a Python script on standard input, and reads a path ending in `node/...` with `-c` as a write. A build follows only if the counts support one, after Q-524 (the no-space fix, same file) is answered.
-- **Agent: review agents follow the installed skill files**: `docs/working/briefs/2026-12-23-review-briefs-installed-skills.md` (review: skill files). 126 review briefs in 30 days named the reviewed worktree's own skill file, so a branch could shape its own review (H1; `docs/working/research-2026-12-23-write-guard-write-detection.md`, "For the dev cycle" item 3).
+- **Agent: review agents follow the installed skill files**: `docs/working/briefs/2026-12-23-review-briefs-installed-skills.md` (review: skill files). 126 review briefs in 30 days named the reviewed worktree's own skill file, so a branch could shape its own review (H1; `docs/working/research-2026-12-23-write-guard-write-detection.md`, "For the dev cycle" item 3). When its release is installed, file a watch: a month later, run the count in `docs/working/research-2026-12-23-review-briefs-installed-skills.md` ("For the dev cycle"); it worked if loops that loaded the review skill name no worktree copy.
 
 ## Next
 
@@ -101,6 +100,13 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
    2026-12-03 (iteration 2026-12-03-0259 UTC): (e) briefed (In flight). (d) waits: it reads a runtime log through the cycle's readers, which the `check_answer` cleanup branch (Q-417) changes.
    2026-12-03 (iteration 2026-12-03-0632 UTC): (e) merged at 00d11a29 on Q-418 (Done). The `check_answer` cleanup merged at da18200f on Q-417, so (d) is no longer held by its files; (d) briefed (In flight).
    2026-12-03 (iteration 2026-12-04-0731 UTC): (d) merged at bf101977 on Q-420 [1] (Done). What remains of this item is (b)'s carry, which waits on watch Q-413.
+3. **Point the other review texts at the installed copy.** Motive: the build loop's prompt (`scripts/build-loop.sh`) names
+   `skills/code-review/references/rubric.md` by a relative path, so a loop reads its own branch's severity rules, against
+   constraint H1 (what reviews a change comes from a copy the change cannot edit). `docs/working/research-2026-12-23-review-briefs-installed-skills.md`
+   (on its branch), "Search for other text" items 1 to 4, also lists the router skills, the lite-review path in
+   `workflows/pr-prep.md` and `workflows/review-fix-loop.md`, and `chat-synthesis.md`, which has no place for the new line.
+   First step: a brief for the prompt line, with the small texts beside it. Waits for Q-526 (it edits the same prompt and
+   `chat-synthesis.md`) and Q-527 (the rule itself).
 
 ## Ideas
 - **Host probes test the Claude Code that is running, not the image's.** Signal: Q-474's paste starts a throwaway container from the image, whose Claude Code (2.1.316) was older than both the running container's and the changelog's first mention of the key under test (2.1.328). Would change: a line in the build-loop brief rules or `guides/` saying a host paste that probes Claude Code prints the version it tested and refuses when it differs from the running container's. (brainstorm 2026-12-21)
@@ -531,6 +537,7 @@ Unranked. Each names the signal that motivates it.
 
 ## Done
 
+- **Agent: what the write guard takes for a write**: merged 8020f767 (self-merge, 2026-12-23), brief `docs/working/briefs/closed/2026-12-23-write-guard-write-detection.md`. Answer: do not teach the guard new kinds of write; narrow three misreadings later (Ideas). It also led to the brief on review agents and the installed skill files (In flight).
 - **Agent: stop build loops hanging on an approval nobody sees**: merged 30f1c08c on Q-518 [1] (2026-12-23), brief `docs/working/briefs/closed/2026-12-23-loops-stuck-on-approval.md`. A background agent's shell command is refused instead of waiting; its Edit or Write can still wait (Q-515). Q-520 checks it after the release.
 - **Agent: add the `Open points` line to merge entries**: merged a541fadf on Q-516 [1] (2026-12-23), brief `docs/working/briefs/closed/2026-12-22-merge-entry-open-points.md`. Q-519 watches whether the line is true and useful.
 - **Agent: small text corrections left by the 2026-12-21 loops**: the last two, a row of the build-loop plan and a pointer in the threat-model notes, merged a541fadf with the `Open points` line (2026-12-23); the first half merged 34e17cbb.
