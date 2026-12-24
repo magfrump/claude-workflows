@@ -39,3 +39,4 @@ Policy: review
 - `docs/failure-patterns.md`, unless one of your own commits needs an entry.
 - Fetching or searching the web, by you or any agent you start: one fetch marks the whole session, and edits to skill files then wait on a prompt.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`.
+Dispatched: 1
