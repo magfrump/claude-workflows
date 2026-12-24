@@ -143,7 +143,7 @@ unspaced_writes() {
   done
 }
 
-@test "a command that reads or mentions a bare name after another character, and writes elsewhere, gets no opinion" {
+@test "a command that names the file after another character, or a file whose name only ends the same, gets no opinion" {
   local c
   # shellcheck disable=SC2016
   for c in \

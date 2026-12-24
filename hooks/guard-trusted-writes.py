@@ -124,11 +124,13 @@ one many ways. The global tier is therefore decided by CO-OCCURRENCE in the text
           `)` or a redirect operator with no space (`>`, `>>`, `>|`, `>&`, zsh's `>!`).
           After any other character it gets no opinion. Most of those make another
           name (`MY-CLAUDE.md`) or a mention (`HEAD:CLAUDE.md`, a backtick or `(` in
-          prose), but these can still write the file: an expansion that ends in
-          another character and gives nothing or a folder (`$1`, `$@`, `$*`, `$!`,
-          a closing backtick), the name as a default (`${F:-CLAUDE.md}`), an array
-          (`F=(CLAUDE.md)`) and a glob (`*CLAUDE.md`). Also unseen: a name the text
-          does not hold whole (TODO(N2) below).
+          prose), but some still write the file, among them: an expansion that ends in
+          another character and gives nothing or a folder (`$1`, `$@`, `$*`, a
+          closing backtick), the name as a default (`${F:-CLAUDE.md}`), an array
+          (`F=(CLAUDE.md)`), a glob (`*CLAUDE.md`), and a name quoted by a backtick
+          in `node -e` or by `q(...)` in `perl -e`. Also unseen: a name the text does
+          not hold whole (`{CLAUDE,AGENTS}.md`, `*.md`; TODO(N2) below) and a write
+          the guard does not know as one (TODO(A8) below).
           From a subagent (the input has an `agent_id`) a SOFT command that would ask is
           denied instead, with the way round in the text (SUBAGENT_BASH): a background
           agent's prompt can wait unseen, and 12 such commands waited 10 to 87 minutes in
@@ -299,8 +301,8 @@ SUBAGENT_BASH = (
     "the file, run the read and the write as two separate commands; if a read is refused on "
     "its own, use the Read tool. Put prose that names the file (a brief, a commit message), or "
     "a script that only reads it, in a file with the Write tool and pass that file by path, as "
-    "in `git commit -F <file>`. Keep that file in your scratch directory, not below a folder "
-    "named .claude, skills, memories, commands or agents: there a Write can ask too. If the "
+    "in `git commit -F <file>`. Keep that file in your scratch directory, not named like an "
+    "instruction file and not below a folder named .claude, skills, memories, commands or agents: there a Write can ask too. If the "
     "command does change a policy file, make that change with the Edit or Write tool, where the "
     "owner can be asked. If no one may be there to answer, leave the file as it is, go on with "
     "the rest, and name the change in your report.")
@@ -617,6 +619,8 @@ def classify_path(fp: str) -> str:
 # TODO(A8): write primitives not recognised here (predates Q-035; code-review
 # 2026-09-21 A8): `ln -sf`, `curl -o`, `wget -O`, `tar -C` / `tar -x`,
 # `unzip -d`, `sponge`, `python3 script.py` (non-inline interpreters),
+# a program on stdin (`python3 - <<'EOF'`), `perl -i -pe`, `sed --in-place`,
+# `sed 's/a;/b/' -i` (a `;`, `|` or `&` before the `-i`), `patch`,
 # `git checkout` / `git restore` over a tracked policy file, and
 # `git config --global`. A command that writes only through these gets no
 # opinion from this hook.
@@ -650,10 +654,11 @@ CFG_INDICATOR = re.compile("|".join(_CFG_INDICATORS), re.I)
 CLAUDE_MD = re.compile(r"claude\.md", re.I)
 SETTINGS_OR_HOOKS = re.compile(r"settings[\w.-]*\.json|\bhooks\b", re.I)
 HARD_FRAG = re.compile(r"\.claude/hooks(/|\b)|\.claude/settings|managed-settings", re.I)
-# What may stand before a bare instruction-file name: the characters a shell lets
-# directly precede it in a write, and a redirect operator (`>[|&!]*`: `>|`, `>&`,
-# zsh's `>!`). `|` and `&` count only after a `>`, or `rg 'a|CLAUDE.md' > hits`
-# would be stopped. The header names the characters left out.
+# What may stand before a bare instruction-file name: characters a shell lets
+# directly precede it in a write, less those that mostly mark a mention, and a
+# redirect operator (`>[|&!]*`: `>|`, `>&`, zsh's `>!`). `|` and `&` count only
+# after a `>`, or `rg 'a|CLAUDE.md' > hits` would be stopped. The header says what
+# is left out.
 SOFT_FRAG = re.compile(
     r"\.claude/(skills|memories|commands|agents)"
     r"|(^|[\s\"'=/\\{},)]|>[|&!]*)(AGENTS|CLAUDE|CLAUDE\.local)\.md|\.mdc(\b|$)", re.I)
