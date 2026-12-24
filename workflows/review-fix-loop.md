@@ -60,12 +60,17 @@ Iteration N of 3
 
 ### Exit conditions (iterations 1–3)
 
-Exit the loop at the end of any iteration where:
+Only a confirming pass ([pr-prep step 3d](pr-prep.md#3-review-fix-loop)) can end the loop, and the last pass (the third, or the last of a granted bound) is always run as one. A pass after which a Must Fix or Must Address finding was fixed is followed by another pass, unless it was the last. No pass reads a fix, or the cut a split makes, that comes after the pass that ends the loop, so before it ends step 3c's tests pass, its drift check's findings are fixed and each fixed row says so in the rubric, and the loop's outcome line says those changes went unread.
 
-1. **Clean convergence.** No Must Fix items remain and every Must Address item is resolved or acknowledged with a discoverable TODO or a concrete revisit trigger (the [qualifying author note](../skills/code-review/references/rubric.md#qualifying-author-note)). Proceed to Phase 2 of pr-prep.
-2. **Ship with documented known issues.** No Must Fix items remain, but Must Address or Consider items persist. Document the remaining findings in the PR description's "Areas of uncertainty" section (the merge commit message on pr-prep's local-merge path) and proceed to Phase 2. The human reviewer sees the known issues and can make a judgment call about whether they block merge. This exit, a `🟡 CONDITIONAL PASS`, needs a filled `Author note` in every open 🟡 row (why it ships open; a `—` cell does not pass). A 🔴 never ships open: one closed by waiver or deferral cites the owner's answer (`Q-NNN`) in its Status cell, never an agent's own call (the audit's U2a2 D1). The [status words](../skills/code-review/references/rubric.md#status-words) say how each closure is written; a merge-time check of these rows in `scripts/build-loop.sh` is briefed in `docs/working/briefs/2026-11-14-merge-rubric-gate.md`.
+Within those limits, exit the loop at the end of any iteration where one of these holds ("finding" in them means a Must Fix or Must Address one; a Consider item never holds the loop or picks its exit):
 
-If neither condition holds at the end of iteration 3, you have hit the cap. Do not begin iteration 4 implicitly — proceed to the gate below.
+1. **Clean convergence.** The pass raised no new Must Fix or Must Address finding (one that a fix introduced, or that came back, counts as new), and none is open (the [status words](../skills/code-review/references/rubric.md#status-words) say what closes a row). One such pass is enough. Proceed to Phase 2 of pr-prep.
+2. **Ship with documented known issues.** No Must Fix finding is open, but a finding ships unfixed: this pass raised it and its row was closed without a fix, or it is a Must Address still open. Document each one in the PR description's "Areas of uncertainty" section (the merge commit message on pr-prep's local-merge path) and proceed to Phase 2. The human reviewer sees the known issues and can make a judgment call about whether they block merge. This exit needs a filled `Author note` in every open 🟡 row (why it ships open; a `—` cell does not pass). A 🔴 never ships open: one closed by waiver or deferral cites the owner's answer (`Q-NNN`) in its Status cell, never an agent's own call (the audit's U2a2 D1). The [status words](../skills/code-review/references/rubric.md#status-words) say how each closure is written; a merge-time check of these rows in `scripts/build-loop.sh` is briefed in `docs/working/briefs/2026-11-14-merge-rubric-gate.md`.
+3. **Last pass's findings fixed.** The last pass raised Must Fix or Must Address findings, each of them is now fixed, and none from an earlier pass is open. The loop ends without a further pass or a cap decision; proceed to Phase 2.
+
+Document any Consider items that remain as exit 2 documents its findings.
+
+If none of these conditions holds at the end of iteration 3, you have hit the cap. Do not begin iteration 4 implicitly — proceed to the gate below.
 
 ### Early split trigger (after any iteration)
 
@@ -111,7 +116,7 @@ The decision must be recorded in writing in one of: the latest review artifact (
 
 **What counts as "new" vs. "regression":** A regression is a finding that was introduced by a fix from a prior iteration (e.g., a typo in a renamed variable, a broken import from a file move). A new issue is anything the reviewer surfaces that existed before the fix or that reflects a deeper problem. When in doubt, treat it as new — false positives on the ceiling are cheap (one option-selection prompt), while false negatives waste iterations and disguise the underlying failure.
 
-**Tracking convergence:** Note in the PR description or commit message whether the loop converged cleanly (and in how many iterations) or hit the iteration-4 gate. If the gate was hit, record which option (`escalate`, `split`, or `abandon`) was selected. This creates an audit trail for calibrating the threshold over time and for evaluating whether the cap prevents unbounded cycles in practice.
+**Tracking convergence:** Note in the PR description or commit message which exit condition ended the loop (and in how many iterations), or that it hit the iteration-4 gate. If the gate was hit, record which option (`escalate`, `split`, or `abandon`) was selected. This creates an audit trail for calibrating the threshold over time and for evaluating whether the cap prevents unbounded cycles in practice.
 
 ## Fix discipline
 
@@ -205,7 +210,7 @@ This signal **flags and pivots; it does not stop the loop**. In /active mode the
 
 - "Continue patching" — they judge the re-fire is coincidental (e.g., two distinct bugs that happen to read alike). Resume the loop without further pivot.
 - "Apply the deeper fix" — proceed with the structural change you proposed.
-- "Accept and document" — record the finding as a known limitation in the PR description and exit the loop.
+- "Accept and document" — record the finding as a known limitation in the PR description; the [exit conditions](#exit-conditions-iterations-13) then decide whether the loop ends.
 - "Escalate" — same path as the cap-exceeded `escalate` option: hand off to human review.
 
 In /away mode and autonomous loops, do not wait: take "Apply the deeper fix", or "Accept and document" when the structural fix is out of this unit's scope and the finding is below Must Fix. A Must Fix whose structural fix is out of scope takes `split` (the structural fix becomes its own unit) or, when it cannot be split, `escalate` with a filed question while other work continues. Record the re-fire, the deeper-read result and the choice in the rubric and the commit body's `Notes:` line, for the user to read with the work.
@@ -214,7 +219,7 @@ The cost of flagging a false positive is one short user prompt; the cost of miss
 
 **Why this exists:** Re-fires are the loop's analogue of the symptom-vs-root-cause split from the debugging defaults. Patching the same surface repeatedly produces a fix history that looks productive in the diff but leaves the underlying cause intact — and often makes the eventual structural fix harder, because each surface patch is now a constraint to preserve. Catching this on the first re-fire is much cheaper than catching it after three.
 
-**Relationship to the hard cap:** Divergence detection can fire on iteration 2 (one re-fire is enough), well before the iteration-3 cap. The cap is for *new* findings accumulating across iterations; this signal is for *old* findings recurring within them. Divergence detection is flag-only — it surfaces a pivot recommendation (to the user in /active mode, to the record in /away) but does not itself force a gate. The cap is non-negotiable — iteration 4 cannot begin without a written `escalate | split | abandon` decision. A single loop can hit both: divergence detection on (say) iteration 2 triggers the deeper-read pivot, and if that pivot still leaves iteration 3 ending without convergence, the cap-exceeded gate fires next.
+**Relationship to the hard cap:** Divergence detection can fire on iteration 2 (one re-fire is enough), well before the iteration-3 cap. The cap is for *new* findings accumulating across iterations; this signal is for *old* findings recurring within them. Divergence detection is flag-only — it surfaces a pivot recommendation (to the user in /active mode, to the record in /away) but does not itself force a gate. The cap is non-negotiable — iteration 4 cannot begin without a written `escalate | split | abandon` decision. A single loop can hit both: divergence detection on (say) iteration 2 triggers the deeper-read pivot, and if that pivot still leaves iteration 3 ending without an exit condition met, the cap-exceeded gate fires next.
 
 ## Re-flagged settled decisions (override-log filter)
 

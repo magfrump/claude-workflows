@@ -62,7 +62,7 @@ None.
 | C10 | A second guard test file repeats about 30 lines of setup | tech-debt-triage 6 | Minor | for-author | — | Deferred |
 | C11 | `agent_id` is assumed to be set for every subagent and never for the main thread; if that breaks, the answer is an ask or a refusal, never a pass | security-reviewer 3 | Informational | for-orchestrator-synthesis | — | Deferred |
 | C12 | The test named "file tools … are unchanged" covered Write only | Fact-check 33 | Verified, with residue | for-author | — | ✅ Fixed (e5a0d1c2) |
-| C13 | Three statements in this branch's commit messages are off: "adds FP-214" (now FP-217), "one Write … still asks" (two do), and the first dispatch's "not waiting on an approval" (it was) | Fact-check 41, 42, 43 of pass 2 (the loop's own records) | Stale, Mostly Accurate, Incorrect | for-author | — | Won't-Fix |
+| C13 | Three statements in this branch's commit messages are off: "adds FP-214" (now FP-219), "one Write … still asks" (two do), and the first dispatch's "not waiting on an approval" (it was) | Fact-check 41, 42, 43 of pass 2 (the loop's own records) | Stale, Mostly Accurate, Incorrect | for-author | — | Won't-Fix |
 | C14 | `replay.py.txt` ignored a flag it did not know and answered a different question | api-consistency-reviewer 2 of pass 2 | Minor | for-author | — | ✅ Fixed (c6514336) |
 | C15 | The replay sets `agent_id` itself, so it cannot show that Claude Code still sends it, which the research doc's falsifier rests on | tech-debt-triage 1 of pass 2 | Minor | for-author | — | ✅ Fixed (c6514336; the doc and the script say how to check that) |
 | C16 | The live record did not name its base guard | Fact-check 39 of pass 2 | Unverifiable | for-orchestrator-synthesis | — | ✅ Fixed (c6514336) |

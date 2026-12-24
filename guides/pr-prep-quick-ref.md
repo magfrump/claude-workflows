@@ -48,10 +48,9 @@ For each finding:
 
 #### e. Exit Criteria
 
-- [ ] No **Must Fix** items remain
-- [ ] All **Must Address** items resolved or explicitly acknowledged
+- [ ] One of the [exit conditions](../workflows/review-fix-loop.md#exit-conditions-iterations-13) holds
 - [ ] **Size re-check** — after each iteration and before merge, re-run step 1a's count: growth to 800 lines (or the limit a waiver set) is tolerated; past it, split the unit (in /away mode without asking) and ask the user for a waiver (a `Q-NNN` entry) only when it cannot be split; note a granted waiver in the PR description, citing that `Q-NNN`
-- [ ] Findings are converging (if not converging after 3–4 loops, the problem is architectural — use divergent-design or RPI instead)
+- [ ] If none holds after 3 loops, stop and record the [cap decision](../workflows/review-fix-loop.md#iteration-4-cap-exceeded-decision-gate)
 
 ---
 

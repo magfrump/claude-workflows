@@ -1,66 +1,42 @@
-I checked whether this should be a structured comparison of options. It shouldn't: there are no competing proposals yet, so this is open brainstorming. Here are ideas you can choose from or combine.
+I can't name three competing options you're choosing between yet, so this is open brainstorming rather than a structured decision. Here are ideas, grouped by approach, plus a few notes on making cross-team work actually happen.
 
-## Themes that need all three groups
+## Theme ideas
 
-Each one is hard to win without engineers, designers and support staff on the same team.
+**Internal pain points**
+1. **"Fix the Thing That Bugs You"**: Collect annoyances from everyone a week ahead, then let teams claim them. Support staff usually bring the best lists, which gives them a natural lead role.
+2. **"A Day in the Life"**: Each team picks one role (support agent, new hire, designer handing off to engineering) and makes that person's day noticeably better.
+3. **"Kill a Ticket Category"**: Support brings its most common ticket types, and teams try to make one of them disappear through product changes, self-serve tools or better docs.
 
-**1. "Fix the Thing Customers Complain About Most"**
-Support staff bring the most common tickets, workarounds and painful conversations. Teams pick one and remove it. Support knows the problem, design reshapes the experience and engineering builds the fix.
-- *Prompt:* "Make one ticket category disappear."
+**Customer-facing**
+4. **"Customer Zero"**: Teams build around a real customer quote, complaint or feature request. Support staff become the domain experts.
+5. **"First Five Minutes"**: Redesign or improve onboarding, the empty state or the first-use experience. It's very design-heavy and easy to demo.
+6. **"Delight, Not Features"**: Small touches only, like animations, better error messages or thoughtful defaults. This keeps scope realistic for a first event.
 
-**2. "A Day in the Life"**
-Teams shadow a real user type, like a new customer, an admin, a frustrated user or a support agent, and build something for that person.
-- *Prompt:* "Save [persona] 10 minutes a day."
+**Constraints that force collaboration**
+7. **"Swap Seats"**: Every team must include at least one engineer, one designer and one non-engineer, and the non-engineer presents the demo.
+8. **"No New Code"**: Solve a problem using only configuration, content, process, design or existing tools. This puts everyone on equal footing.
+9. **"Build It Ugly, Then Make It Beautiful"**: There's a hard check-in at the halfway point, after which designers lead the polish.
 
-**3. "Our Own Worst Tools"**
-Look inward at internal tools, processes, onboarding and dashboards. Everyone has opinions, and support staff often have the worst tools.
-- *Prompt:* "Build the tool you wish you had on your first day."
+**Exploratory and fun**
+10. **"What Would We Build If We Started Today?"**: Reimagine one piece of your product from scratch.
+11. **"AI Sidekick for Your Job"**: Each team builds an assistant or automation for a specific role. It's timely, and support and design work are rich targets.
+12. **"Internal Tools Fair"**: Build the dashboard, bot or Slack integration you've always wanted.
+13. **"Open Theme with Wildcard Prompts"**: There's no theme, but stuck teams can draw a prompt card such as "make something for a colleague you've never met."
 
-**4. "Reverse Hackathon / Break It"**
-Teams try to break, confuse or misuse your own product, then present the best fix along with what they found.
-- *Prompt:* "Find the most surprising way a customer could get stuck."
+## Prompt formats that mix teams
 
-**5. "First Five Minutes"**
-Focus only on the new-user experience: signup, the first screen, the first "aha" moment.
-- *Prompt:* "Get a brand-new user to value twice as fast."
+- **Problem marketplace**: Anyone posts a problem beforehand, people sign up by problem rather than by friend group, and organizers cap how many people from one team can join a group.
+- **Pairing rule**: Each team needs members from at least three departments.
+- **Role-based awards**: For example "Best Support-Led Project," "Best Design," "Most Likely to Ship" and "Best Use of a Non-Engineer's Idea."
 
-**6. "Accessibility & Inclusion"**
-Make the product usable for people with low vision, people on slow connections, non-native speakers and screen-reader users. It's very cross-functional and builds empathy.
-- *Prompt:* "Use our product with one sense or ability taken away, then fix what hurts."
+## Tips for a first event
 
-**7. "No Code Allowed" (or "Code Optional")**
-Solutions can be a process, a help article, a redesigned email or a prototype in Figma. This keeps non-engineers from feeling like spectators.
-- *Prompt:* "Solve a real problem without shipping to production."
+- **Keep scope small.** Teams of 4 to 6 give you about 10 to 15 teams, and 3-minute demos keep the finale manageable.
+- **Make non-engineers feel essential.** Themes based on real pain points (1, 3 and 4) do this best. Pure "build cool tech" themes tend to sideline support staff.
+- **Plan follow-through.** Decide upfront how winning projects get time on the roadmap. Seeing ideas ship is what makes people come to the second hackathon.
 
-**8. "Time Travel"**
-"It's 2030. What does our product look like?" Teams build a demo or a convincing fake of the future. It's playful and visionary, and good for a first event.
+## A tentative pick
 
-**9. "Delight"**
-Skip the roadmap and build something that makes users or coworkers smile: easter eggs, micro-interactions, better error messages, celebration moments.
-- *Prompt:* "Make someone say 'oh, that's nice.'"
+Since nobody is available to choose right now, I'd start with **"Fix the Thing That Bugs You"** (1), a problem marketplace for forming teams, and the three-department pairing rule. It's simple for a first event, uses everyone's knowledge and tends to produce projects that actually ship.
 
-**10. "AI in the Workflow"**
-Look for places where AI could help customers or staff: ticket triage, a smarter help center, auto-summaries, design assistants. It's timely, but put a "must solve a real, named pain point" rule on it so it doesn't turn into a gimmick contest.
-
-## Formats that mix people
-
-- **Umbrella theme with tracks:** One headline theme, like "Remove Friction," with tracks for Customers, Colleagues and Wildcard. It's broad enough for everyone and still gives some focus.
-- **Problem marketplace:** Before the event, anyone can post a problem, and support staff especially should be encouraged to. Teams form around problems instead of around friends.
-- **Required team mix:** For example, each team of 4–6 needs at least one person from support, one from design and one from engineering, with no more than two from the same team.
-- **Mystery pairing:** Randomly pair people across departments for a short warm-up challenge before team formation.
-
-## Ideas for a first hackathon
-
-- **Prizes that reward collaboration:** "Best cross-team collaboration," "Most customer impact," "Best non-code solution" and "Most likely to ship." These should sit alongside "Best overall."
-- **Short demos:** 3 minutes each, so presentation skill doesn't decide the winner.
-- **Collect problems now:** A quick survey asking "What's one thing that annoys you or our customers?" gives you a backlog and builds interest.
-- **A follow-up promise:** Commit up front to actually doing something with one or two winners. That's the main thing that makes people sign up for the second hackathon.
-
-## Starting points if you want them
-
-These are only my suggestions, since I didn't have your input:
-- **Most impact for a first event:** #1 (Fix the Thing Customers Complain About Most) as the umbrella, with a problem marketplace. It puts support staff at the center and leads to work that can actually ship.
-- **Most fun:** #8 (Time Travel) or #9 (Delight).
-- **Safest for a mixed group:** #3 (Our Own Worst Tools). Everyone is an expert user of internal tools.
-
-I can draft an announcement, a problem-collection survey or a judging rubric for whichever theme you pick.
+Once you've narrowed this to two or three favorites, I can compare them on effort, inclusiveness and likely impact.

@@ -32,7 +32,7 @@ Before marking a PR as ready for review (i.e., before moving from Phase 1 to Pha
 
 ## Timing
 
-Commit review docs **after the review-fix loop exits clean** (no Must Fix items, Must Address items resolved) and **before cleaning up commit history** (Phase 2, step 4). This way the docs survive any interactive rebase — they're in their own commit that won't conflict with code squashing.
+Commit review docs **after the review-fix loop ends** (its [exit conditions](../workflows/review-fix-loop.md#exit-conditions-iterations-13), or the cap gate's decision) and **before cleaning up commit history** (Phase 2, step 4). This way the docs survive any interactive rebase — they're in their own commit that won't conflict with code squashing.
 
 ## Why this matters
 

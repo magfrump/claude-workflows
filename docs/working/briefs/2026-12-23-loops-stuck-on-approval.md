@@ -49,6 +49,6 @@ It is review by choice: whether the write guard may ask the owner less often, an
 - Fetching from the web: read the hook's code and Claude Code's behaviour here.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`.
 
-Dispatched: 1
+Dispatched: 3
 Asked: Q-506@16a315f5913d771704f4a724cba4b95c3dbd744c
-Applied: Q-506=redispatch
+Applied: Q-506=redispatch, auto@7b1095f62b84=redispatch
