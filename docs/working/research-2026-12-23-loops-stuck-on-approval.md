@@ -3,7 +3,7 @@
 - **Goal**: A background build loop or reviewer no longer hangs because the write guard asks, about a shell command, for an approval nobody sees; the guard protects the same files as before.
 - **Problem framing**: The guard's ask is right to stop a shell command it cannot read, and wrong to wait for an answer where nobody is looking. Considered and discarded: "the guard should read the command's real target" (that lowers the number of asks, but every command it still cannot read would hang as today).
 - **Project state**: this branch delivers the guard change, its tests and its guide text · standalone fix of the roadmap item "stop build loops hanging on an approval nobody sees" · not blocked (cite: docs/working/briefs/2026-12-23-loops-stuck-on-approval.md)
-- **Task status**: paused (built and tested; no review pass has finished, see "Review state")
+- **Task status**: in review (see "Review state")
 
 ## Summary
 
@@ -190,11 +190,11 @@ These cannot hang one: `hooks/live-verify-gate.sh` and `hooks/claude-config-audi
 
 ## Review state
 
-No review pass has finished, so there is no rubric. Pass 1 (`/code-review --loop-pass`, full branch) started one fact-check run at 09:06:54 UTC on 2026-12-23. Its last recorded step ended at 09:14:40, and it had returned no report 30 minutes after it started, so it was stopped and the loop with it, as the build loop's rules say. It was not waiting on an approval: its last call had returned. No critic ran.
+The first dispatch finished no review pass. Its one reviewer returned nothing in 30 minutes and was stopped. That loop recorded that the reviewer was not waiting on an approval. The dev cycle checked and found that it was: it had sent two commands together, one came back, and the other gets `ask` when replayed through the guard (Q-506, the question that sent this branch back).
 
-The files it left agree with this document where they reach: the new tests against both guards (5 of 8 fail on the old one), the 144 older tests, the replay, and a second live run. They corrected one count, above (four commands with no write, not three). They also raise a point for the next pass to judge: a few reads are refused even alone (`cat` of a skill under `/home/node` with a later ` -c`, a `grep` for `->`), so splitting does not free them; the text's other route, the Read tool, does.
+The second dispatch merged main (this branch's failure-pattern entry became FP-217) and started the review loop from its first pass. The rubric in `docs/reviews/` has the passes.
 
-**Next dispatch:** run pass 1 again from the start. Nothing else is open but the review loop, the full test gate, the brief's status line and the ready marker with the owner's question.
+One point from the stopped reviewer's files: a few reads are refused even alone (`cat` of a skill under `/home/node` with a later ` -c`, a `grep` for `->`), so splitting does not free them. The refusal's other route, the Read tool, does.
 
 ## Files read
 
