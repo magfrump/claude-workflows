@@ -28,6 +28,9 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-497](#q-497--loop-spend-revisit-2026-12-27) | deferred | Ask the owner again how many build loops the cycle may start, and whether it asks first, once this week's e... | 2026-12-22 |
 | [Q-511](#q-511--mod-check-at-launch-host-run) | deferred | Has the mod check at launch passed on the owner's machine? It merged at df82044d with `Live-verified: no`, ... | 2026-12-23 |
 | [Q-520](#q-520--subagent-refusal-after-release) | deferred | After the release that holds 30f1c08c is installed: are background agents' shell commands refused instead o... | 2026-12-23 |
+| [Q-529](#q-529--guard-no-space-after-release) | deferred | Does the write guard in the installed image ask about `echo x >CLAUDE.md` (no space after the `>`) in a ses... | 2026-12-24 |
+| [Q-530](#q-530--dev-cycle-read-back-works) | deferred | Did the read-back rule work: after a summary cuts the dev-cycle skill, does the session read the missing pa... | 2026-12-24 |
+| [Q-531](#q-531--review-briefs-recount) | deferred | A month after the release, do review agents still get pointed at the reviewed branch's own skill files? | 2026-12-24 |
 | [Q-161](#q-161--revive-hermeticity-layer2-after-q125) | trigger | When Q-125's sandbox merges (bwrap in the cc-isolated image), decision 017's T2 fires: revive hermeticity l... | 2026-10-14 |
 | [Q-262](#q-262--merge-approval-revisit) | trigger | Q-262: met — merge entries exceeded 11 a week in 3 of the 4 weekly digests after 2026-11-06: 8 (2026-11-1... | 2026-11-06 |
 | [Q-264](#q-264--gloss-rule-falsifier) | trigger | Q-264: met — counted on 2026-11-11 at five entries opened since the install (Q-269 to Q-273): the falsifi... | 2026-11-06 |
@@ -460,6 +463,39 @@ After the release that holds 30f1c08c is installed: are background agents' shell
 - **Wrong:** an agent stopped its work after a refusal it could have gone round, or a background shell command waited on the guard again. Then file agent work naming the command.
 - **Interim:** nothing waits on it.
 - **2026-12-23 (iteration 2026-12-24-0344 UTC), first half met:** the image is `09bb6e06`. The replay of session e5c010cc's 650 subagent calls through its guard gives 9 Bash refusals and no `ask`. The second half needs a new transcript that holds the refusal; no subagent transcript here is newer than the image yet. Not met.
+
+### Q-529 · guard-no-space-after-release
+**Needs:** deferred · **Opened:** 2026-12-24 · **Status:** OPEN
+
+Does the write guard in the installed image ask about `echo x >CLAUDE.md` (no space after the `>`) in a session that has fetched a page?
+
+- **Read:** `docs/working/research-2026-12-23-guard-redirect-no-space.md`, "For the dev cycle" item 3.
+- **Condition:** the image's `commit=` line is 2f5d571a or later (release entry Q-528). The cycle checks it itself, in the sandbox: replay the spellings of `runs/guard-redirect-no-space-2026-12-23/spell.sh.txt` through the image's guard.
+- **Met:** the guard asks in the main conversation and refuses for a subagent.
+- **Interim:** nothing waits on it.
+
+### Q-530 · dev-cycle-read-back-works
+**Needs:** deferred · **Opened:** 2026-12-24 · **Status:** OPEN
+
+Did the read-back rule work: after a summary cuts the dev-cycle skill, does the session read the missing part back?
+
+- **Read:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md`, its last section, and `docs/working/research-2026-12-22-dev-cycle-skill-split-design.md`, "For the dev cycle" item 3 and appendix B (the script).
+- **Condition:** the image's `commit=` line is 6b161953 or later (release entry Q-528), and six summaries since then were each followed by an iteration on a cut copy. At each full cycle run appendix B's script as `python3 -I ctx2.py CHECKOUT DAY`, DAY being the day after the release.
+- **Met:** all six read back whole within 5 minutes. Then unit 2 of the split design (two rarely used parts moved to separate files) goes to Next.
+- **Wrong:** any other result: a roadmap item for a hook that puts the text back after a summary, and unit 2 is not built. "Cannot tell": repair the script or run it later.
+- **Note too:** whether the first `/loop /dev-cycle` wakeup added a copy of the skill, and whether the cut is still at 60,000 characters.
+- **Interim:** a cycle on a cut copy reads the rest by hand.
+
+### Q-531 · review-briefs-recount
+**Needs:** deferred · **Opened:** 2026-12-24 · **Status:** OPEN
+
+A month after the release, do review agents still get pointed at the reviewed branch's own skill files?
+
+- **Read:** `docs/working/research-2026-12-23-review-briefs-installed-skills.md`, "For the dev cycle" (the count's script and how to read it).
+- **Condition:** 30 days after an image whose `commit=` line is 20fe7a97 or later is installed (release entry Q-528). Run the script in the container. Before the change: 1,586 installed, 126 worktree, 6 other.
+- **Met:** no transcript that started after the release and had loaded `code-review` names a worktree's copy, unless its rubric has a `Skill file:` line.
+- **Wrong:** one that does: agent work, naming the transcript.
+- **Interim:** nothing waits on it.
 
 ## Closed
 

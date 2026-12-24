@@ -107,8 +107,8 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
    constraint H1 (what reviews a change comes from a copy the change cannot edit). `docs/working/research-2026-12-23-review-briefs-installed-skills.md`
    (on its branch), "Search for other text" items 1 to 4, also lists the router skills, the lite-review path in
    `workflows/pr-prep.md` and `workflows/review-fix-loop.md`, and `chat-synthesis.md`, which has no place for the new line.
-   First step: a brief for the prompt line, with the small texts beside it. Waits for Q-526 (it edits the same prompt and
-   `chat-synthesis.md`) and Q-527 (the rule itself).
+   First step: a brief for the prompt line, with the small texts beside it. Both merges it waited for are on main (Q-526
+   at 9482d577, Q-527 at 20fe7a97, 2026-12-24), so it waits only for a free build slot.
 
 ## Ideas
 - **Host probes test the Claude Code that is running, not the image's.** Signal: Q-474's paste starts a throwaway container from the image, whose Claude Code (2.1.316) was older than both the running container's and the changelog's first mention of the key under test (2.1.328). Would change: a line in the build-loop brief rules or `guides/` saying a host paste that probes Claude Code prints the version it tested and refuses when it differs from the running container's. (brainstorm 2026-12-21)
