@@ -386,7 +386,7 @@ Surface the items collected in the Goal-alignment scan above so the user sees co
 - For each non-trivial `Escalate:` bullet: list the agent name and what the orchestrator should action separately.
 - For each skill file that is not the installed one: its `Skill file:` line (see [Which copy an agent follows](#which-copy-an-agent-follows)).
 
-If the scan surfaced nothing, render this section with a single line: "All sub-agents fully addressed their scope; no out-of-scope or escalate items." The heading must still appear so the section is auditable across runs.
+If the scan surfaced nothing and every skill file was the installed one, render this section with a single line: "All sub-agents fully addressed their scope; no out-of-scope or escalate items." The heading must still appear so the section is auditable across runs.
 
 **Factual issues:** What the fact-check found. Group into: claims that need fixing (inaccurate), claims that need precision (mostly accurate), and claims that are solid (confirmed accurate).
 

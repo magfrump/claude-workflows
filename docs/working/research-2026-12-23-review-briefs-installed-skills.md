@@ -24,13 +24,13 @@ Counted from the recorded Agent dispatches of the last 30 days in this container
 
 1. The line that introduces the sub-skills offered "the repo's `skills/` inside claude-workflows", which describes a worktree of this repo exactly.
 2. The dispatch steps asked for the skill file "this session loaded" and gave the installed path only as an example ("e.g. … when installed").
-3. The build loop's prompt tells it to start every command in its worktree, so the worktree's path is the one in front of it. The prompt names no `SKILL.md`, so it is not the source by itself. It does name `skills/code-review/references/rubric.md` by a relative path (`scripts/build-loop.sh`, the review line).
+3. The build loop's prompt tells it to start every command in its worktree, so the worktree's path is the one in front of it. The prompt names no `SKILL.md`, so it is not the source by itself. It now names `skills/code-review/references/rubric.md` by a relative path (`scripts/build-loop.sh`, the review line), but only 3 of the 13 loops' prompts did.
 
 A relative link is not the cause: the briefs name absolute worktree paths.
 
 **Did the copy matter?** Of the 12 branches (two of the 13 loops served one branch), two changed the `code-review` skill (`fact-check-report-names` and `critic-report-names`, both `SKILL.md` and `references/rubric.md`), and no merge found changed a fact-check or critic skill file. So no branch is known to have changed a reviewer's own file while that reviewer followed it. Merges were found by brief name, and whether a branch's base was newer than the installed release was not checked. [observed, with that limit]
 
-**Linked files.** Of 1,565 agents given an installed skill file, 11 opened the checkout's `patterns/orchestrated-review.md` with the Read tool. In the same count, 61 opened a checkout's `SKILL.md` and 4 a file under its `references/`. Whether as instructions or as reviewed material was not checked. The rule therefore says where a skill's own files come from, and that `docs/` files are the project's: the installed copy has no `docs/`, so an agent sent there would miss, for example, `docs/reviews/hallucination-patterns.md`.
+**Linked files.** Of 1,565 agents given an installed skill file, 11 opened the checkout's `patterns/orchestrated-review.md` with the Read tool. In the same count, 61 opened a checkout's `SKILL.md` and 3 a file under its `references/` (4 opens). Whether as instructions or as reviewed material was not checked. The rule therefore says where a skill's own files come from, and that `docs/` files are the project's: the installed copy has no `docs/`, so an agent sent there would miss, for example, `docs/reviews/hallucination-patterns.md`.
 
 ## What exists
 
@@ -58,7 +58,7 @@ Three rules bear on it: H1 (what reviews a change comes from a copy the change c
 | Copy the file from the target branch to a scratch folder | yes | yes | in this repo only, and not for a skill the branch adds; a second mechanism (S3) |
 | **Use another copy, in a fixed order, and say so** | only by disclosure | names the gap, does not refuse | yes |
 
-The third is chosen because criterion 3 rules out the first, and the second works only in this repo and only for skills the target branch has. The second is stronger on H1 and H2 where it works. It would have cost a second mechanism for a case that does not occur in the build container, where every skill has an installed copy. The choice has the shape of Gate 1h's old fallback, which also fell back to the branch's copy and said so, but had no order and no skip. The order is: a path the user or the session gives, the file beside the loaded skill, and in claude-workflows only the checkout's. Otherwise the critic is skipped and the gap named, so another project's own `skills/` folder never supplies a reviewer's rules by itself. Residual risk: in this repo, a branch that adds a new critic is reviewed by that critic as the branch wrote it, and with no installed skills at all every reviewer may follow the checkout's file. The file beside the loaded skill can also be in the reviewed repo, when the session loaded the skill from there. In each case the rubric says so; no script reads that line.
+The third is chosen because criterion 3 rules out the first, and the second works only in this repo and only for skills the target branch has. The second is stronger on H1 and H2 where it works. It would have cost a second mechanism for a case that does not occur in the build container, where every skill has an installed copy. The choice has the shape of Gate 1h's old fallback, which also fell back to the branch's copy and said so, but had no order and no skip. The order is: a path the user or the session gives, the file beside the loaded skill, and in claude-workflows only the checkout's. Otherwise the critic is skipped and the gap named, so another project's own `skills/` folder never supplies a reviewer's rules by itself. Residual risk: in this repo, a new critic that a branch adds is followed as the branch wrote it if the user includes it in the review (the skill's fixed list does not run it by itself), and with no installed skills at all every reviewer may follow the checkout's file. The file beside the loaded skill can also be in the reviewed repo, when the session loaded the skill from there. In each case the rubric says so; no script reads that line.
 
 Smaller choices, one viable answer each:
 - **Where the rule sits:** one section in each skill's Dependencies block; four of the five dispatch steps link it, and the fifth (code-review Stage 2.5, submitted claims) says "installed" and follows Stage 1's steps.
@@ -80,10 +80,10 @@ Smaller choices, one viable answer each:
 Searched `skills/`, `workflows/`, `patterns/`, `guides/` and `scripts/` for text that offers a repo copy, a loaded copy or a skill-file path. No other text sends a reviewer to a checkout's skill file, so nothing outside the two skills was changed. Larger or different, listed only:
 
 1. **The router skills** (`pr-prep`, `research-plan-implement`, `spike`, `divergent-design` and the others) say "the installed copy at `~/.claude/workflows/…`, or this repo's own file when working inside claude-workflows". They steer the loop, not a reviewer, but `pr-prep` sets how a branch is reviewed, so a branch that edits `workflows/pr-prep.md` can follow its own version. Whether loops should follow the installed workflows is a wider change than this brief.
-2. **`workflows/pr-prep.md`, the lite-check step**, says that in claude-workflows `scripts/lite-review.py` "is the same file" as the installed one. On a branch that edits that script it is not.
+2. **`workflows/pr-prep.md`, the lite-check step**, says that in claude-workflows `scripts/lite-review.py` "is the same file" as the installed one. On a branch that edits that script it is not. `workflows/review-fix-loop.md` ("Fix-commit drift check") says the same.
 3. **The build loop's prompt** names `skills/code-review/references/rubric.md` by a relative path (`scripts/build-loop.sh`, the line starting "Each review pass of that loop"). In a worktree that is the branch's copy, and the file also defines severity and the words that close a row. The brief keeps this script out of scope. The fix is to name the installed path.
 4. **`skills/code-review/references/chat-synthesis.md`** (out of scope) does not mention the fallback line; the rule in `SKILL.md` asks for it there.
-5. **Loops that read `code-review` as a file** instead of loading the skill (nine of the 151 loops that dispatched reviewers) are told to run `/code-review` by the loop prompt already. No text here can reach a loop that reads the branch's older file.
+5. **Loops that read `code-review` as a file** instead of loading the skill (nine of the 151 loops that dispatched reviewers) are now told to run `/code-review` by the loop prompt. Four of the nine started with a prompt that did not say so, and those are the four that named the worktree's copy. No text here can reach a loop that reads the branch's older file.
 
 ## Gotchas
 
@@ -101,10 +101,33 @@ Draft entry, for whoever next edits the file (the number is to be assigned):
 One wording change with pins, so the plan stays here.
 
 1. Add the rule section to both skills; point the introducing line, the dispatch steps and the reminder at it.
-2. Pin it in `test/skills/subagent-context-delivery.bats` (five cases). With the old skill text put back, all five fail, and 27 single changes of the new wording (13 in code-review, 14 in draft-review) each fail at least one. [observed]
+2. Pin it in `test/skills/subagent-context-delivery.bats` (five cases). With the old skill text put back, all five fail, and 28 single changes of the new wording (13 in code-review, 15 in draft-review) each fail at least one. [observed]
 3. Review, then close the brief.
 
 Failure modes considered: the old offer returns (the "no review skill offers" case); a new dispatch step omits "installed" (the "every dispatch step" case, for the known steps only); the fallback goes quiet (the "no installed copy" case). **Rollback:** `git revert` of the merge, then a release.
+
+## Files read
+
+Last verified: 2026-12-23
+- skills/code-review/
+- skills/draft-review/SKILL.md
+- skills/self-eval/SKILL.md
+- skills/security-reviewer/SKILL.md
+- skills/pr-prep/SKILL.md
+- workflows/pr-prep.md
+- workflows/review-fix-loop.md
+- workflows/research-plan-implement.md
+- patterns/orchestrated-review.md
+- guides/sub-agent-briefing.md
+- scripts/build-loop.sh
+- scripts/lib/rubric-check.sh
+- test/skills/generate-reports.bash
+- test/skills/*/runner.bash
+- test/skills/subagent-context-delivery.bats
+- test/skills/code-review-context-delivery.bats
+- docs/decisions/022-claude-workflows-payload-in-cc-isolated.md
+- docs/failure-patterns.md
+- docs/working/research-2026-12-23-write-guard-write-detection.md
 
 ## For the dev cycle
 
@@ -154,26 +177,8 @@ PY
 - **`other`** holds relative paths and copies in a main checkout; it was 6, so look only if it grows.
 - **It worked** if loops that loaded the skill name no worktree copy (nine of 141 did before).
 - **To file, if wanted:** items 1 to 4 of the search above. Item 3 is the most direct: it points a loop at the branch's copy of a file its review follows.
-
-## Files read
-
-Last verified: 2026-12-23
-- skills/code-review/
-- skills/draft-review/SKILL.md
-- skills/self-eval/SKILL.md
-- skills/security-reviewer/SKILL.md
-- skills/pr-prep/SKILL.md
-- workflows/pr-prep.md
-- workflows/review-fix-loop.md
-- workflows/research-plan-implement.md
-- patterns/orchestrated-review.md
-- guides/sub-agent-briefing.md
-- scripts/build-loop.sh
-- scripts/lib/rubric-check.sh
-- test/skills/generate-reports.bash
-- test/skills/*/runner.bash
-- test/skills/subagent-context-delivery.bats
-- test/skills/code-review-context-delivery.bats
-- docs/decisions/022-claude-workflows-payload-in-cc-isolated.md
-- docs/failure-patterns.md
-- docs/working/research-2026-12-23-write-guard-write-detection.md
+- **Left open by the last review pass, all small:** the rule does not say
+  - whether a path the user names wins over an installed copy (it now counts only when there is none);
+  - what a run does when a required skill such as `fact-check` has no file at all (it is skipped and named, like any other);
+  - that a `docs/` file which sets review rules, such as `docs/UI_LAYOUT_GUIDELINES.md`, is read as of the target branch (`docs/constraints.md` already is);
+  - that an old install whose `~/.claude/skills` links into the reviewed checkout counts as not installed.
