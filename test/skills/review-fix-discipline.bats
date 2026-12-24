@@ -129,6 +129,17 @@ exits() {
   fi
 }
 
+@test "the chat synthesis and the batch workflow leave a loop's end to its exit conditions" {
+  local s r5
+  s="$REPO_ROOT/skills/code-review/references/chat-synthesis.md"
+  r5=$(awk '/^5\. \*\*merge\*\*/ { on = 1 } on && /^$/ { exit } on' "$s" | tr '\n' ' ' | tr -s ' ')
+  [ -n "$r5" ] || fail "chat-synthesis.md has no next-action rule 5"
+  echo "$r5" | grep -qF "Inside a review-fix loop, neither this rule nor rule 4 decides what comes next: the loop's own [exit conditions](../../../workflows/review-fix-loop.md#exit-conditions-iterations-13) do." \
+    || fail "next-action rule 5 does not leave a loop's next step to its exit conditions"
+  flat "$REPO_ROOT/workflows/parallel-worktrees.md" | grep -qF 'An item whose loop has ended merges to the target without waiting for the others.' \
+    || fail "parallel-worktrees.md step 4.2 does not merge an item once its loop has ended"
+}
+
 @test "pr-prep step 3d keeps a confirming pass confirming when its fact-check finds errors" {
   flat "$PRPREP" | grep -qF "a pass started without the flag does not become a loop pass when its fact-check finds errors; the skill's Fact-Check Gate says what runs next." \
     || fail "pr-prep step 3d lets a confirming pass turn into a loop pass"

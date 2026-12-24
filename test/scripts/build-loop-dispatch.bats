@@ -101,6 +101,17 @@ lock() { git worktree unlock "$1" 2>/dev/null; git worktree lock --reason "$2" "
     done
 }
 
+@test "the prompt allows the ready marker once the review-fix loop has ended on an exit condition, naming the workflow, on --start and on --prompt (brief 2026-12-23-review-loop-exit-texts)" {
+    ready
+    for c in --start --prompt; do
+    [ "$c" = --start ] || git -C "$W" commit -q --allow-empty -m "handoff: stopped: test"
+    dsp "$c" "$B"
+    [ "$status" -eq 0 ] || { show; return 1; }
+    l="$(printf '%s\n' "${lines[@]:3}" | grep -F -- '- "handoff: ready", ')"
+    [[ "$l" == '- "handoff: ready", once the review-fix loop has ended on one of the exit conditions in workflows/review-fix-loop.md and your final change sets '* ]] || { echo "got: $l"; show; return 1; }
+    done
+}
+
 @test "the prompt has a loop wait inside its turn, bounded, and its subagents return reports as text (brief 2026-11-19-loop-wait-rule)" {
     ready
     dsp --start "$B"
