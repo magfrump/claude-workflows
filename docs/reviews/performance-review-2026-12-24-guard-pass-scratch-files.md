@@ -1,152 +1,123 @@
-Commit: 0c8fab13
+Commit: 3dd981f9
 
 # Performance Review — feat/guard-pass-scratch-files
 
-**Scope:** `git diff main...HEAD`; only `hooks/guard-trusted-writes.py` runs on a hot path.
+**Scope:** `git diff main...HEAD` (hook code and its new test file)
 **Date:** 2026-12-24
-**Based on:** docs/reviews/code-fact-check-report-2026-12-24-guard-pass-scratch-files.md (in the worktree)
-
-No finding needs a fix before merge. Three are Low and one is Informational.
+**Based on:** shared4.md, three fact-check runs. They left the timing claim (run 1, claim 30) unverifiable.
 
 ### Data Flow and Hot Paths
 
-The guard is a new `python3` process on every Write, Edit, MultiEdit and Bash call, and Claude Code waits for it. The script is compiled from source each time, because a script run by path has no bytecode cache. The new check, `_in_own_scratch`, runs only for a file-tool path already judged soft. It runs before the web-marker check, so soft writes in unmarked sessions pay for it too.
+The hook is a fresh Python process on every Write, Edit, MultiEdit and Bash call, so this is a hot path at agent pace. The new check runs only when a file-tool path is already SOFT. Bash and non-soft writes pay only for compiling a longer script, because Python does not cache the byte code of a script it runs directly.
 
-**Measured cost per hook call** (whole process, main vs branch):
-- 40 interleaved rounds per case, medians in ms, at most one hook process at a time, against a fixture home.
-- The machine was heavily loaded (load average 55–66 on 16 cores). Wall-clock differences came out between −3 and +32 ms, with some faster on the branch, so they are noise. Use the CPU columns (user + system).
-- "Paired" is the median of the per-round differences. CPU differences under about 3 ms are not resolved by this run.
+**Measured cost.** Method: child CPU time (user + sys), old and new interleaved with alternating order, one hook process at a time, 60 pairs per case, Python 3.11.2. The machine was busy (load about 30 to 47 on 16 cores), so differences under about 2 ms in the whole-hook rows are noise.
 
-| Path | CPU main | CPU branch | CPU diff (paired) | Wall main → branch | Answer main → branch |
-|---|---|---|---|---|---|
-| Bash (`git status && ls -la`) | 57.3 | 58.7 | +1.3 (+1.6) | 109 → 112 | none → none |
-| File, not soft | 63.0 | 60.8 | −2.2 (−2.7) | 114 → 113 | none → none |
-| File, not soft, in scratch | 59.2 | 63.0 | +3.8 (+2.1) | 107 → 121 | none → none |
-| Soft, own scratchpad, marked | 56.5 | 64.5 | **+8.0 (+7.0)** | 111 → 117 | ask → none |
-| Soft, own job `tmp`, marked | 58.5 | 66.3 | **+7.8 (+7.2)** | 114 → 115 | ask → none |
-| Soft, elsewhere, marked | 58.0 | 63.4 | +5.3 (+4.9) | 121 → 120 | ask → ask |
-| Soft, elsewhere, unmarked | 60.0 | 63.6 | +3.6 (+4.5) | 126 → 123 | none → none |
-| Soft, own scratchpad, unmarked | 58.1 | 66.5 | **+8.4 (+7.0)** | 107 → 140 | none → none |
-| Soft, scratchpad, path about 2,000 folders deep, marked | 87.5 | 291.0 | +204 (+205) | 164 → 510 | ask → none |
+| Path | main, median ms | branch, median ms | Paired difference, median [quartiles] |
+|---|---|---|---|
+| Not soft (Write) | 53.10 | 53.78 | +1.17 [-4.53, +4.16] |
+| Bash, plain | 52.63 | 52.93 | -0.11 [-3.56, +4.60] |
+| Bash that asks | 52.72 | 52.51 | +0.26 [-3.43, +4.73] |
+| Soft, own scratchpad, marked session | 51.69 | 61.23 | +9.39 [+4.57, +13.36] |
+| Soft, own job `tmp`, marked | 53.25 | 58.89 | +4.84 [+1.32, +10.48] |
+| Soft, outside scratch, marked | 51.61 | 61.16 | +8.14 [+3.55, +13.88] |
+| Soft, outside scratch, unmarked | 52.33 | 60.32 | +6.25 [+2.44, +11.45] |
 
-**Where the time goes:**
+Parts, measured separately:
+- **Compiling the script** (80 runs): median 4.73 → 5.69 ms, minimum 3.29 → 4.13 ms. That is about **+0.8 to 1.0 ms on every call**, the only added cost for Bash and non-soft writes.
+- **`import hashlib`** (60 runs, on top of the hook's other imports): **+5.3 ms**, most of the soft-path cost.
 
-| Part | Cost | Paid by |
-|---|---|---|
-| Compiling the longer source (47,668 → 52,366 bytes) | 5.31 → 6.08 ms CPU, about +0.8 | every call, Bash included |
-| `import hashlib` | 4.5 ms CPU (min 3.4) | every soft file write with a usable session id |
-| The check itself, file directly in the scratchpad | 0.29 ms, 26 `lstat` calls | every soft file write with an absolute path |
-| The check itself, 10 folders deep | 0.7–0.8 ms | same |
-
-**Unbounded work:** I found none on paths the kernel accepts. The one super-linear cost is finding 3.
+**Unbounded work: none found.** The one cost that grows is path depth (finding 2). It peaks near the system's path-length limit.
 
 ### Findings
 
-#### 1. The scratch check runs before the marker check, so unmarked sessions pay for an answer they cannot use
+#### 1. Every soft write pays for the scratch check, even in a session that would not ask
 
 **Severity:** Low
-**Location:** `hooks/guard-trusted-writes.py:876`
-**Move:** Work that moved to the wrong place
-**Classification:** Micro / Hot path (hook on every tool call; this branch only for soft file writes)
+**Location:** `hooks/guard-trusted-writes.py:881` (cost at `:637`)
+**Move:** Work in the wrong place
+**Classification:** Micro / Hot path (once per soft file-tool call, not per item)
 **Confidence:** High
-**Baseline:** 58.1 ms CPU per call on main for a soft scratchpad write in an unmarked session (`bench.py`, 40 rounds, 2026-12-24)
+**Baseline:** 52.33 ms median CPU per hook call on main (soft, outside scratch, unmarked; 60 interleaved pairs, this review)
 **Legibility-target:** for-author
 **Evidence:**
 ```
         if tier == "soft" and not _in_own_scratch(fp, data):
             soft_gate(sid, f"this write targets a trusted-policy file ({name})",
 ```
-With no marker, `soft_gate` returns without an opinion whatever the scratch check says. The call still pays about 4–8 ms CPU for the hash import and the folder walk. The marker check is a single `os.stat`, measured at 0.011 ms. The cost is fixed per call and small next to a 57–63 ms hook.
-
-**Recommendation:** Optional. Read the taint state first and run the scratch check only when the gate would ask. Keep the check outside the Bash route, and keep an unreadable marker passing or asking exactly as it does now.
-
-#### 2. `import hashlib` is most of the added cost on a soft write
-
-**Severity:** Low
-**Location:** `hooks/guard-trusted-writes.py:634`
-**Move:** Hidden multiplications (a per-process import repeated on every call)
-**Classification:** Micro / Hot path (soft file writes only)
-**Confidence:** High
-**Baseline:** 4.5 ms CPU median for `import hashlib` after the guard's other imports (`extra.py`, 60 fresh processes, 2026-12-24)
-**Legibility-target:** for-author
-**Evidence:**
 ```
         import hashlib                    # here, not above: only a SOFT write needs it
 ```
-None of the guard's other imports loads it already. The deferred import is the right place for it: at the top of the file, every Bash call would pay the 4.5 ms. It also runs for soft paths nowhere near a scratch folder, because `_scratch_roots` builds every root before any prefix is compared.
+The check runs before `soft_gate` reads the web marker. A session that never fetched a page therefore spends about 6 ms more on each soft write, for an answer that is "no opinion" either way. This does not grow with data, and it is small beside a 50 ms process start and a model turn. Putting the import inside the function is right: it keeps the 5.3 ms off the Bash and non-soft paths.
 
-**Recommendation:** None needed. Finding 1's reordering would remove it from unmarked sessions. `_sha256` imports in 0.12 ms, but it is a private module, so I do not recommend it.
+**Recommendation:** No change needed before merge. If the file is edited again, running the scratch check only once the session is known to be marked or unreadable would remove the cost from unmarked sessions. I would not swap `hashlib` for the private `_sha256` module (no measurable import cost), because a private name can vanish in a Python release.
 
-#### 3. The folder walk grows faster than linearly with path depth
+#### 2. The `.git` search costs more on very deep paths, with a ceiling
 
-**Severity:** Low
-**Location:** `hooks/guard-trusted-writes.py:651-659`, called twice at `:684-685`; `root in written.parents` at `:683`
+**Severity:** Informational
+**Location:** `hooks/guard-trusted-writes.py:650-664`, called twice at `:688-689`
 **Move:** Asymptotic behaviour; size of N
-**Classification:** Macro in shape, but N is capped by the kernel's path limit on real paths / Hot path. Lowered from the matrix's High because realistic depth is about 1–15 folders.
+**Classification:** Macro in form (one `lstat` per folder level, each on a path as long as the level) / Hot path, held at Informational because N is capped and tiny in practice
 **Confidence:** High
-**Baseline:** 87.5 ms CPU per call on main for a path about 2,000 folders deep (`bench.py`, 40 rounds, 2026-12-24)
-**Legibility-target:** for-author
+**Baseline:** 79.43 ms median CPU on main for a scratch path 1,900 folders deep (60 interleaved pairs, this review)
+**Legibility-target:** for-orchestrator-synthesis
 **Evidence:**
 ```
     for d in path.parents:
         try:
             if not stat.S_ISDIR(os.lstat(d / ".git").st_mode):
-                return True
 ```
-Each level builds a path and does an `lstat` that the kernel resolves from the top. The walk runs once for the written path and once for the resolved one, even when they are the same. In-process medians for the check, beside `classify_path`, which main already runs:
 
-| Folders below the scratchpad | New check | `classify_path` |
-|---|---|---|
-| 1 (file directly in it) | 0.29 ms | 0.39 ms |
-| 10 | 0.82 ms | 0.44 ms |
-| 100 | 5.8 ms | 1.3 ms |
-| 1,000 | 134 ms | 17 ms |
-| 1,000, folders really exist | 679 ms | 193 ms |
-| about the path limit | 255 ms | 25 ms |
+| Folders below scratch | main ms | branch ms | Runs |
+|---|---|---|---|
+| 100 | 55.48 | 64.42 | 60 |
+| 250 | 57.6 | 76.8 | 7 |
+| 1,000 | 63.1 | 139.7 | 7 |
+| 1,900 | 79.43 | 266.20 | 60 |
+| 5,000 | 129.7 | 153.0 | 7 |
+| 10,000 | 295.6 | 372.2 | 7 |
 
-- A plain path past the limit stops early: 5,000 levels took 49 ms and returned False, so the ask stays.
-- One contrived shape avoids that early stop: a link in scratch to its own folder, repeated in the written path. 20,000 repeats took 1.1 s (`classify_path` 0.24 s) and returned False. The kernel would refuse to write such a path, and nobody types one by accident, so S1 puts it out of scope.
+The extra cost falls away past the path-length limit: the earlier `lstat(real)` then fails and the function returns before the search. What still grows at 5,000 and 10,000 is mostly path resolution that main already does. These folders did not exist on disk. The 250, 1,000, 5,000 and 10,000 rows used an unmarked session. At 100 levels the cost cannot be told apart from an ordinary scratch write.
 
-**Recommendation:** None needed at real depths. Skipping the second walk when `written == real` would halve the `.git` lookups in the common case, but saves well under 1 ms there.
+**Recommendation:** None. The worst case measured is about 0.2 s, at a depth no real tree reaches.
 
-#### 4. The added source is compiled on every call, Bash included
+#### 3. The new test file takes 17 to 31 s, about a third of it in two cases
 
 **Severity:** Informational
-**Location:** `hooks/guard-trusted-writes.py:89-105`, `:619-687`
-**Move:** Hidden multiplications
-**Classification:** Micro / Hot path (every Write, Edit, MultiEdit and Bash call)
-**Confidence:** Medium (the compile difference is measured; it is inside the noise of the whole-hook runs)
-**Baseline:** 5.31 ms CPU to compile main's version (`extra.py`, 150 interleaved rounds, 2026-12-24)
-**Legibility-target:** for-orchestrator-synthesis
-**Evidence:** `wc -lc`: main 800 lines, 47,668 bytes; branch 884 lines, 52,366 bytes.
+**Location:** `test/hooks/guard-scratch-pass.bats:567-582` in shared4.md's numbering (the first and third cases)
+**Move:** Hidden multiplication
+**Classification:** Micro / Cold path (test suite)
+**Confidence:** High for the times, which depend on machine load
+**Baseline:** 110.0 s wall and 91.4 s CPU for the existing `guard-trusted-writes.bats` (127 cases, one run, this review)
+**Legibility-target:** for-author
+**Evidence:**
+```
+  for n in setup.sh a/b.py "${SOFT_NAMES[@]}"; do expect_all '0 none' "$JOBTMP/$n"; done
+```
+Two timed runs took 31.0 s and 27.3 s wall, and 26.0 s and 27.8 s CPU. The per-case times of a third run add up to about 17 s. The whole tool-and-caller grid (6 hook runs per path) costs 3.6 s in the job-`tmp` case and 2.4 s in the scratchpad case. No other case exceeded 2.3 s. The file is marked `@category fast`; I found no stated time limit for that category.
 
-This is the only cost the change adds to Bash and non-soft calls: about 0.8 ms on a hook that takes about 57–63 ms CPU. It is a property of the whole file, not of this change.
-
-**Recommendation:** Nothing on this branch. If the hook's start-up time ever matters, moving the body into an importable module would let Python cache the compiled form. That needs its own review, because a cached file becomes another thing the gate trusts.
+**Recommendation:** None required. If suite time matters later, run the grid on one name per folder and a plain Write on the others.
 
 ### Endorsements
 
-- Bash calls never reach the new check, so their only added cost is compiling the longer file. `[fact-check: claim 17 — Verified]`
-- The check is called only for soft paths, and any error keeps the ask. `[fact-check: claim 32 — Verified]`
-- The new code inspects files only with `lstat` and `realpath` and opens none, so a pipe at the target should not block the hook. `[unverified — submitted as claim]`
+- The new functions are reached only from the file-tool branch, after `main` has returned for Bash. `[read: hooks/guard-trusted-writes.py, main() to end]`
+- The `.git` search reads no file contents; it only calls `lstat`. `[read: hooks/guard-trusted-writes.py:650-664]`
 
 ### Summary Table
 
 | # | Finding | Severity | Location | Confidence |
 |---|---|---|---|---|
-| 1 | Scratch check runs before the marker check | Low | `hooks/guard-trusted-writes.py:876` | High |
-| 2 | `import hashlib` is most of the soft-write cost | Low | `hooks/guard-trusted-writes.py:634` | High |
-| 3 | Folder walk super-linear in depth, bounded on real paths | Low | `hooks/guard-trusted-writes.py:651-659` | High |
-| 4 | Added source compiled on every call | Informational | `hooks/guard-trusted-writes.py:89-105`, `:619-687` | Medium |
+| 1 | Soft writes pay for the check even in unmarked sessions | Low | `hooks/guard-trusted-writes.py:881` | High |
+| 2 | `.git` search grows with depth, capped | Informational | `hooks/guard-trusted-writes.py:650` | High |
+| 3 | New test file takes 17 to 31 s | Informational | `test/hooks/guard-scratch-pass.bats` | High |
 
 ### Overall Assessment
 
-The performance posture is sound. The common paths (Bash and non-soft files) gain about 0.8 ms of compile time, which the whole-hook timings cannot resolve. Soft file writes gain about 4–8 ms CPU, mostly the hash import. In marked sessions, that cost buys the removal of a prompt that waits on a person. The only change worth considering is finding 1's reordering, and it is optional. No more profiling is needed for the decision; a quiet machine would give usable wall-clock figures.
+Nothing here should hold the merge. The change adds about 1 ms to Bash and non-soft calls, and roughly 5 to 9 ms to soft file writes, on a hook that already costs about 52 ms. The figures come from a loaded machine: the direction and rough size of the soft-path cost are clear, but not the exact milliseconds. An idle-machine run would sharpen them and would not change the verdict.
 
-Not measured: network or otherwise slow filesystems, macOS, and Python versions other than 3.11.2. The scripts are `bench.py`, `inproc.py` and `extra.py` in /tmp/claude-1000/s/408617057420/scratchpad/2026-12-24-guard-pass-scratch-files/perf1/. All probe processes have ended, the fixture folders are removed, and I changed nothing in the repository.
+I changed nothing in the repository, and my probes have ended. The scripts are `/tmp/claude-1000/s/408617057420/scratchpad/2026-12-24-guard-pass-scratch-files/perf2/bench.py` and `/tmp/claude-1000/s/408617057420/scratchpad/2026-12-24-guard-pass-scratch-files/perf2/parts.py`.
 
 ## Goal-Alignment Note
 - Success criterion (restated verbatim): a report in the performance-reviewer format, returned as the final message, that states the measured cost the change adds to a hook call on each path (soft, not soft, Bash) and any unbounded work.
-- Answered: yes, with CPU time as the reliable measure because machine load made wall-clock differences noise
-- Out of scope: the self-link path of finding 3 (a deliberately hostile shape, S1)
+- Answered: yes, all three paths measured and no unbounded work found
+- Out of scope: whether the guard's decisions are right
 - Escalate: nothing

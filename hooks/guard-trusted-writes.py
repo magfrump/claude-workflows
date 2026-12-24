@@ -91,19 +91,21 @@ Two tiers of policy path:
           `settings*.json` or `.git` at a worktree's root still asks (any case).
           Scratch (file tools only; Q-515): a SOFT path in this session's own scratch
           folder, or in the `tmp/` of the job folder that CLAUDE_JOB_DIR names
-          (`<config dir>/jobs/<id>/`, background sessions), gets no opinion. _scratch_roots() derives both from
-          what Claude Code gives the hook, never from the path it judges; another
-          session's folder and the rest of `jobs/` keep the ask. HARD is decided
-          first, so a link from scratch to a hook is still denied. The path must be
-          absolute, hold no `..`, and be inside the folder both as written and with
-          links resolved, and an existing file must be a regular one with one name (a
-          hard link may be a skill's other name). A path in a git worktree checked out
-          there keeps its ask: a `.git` that is not a real directory, in a folder
-          between the file and the scratch folder, that one included. A FULL CLONE
-          in scratch (its `.git` is a directory) is NOT caught, and neither is a scratch
-          folder that CLAUDE_CODE_TMPDIR puts inside a worktree. Anything that cannot
-          be read keeps the ask, and so does a Claude Code release that moves or
-          renames these folders.
+          (`<config dir>/jobs/<id>/`, background sessions), gets no opinion.
+          _scratch_roots() derives both from what Claude Code gives the hook, never from
+          the path it judges; another session's folder and the rest of `jobs/` keep the
+          ask. HARD is decided first, so a link from scratch to a hook is still denied.
+          The path must be absolute, hold no `..`, and be inside the folder both as
+          written and with links resolved, and an existing file must be a regular one
+          with one name (a hard link may be a skill's other name). A path in a git
+          worktree checked out there keeps its ask: a `.git` that is not a real
+          directory, in a folder between the file and the scratch folder, that one
+          included. Anything that cannot be checked keeps the ask, and so does a Claude
+          Code release that moves or renames these folders. NOT caught: a FULL CLONE in
+          scratch (its `.git` is a directory), or a checkout with no `.git`; a scratch
+          folder that itself lies inside a worktree (through CLAUDE_CODE_TMPDIR or the
+          config dir); and a policy-named file written there, then copied out by a Bash
+          command that does not name it (`cp -r <scratch>/x/. .`, TODO(N2)): no step asks.
 
 Bash is classified by command TEXT, so it can't resolve a path, and the shell can spell
 one many ways. The global tier is therefore decided by CO-OCCURRENCE in the text:

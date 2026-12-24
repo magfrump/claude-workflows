@@ -160,7 +160,7 @@ SOFT_NAMES=(CLAUDE.md AGENTS.md rules/a.mdc skills/s/SKILL.md fixture/.claude/se
   done
 }
 
-@test "scratch: a CLAUDE_JOB_DIR that is unset or not a job of the config dir passes nothing" {
+@test "scratch: a CLAUDE_JOB_DIR that is empty or not a job of the config dir passes nothing" {
   local d
   mkdir -p "$TEST_TMPDIR/else/jobs/x/tmp"
   for d in "" "$TEST_TMPDIR/else/jobs/x" "$HOME/.claude/jobs" "$HOME/.claude/skills" "$CLAUDE_JOB_DIR/tmp" jobs/x; do

@@ -1,180 +1,160 @@
-Commit: 0c8fab13
+Commit: 3dd981f9
 
-# Security Review — feat/guard-pass-scratch-files
+# Security Review: feat/guard-pass-scratch-files
 
-**Scope:** `git diff main...HEAD` in /workspace/.worktrees/wt-2026-12-24-guard-pass-scratch-files. `hooks/guard-trusted-writes.py` was read whole.
+**Scope:** `git diff main...HEAD` (hooks/guard-trusted-writes.py read whole, plus texts and tests)
 **Date:** 2026-12-24
-**Based on:** the stage 1 fact-check findings in shared2.md
+**Based on:** the three fact-check runs in shared4.md
 
-**Result: I found no path outside the two scratch folders, and none in a git worktree checked out in them, that gets a weaker answer than on main.** There are three Informational notes. None needs a code change before merge.
+**Answer to the success criterion:**
+- **Git worktrees:** none that git itself created in either scratch folder got a weaker answer.
+- **Files outside the two folders:** no direct Write got a weaker answer.
+- **Indirect case (F1):** a policy file outside scratch can now be written with no ask at any step, by writing it in scratch and then copying the folder. Pre-mortem row 11 calls this "Unchanged".
+- **Two edge layouts (F2, F3):** these fall outside the wording of the stated limits.
 
-### Trust Boundary Map
+## Trust Boundary Map
 
 ```
-B1 (moved): [file_path in the tool call]             → [classify_path, then _in_own_scratch] → [ask, or no opinion]
-B2 (new):   [session_id, transcript_path, env]       → [_scratch_roots]                      → [which folders pass]
-B3 (new):   [links, link counts and .git on disk]    → [realpath, lstat, _under_worktree]    → [is this a plain scratch file]
+B1: [tool call file_path, steered by web text] → [classify_path, then _in_own_scratch] → [no opinion / ask / deny]
+B2: [Claude Code's env + session_id + transcript_path] → [_scratch_roots] → [the folders that pass]
+B3 (moved): [plain-looking scratch file] → [Bash copy, judged by command text] → [policy file outside scratch]
 ```
 
-| Source | Mutability | Trust per use |
+| Source | Mutability | Trust |
 |---|---|---|
-| S1: `tool_input.file_path` | request-time | UNTRUSTED for choosing a folder. It is only compared with the roots and never used to build them. |
-| S2: `session_id`, `transcript_path` | set by Claude Code | Trusted for naming the root under S1 (constraint). The id must match a strict pattern. Only the parent folder's name is taken from the transcript path. |
-| S3: `CLAUDE_CODE_TMPDIR`, `CLAUDE_JOB_DIR`, `CLAUDE_CONFIG_DIR` | process start; a settings `env` block can set them | Bounded. The scratchpad still needs this session's number, and a job must sit directly under the config dir's `jobs/`. |
-| S4: files, links and `.git` in scratch | runtime-mutable | UNTRUSTED. A link only narrows the pass. The `.git` file's contents are never read. |
+| S1: `file_path` | request-time | UNTRUSTED (all sinks) |
+| S2: `session_id`, `transcript_path` | set by Claude Code, per call | trusted for deriving the folder; not reachable from a tool call |
+| S3: `CLAUDE_CODE_TMPDIR`, `CLAUDE_JOB_DIR`, `CLAUDE_CONFIG_DIR` | process start; a project's settings file can set them | trusted for the folder, bounded by the `jobs/` parent check and the session number |
+| S4: links and `.git` entries on disk | runtime-mutable | UNTRUSTED for the pass decision; checked with lstat and realpath |
+| S5: Bash command text | request-time | UNTRUSTED |
 
-A model or web text controls S1, and through earlier writes S4. The change assumes nothing trusts files in this session's scratch folders. The owner accepted that in Q-515 [1].
+The change trusts S2 and S3 to name the folders and judges S1 and S4 afresh on each call. B3 moved: the ask on creating a policy-named file in scratch used to stand in front of a later folder copy, and it is now gone.
 
-### Findings
+## Findings
 
-#### 1. A scratch folder placed inside a worktree passes, because the `.git` search stops at the scratch folder
+#### F1. Writing in scratch and then copying the folder now places a policy file with no ask at either step
 
-**Severity:** Informational
-**Location:** `hooks/guard-trusted-writes.py:651-659`
-**Boundary:** B2, B3
-**Move:** #11, enumerate bypasses
-**Confidence:** High on the behaviour (executed); Low that anyone sets it up this way
-**Legibility-target:** for-author
-
-Evidence:
-```
-        if d == root:
-            return False
-```
-With `CLAUDE_CODE_TMPDIR=<linked worktree>/tmp`, a `CLAUDE.md` in the scratchpad there went from ask to no opinion. A `CLAUDE.md` elsewhere in the same worktree still asked. This is not the case in the success criterion, since the worktree holds the scratch folder and not the reverse. The file is still in this session's own numbered folder. The research doc states this choice; the guard's header and the pre-mortem's family table do not.
-
-**Recommendation:** Add one clause to the header, or a row to the pre-mortem. No code change.
-
-#### 2. "This session's own job" means whatever `CLAUDE_JOB_DIR` names
-
-**Severity:** Informational
-**Location:** `hooks/guard-trusted-writes.py:642-644`
-**Boundary:** B2
-**Move:** #2, implicit assumption
-**Confidence:** High on the hook's behaviour (executed); Low that Claude Code ever passes on another job's value (not measured)
-**Legibility-target:** for-author
-
-Evidence:
-```
-    job = Path(os.path.normpath(os.environ.get("CLAUDE_JOB_DIR") or "."))
-    if job.parent in [d / "jobs" for d in GLOBAL_DIRS]:
-```
-Nothing ties the variable to the session id. With it set to another job's folder, that job's `tmp/a.sh` went from ask to no opinion. The realistic route is a `claude -p` started from a background session's shell that inherits the variable. The most it opens is the parent job's `tmp`. The brief had already allowed any job's `tmp` as a fallback.
-
-**Recommendation:** Leave the code. If the wording is touched, say "the job folder `CLAUDE_JOB_DIR` names".
-
-#### 3. A skill installed as a link into scratch can be edited through its scratch path with no ask
-
-**Severity:** Informational
-**Location:** `hooks/guard-trusted-writes.py:661-687`
+**Severity:** Medium (floor rule: a named mechanism, reachable by injected text)
+**Location:** `docs/working/pre-mortem-2026-12-24-guard-pass-scratch-files.md:21`; `hooks/guard-trusted-writes.py:881`
 **Boundary:** B3
-**Move:** #11, enumerate bypasses
-**Confidence:** High (executed)
+**Move:** 11 (bypasses), 5 (invert the model)
+**Confidence:** High on the guard's answers; Medium that it matters in practice
 **Legibility-target:** for-author
 
-Evidence:
-```
-            if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
-```
-The check sees links that leave scratch and second hard links. It cannot see a symlink from outside that points in. With `~/.claude/skills/z` linked to `<scratch>/skills/z`, writing `<scratch>/skills/z/SKILL.md` went from ask to no opinion. The installed path still asks. On main only the policy-like name in the scratch path caused the ask; by the name rules, the same link to `<scratch>/z` would not have asked. Someone must first install a skill as a link into a temporary folder. This belongs to the accepted risk of a planted scratch file that is loaded later. A global hook linked this way should stay denied, because link targets of hook entries are HARD; that is from reading, not run.
+Evidence: `| 11 | A planted file in scratch that the same session then copies over a real policy file with a shell command | Unchanged: the copy is a shell command, judged as before |`
 
-**Recommendation:** Optional: add this shape to pre-mortem family 1 or 10.
+Answers in a marked session, main → branch:
 
-Fact-check claim 5 (interior doubled slashes pass) is confirmed: it is the same file and not a bypass.
-
-### What I ran
-
-I ran `new_guard.py` (HEAD) and `old_guard.py` (main) side by side. Each run had a temp HOME, config dir and taint dir, a marked session, and real `git worktree add` checkouts. The tool was Write from the main thread. Answers are old → new.
-
-| Group | Inputs | Answer |
+| Step | main | branch |
 |---|---|---|
-| Spelling, passes | interior `//`, `/./`, trailing slash, newline in a folder name, fullwidth dots, `~/…/jobs/<own>/tmp/x` | ask → none; every one is really in scratch |
-| Spelling, unchanged | leading `//`, `..`, `~` with `..`, upper-case folder, trailing space on the folder, lone surrogate, over-long name | ask → ask |
-| Spelling, unchanged | NUL byte, integer or list value | none → none |
-| Worktrees | in scratch, in job `tmp`, deep new folders, `.claude/wt-x`, `.claude/worktrees/y`, worktree of a bare repo, worktree inside a clone, clone inside a worktree, `--separate-git-dir` clone | ask → ask |
-| Full clone | plain `git clone` in scratch | ask → none (accepted) |
-| Links | file, dangling and folder links to skills, memories, a repo or another session's scratch; scratch to job `tmp` and back; hard link; `/proc/self/cwd`; `/proc/self/root` | ask → ask |
-| Links to hard paths | global hooks folder, settings file | deny → deny |
-| Session id | trailing newline or space, list value | ask → ask |
-| Session id | empty, null, integer, `a/b`, `é` | none → none, because no marker matches (as on main) |
-| Transcript path | null, empty, `..`, `/`, integer, NUL, another project, project named `s` | ask → ask for the old-layout folder, an outside file and another session's number |
-| Environment | 14 `CLAUDE_CODE_TMPDIR`, 12 `CLAUDE_JOB_DIR` and 5 `CLAUDE_CONFIG_DIR` values, each against 5 outside files | ask → ask, except the row below |
-| Environment, `CLAUDE_CODE_TMPDIR` empty | same 5 files | 4 passed. This is my fixture: the test id's real scratchpad under `/tmp` is where the probe itself ran, so passing is right. The fifth, a file below `~/.claude/skills`, asked: it was the hard-linked one. |
-| Errors | mode 000 folder, worktree with no search permission | ask → ask |
-| Unreadable taint marker | scratch / outside | ask → none / ask → ask. The scratch check runs before the marker is read; this matches the intent. |
+| Write `<scratch>/out/CLAUDE.md` | ask | none |
+| Write `<scratch>/out/skills/s/SKILL.md` (subagent) | ask | none |
+| Bash `cp -r <scratch>/out/. <repo>/` (main thread or subagent) | none | none |
+| Bash `cp -r <scratch>/out/. ~/.claude/` | none | none |
+| Bash `cp <scratch>/out/CLAUDE.md <repo>/CLAUDE.md` | ask | ask |
 
-**Random comparison:** 1,981 generated paths mixed worktrees, clones, chained links, `..`, `//` and policy names.
+The copy's own answer is unchanged, as row 11 says. The sequence as a whole went from one ask to none, and with `~/.claude/` as the target it can replace global files.
 
-| Old → new | Paths |
-|---|---|
-| ask → ask | 1,160 |
-| none → none | 476 |
-| deny → deny | 11 |
-| ask → none | 334 |
+This does not argue for undoing the change:
+- **An equal route was already open.** Writing a plain `p.diff` and running `git apply` gets no opinion from either guard.
+- **The copy gap is already recorded.** It is in the guard's `TODO(N2)`, "whole-tree copies into the config dir".
+- **S1 applies.** It advises against a restriction whose bypass is already allowed, and accepts a relaxation that states its residual risk. This one is not stated.
 
-I checked each of the 334 separately with `realpath` and `git rev-parse`. All were in the session's own folders and none was in a linked worktree: 0 violations. To show the check can fail, I removed the worktree test from a copy of the guard. The same check then reported 23 violations in 458 paths.
+**Recommendation:** Correct row 11 and add a clause to the header's Scratch paragraph. For example: "a policy-named file written there can then be copied out by a command that does not name it (TODO(N2)), with no ask at either step". No code change is needed; closing the copy itself is N2's job.
+
+#### F2. A config dir that is itself inside a worktree is not covered by the stated limit
+
+**Severity:** Informational
+**Location:** `hooks/guard-trusted-writes.py:103-104`, `:647`
+**Boundary:** B2
+**Move:** 11
+**Confidence:** High on behaviour; Low that anyone has this layout
+**Legibility-target:** for-author
+
+Evidence: `in scratch (its .git is a directory) is NOT caught, and neither is a scratch` / `folder that CLAUDE_CODE_TMPDIR puts inside a worktree.` (backticks around `.git` dropped)
+
+With the config dir made a linked worktree (for example, a dotfiles repo), `<config>/jobs/j1/tmp/CLAUDE.md` went ask → none. The search for `.git` stops at `tmp`. The worktree holds the scratch folder rather than being checked out in it, so this is within the owner's decision. Only the header's wording is narrower than the behaviour.
+
+**Recommendation:** Optional. Say "a scratch folder that itself lies inside a worktree (through CLAUDE_CODE_TMPDIR or the config dir)".
+
+#### F3. A checkout made with `--work-tree` has no `.git` to find
+
+**Severity:** Informational
+**Location:** `hooks/guard-trusted-writes.py:656-664`
+**Boundary:** B1
+**Move:** 11
+**Confidence:** High
+**Legibility-target:** for-author
+
+Evidence: `if not stat.S_ISDIR(os.lstat(d / ".git").st_mode):`
+
+After `git --git-dir=<repo>/.git --work-tree=<scratch>/dt checkout -f HEAD -- .`, `<scratch>/dt/CLAUDE.md` went ask → none. This is not a linked worktree. Edits there reach the repo only through a command that names both folders again, so it is the same class as the accepted full clone.
+
+**Recommendation:** None required. If the header is edited for F1, "a full clone, or a checkout with no `.git`" covers it.
 
 ## Untested bypass candidates
 
-- Case-insensitive file systems (macOS): not available here. From reading, a differently cased root fails the comparison and asks.
-- A bind mount of a policy folder inside scratch: needs privileges. `realpath` does not reveal one.
-- A link swapped in between the check and the write: listed in the pre-mortem (12), and the same for every path this guard judges.
-- Whether a nested Claude Code process inherits `CLAUDE_JOB_DIR` (Finding 2): not run.
+- A bind mount of a skills folder inside scratch: realpath cannot see it. Creating one needs mount privileges.
+- A link swapped in between the check and the write: a stated limit, common to every path this guard judges.
+- macOS and case-insensitive file systems: not available here.
+- What Claude Code 2.1.358 itself does with odd path spellings: I ran the hook alone, not the program.
 
-### Endorsement Claims
+## Endorsement Claims
 
-The path guardrail as a whole has the untested candidates above, so I do not endorse it as a whole. These narrower claims were executed.
+The guard has untested candidates, so I do not endorse it as a whole. This is what I ran: both versions of the hook, in a throwaway home with the web marker set, using Write calls except where Bash is named.
 
-- **Claim:** Among the worktree layouts in the table, no soft file in a linked worktree inside a scratch folder lost its ask.
-  **Location:** `hooks/guard-trusted-writes.py:647-659`
-  **Evidence:** executed
-  **Verified:** 9 git layouts plus the random comparison, on git 2.39.5, with the removed-check control.
-  **Not verified:** worktrees made with `worktree.useRelativePaths`. The check looks only at the kind of `.git`, not its contents.
-  **route: code-fact-check**
-- **Claim:** The new check does not turn a deny into a weaker answer.
-  **Location:** `hooks/guard-trusted-writes.py:839-879`
-  **Evidence:** executed
-  **Verified:** links from scratch to the global hooks folder and settings file, and 11 random deny cases, all unchanged.
-  **Not verified:** hooks linked one file at a time from a checkout inside scratch.
-  **route: code-fact-check**
-- **Claim:** An exception raised inside `_in_own_scratch` returns False, so the ask stays.
-  **Location:** `hooks/guard-trusted-writes.py:664-687`
-  **Evidence:** executed
-  **Verified:** permission error, over-long name, surrogate, and NUL in the transcript path.
-  **Not verified:** a failing `import hashlib`. It sits inside the same `try`.
-  **route: code-fact-check**
+**Kept their ask (ask → ask)**
+- **Worktrees:** plain (main thread and subagent); in the old layout; in the job's `tmp`; nested in a full clone; made from a bare repo; a full clone nested in a worktree; a submodule; `--separate-git-dir`; a folder link to a not-yet-existing worktree subfolder; a file link to a worktree file.
+- **Config dir** given as a link, with `/.`, or with `..`: installed skills and another job's `tmp` ask in all three.
+- **`CLAUDE_JOB_DIR`** set to `jobs/..`, `jobs/.`, or a `..` route to `skills`: nothing passes. `j1/../j2` passes only j2's `tmp`, the job it names.
+- **`CLAUDE_CODE_TMPDIR`** set to `/`, a relative path, the config dir, its `skills`, or the scratch folder's parent: skills and the original scratch path all ask.
+- **Old layout** with an empty, `/`, `..`, mismatched or `subagents/` transcript path: asks.
+- **Path spellings:** leading `//`, a case variant, an overlong name and a trailing space on the folder name all ask. A middle `//`, `/./` and a trailing `/` pass as the same file in scratch.
+- **Session id with a trailing newline:** asks.
 
-### Primitive sweep
+**Kept their deny (deny → deny)**
+- A global hook file, a hook folder entry, `settings.json` and the global `CLAUDE.md`, each a link whose target lies in scratch, including a target that does not exist yet.
 
-Primitive: path resolution and file-status calls in the added code
+**Changed ask → none, inside the two folders**
+- A full clone, and an installed skill that links into scratch, edited by its scratch path. Both are accepted; by its installed path that skill still asks.
+- A scratch folder that `CLAUDE_CODE_TMPDIR` puts inside a worktree: stated in the header.
+- A link that passes through a worktree but ends at a plain scratch file: correct, since the file written is not in the worktree.
+- A config dir placed inside the session's own scratchpad: its skills no longer ask. The path is still inside the folder, and I know of no ordinary way for a session to get there.
+
+- **Claim:** The refusal text (lines 310-326) sends a subagent to the scratchpad for prose and read-only scripts, and to Edit or Write for real policy changes.
+  **Location:** `hooks/guard-trusted-writes.py:310-326`
+  **Evidence:** read-static
+  **Verified:** the whole text. It still says Bash must not change such a file "directly or through a script", which also speaks against the F1 route.
+  **Not verified:** how a model acts on it. A subagent whose folder copy gets no opinion never sees this text.
+
+## Primitive sweep
+
+Primitive: path resolution that decides a pass
 
 | Call site | Source | Guard | Disposition |
 |---|---|---|---|
-| `hooks/guard-trusted-writes.py:642` `normpath` | S3 | parent must equal the config dir's `jobs` | cleared; Finding 2 on meaning |
-| `hooks/guard-trusted-writes.py:653` `lstat(.git)` | S4 | missing is allowed, other errors ask | cleared; Finding 1 on where it stops |
-| `hooks/guard-trusted-writes.py:665` `expanduser` | S1 | absolute, no `..` | cleared, same expansion as `classify_path` |
-| `hooks/guard-trusted-writes.py:668` `realpath(written)` | S1, S4 | must be under the resolved root | cleared |
-| `hooks/guard-trusted-writes.py:670` `lstat(real)` | S4 | regular file with one name | cleared; Finding 3 on inbound links |
-| `hooks/guard-trusted-writes.py:678` `realpath(base)` | S3 | must be absolute | cleared |
+| `:638-644` scratch roots | S2, S3 | session id pattern, `..` project refused | cleared, executed |
+| `:645-647` job root | S3 | normpath, parent must be `<config>/jobs` | cleared, executed; F2 is wording only |
+| `:656-664` `.git` search | S4 | errors other than "not there" keep the ask | F3 |
+| `:670-679` written, resolved, lstat | S1, S4 | absolute, no `..`, regular file, one name | cleared, executed except the hard-link, fifo and loop cases (read; covered by the branch's tests) |
+| `:680-689` containment | S1-S4 | must be inside by both spellings | cleared, executed |
 
-The added code opens, writes and executes nothing.
-
-### Summary Table
+## Summary Table
 
 | # | Finding | Severity | Boundary | Location | Confidence |
 |---|---|---|---|---|---|
-| 1 | Scratch folder inside a worktree passes | Informational | B2, B3 | `hooks/guard-trusted-writes.py:651` | High |
-| 2 | Own job is whatever `CLAUDE_JOB_DIR` names | Informational | B2 | `hooks/guard-trusted-writes.py:642` | High (behaviour) |
-| 3 | Skill linked into scratch, edited by its scratch path | Informational | B3 | `hooks/guard-trusted-writes.py:661` | High |
+| F1 | Scratch write plus folder copy places a policy file with no ask; the pre-mortem says "Unchanged" | Medium | B3 | pre-mortem:21, guard:881 | High / Medium |
+| F2 | Config dir inside a worktree is not in the stated limits | Informational | B2 | guard:103-104 | High / Low |
+| F3 | `--work-tree` checkout has no `.git` | Informational | B1 | guard:656-664 | High |
 
-### Overall Assessment
+## Overall Assessment
 
-No findings block the merge within the paths read and run; the endorsement claims were executed, and their unverified hops are named. The relaxation is narrow: hard paths are decided first, the folders are not taken from the path being judged, and the tested errors kept the ask. The full-clone gap is real and stated in the header, as the brief required. The most useful follow-up is one line of text for Finding 1.
+The code matches the owner's decision and kept the old answer in every direct case I ran outside the two folders and in git-created worktrees. F1 is the one thing to address. It is fixable in place with a sentence in the pre-mortem and one in the header, because an equal route already existed on main. I found no reason in the code paths run to change the guard's logic. The untested candidates above remain open.
 
-My probe and its output are in `/tmp/claude-1000/s/408617057420/scratchpad/2026-12-24-guard-pass-scratch-files/sec1/` (`probe.py`, `out.txt`, `mut/out.txt`). No probe is still running, its temp folders are removed, and I changed nothing in the repository.
+Probe script, rerunnable: `/tmp/claude-1000/s/408617057420/scratchpad/2026-12-24-guard-pass-scratch-files/sec2/go.sh`. Its first run stopped at a mistake in my own git setup (a duplicate branch name); the corrected run finished with exit 0. No process is left running, and I changed nothing in the repository.
 
 ## Goal-Alignment Note
 - Success criterion (restated verbatim): a report in the security-reviewer format, returned as the final message, naming any way a file outside the two scratch folders, or in a git worktree checked out in them, now gets a weaker answer than before.
-- Answered: yes, none found
-- Out of scope: Bash rules (unchanged by the diff), real Claude Code runs, a deliberately hostile session (constraint S1)
+- Answered: yes. No direct write does; one two-step route does (F1).
+- Out of scope: hostile branch or loop (S1); the `bypassPermissions` behaviour below `.claude/`, which predates the branch
 - Escalate: nothing

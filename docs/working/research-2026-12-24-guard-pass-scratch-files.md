@@ -8,7 +8,7 @@
 ## Summary
 
 1. **Both folders can be worked out from what Claude Code gives the hook**, so the case the brief allowed for, passing any job's `tmp` folder, was not needed. Only this session's scratchpad and this session's own job pass.
-2. **All 37 recorded file stops now pass, and nothing else changed.** Of 4,859 recorded file writes, 120 go from "ask" to no opinion, all in the two folders. No shell command's answer changed.
+2. **All 37 recorded file stops now pass, and nothing outside the two folders changed.** Of 4,859 recorded file writes, 120 go from "ask" to no opinion, all in the two folders. No shell command's answer changed.
 3. **If a Claude Code release moves the folders, the asks come back.** Nothing opens up.
 4. **Found on the way, not changed here:** on Claude Code 2.1.358 the guard's ask does not stop a Write below a `.claude/` folder in `bypassPermissions` mode. See "For the dev cycle".
 
@@ -68,7 +68,7 @@ Constraints used. Hard: H1 (a gate's logic does not come from what a session can
 
 ## Checks
 
-- **Tests:** `test/hooks/guard-scratch-pass.bats`, 24 cases. On the old guard the 7 "passes" cases and the pass half of the worktree case fail; the 16 others pin what must not change. Each path is tried with Write, Edit and MultiEdit, from the main conversation and from a subagent.
+- **Tests:** `test/hooks/guard-scratch-pass.bats`, 24 cases. On the old guard the 7 "passes" cases and the pass half of the worktree case fail; the 16 others pin what must not change. The names in both folders, another session's folder and the job's `state.json` are tried with Write, Edit and MultiEdit, from the main conversation and from a subagent; the other paths with a Write from the main conversation.
 - **Replay** of every recorded call in this project's transcripts through the old and new guard, each session marked as having fetched a page. The job folder was supplied for the two sessions whose transcripts name it. [observed]
 
 | Recorded calls | Same answer | Changed |
@@ -79,7 +79,7 @@ Constraints used. Hard: H1 (a gate's logic does not come from what a session can
 | of these, the 268 it asks about | all, run through the whole hook as main conversation and as subagent | 0 |
 
   What the replay misses: many old scratch folders are gone, so a link or worktree that once stood there is not seen.
-- **Real Claude Code 2.1.358** (fake API, `acceptEdits` mode, marked session). With the old guard, writes to the session's own scratchpad were refused by the hook. With the new one the hook no longer refuses them (in this mode Claude Code itself then did, as outside the working folder), and another session's scratchpad and a project's `CLAUDE.md` still are. In `bypassPermissions` mode the scratchpad writes are stopped with the old guard and land with the new. For the job folder this run shows nothing: Claude Code's own check on `.claude` paths refuses it first in that mode. The job folder rests on the tests, the replay and the background-session measurement.
+- **Real Claude Code 2.1.358** (fake API, `acceptEdits` mode, marked session). With the old guard, writes to the session's own scratchpad were refused by the hook. With the new one the hook no longer refuses them (in this mode Claude Code itself then did, as outside the working folder), and another session's scratchpad and a project's `CLAUDE.md` still are. In `bypassPermissions` mode the scratchpad writes are stopped with the old guard and land with the new. For the job folder neither mode shows anything: in `acceptEdits` Claude Code's own check on `.claude` paths refuses it first, and in `bypassPermissions` it is written with either guard. The job folder rests on the tests, the replay and the background-session measurement.
 
 ## Prior art
 
@@ -102,6 +102,7 @@ Constraints used. Hard: H1 (a gate's logic does not come from what a session can
 **After the release, check that it works.** In a session that has fetched a page, have an agent Write a file named `AGENTS.md` in its scratchpad: no prompt from the guard. Then have it Write `AGENTS.md` in a throwaway folder outside scratch: the guard still asks. Over a week, count the guard's asks by path, as in "Repeating the count" of `docs/working/research-2026-12-23-auto-approve-widening.md`. Expected: none in the session's own scratchpad or job folder, unless the file is in a worktree there.
 
 **What would show it was a mistake:**
+- A policy file that reached a repository or the config folder by a folder copy out of scratch. Before this change the Write into scratch asked; now no step does (pre-mortem, family 11).
 - A session that loaded instructions or settings an agent had planted in a scratch folder.
 - A change that reached main from a full clone in scratch and was not noticed in review. The guard does not catch a full clone.
 - Asks on plain scratch paths again after a Claude Code update: the folder rule moved, and `_scratch_roots` needs the new one.
