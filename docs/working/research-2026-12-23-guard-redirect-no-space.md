@@ -5,7 +5,7 @@
 - **Goal**: Make the write guard stop a shell write to a bare instruction-file name when no space comes before the name.
 - **Problem framing**: the guard's list of characters that may stand before the name is shorter than the shell's. Considered and discarded: "the guard should work out which file a command writes" (a shell reader inside an enforcement file; one was withdrawn after three review passes, Q-048, an earlier try at exempting some worktrees).
 - **Project state**: this branch delivers the wider pattern, its tests and the owed entries · standalone, from the last review pass of the loops-stuck-on-approval work · not blocked (cite: docs/working/briefs/2026-12-23-guard-redirect-no-space.md)
-- **Task status**: in-progress (built; review loop next)
+- **Task status**: complete (built and reviewed)
 
 ## What exists
 
@@ -33,7 +33,7 @@ Longer strings were tried by hand (`spell.sh.txt` beside it): `${D}`, `$(git rev
 
 - What was stopped stays stopped: the change only adds alternatives to one pattern. [observed: 58,235 recorded commands, none went from stopped to passed]
 - An unmarked session gets no opinion. [observed, pinned]
-- The hard rules, the file tools and the refusal's text do not change. [observed: the diff]
+- The hard rules and the file tools do not change. The subagent's refusal gains one clause: which names a scratch file must not have. [observed: the diff]
 
 ## Prior art
 
@@ -58,7 +58,7 @@ Prior pruning grep: no matches found for [guard, redirect, regex] about this pat
 
 **Constraints.** Hard: C1, each spelling the brief names is stopped (success: `>CLAUDE.md`, `>>AGENTS.md` and `>CLAUDE.local.md` ask); C2, nothing stopped today passes (success: a replay of recorded commands shows no such change); C3, no command the existing tests let through is stopped unless it writes such a file (success: the existing suites pass unchanged, and `echo x >MY-CLAUDE.md` gets no opinion); C4, tested without a live session (repo H3; success: bats passes in the sandbox). Soft: C5, friction in proportion (repo S1); C6, small, one mechanism (repo S3, S8).
 
-"Newly stopped" counts recorded commands from this project's transcripts (58,204 distinct at the time; `measure.py.txt`). Each holds the name in prose or in a search, so each is a false stop.
+"Newly stopped" counts recorded commands from this project's transcripts (58,204 distinct at the time; `measure.py.txt`). Each holds the name in prose, a search, a read or an argument, so each is a false stop.
 
 | # | Candidate | C1 | C2 | C3 | C4 | Newly stopped | C6 | Verdict |
 |---|---|---|---|---|---|---|---|---|
@@ -95,7 +95,7 @@ No existing test's expectation changed, and the guard's three suites pass.
 
 1. The failing tests. 2. The pattern and the header. 3. The live run. 4. The failure-pattern entries. 5. pr-prep's review-fix loop. Order: 1 → 2 → [3, 4] → 5.
 
-Failures to prevent: a stop that is lost (replay); ordinary work refused (the pinned reads, the counts); a slow pattern (it stays linear; 128 KiB of `>` takes about twice as long as before, 11 ms against 5, and `&` or `|` alone about the same, by the performance review).
+Failures to prevent: a stop that is lost (replay); ordinary work refused (the pinned reads, the counts); a slow pattern (it stays linear; 128 KiB of `>` takes two to three times as long as before, about 12 ms against 5, and `&` or `|` alone about the same; the whole hook takes about 44 ms either way, by the two performance reviews).
 
 **Rollback:** `git revert` of the merge, then an image release (a bare host re-runs `install.sh`). No state is kept.
 
@@ -125,8 +125,8 @@ It is June 2027 and the change failed. What happened?
 ## Results
 
 - **Live run** (`runs/guard-redirect-no-space-2026-12-23/`, real Claude Code 2.1.358, and 2.1.357 before the last comment edits, fake API, a stub shell, `acceptEdits` mode): with the old guard, `echo x >CLAUDE.md` reached the shell from both callers with no prompt. With the new one, the main thread is prompted and the subagent gets the refusal. [observed]
-- **Replay** of 58,235 recorded commands through both guards: 5 went from no opinion to stopped (those above), and no other answer changed. [observed]
-- **Guides** (criterion 5): `guides/sandbox-tool-map.md`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md` and the README speak of naming, or writing to, an instruction or policy file. None speaks of a space, so none needed an edit. [observed]
+- **Replay** of 58,235 recorded commands through both guards: 5 went from no opinion to stopped (those above), and no other answer changed. The same 5 of 58,943 with the final guard (`results/replay.txt`). [observed]
+- **Guides** (criterion 5): `guides/sandbox-tool-map.md`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md` and the README speak of naming, or writing to, an instruction or policy file. None speaks of a space, so none needed an edit for that. The bare-host guide said only an obfuscated write gets past the guard; it now names two ordinary ones. [observed]
 
 ## The owed failure-pattern entries
 
@@ -166,7 +166,7 @@ Last verified: 2026-12-23
 1. **The roadmap item for this gap can close**, and with it the five owed failure-pattern entries.
 2. **To file: the guard does not know some ordinary edits as writes.** In a marked session a Python heredoc (`python3 - <<'EOF'` with a `write_text` or an `open(..., 'w')`), `perl -i -pe`, `sed --in-place`, `sed 's/a;/b/' -i` and `patch` can change a bare `CLAUDE.md` with no question asked, before this branch too. The security review found it and ran each form. The heredoc matters most, because agents here edit files that way: it found one recorded command that edited this repo's own `CLAUDE.md` so (whether that session was marked was not checked).
    - It is `WRITE_PRIMITIVE`, not the name, so it is not in this branch: that pattern also feeds the hard rules, which the brief leaves out. It can share a unit with the known `node/... -c` misreading and with the pattern's quadratic time on repeated `sed`, `python` or `dd` on one line.
-   - Measure first: 38 recorded Python heredocs name one of these files and hold a write, most of them ordinary edits of another file, and all would be stopped.
+   - Measure first: 39 recorded Python heredocs name one of these files, hold a write and get no opinion today, most of them ordinary edits of another file. If a heredoc counted as a write, 28 would be stopped, 18 of them by the hard rules in any session; the other 11 hold the name after a backtick, `(` or `:`.
    - The deferral it falls under (override log, 2026-09-21, A8) is to be reopened at "the next change to WRITE_PRIMITIVE, or any live bypass seen via one of these commands".
    - The characters left open before the name need no unit: each is a rare form, and closing them costs refusals of ordinary text (candidates 4 and 5).
 3. **After the next release**, the guard in the image should ask about `echo x >CLAUDE.md` in a marked session; the live script shows how to check.

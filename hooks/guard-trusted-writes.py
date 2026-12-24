@@ -122,6 +122,7 @@ one many ways. The global tier is therefore decided by CO-OCCURRENCE in the text
           A bare CLAUDE.md, CLAUDE.local.md or AGENTS.md counts at the start of the
           command, or after whitespace, a quote, a backslash, `=`, `/`, `{`, `}`, `,`,
           `)` or a redirect operator with no space (`>`, `>>`, `>|`, `>&`, zsh's `>!`).
+          A `>` that closes a tag or an arrow in prose (`<code>CLAUDE.md`) counts too.
           After any other character it gets no opinion. Most of those make another
           name (`MY-CLAUDE.md`) or a mention (`HEAD:CLAUDE.md`, a backtick or `(` in
           prose), but some still write the file, among them: an expansion that ends in
@@ -301,11 +302,12 @@ SUBAGENT_BASH = (
     "the file, run the read and the write as two separate commands; if a read is refused on "
     "its own, use the Read tool. Put prose that names the file (a brief, a commit message), or "
     "a script that only reads it, in a file with the Write tool and pass that file by path, as "
-    "in `git commit -F <file>`. Keep that file in your scratch directory, not named like an "
-    "instruction file and not below a folder named .claude, skills, memories, commands or agents: there a Write can ask too. If the "
-    "command does change a policy file, make that change with the Edit or Write tool, where the "
-    "owner can be asked. If no one may be there to answer, leave the file as it is, go on with "
-    "the rest, and name the change in your report.")
+    "in `git commit -F <file>`. Keep that file in your scratch directory, not named "
+    "CLAUDE.md, CLAUDE.local.md, AGENTS.md or *.mdc and not below a folder named .claude, "
+    "skills, memories, commands or agents: there a Write can ask too. If the command does change "
+    "a policy file, make that change with the Edit or Write tool, where the owner can be asked. "
+    "If no one may be there to answer, leave the file as it is, go on with the rest, and name the "
+    "change in your report.")
 
 def soft_gate(sid: str, what: str, review: str, subagent_bash: bool = False):
     """Ask for a SOFT write when the session is web-tainted, or when its taint
@@ -611,6 +613,8 @@ def classify_path(fp: str) -> str:
 #   - a globbed or quoted `.claude` name: `~/.clau*/settings.json`,
 #     `~/.cl""aude/...`, `D=.cl; ~/${D}aude/...`, `~/.claude/"settings".json`,
 #     `hoo"ks"`;
+#   - a bare instruction-file name the text does not hold whole, in any folder:
+#     `{CLAUDE,AGENTS}.md`, `*.md`, `CLAU""DE.md`;
 #   - `/opt/claude-workflows/hooks/...` (the payload, by its real path);
 #   - whole-tree copies into the config dir: `cp -r dir/. ~/.claude/`,
 #     `rsync -a dir/ ~/.claude/`, `cd ~/.claude && cp /tmp/p/* .`. These

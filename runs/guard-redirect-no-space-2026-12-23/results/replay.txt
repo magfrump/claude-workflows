@@ -1,0 +1,5 @@
+distinct commands: 58943
+hard -> hard: 454
+soft -> soft: 227
+no opinion -> soft: 5  CHANGED
+no opinion -> no opinion: 58257
