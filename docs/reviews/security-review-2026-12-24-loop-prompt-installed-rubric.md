@@ -1,195 +1,176 @@
-Commit: b0306366
+Commit: f70833eb
 
-# Security Review — fix/loop-prompt-installed-rubric
+# Security Review — fix/loop-prompt-installed-rubric (confirming pass)
 
-**Scope:** `git diff 4e7d61e5..HEAD`, whole branch (8 files), in `/workspace/.worktrees/wt-2026-12-24-loop-prompt-installed-rubric`
+**Scope:** `git diff 4e7d61e5..HEAD`, whole branch at f70833eb, in `/workspace/.worktrees/wt-2026-12-24-loop-prompt-installed-rubric`
 **Date:** 2026-12-24
-**Based on:** the pass 1 fact-check summary in shared.md (0 Incorrect, 0 Stale, 3 Mostly Accurate)
+**Based on:** the three-replicate fact-check results in shared2.md (0 Incorrect, 0 Stale); pass 1's rubric and security review
 
 ### Trust Boundary Map
 
 ```
-B1 (moved):     [branch's skills/code-review/references/rubric.md] → [loop prompt line, build-loop.sh:2479]        → [loop's severity and row-closing decisions]
-B2 (moved):     [branch's scripts/lite-review.py]                  → [workflow text, drift check step]             → [verdict on the loop's own fix commits]
-B3 (unchanged): [branch's workflows/*.md]                          → [router skill, "handoff: ready" prompt line]  → [loop's exit decision]
-B4 (unchanged): [branch's diff, .gitattributes, git config]        → [git diff in installed lite-review.py]        → [text the drift model reads]
+B1 (moved):     [branch's skills/code-review/references/rubric.md] → [loop prompt line, build-loop.sh:2479]                → [loop's severity and row-closing decisions]
+B2 (moved):     [branch's scripts/lite-review.py]                  → [drift-check step, pr-prep.md 3c / review-fix-loop.md] → [check of the loop's own fix commits]
+B3 (unchanged): [branch's workflows/*.md]                          → [router skill, "handoff: ready" prompt line]          → [which steps the loop runs and when it stops]
+B4 (unchanged): [branch's diff and .gitattributes]                 → [git diff in the installed lite-review.py]            → [text the drift model reads]
+B5 (new):       [loop-written "Fix-commit drift check:" line]      → [rubric_parse, scripts/lib/rubric-check.sh]           → [gate's advisory rubric lines]
 ```
 
 ```
-S1: branch's rubric.md, workflows, scripts      — runtime-mutable (the loop edits them) — UNTRUSTED as rules or code that judge the branch; trusted as review subject
-S2: installed payload under ~/.claude            — deploy-time — trusted for rules and exec. In this container it links to /opt/claude-workflows, root-owned; a write test on rubric.md failed for this uid
-S3: heredoc values ($a, $DIR, $MAIN_SHA, …)      — request-time — not changed by the diff; printed as text by cat
-S4: branch's .gitattributes / checkout git config — runtime-mutable — UNTRUSTED as a source of check logic (H1)
+S1: branch's rubric.md, workflows, scripts — runtime-mutable — UNTRUSTED as rules or code that judge the branch; trusted as review subject
+S2: installed payload under ~/.claude      — deploy-time     — trusted for rules and exec (links to root-owned /opt/claude-workflows; lite-review.py is not writable by this uid)
+S3: --range value the loop types           — request-time    — passed as one argv element; UNTRUSTED for correctness (an honest slip can name the wrong range)
+S4: branch's .gitattributes                — runtime-mutable — UNTRUSTED as a source of check logic (H1)
+S5: rubric text the loop writes            — runtime-mutable — UNTRUSTED toward the parser
+S6: transcripts read by the research script — runtime-mutable — UNTRUSTED for exec; read as text and JSON only
 ```
 
-The diff moves two inputs (the rubric rules and the drift script) from the branch to the installed copy, as H1 asks. It adds no parser, privilege or network access. It assumes the loop obeys the prompt text; nothing verifies which copy was read. S1 (honest slips) accepts that.
+The diff moves two inputs that judge a branch (the rubric rules and the drift script) from the branch to the installed copy, as H1 asks. It adds no privilege, network access or enforcing parser. Nothing verifies which copy a loop read, which S1 (honest slips, not hostile loops) accepts.
 
 ### Findings
 
-#### 1. The loop's exit rules, and the rubric links beside them, still resolve to the branch's copy
+#### 1. A drift check over an empty range exits 0, so the new "not done" rule does not cover it
 
-**Severity:** Medium
-**Location:** `scripts/build-loop.sh:2489`; also `workflows/review-fix-loop.md:67`, `skills/pr-prep/SKILL.md:19-21`
-**Boundary:** B3 (and B1 through the links)
-**Move:** 1 (trace trust boundaries), 5 (invert the control)
-**Confidence:** Medium. The path is certain. Harm needs a branch that edits these workflows and a loop that follows its own edit.
+**Severity:** Informational
+**Location:** `workflows/review-fix-loop.md:180-182`; `scripts/lite-review.py:303-306` (script unchanged by this branch)
+**Boundary:** B2
+**Move:** 3 (error path)
+**Confidence:** High on the mechanism (executed); Low that it causes harm
 **Legibility-target:** for-author
 
 **Evidence:**
 
-`scripts/build-loop.sh:2489`
-> - "handoff: ready", once the review-fix loop has ended on one of the exit conditions in workflows/review-fix-loop.md and your final change sets your brief's Status line from open to done;
+`workflows/review-fix-loop.md:180-182` (sentence starts mid-line 180)
+> When there is no installed script, or it
+> exits non-zero, say so in the rubric under its `**Scope:**` line
+> (`Fix-commit drift check: not done, <reason>`) and go on to the full pass.
 
-(excerpt; the line continues)
+`scripts/lite-review.py:305`
+> `        print("lite-review: empty diff, nothing to review")`
+
+With the range `HEAD..HEAD`, the installed script printed that line and exited 0. An honest slip gets there: running the check before the fix batch is committed, or naming HEAD as the last review commit. The check then read nothing, and the text calls for no rubric line. The script does say so on screen, and the full pass still follows, so H2's rule for a cost-saving pre-step holds. That is why this names no violated security property and stays Informational.
+
+**Recommendation:** Optional, not worth another pass: when this text is next opened, add "or reports an empty diff".
+
+#### 2. Coverage note: the rule that picks the installed drift script is itself read from the branch's workflow
+
+**Severity:** Informational
+**Location:** `workflows/review-fix-loop.md:177-178`, `workflows/pr-prep.md:233`, `skills/pr-prep/SKILL.md:20-21`
+**Boundary:** B3, onto B2
+**Move:** 1 (trace the trust boundaries)
+**Confidence:** High on the path; Low on harm
+**Legibility-target:** for-orchestrator-synthesis
+
+**Evidence:**
+
+`workflows/review-fix-loop.md:177-178` (excerpt; line 178 continues)
+> **Which copy runs.** The installed script, in claude-workflows too: a branch must not change
+> the check that reads its own fixes.
 
 `skills/pr-prep/SKILL.md:20-21`
 > `~/.claude/workflows/pr-prep.md`, or this repo's own file when working inside
 > claude-workflows. Never follow a same-named file that belongs to another project.
 
-`workflows/review-fix-loop.md:67` (excerpt)
-> none is open (the [status words](../skills/code-review/references/rubric.md#status-words) say what closes a row)
+This is part of acknowledged amber A4, not a new row. The rubric rule is anchored in the prompt, which the gate prints. The drift-script rule is anchored only in the two workflow files, which a loop here may read from its own branch. A4's row names the exit conditions and rubric links; the research doc's "its own review steps" covers this case too.
 
-The prompt now says which rubric to use, but the exit conditions also decide when a loop may call its own work reviewed. They are named by a path that resolves in the worktree. From that branch file, the relative "status words" link leads to the branch's `rubric.md`, the copy the new line forbids. An honest slip is enough: a loop whose brief edits an exit condition can end under its unreviewed wording, with no `Skill file:`-style line to show it. The author's count is that 9 of 125 build-loop merges changed one of the two workflows.
+I checked A4's reasoning and it holds:
+- The gap is older than this branch.
+- Criterion 5 excludes the routers.
+- The revisit trigger is concrete.
+- The gate and the owner's review still judge the result.
 
-This is pre-existing. The research doc discloses it (`docs/working/research-2026-12-24-loop-prompt-installed-rubric.md:55` and `:60`), and the brief's criterion 5 excludes the router skills. The new prompt line reduces the B1 part. Policy is `review`, so the owner still judges this branch.
+**Recommendation:** Nothing on this branch. The follow-up brief should list the drift-check step beside the exit conditions.
 
-**Recommendation:** Do not widen this branch. File the follow-up brief the research doc proposes, for build loops only, and cite that as the row's closure. It should cover line 2489 and the routers together, because changing one alone leaves the loop with two sources.
+#### 3. Coverage note: pass 1's security findings at f70833eb
 
-#### 2. The prompt test's comment promises more than its pattern refuses
-
-**Severity:** Low
-**Location:** `test/scripts/build-loop-dispatch.bats:115-116`
-**Boundary:** B1
+**Severity:** Informational
+**Location:** `test/scripts/build-loop-dispatch.bats:115-118`, `workflows/review-fix-loop.md:180-182`, `scripts/lite-review.py:303`
+**Boundary:** B1, B2, B4
 **Move:** 11 (enumerate bypasses)
-**Confidence:** High (executed)
-**Legibility-target:** for-author
-
-**Evidence:**
-> `    # Every path to a skill's file in the prompt is the installed one, none relative to the worktree.`
-> `    run grep -oE '(^|[^/])skills/[a-z-]+/[A-Za-z/.-]+' <<<"$p"`
-
-I ran the pattern on six forms. It refuses bare `skills/code-review/…`. It passes `./skills/…`, `../skills/…` and `$DIR/skills/…`, all of which would name a worktree copy, and any `workflows/…` path. This confirms fact-check claims 9 and 16. The exact-wording pins in the same test still catch a change to the current sentence, so the gap is only a second, differently spelled path added later. It is a regression test, not a runtime control, so no security property is broken today.
-
-**Recommendation:** Either match every `skills/…` path and refuse any not preceded by `~/.claude/`, or narrow the comment and research doc line 71 to "bare `skills/` path".
-
-#### 3. The installed drift script still takes its view of the diff from the branch's git attributes
-
-**Severity:** Informational
-**Location:** `scripts/lite-review.py:302` (`main`; file unchanged by this diff); the claim is at `workflows/review-fix-loop.md:177-178`
-**Boundary:** B4
-**Move:** 2 (implicit assumption), 12 (primitive sweep)
-**Confidence:** High on the mechanism (executed); not reachable with today's attributes
-**Legibility-target:** for-author
-
-**Evidence:**
-
-`workflows/review-fix-loop.md:177-178`
-> **Which copy runs.** The installed script, in claude-workflows too: a branch must not change
-> the check that reads its own fixes.
-
-`scripts/lite-review.py`, `main`
-> `    diff = sh(["git", "diff", args.rev_range], cwd=args.repo)`
-
-The call has no `--text`, `--no-ext-diff` or `--no-textconv`. In a scratch repo, a commit adding `*.md -diff` to `.gitattributes` reduced a changed Markdown file to "Binary files a/a.md and b/a.md differ", so the model would never see that prose. The repo's current `.gitattributes` sets only `text=auto eol=lf` and `linguist-generated`, so nothing is hidden now. The full pass follows this check in any case. Deliberately planted attributes are out of scope (constraints S1); what remains is a future honest attributes change.
-
-**Recommendation:** Nothing on this branch. If the script is next opened for other work, add `--text --no-ext-diff --no-textconv`.
-
-#### 4. The drift-check text covers a missing script but not one that ran and failed
-
-**Severity:** Informational
-**Location:** `workflows/review-fix-loop.md:180-182`
-**Boundary:** B2
-**Move:** 3 (error path)
-**Confidence:** High on the text; Low that it causes a silent skip
-**Legibility-target:** for-author
-
-**Evidence** (sentence starts mid-line 180):
-> With no installed script, skip the check, say
-> so in the rubric under its `**Scope:**` line (`Drift check: not run, no installed lite-review.py`),
-> and go on to the full pass.
-
-The script itself fails loudly. With a stub `claude` that exits 1, the installed copy printed "claude output was not JSON (exit 1)" and exited 1. By reading, it also exits non-zero on an oversized diff, a bad envelope or a parse failure. The text gives no rubric line for those cases, so a check that did not complete could go unrecorded. The full pass still follows, which meets H2's rule for a cost-saving pre-step.
-
-**Recommendation:** Optional: word it as "with no installed script, or when it exits non-zero", with the reason in the same line.
-
-#### 5. Coverage note: the pointer to "No installed copy" depends on the next release
-
-**Severity:** Informational
-**Location:** `scripts/build-loop.sh:2479`
-**Boundary:** B1
-**Move:** 3 (error path)
-**Confidence:** High
+**Confidence:** High (executed, except where noted)
 **Legibility-target:** for-orchestrator-synthesis
 
-**Evidence** (excerpt):
-> If it does not exist, follow the code-review skill's "No installed copy" rule and put the "Skill file: ..." line it gives in your rubric; never use another copy without that line.
+**Evidence:**
 
-The skill installed here has no such section; a grep finds it only in the branch's `SKILL.md:50`. The clause fires only when the installed `rubric.md` is absent, and it exists here with both sections the prompt relies on ("Status words", "Unified Severity Mapping"). The prompt also carries the essential rule itself ("never use another copy without that line"), so a missing section does not make the fallback silent. No action.
+`test/scripts/build-loop-dispatch.bats:116` and `:118`
+> `    run grep -oE '[^ ("]*skills/[a-z0-9-]+/[^ )"]*' <<<"$p"`
+> `    ! grep -vE '^~/\.claude/skills/' <<<"$output" || { echo "not the installed path"; return 1; }`
+
+- **Test pattern (pass 1 finding 2): fixed.** It now refuses `skills/…`, `./skills/…`, `../skills/…`, an absolute worktree path and a backticked path. Four spellings still get past it: `skills/code-review` with no trailing slash, `skills//…`, any `workflows/…` path, and `~/.claude/skills/../…`. The first two are already in the fact-check results. This is a regression test, not a runtime control, and the wording pins beside it hold the current sentence.
+- **Script that ran and failed (pass 1 finding 4): fixed.** The text now covers a non-zero exit. The empty range in finding 1 is what remains.
+- **Git attributes (pass 1 finding 3): unchanged and disclosed.** `.gitattributes` still holds only `text=auto eol=lf` and `linguist-generated` (read, not run), so it hides nothing. Deliberately planted attributes are out of scope (constraints S1).
+- **"No installed copy" section missing from the installed release (pass 1 finding 5): unchanged.** The prompt still carries the essential rule itself.
+
+**Recommendation:** None.
 
 ## Untested bypass candidates
 
-- **Loop obedience:** a loop that reads its worktree's `rubric.md` despite the prompt. Not tested: it needs a live loop. The research doc's one-month check is the planned detector.
-- **Context compaction:** the prompt line lost from a long run's context while the branch's workflow links remain. Not tested, same reason.
-- **`~` in a tool path:** a file tool that does not expand `~` could make the loop report the installed file as missing. That would fail loudly, through the `Skill file:` line. Not tested.
-
-The phrase check at `test/skills/review-fix-discipline.bats:155` was tested. It refuses both old wordings. It passes two rewordings: "in claude-workflows, run `scripts/lite-review.py`" and "in claude-workflows itself, use `./scripts/lite-review.py`". The positive pins in the same test are the stronger guard, so I file no separate finding.
+- A prompt line that names a worktree rules file in words, with no path. The test cannot see it, and I did not trace whether a loop would follow it.
+- A loop that opens the branch's `rubric.md` through a relative link in the branch's `review-fix-loop.md`. This needs a live loop run; it is part of A4.
 
 ### Endorsement Claims
 
-- **Claim:** In this container, the installed rubric reference is not writable by the uid a build loop runs as.
-  **Location:** `scripts/build-loop.sh:2479` (the path it names)
+- **Claim:** The installed `lite-review.py` exits non-zero on the failed calls I tried.
+  **Location:** `scripts/lite-review.py:245-330` (byte-identical to the installed copy)
   **Evidence:** executed
-  **Verified:** `test -w` on `/opt/claude-workflows/skills/code-review/references/rubric.md` failed; `/opt/claude-workflows` and the `references` directory are root-owned, mode `dr-xr-xr-x`.
-  **Not verified:** the `~/.claude/skills` link is owned by `node`, so it can be repointed (deliberate repointing is out of scope, S1). Host installs were not checked.
+  **Verified:** With a stub `claude`, an `is_error` envelope and non-JSON output each exited 1, and a reply with no FINDINGS exited 2. A bad git range exited 1.
+  **Not verified:** a timeout, an oversized diff and a list envelope with no result element.
   **route: code-fact-check**
-- **Claim:** The new prompt sentences add no shell expansion to the unquoted heredoc in `loop_prompt`.
+
+- **Claim:** Adding a `Skill file:` line and a `Fix-commit drift check:` line under Scope leaves `rubric_parse`'s output unchanged for this branch's rubric.
+  **Location:** `skills/code-review/references/rubric.md:61-66`, `scripts/lib/rubric-check.sh` (`rubric_parse`)
+  **Evidence:** executed
+  **Verified:** I parsed this branch's rubric with and without the two lines; the outputs were byte-identical.
+  **Not verified:** a `<reason>` that spans lines or contains a code fence or table row.
+  **route: code-fact-check**
+
+- **Claim:** The new prompt sentences appear on both `--start` and `--prompt`, and the new test for them passes.
+  **Location:** `scripts/build-loop.sh:2479`, `test/scripts/build-loop-dispatch.bats:104-120`
+  **Evidence:** executed
+  **Verified:** That one test passed when run alone. In `review-fix-discipline.bats` and `subagent-context-delivery.bats`, the output I kept (the last lines of each run) was all passes.
+  **Not verified:** the other tests in `build-loop-dispatch.bats`, and the earlier lines of the other two files' output.
+  **route: code-fact-check**
+
+- **Claim:** The added prompt text introduces no new shell expansion in the unquoted heredoc.
   **Location:** `scripts/build-loop.sh:2479`
   **Evidence:** read-static
-  **Verified:** I read the whole function; the changed line contains no `$`, backtick or backslash.
-  **Not verified:** the rendered output of `--start` and `--prompt`; I did not run the bats files.
-- **Claim:** The installed and branch copies of `lite-review.py` are byte-identical, so this branch does not change which drift-check code runs today.
-  **Location:** `workflows/review-fix-loop.md:177-182`
-  **Evidence:** executed
-  **Verified:** `cmp` reported no difference.
-  **Not verified:** the copy in the next release payload.
+  **Verified:** The added sentences hold no `$`, backtick or backslash, and `~` is not expanded in a heredoc.
+  **Not verified:** the values of variables already in the heredoc, which this diff leaves alone.
 
 ### Primitive sweep
 
-```
-Primitive: process exec of the drift script, as directed by the changed texts
+Primitive: process exec (the drift-check script)
+
 | Call site | Source | Guard | Disposition |
 |---|---|---|---|
-| workflows/pr-prep.md, step 3c command block | S2 | installed path | cleared — installed copy |
-| workflows/review-fix-loop.md, drift check command | S2 | installed path | cleared — installed copy |
-| workflows/review-fix-loop.md:178-180, checkout script "as a test" | S1 | recorded as a test; "never replaces the installed run" | cleared — the loop already runs branch code in its tests |
-```
+| `workflows/pr-prep.md:230` (step 3c command) | S2 script, S3 range | installed path | cleared: root-owned copy |
+| `workflows/review-fix-loop.md:133` | S2 script, S3 range | installed path | finding 1 (empty range) |
+| `workflows/review-fix-loop.md:178-180` (checkout's script, as a test) | S1 | "it never replaces the installed run" | cleared: a deliberate test of the branch's own code |
+| `scripts/lite-review.py:303` `git diff` | S3, S4 | argv list, no shell | finding 3 (attributes, disclosed) |
+| `scripts/lite-review.py:245` `claude -p` | diff text on stdin | `--tools ""`, `--strict-mcp-config`, empty cwd | cleared: unchanged by this branch |
 
-```
-Primitive: git diff inside the drift script
+Primitive: file read and deserialization (the research doc's count script)
+
 | Call site | Source | Guard | Disposition |
 |---|---|---|---|
-| scripts/lite-review.py, main | S4 | none (no --text / --no-ext-diff / --no-textconv) | Finding 3 |
-```
-
-The research doc's Python snippet opens the user's own transcripts and prints counts, timestamps, categories and file paths, not transcript contents. It has no exec or network call.
+| research doc, `open(f, errors="replace")` | S6 | glob under `~/.claude/projects` | cleared: read only; prints counts, start times and paths, not transcript text |
+| research doc, `json.loads(line)` | S6 | `except ValueError` | cleared: JSON only, no code execution |
 
 ### Summary Table
 
 | # | Finding | Severity | Boundary | Location | Confidence |
-|---|---------|----------|----------|----------|------------|
-| 1 | Exit rules and their rubric links still resolve to the branch's copy | Medium | B3, B1 | `scripts/build-loop.sh:2489` | Medium |
-| 2 | Prompt test's comment promises more than its pattern refuses | Low | B1 | `test/scripts/build-loop-dispatch.bats:115-116` | High |
-| 3 | Installed drift script honours the branch's git attributes | Informational | B4 | `scripts/lite-review.py:302` | High |
-| 4 | Drift-check text omits the "ran and failed" case | Informational | B2 | `workflows/review-fix-loop.md:180-182` | High / Low |
-| 5 | "No installed copy" pointer resolves only after the next release | Informational | B1 | `scripts/build-loop.sh:2479` | High |
+|---|---|---|---|---|---|
+| 1 | An empty-range drift check exits 0 and gets no "not done" line | Informational | B2 | `workflows/review-fix-loop.md:180` | High (mechanism) |
+| 2 | The installed-script rule is read from the branch's workflow (part of A4) | Informational | B3, B2 | `workflows/review-fix-loop.md:177` | High (path) |
+| 3 | Status of pass 1's security findings | Informational | B1, B2, B4 | `test/scripts/build-loop-dispatch.bats:116` | High |
 
 ### Overall Assessment
 
-The change improves the security posture: two inputs that judge a branch now come from a copy the branch cannot edit, and a missing copy is reported rather than silently replaced. I found no regression introduced by the diff, and no escalation pattern matched. The most important item is Finding 1, the same H1 gap one file over. It is pre-existing, disclosed and outside the brief, so it needs a filed follow-up, not a wider branch. Finding 2 is a small in-place fix. Beyond these findings: no findings within the code paths read; endorsement claims pending execution verification.
+The change improves H1 compliance: the closing and severity rules, and the script that reads a loop's own fixes, now come from a copy the branch cannot edit, and a missing copy must be declared. I found nothing at Low or above. The most important thing left is A4, which is older than this branch and correctly deferred; its follow-up brief should name the drift-check step as well. No findings above Informational within the code paths read; endorsement claims pending execution verification.
 
 ## Goal-Alignment Note
 
 - **Success criterion:** a critique in the security-reviewer skill's format whose findings each quote verbatim evidence with path:line.
-- **Answered:** yes. There are five findings (one Medium, one Low, three Informational), each with quoted evidence and a location. I executed the two test patterns, the git-attributes case, the failing-`claude` case and the write test on the installed copy.
-- **Out of scope:** hostile loops or planted git config (S1), the router skills (brief criterion 5), and running the bats suites.
-- **Escalate:** nothing needs a halt. For the orchestrator: Finding 1 needs a tracked follow-up reference to close its row. The research doc offers one under "To file, if wanted", but I did not check whether a brief has been filed.
+- **Answered:** the whole branch diff at f70833eb, pass 1's security findings, and A4's reasoning, which holds.
+- **Out of scope:** hostile loops or branches (S1); the router skills (criterion 5); performance and API naming; the review records under `docs/reviews/`, apart from pass 1's rubric and the findings part of its security review.
+- **Escalate:** nothing halts the review. For the cycle: add the drift-check step to the A4 follow-up brief. The worktree also has uncommitted changes that are not mine: a modified `docs/reviews/code-fact-check-report-2026-12-24-loop-prompt-installed-rubric.md` and three untracked replicate reports (`code-fact-check-report-r1`, `-r2` and `-r3`, same date and slug).
