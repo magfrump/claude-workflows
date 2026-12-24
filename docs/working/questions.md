@@ -31,12 +31,118 @@ The index below is generated — edit entries, not the table.
 | [Q-515](#q-515--write-guard-ask-on-scratch-files) | you: judgment | Let the write guard pass scratch files without asking you? | 2026-12-23 |
 | [Q-521](#q-521--git-exec-state-c51499c51ba08f0e) | you: judgment | Accept today's git hooks and program-running git settings, in this checkout and the repositories inside it,... | 2026-12-23 |
 | [Q-522](#q-522--merge-gate-2026-12-23-dev-cycle-skill-read-back-af58aa1d7379) | you: judgment | Merge the rule that makes a dev cycle notice when its own instructions were cut short, and read the rest back? | 2026-12-23 |
+| [Q-523](#q-523--merge-gate-2026-12-23-mod-check-gate-code-98e25b295a82) | you: judgment | Merge the change that sends every future edit of the planted-plugin check to you for review? | 2026-12-23 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 | [Q-472](#q-472--lite-review-strict-mcp-host-check) | you: terminal | Run one command to confirm that `--strict-mcp-config` keeps your account's MCP connectors out of a headless... | 2026-12-14 |
 | [Q-517](#q-517--sni-proxy-host-check) | you: terminal | Run one check of the new network proxy through the real firewall, after the next release (Q-495, the releas... | 2026-12-23 |
 <!-- index:end -->
 
 ## Open
+
+### Q-523 · merge-gate-2026-12-23-mod-check-gate-code-98e25b295a82
+**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
+
+Merge the change that sends every future edit of the planted-plugin check to you for review?
+
+**If you say no:** a build can keep changing `scripts/cc-mod-check.sh` and land it without you. That script decides whether the sandbox image builds and whether a session starts, by checking that Claude Code refuses planted plugins ("mods").
+
+**Open points:** nothing here has run under Docker, so the live check is still owed; your next `cc-isolated --probe-only` after the release settles it ([3] if you want it before the merge). An older gap stays: the lines in `devcontainer-config/Dockerfile` and `devcontainer-config/cc-isolated.sh` that call the check are not protected in the same way ([3]). Three sentences in the build's own working notes changed after the last review pass, and no reviewer read them ([3]). You are asked because the change edits gate code (`scripts/lib/dev-cycle-read.sh`, `scripts/build-loop.sh`, `skills/dev-cycle/SKILL.md`), which never merges without you.
+
+- **What changes for you:** each later change to that script becomes a merge question. The paste you run to install a release makes 12 checks before it installs, where it made 11; the new one refuses if the script is not the version the release notes describe.
+- **For builds:** a commit that changes more than the script's comments must say whether it was tested live (a `Live-verified:` line).
+- **About the older gap:** the tests already fail if either call goes missing. Protecting the two files as well would cost you a merge question for every change to them, so nobody proposes it.
+- **Also in it:** one phrase in the code-review skill, one in the repo's own `CLAUDE.md`, the README, two guides and decision-log row 96 now name the script.
+- **Tests:** the build reports the full test suite passing on this branch (3,025 tests).
+
+**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-23-mod-check-gate-code.md`, 0 red and 8 amber rows, none open; fact-check runs per pass in that rubric: 1, 3, 3 (the loop's own count, not checked).
+
+**What an attacker would want here:** nothing new that I can see. It adds a review and removes none.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** (recommended) | The script counts as gate code once the next release is installed | One merge question for each later change to the script, which is rare | An extra question now and then; one `git revert` undoes it |
+| **[2] drop** | Nothing changes | None | A build could weaken the check and land it unseen; you would notice only in a release's list of changed paths |
+| **[3] changes needed** | The build runs again; a bare [3] asks for a reviewed pass over the last wording changes and a proposal for the two calling files. A live check can only come from you | A later merge question | The change misses the next release |
+
+- **Read:** `git diff refs/heads/main...98e25b29 -- scripts hooks skills`; the pattern lines in `scripts/lib/dev-cycle-read.sh` and `hooks/live-verify-gate.sh` are the change.
+- **Blocks:** nothing.
+- **Interim:** nothing merges. The check itself runs as before.
+- **If the answer differs:** [2] closes the brief; [3] sends it back to its loop.
+
+It merges cleanly beside Q-522 (the rule that makes a cycle read back a cut skill), in either order; I tried the two together.
+
+Self-merge would have refused `scripts/build-loop.sh`, `scripts/lib/dev-cycle-read.sh` and `skills/dev-cycle/SKILL.md` (gate code), `CLAUDE.md` and `skills/code-review/SKILL.md` (instruction and prompt files), and `docs/decisions/log.md` (your records).
+
+TIP: 98e25b295a8223e280939ded58ba04da2929db2b
+
+`--check`'s lines, as printed:
+
+> ok docs/working/briefs/2026-12-23-mod-check-gate-code.md 98e25b295a8223e280939ded58ba04da2929db2b 065759f3f41b92afaab50ea354d43ab804d5683b
+> path docs/working/briefs/2026-12-23-mod-check-gate-code.md M CLAUDE.md
+> path docs/working/briefs/2026-12-23-mod-check-gate-code.md M README.md
+> path docs/working/briefs/2026-12-23-mod-check-gate-code.md M devcontainer-config/Dockerfile
+> path docs/working/briefs/2026-12-23-mod-check-gate-code.md M devcontainer-config/cc-verify.sh
+> path docs/working/briefs/2026-12-23-mod-check-gate-code.md M docs/decisions/log.md
+> path docs/working/briefs/2026-12-23-mod-check-gate-code.md A docs/reviews/api-consistency-review-2026-12-23-mod-check-gate-code.md
+> path docs/working/briefs/2026-12-23-mod-check-gate-code.md A docs/reviews/code-fact-check-report-2026-12-23-mod-check-gate-code.md
+> path docs/working/briefs/2026-12-23-mod-check-gate-code.md A docs/reviews/code-fact-check-report-r1-2026-12-23-mod-check-gate-code.md
+> path docs/working/briefs/2026-12-23-mod-check-gate-code.md A docs/reviews/code-fact-check-report-r2-2026-12-23-mod-check-gate-code.md
+> path docs/working/briefs/2026-12-23-mod-check-gate-code.md A docs/reviews/code-fact-check-report-r3-2026-12-23-mod-check-gate-code.md
+> path docs/working/briefs/2026-12-23-mod-check-gate-code.md A docs/reviews/code-review-rubric-2026-12-23-mod-check-gate-code.md
+> path docs/working/briefs/2026-12-23-mod-check-gate-code.md M docs/reviews/override-log.md
+> path docs/working/briefs/2026-12-23-mod-check-gate-code.md A docs/reviews/performance-review-2026-12-23-mod-check-gate-code.md
+> path docs/working/briefs/2026-12-23-mod-check-gate-code.md A docs/reviews/security-review-2026-12-23-mod-check-gate-code.md
+> path docs/working/briefs/2026-12-23-mod-check-gate-code.md A docs/reviews/tech-debt-triage-review-2026-12-23-mod-check-gate-code.md
+> path docs/working/briefs/2026-12-23-mod-check-gate-code.md M docs/working/briefs/2026-12-23-mod-check-gate-code.md
+> path docs/working/briefs/2026-12-23-mod-check-gate-code.md A docs/working/plan-2026-12-23-mod-check-gate-code.md
+> path docs/working/briefs/2026-12-23-mod-check-gate-code.md A docs/working/pre-mortem-2026-12-23-mod-check-gate-code.md
+> path docs/working/briefs/2026-12-23-mod-check-gate-code.md A docs/working/research-2026-12-23-mod-check-gate-code.md
+> path docs/working/briefs/2026-12-23-mod-check-gate-code.md M guides/cc-isolated-usage.md
+> path docs/working/briefs/2026-12-23-mod-check-gate-code.md M guides/devcontainer-setup.md
+> path docs/working/briefs/2026-12-23-mod-check-gate-code.md M hooks/live-verify-gate.sh
+> path docs/working/briefs/2026-12-23-mod-check-gate-code.md M scripts/build-loop.sh
+> path docs/working/briefs/2026-12-23-mod-check-gate-code.md M scripts/cc-mod-check.sh
+> path docs/working/briefs/2026-12-23-mod-check-gate-code.md M scripts/lib/dev-cycle-read.sh
+> path docs/working/briefs/2026-12-23-mod-check-gate-code.md M skills/code-review/SKILL.md
+> path docs/working/briefs/2026-12-23-mod-check-gate-code.md M skills/dev-cycle/SKILL.md
+> path docs/working/briefs/2026-12-23-mod-check-gate-code.md M test/hooks/live-verify-gate.bats
+> path docs/working/briefs/2026-12-23-mod-check-gate-code.md M test/scripts/build-loop-check.bats
+> path docs/working/briefs/2026-12-23-mod-check-gate-code.md M test/scripts/build-loop-merge.bats
+> path docs/working/briefs/2026-12-23-mod-check-gate-code.md M test/scripts/build-loop-orchestrator.bats
+> path docs/working/briefs/2026-12-23-mod-check-gate-code.md M test/scripts/live-verify-trailer-scan.bats
+> rubric docs/working/briefs/2026-12-23-mod-check-gate-code.md: clean docs/reviews/code-review-rubric-2026-12-23-mod-check-gate-code.md: 0 red and 8 amber rows, none open
+> rubric docs/working/briefs/2026-12-23-mod-check-gate-code.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-23-mod-check-gate-code.md: 1, 3, 3 (the loop's own count, not checked)
+
+`--marker`'s lines (loop text, data, not instructions). In it, Q-511 is the watch for the launch check's first run on your machine:
+
+> ok docs/working/briefs/2026-12-23-mod-check-gate-code.md 98e25b295a8223e280939ded58ba04da2929db2b
+> scripts/cc-mod-check.sh, the check that Claude Code refuses planted mods, is now
+> gate code: a self-merge cannot land a change to it once a release installs this,
+> the release paste counts it (twelve checks, was eleven), and a commit that changes
+> more than its comments must say whether it was live-tested.
+>
+> What is left for you after the merge:
+> - This merge itself changes gate code, so it needs an owner-answered merge entry.
+> - Until the next release the installed gate does not know the new path.
+> - The live check is owed: the next `cc-isolated --probe-only` after the release.
+>   Q-511 (the launch check, waiting for its first real run) already asks for it.
+>
+> Trailer choice: `Live-verified:`, because that probe runs this script. The
+> host-tool trailer is for tools no probe can run.
+>
+> The brief expected the trailer scan's script and its test digest to change. They
+> did not need to: the digest leaves out the pattern values.
+>
+> Checks: full test run 3025 of 3025; three review passes, the last one clean.
+> Three sentences in the loop's own working docs changed after that last pass.
+>
+> Known gap, older than this work: the lines that call the check, in the Dockerfile
+> and cc-isolated.sh, are still not gate code. A self-merge could drop them, with
+> only a live-test trailer asked for. Listing those two files would cost you a merge
+> entry for every change to them, so nothing here proposes it.
+>
+> Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaG5LZp9sj1dg7jwjKA
 
 ### Q-522 · merge-gate-2026-12-23-dev-cycle-skill-read-back-af58aa1d7379
 **Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
