@@ -200,6 +200,13 @@ The hook test suites cover the same ground offline: `bats test/hooks/` and
 - In a tainted session a subagent's Bash command that would ask is denied, with the way
   round in the message, because a background agent's prompt can wait unseen. Its `Edit`
   or `Write` to a soft policy file still asks, and can still wait.
+- `Edit` and `Write` in the session's own scratchpad, or in a background session's own
+  `~/.claude/jobs/<id>/tmp/`, do not ask, whatever the file's name, unless it is in a git
+  worktree checked out there. A link that leaves the folder, or a file the guard cannot
+  check, is not passed. A full clone there is not told apart from other scratch files, and
+  a whole folder copied out of scratch by a command that names no policy file is not seen. The
+  guard works both folders out from the session id and `CLAUDE_JOB_DIR`; if a Claude Code
+  release moves them, the asks come back (the guard's header, "Scratch").
 - The guard's Bash write detection is regex heuristics, not a shell parse, so an
   obfuscated write can get past it, and so can some ordinary ones (`patch`, a Python
   heredoc; the guard's `TODO(A8)` lists them). The backstop is sandbox `denyWrite ~/.claude`, and

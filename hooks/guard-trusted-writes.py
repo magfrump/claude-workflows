@@ -89,6 +89,23 @@ Two tiers of policy path:
           SOFT, and a relative path with no cwd to anchor it is SOFT (fail closed).
           HARD is checked first, unchanged. Unlike the main checkout, a `hooks/`,
           `settings*.json` or `.git` at a worktree's root still asks (any case).
+          Scratch (file tools only; Q-515): a SOFT path in this session's own scratch
+          folder, or in the `tmp/` of the job folder that CLAUDE_JOB_DIR names
+          (`<config dir>/jobs/<id>/`, background sessions), gets no opinion.
+          _scratch_roots() derives both from what Claude Code gives the hook, never from
+          the path it judges; another session's folder and the rest of `jobs/` keep the
+          ask. HARD is decided first, so a link from scratch to a hook is still denied.
+          The path must be absolute, hold no `..`, and be inside the folder both as
+          written and with links resolved, and an existing file must be a regular one
+          with one name (a hard link may be a skill's other name). A path in a git
+          worktree checked out there keeps its ask: a `.git` that is not a real
+          directory, in a folder between the file and the scratch folder, that one
+          included. Anything that cannot be checked keeps the ask, and so does a Claude
+          Code release that moves or renames these folders. NOT caught: a FULL CLONE in
+          scratch (its `.git` is a directory), or a checkout with no `.git`; a scratch
+          folder that itself lies inside a worktree (through CLAUDE_CODE_TMPDIR or the
+          config dir); and a policy-named file written there, then copied out by a Bash
+          command that does not name it (`cp -r <scratch>/x/. .`, TODO(N2)): no step asks.
 
 Bash is classified by command TEXT, so it can't resolve a path, and the shell can spell
 one many ways. The global tier is therefore decided by CO-OCCURRENCE in the text:
@@ -136,8 +153,8 @@ one many ways. The global tier is therefore decided by CO-OCCURRENCE in the text
           denied instead, with the way round in the text (SUBAGENT_BASH): a background
           agent's prompt can wait unseen, and 12 such commands waited 10 to 87 minutes in
           one session (2026-12-23). A deny lets nothing through that the ask stopped. The
-          file tools still ask, in a subagent too: there the target is known. Reasons and
-          what else can hang an agent:
+          file tools still ask, in a subagent too, outside the scratch folders above:
+          there the target is known. Reasons and what else can hang an agent:
           docs/working/research-2026-12-23-loops-stuck-on-approval.md.
 
 Decisions: emit JSON only for ask/deny. For "no opinion", exit 0 with NO output — the
@@ -302,9 +319,10 @@ SUBAGENT_BASH = (
     "the file, run the read and the write as two separate commands; if a read is refused on "
     "its own, use the Read tool. Put prose that names the file (a brief, a commit message), or "
     "a script that only reads it, in a file with the Write tool and pass that file by path, as "
-    "in `git commit -F <file>`. Keep that file in your scratch directory, not named "
+    "in `git commit -F <file>`. Keep that file in this session's scratchpad, not named "
     "CLAUDE.md, CLAUDE.local.md, AGENTS.md or *.mdc and not below a folder named .claude, "
-    "skills, memories, commands or agents: there a Write can ask too. If the command does change "
+    "skills, memories, commands or agents: a command that names such a path can be refused "
+    "again, and outside the scratchpad the Write can ask too. If the command does change "
     "a policy file, make that change with the Edit or Write tool, where the owner can be asked. "
     "If no one may be there to answer, leave the file as it is, go on with the rest, and name the "
     "change in your report.")
@@ -602,13 +620,86 @@ def classify_path(fp: str) -> str:
             return "soft"
     return "none"
 
+# ── this session's scratch folders (file tools only) ────────────────────────
+def _scratch_roots(data):
+    """(base, rest) pairs: this session's scratch folders are base/rest. `base` may
+    be reached through a link (macOS's /tmp); nothing in `rest` may be one.
+
+    Measured on Claude Code 2.1.358 (docs/working/research-2026-12-24-guard-pass-
+    scratch-files.md): the scratch folder is <tmp>/claude-<uid>/s/<N>/scratchpad, N
+    being the first 8 bytes of sha256(session_id) as a number, modulo 10**12, in 12
+    digits; before 2.1.336 it was <tmp>/claude-<uid>/<project>/<session_id>/scratchpad,
+    where <project> also names the transcript's folder (drop that form once Claude Code
+    no longer names it). <tmp> is /tmp, or CLAUDE_CODE_TMPDIR when set (inferred from
+    another temp folder that moves with it). A background session's hooks get
+    CLAUDE_JOB_DIR, its own job folder."""
+    roots = []
+    sid = data.get("session_id")
+    if isinstance(sid, str) and re.fullmatch(r"[A-Za-z0-9_-]+", sid):
+        import hashlib                    # here, not above: only a SOFT write needs it
+        n = int.from_bytes(hashlib.sha256(sid.encode()).digest()[:8], "big") % 10**12
+        tmp = Path(os.environ.get("CLAUDE_CODE_TMPDIR") or "/tmp")
+        user = f"claude-{os.getuid()}"
+        roots.append((tmp, Path(user, "s", f"{n:012d}", "scratchpad")))
+        project = Path(str(data.get("transcript_path") or "")).parent.name
+        if project and project != "..":
+            roots.append((tmp, Path(user, project, sid, "scratchpad")))
+    job = Path(os.path.normpath(os.environ.get("CLAUDE_JOB_DIR") or "."))
+    if job.parent in [d / "jobs" for d in GLOBAL_DIRS]:
+        roots.append((CONFIG_DIR, Path("jobs", job.name, "tmp")))
+    return roots
+
+def _under_worktree(path: Path, root: Path) -> bool:
+    """True when a folder from `path`'s own up to `root` holds a `.git` that is not a
+    real directory: a linked worktree's is a regular file, and any other kind cannot
+    be judged. An lstat error other than "not there" is the caller's to catch.
+    Not _verified_worktree: there a worktree loosens the rule and must be proved; here
+    it keeps the ask, so doubt counts as one."""
+    for d in path.parents:
+        try:
+            if not stat.S_ISDIR(os.lstat(d / ".git").st_mode):
+                return True
+        except FileNotFoundError:
+            pass
+        if d == root:
+            return False
+    return True                           # never met root: not judged
+
+def _in_own_scratch(fp: str, data) -> bool:
+    """True when `fp` is a plain file of this session's scratch folders (header,
+    "Scratch"). Called only for a SOFT path. Any error is False: the ask stays (H2)."""
+    try:
+        written = Path(os.path.expanduser(fp))
+        if not written.is_absolute() or ".." in written.parts:
+            return False
+        real = Path(os.path.realpath(written))
+        try:
+            st = os.lstat(real)           # still a link here: a loop
+            if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
+                return False
+        except FileNotFoundError:
+            pass                          # a new file
+        for base, rest in _scratch_roots(data):
+            if not base.is_absolute():
+                continue
+            real_root = Path(os.path.realpath(base)) / rest
+            if real_root not in real.parents:
+                continue
+            for root in (base / rest, real_root):
+                if root in written.parents:
+                    return not (_under_worktree(written, root)
+                                or _under_worktree(real, real_root))
+        return False
+    except Exception:
+        return False
+
 # ── write-intent detection for the BASH tool ───────────────────────────────
 # TODO(N2): command TEXT that writes a global policy file but carries no
 # indicator token the co-occurrence rules below look for, so it is not denied
 # (pre-existing; code-review 2026-09-21 iteration 2, N2). The first two shapes
 # name a CLAUDE.md, so they are SOFT (stopped when tainted, Q-035); the rest get no
-# opinion. The line on bare names is about a policy file in any folder, and what it
-# lacks is the name:
+# opinion. The line on bare names and the last one are about a policy file in any
+# folder, and what they lack is the name:
 #   - a bare `cd; echo x > CLAUDE.md` (cd to home with no `~`);
 #   - `/home/$USER/CLAUDE.md`;
 #   - a globbed or quoted `.claude` name: `~/.clau*/settings.json`,
@@ -619,7 +710,9 @@ def classify_path(fp: str) -> str:
 #   - `/opt/claude-workflows/hooks/...` (the payload, by its real path);
 #   - whole-tree copies into the config dir: `cp -r dir/. ~/.claude/`,
 #     `rsync -a dir/ ~/.claude/`, `cd ~/.claude && cp /tmp/p/* .`. These
-#     replace settings.json (hook wiring + deny list) with no gate, even tainted.
+#     replace settings.json (hook wiring + deny list) with no gate, even tainted;
+#   - the same into any other folder (`cp -r <scratch>/x/. <repo>/`), where a policy
+#     file in the copied folder is not named.
 # Security's suggested direction: write primitive + CFG_INDICATOR -> HARD.
 # TODO(A8): write primitives not recognised here (predates Q-035; code-review
 # 2026-09-21 A8): `ln -sf`, `curl -o`, `wget -O`, `tar -C` / `tar -x`,
@@ -789,7 +882,7 @@ def main():
                          "Claude's file tools cannot edit it. Don't use Bash for it "
                          "either: make the change outside Claude, in your own editor or shell, "
                          "and review it there.")
-        if tier == "soft":
+        if tier == "soft" and not _in_own_scratch(fp, data):
             soft_gate(sid, f"this write targets a trusted-policy file ({name})",
                       "injected instructions")
         defer()
