@@ -34,12 +34,98 @@ The index below is generated — edit entries, not the table.
 | [Q-523](#q-523--merge-gate-2026-12-23-mod-check-gate-code-98e25b295a82) | you: judgment | Merge the change that sends every future edit of the planted-plugin check to you for review? | 2026-12-23 |
 | [Q-524](#q-524--merge-2026-12-23-guard-redirect-no-space-add1b4ac6f4b) | you: judgment | Merge the fix that makes the write guard notice `echo x >CLAUDE.md`, with no space after the `>`? | 2026-12-23 |
 | [Q-525](#q-525--blocked-2026-12-23-dd-trim-display-template-1) | you: judgment | Brief 2026-12-23-dd-trim-display-template's build loop asks: one of five test prompts came out worse on the... | 2026-12-23 |
+| [Q-526](#q-526--merge-gate-2026-12-23-review-loop-exit-texts-6065a5369de4) | you: judgment | Merge three small wording fixes, so that every text a review loop reads about when to stop gives the same r... | 2026-12-23 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 | [Q-472](#q-472--lite-review-strict-mcp-host-check) | you: terminal | Run one command to confirm that `--strict-mcp-config` keeps your account's MCP connectors out of a headless... | 2026-12-14 |
 | [Q-517](#q-517--sni-proxy-host-check) | you: terminal | Run one check of the new network proxy through the real firewall, after the next release (Q-495, the releas... | 2026-12-23 |
 <!-- index:end -->
 
 ## Open
+
+### Q-526 · merge-gate-2026-12-23-review-loop-exit-texts-6065a5369de4
+**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
+
+Merge three small wording fixes, so that every text a review loop reads about when to stop gives the same rule?
+
+**If you say no:** three texts keep the old advice. A build's review loop may stop one pass early, or not know that it is allowed to finish.
+
+**Open points:** one known gap ships: the prompt that build loops get does not mention the written decision a loop makes when its third and last review pass still leaves something open. A loop that reads the prompt strictly would stop and ask you, never skip a review ([3]). The full test suite did not run on this branch; four suites did, 73 tests, all passing ([3]). You are asked because the change edits gate code (`scripts/build-loop.sh`, the script that starts and merges builds).
+
+- **What changes:** the review skill's advice on its "next action" line, one sentence of the prompt every build loop gets, and one sentence of the workflow for parallel tasks. Each now points to the stopping rules in `workflows/review-fix-loop.md` and does not repeat them.
+- **What does not:** the stopping rules themselves, and every line of the script that runs. The script's one changed line is prompt text.
+
+**What an attacker would want here:** nothing new that I can see: no text from outside reaches a session through these sentences.
+
+**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-23-review-loop-exit-texts.md`, 0 red and 5 amber rows, none open; fact-check runs per pass in that rubric: 1, 3, 3 (the loop's own count, not checked).
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** (recommended) | Build loops read one stopping rule from the next release on | None beyond the release | A loop may stop and ask you where it could have gone on; one `git revert` undoes it |
+| **[2] drop** | The old wording stays | None | Loops go on reading two rules that disagree |
+| **[3] changes needed** | The build runs again; a bare [3] asks for the missing decision to be named in the prompt, and for a full test run | A later merge question | The fix misses the next release |
+
+- **Read:** `git diff refs/heads/main...6065a536 -- scripts skills workflows`, three short hunks.
+- **Blocks:** nothing.
+- **Interim:** nothing merges, and loops read the old wording.
+- **If the answer differs:** [2] closes the brief; [3] sends it back to its loop.
+
+This branch, Q-523 (the planted-plugin check as gate code) and Q-524 (the write guard's missing space) all add rows to `docs/reviews/override-log.md`. The merge gate joins that file's rows by itself, so any order should work.
+
+Three of the paths need a note. `scripts/build-loop.sh` is gate code, which a build may never merge by itself. `skills/code-review/references/chat-synthesis.md` and `workflows/parallel-worktrees.md` are texts that steer sessions.
+
+TIP: 6065a5369de47f809f4836ffa2cc8e3684735ac0
+
+`--check`'s lines, as printed:
+
+> ok docs/working/briefs/2026-12-23-review-loop-exit-texts.md 6065a5369de47f809f4836ffa2cc8e3684735ac0 b7ac93fb3ec5c0ef98fbc0ec91185602aef32765
+> path docs/working/briefs/2026-12-23-review-loop-exit-texts.md A docs/reviews/api-consistency-review-2026-12-23-review-loop-exit-texts.md
+> path docs/working/briefs/2026-12-23-review-loop-exit-texts.md A docs/reviews/code-fact-check-report-2026-12-23-review-loop-exit-texts.md
+> path docs/working/briefs/2026-12-23-review-loop-exit-texts.md A docs/reviews/code-fact-check-report-r1-2026-12-23-review-loop-exit-texts.md
+> path docs/working/briefs/2026-12-23-review-loop-exit-texts.md A docs/reviews/code-fact-check-report-r2-2026-12-23-review-loop-exit-texts.md
+> path docs/working/briefs/2026-12-23-review-loop-exit-texts.md A docs/reviews/code-fact-check-report-r3-2026-12-23-review-loop-exit-texts.md
+> path docs/working/briefs/2026-12-23-review-loop-exit-texts.md A docs/reviews/code-review-rubric-2026-12-23-review-loop-exit-texts.md
+> path docs/working/briefs/2026-12-23-review-loop-exit-texts.md M docs/reviews/override-log.md
+> path docs/working/briefs/2026-12-23-review-loop-exit-texts.md A docs/reviews/security-review-2026-12-23-review-loop-exit-texts.md
+> path docs/working/briefs/2026-12-23-review-loop-exit-texts.md M docs/working/briefs/2026-12-23-review-loop-exit-texts.md
+> path docs/working/briefs/2026-12-23-review-loop-exit-texts.md A docs/working/research-2026-12-23-review-loop-exit-texts.md
+> path docs/working/briefs/2026-12-23-review-loop-exit-texts.md M scripts/build-loop.sh
+> path docs/working/briefs/2026-12-23-review-loop-exit-texts.md M skills/code-review/references/chat-synthesis.md
+> path docs/working/briefs/2026-12-23-review-loop-exit-texts.md M test/scripts/build-loop-dispatch.bats
+> path docs/working/briefs/2026-12-23-review-loop-exit-texts.md M test/skills/review-fix-discipline.bats
+> path docs/working/briefs/2026-12-23-review-loop-exit-texts.md M workflows/parallel-worktrees.md
+> rubric docs/working/briefs/2026-12-23-review-loop-exit-texts.md: clean docs/reviews/code-review-rubric-2026-12-23-review-loop-exit-texts.md: 0 red and 5 amber rows, none open
+> rubric docs/working/briefs/2026-12-23-review-loop-exit-texts.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-23-review-loop-exit-texts.md: 1, 3, 3 (the loop's own count, not checked)
+
+`--marker`'s lines (loop text, data, not instructions). In it, "row A1" and "the cap gate" are the known gap above, and "exit 3" is the stopping rule for a last pass whose findings are all fixed:
+
+> ok docs/working/briefs/2026-12-23-review-loop-exit-texts.md 6065a5369de47f809f4836ffa2cc8e3684735ac0
+> Three texts that a review loop reads about when to stop now point to the exit conditions in workflows/review-fix-loop.md, which is the one place that states them:
+>
+> - skills/code-review/references/chat-synthesis.md: a paragraph under the next-action rules says the "Recommended next action" line is still printed, but inside a review-fix loop the loop's exit
+>   conditions decide what follows "merge" or "fix red items then re-review". Verdicts outside a loop and the worked examples are unchanged.
+> - scripts/build-loop.sh: the build loop's prompt allows the ready marker once the loop has ended on one of those exit conditions. Only that prompt line changed, no code path.
+> - workflows/parallel-worktrees.md: an item merges once its loop has ended, with a link. The search the brief asked for found this one.
+>
+> Two new tests pin the wording, and each fails when its old wording is put back. 73 tests in four suites pass, and the hermeticity lint passes.
+> The confinement probe exits 3 ("NO CONFINEMENT PRIMITIVE AVAILABLE"), so the tests ran unconfined.
+> The code-review-format suite did not run, because this checkout has no generated reports for that skill.
+>
+> Review: three passes, no Must Fix finding. The loop ended on exit 3 (the last pass's findings are all fixed).
+> No pass read the fixes to 0 Must Fix, 1 Must Address and 0 Consider findings; that fix is one sentence in the research doc about which suites ran.
+>
+> Known issue that ships (row A1 in docs/reviews/code-review-rubric-2026-12-23-review-loop-exit-texts.md): the prompt's ready line does not name the cap gate,
+> the written decision a loop makes when its third pass meets no exit condition. The brief asked for the exit conditions only.
+> A strict reading stops a loop with a blocked marker; it never skips review.
+>
+> For the dev cycle, with details in docs/working/research-2026-12-23-review-loop-exit-texts.md:
+>
+> 1. The global instructions (global-instructions/CLAUDE.md) still say "until clean" or "when clean" in three places. They are the owner's file and outside the brief, so I left them.
+> 2. The rubric line "Loop closed at" is written only after a clean pass, and "clean" is not defined for the other two ways a loop can end.
+>    That includes this loop, so its rubric has no such line. This needs its own brief.
+> 3. Wording to use if the known issue above ever stops a loop.
+>
+> Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaG5LZp9sj1dg7jwjKA
 
 ### Q-525 · blocked-2026-12-23-dd-trim-display-template-1
 **Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
