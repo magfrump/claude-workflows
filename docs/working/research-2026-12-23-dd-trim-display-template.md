@@ -3,7 +3,7 @@
 - **Goal:** make `workflows/divergent-design.md` stop prescribing the exact look of a decision, while keeping what the prescription still earns the reader.
 - **Problem framing:** step 4 spends about 80 lines on how a decision must look, and the no-workflow baseline wrote readable decisions with none of it. Considered and discarded: "the step-4 output is too long, so shorten the output". The brief asks what each part does for the reader, and one part (the hypotheses of the options not recommended) was missing from the old output, not surplus.
 - **Project state:** trims one block of one workflow · standalone, from the baseline's "For the dev cycle" proposal · not blocked (cite: docs/working/briefs/2026-12-23-dd-trim-display-template.md)
-- **Task status:** in-review (the owner answered Q-525 with [1], measure first; the new text did no worse, so the measured wording stayed; three review passes are done and changed six phrases for consistency; tests and the marker are next)
+- **Task status:** done (the owner answered Q-525, whether to measure before rewording, with [1], measure first; the new text did no worse, so the measured wording stayed; the two review passes after the runs changed six phrases for consistency)
 
 ## What exists
 
