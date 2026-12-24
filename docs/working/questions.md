@@ -29,13 +29,95 @@ The index below is generated — edit entries, not the table.
 | [Q-475](#q-475--auto-approve-hook-keep-retire-or-narrow) | you: judgment | Remove the auto-approve hook, now that everything it approved here in 30 days runs without it? | 2026-12-14 |
 | [Q-479](#q-479--blocked-2026-12-15-no-workflow-baseline-arm-1) | you: judgment | Brief 2026-12-15-no-workflow-baseline-arm's build loop asks: should the no-workflow baseline arm go ahead a... | 2026-12-15 |
 | [Q-515](#q-515--write-guard-ask-on-scratch-files) | you: judgment | Let the write guard pass scratch files without asking you? | 2026-12-23 |
+| [Q-521](#q-521--git-exec-state-c51499c51ba08f0e) | you: judgment | Accept today's git hooks and program-running git settings, in this checkout and the repositories inside it,... | 2026-12-23 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 | [Q-472](#q-472--lite-review-strict-mcp-host-check) | you: terminal | Run one command to confirm that `--strict-mcp-config` keeps your account's MCP connectors out of a headless... | 2026-12-14 |
-| [Q-495](#q-495--image-lag) | you: terminal | Install the release that carries the fourteen merges you approved on 2026-12-21 (Q-486, Q-487, Q-488, Q-490... | 2026-12-22 |
 | [Q-517](#q-517--sni-proxy-host-check) | you: terminal | Run one check of the new network proxy through the real firewall, after the next release (Q-495, the releas... | 2026-12-23 |
 <!-- index:end -->
 
 ## Open
+
+### Q-521 · git-exec-state-c51499c51ba08f0e
+**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
+
+Accept today's git hooks and program-running git settings, in this checkout and the repositories inside it, as the normal state?
+
+**If you say no:** the cycle finds out what set them up, then reverts it or reports why it stays. If you never answer, every cycle prints the same list and cannot tell you when something new appears.
+
+The release you just installed added a check: it lists what git could run by itself in this checkout (hooks, and settings that name a program), so that a planted one shows up. The first run has nothing to compare with, so it asks you once. This is the question the release entry said would come.
+
+**What I found:** nothing that looks planted. I looked at 43 git folders in this checkout, apart from the check itself.
+- This repository has no hooks of its own.
+- 19 copies of one hook sit in repositories under `external/`. They are identical. The hook runs the `sketchy` scanner on a fresh clone and does nothing at any other time.
+- None of the 43 sets an alias, filter, pager, credential helper or other setting that names a program. The lines marked "can run a program" in the list are remote addresses. They all point to GitHub, to folders on your machine, or to a disabled address.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] accept** (recommended) | This state becomes the one later cycles compare with | None after this answer. You are asked again when a hook or such a setting changes | A bad hook already here would count as normal, and the check would stay silent about it |
+| **[2] drop** | Not accepted: the cycle traces what made it, then reverts it or reports why it stays | Reading that report | Time spent on hooks that are most likely your own |
+
+- **To see the values:** the list below leaves out the hashes of values, because a short value could be guessed from its hash. On the host, in the main checkout, `git config --show-origin --list` shows each setting and the file it is in. Run it inside a repository under `external/` for that one.
+- **Read:** `docs/working/research-2026-12-07-git-exec-state-c2.md` (what the check covers).
+- **Interim:** nothing is accepted and nothing is changed.
+- **If the answer differs:** nothing to undo.
+
+The check's list, as printed. It shows the first records and counts the rest:
+
+```
+    + remote #  missing
+    + remote #  missing
+    + root-repo /workspace  not a git dir
+    + dotgit /workspace/.claude/worktrees/q125-cc-isolated-sandbox/.git  file 644 c3e62ec3bde99365
+    + dotgit /workspace/.claude/wt-egress-dnsmasq-ipset/.git  file 644 f0652b96652c7666
+    + dotgit /workspace/.claude/wt-q096b/.git  file 644 155a29bd98d47149
+    + commondir /workspace/.git  /workspace/.git
+    + dotgit /workspace/.git  dir 755
+    + gitdir /workspace/.git  /workspace/.git
+    + gitdir-valid /workspace/.git  valid HEAD=symref
+    + commondir-file /workspace/.git/commondir  file 644 cdb4ee2aea69cc6a
+    + config /workspace/.git/config  file 644
+    + entry-order /workspace/.git/config  #
+        + branch.main.merge #
+        + branch.main.remote #   <- can run a program
+        + lfs.repositoryformatversion #
+        + remote.origin.fetch #   <- can run a program
+        + remote.origin.url #   <- can run a program
+        + rerere.enabled #
+    + config /workspace/.git/config.worktree  file 644
+    + hooksdir /workspace/.git/hooks  dir 755
+    + commondir-file /workspace/.git/worktrees/q125-cc-isolated-sandbox/commondir  file 644 340ddcb67a6204f7
+    + config /workspace/.git/worktrees/q125-cc-isolated-sandbox/config.worktree  file 644
+    + hooksdir /workspace/.git/worktrees/q125-cc-isolated-sandbox/hooks  missing
+    + commondir-file /workspace/.git/worktrees/wt-2026-11-20-skill-format-fields-preambles/commondir  file 644 340ddcb67a6204f7
+    + config /workspace/.git/worktrees/wt-2026-11-20-skill-format-fields-preambles/config.worktree  file 644
+    + hooksdir /workspace/.git/worktrees/wt-2026-11-20-skill-format-fields-preambles/hooks  missing
+    + commondir-file /workspace/.git/worktrees/wt-q096b/commondir  file 644 340ddcb67a6204f7
+    + config /workspace/.git/worktrees/wt-q096b/config.worktree  file 644
+    + hooksdir /workspace/.git/worktrees/wt-q096b/hooks  missing
+    + dotgit /workspace/.worktrees/wt-2026-11-20-skill-format-fields-preambles/.git  file 644 5726585c2db0075e
+    + dotgit /workspace/external/SWRBench2/.claude/worktrees/docs-status/.git  file 644 4c0c170be7668677
+    + dotgit /workspace/external/SWRBench2/.git  dir 755
+    + config /workspace/external/SWRBench2/.git/config  file 644
+    + entry-order /workspace/external/SWRBench2/.git/config  #
+        + branch.fork/minimal.merge #
+        + branch.fork/minimal.remote #   <- can run a program
+        + remote.origin.fetch #   <- can run a program
+        + remote.origin.url #   <- can run a program
+        + remote.upstream.fetch #   <- can run a program
+        + remote.upstream.pushurl #   <- can run a program
+        + remote.upstream.url #   <- can run a program
+    + hooksdir /workspace/external/SWRBench2/.git/hooks  dir 755
+    + hook /workspace/external/SWRBench2/.git/hooks/post-checkout  file 755 4f1aa3e7ff690346
+    + hook /workspace/external/SWRBench2/.git/hooks/post-checkout:Zone.Identifier  file 644 b952d24cf701bc4e
+    + dotgit /workspace/external/SWRBench2/repos/astropy__astropy/.git  dir 755
+    + config /workspace/external/SWRBench2/repos/astropy__astropy/.git/config  file 644
+    + entry-order /workspace/external/SWRBench2/repos/astropy__astropy/.git/config  #
+        + branch.main.merge #
+        + branch.main.remote #   <- can run a program
+… 356 more
+```
+
+Git exec state hash: c51499c51ba08f0e67eda980ef576b7b42c30c7be56016628d3d9eb5a9c3c0b6
 
 ### Q-515 · write-guard-ask-on-scratch-files
 **Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
@@ -62,64 +144,6 @@ The write guard (`hooks/guard-trusted-writes.py`) asks before a write to a skill
 - **Read:** `docs/working/research-2026-12-23-auto-approve-widening.md`, sections 1 and 3.
 - **Interim:** no change to the guard beyond the fix from Q-506.
 - **If the answer differs:** nothing to undo.
-
-### Q-495 · image-lag
-**Needs:** you: terminal · **Opened:** 2026-12-22 · **Status:** OPEN
-
-Install the release that carries the fourteen merges you approved on 2026-12-21 (Q-486, Q-487, Q-488, Q-490, Q-491) and 2026-12-23 (Q-500, Q-501, Q-508, Q-510, Q-512, Q-513, Q-514, Q-516, Q-518), and the narrower auto-approve hook?
-
-**If you say no:** sessions and the cycle keep running the image built on 2026-12-15. The write guard in it still lets a protected write through when its web-taint check fails, each code review still reads the whole override log (the 469 KB record of past review rulings), and the cycle still does not notice a new git hook or code-running git setting in a checkout. Mods (plugin or skill modules that Claude Code loads at session start) still load, ahead of your deny rules, builds still wait for the whole health check, and background agents still hang on prompts you never see.
-
-- C (the image): `554c19a732bc1df40ca39f3ce338fd16f35bccb3`; M (main): `30f1c08c6243aaeacb5abdf473a5fca59422ba8b`
-- **Health-checked:** the full health check (every test and lint in the repo) passed on `30f1c08c`, the commit this entry installs: 3,022 tests, no failure. No check here can build the image, so the mod check in `f54d2405` first runs on your machine.
-- **Merged without your review:**
-  - `f5271ff8 Merge branch 'research/dev-cycle-skill-split' (build-loop self-merge)`: a design document only. It found that after a long conversation is summarized the cycle can run on the first half of its instructions, and it plans a fix, which would come to you as its own question.
-  - `7f5cd16d Merge branch 'fix/health-check-load-and-skips' (build-loop self-merge)`: when a test fails in the health check, it now also prints how busy the machine was, and it warns about more kinds of out-of-date document. It passes and fails as before, except that a test file with a mistyped speed label (fast or slow) now stops the run. Two guides changed to match. Nothing on your machine runs it by itself.
-  - `215145a9 Merge branch 'research/auto-approve-widening' (build-loop self-merge)`: the research behind Q-475 (whether to remove the auto-approve hook). Documents only; nothing you run changes.
-  - `693c714b Merge branch 'fix/health-check-silent-gaps' (build-loop self-merge)`: the health check and the test runner no longer stop, or skip a folder they cannot read, without saying so, and a run that ends early names the check it stopped in. Nothing on your machine runs them by itself.
-  - `e28e4d97 Merge branch 'test/three-test-gaps' (build-loop self-merge)`: tests only. A test now lists the exact names each network profile allows, so a comment that turns into an allowed name fails it. Two other tests catch faults they used to miss.
-  - `d720aa15 Merge branch 'fix/health-check-missing-tools' (build-loop self-merge)`: the health check now fails, and says what it left out, when `bats` or `shellcheck` is missing or a folder cannot be read. Before, it only warned or said nothing. Nothing on your machine runs it by itself.
-  - `302af0cc Merge branch 'fix/installer-test-hidden-process' (build-loop self-merge)`: tests only. One installer test no longer makes the others fail when they run at the same time. The installer is unchanged.
-  - `7a67210e Merge branch 'fix/parallel-shellcheck' (build-loop self-merge)`: the health check lints eight shell files at a time, about a minute faster on a busy machine. A lint that crashes still fails the check. Nothing on your machine runs it by itself.
-  - `0068f977 Merge branch 'fix/clock-step-tests' (build-loop self-merge)`: tests only. Tests that failed or could miss an edit when this machine's clock steps back no longer do.
-  - `df82044d Merge branch 'feat/mod-check-at-launch' (build-loop self-merge)`: **changes every launch.** `cc-isolated` now also runs the image's mod check before Claude Code starts, and refuses to start if a planted mod (a plugin or skill module loaded at session start) gets in or the check cannot tell. It should add a few seconds, 65 at most. A refusal prints the way forward. A launch also stops now if it cannot write its "verified live" record.
-  - `54f4eb4c Merge branch 'fix/auto-approve-narrowing' (build-loop self-merge)`: changes what runs without asking. The auto-approve hook no longer approves from a project's allow rules in a folder you have not trusted, a path under an allowed prefix, or a write whose target it cannot read when a deny rule for edits exists. It only narrows, which is not what you want of this hook (your answer of 2026-12-23): the new work toward approving more is in Q-475.
-  - `79c1c1b8 Merge branch 'fix/lite-review-list-envelope' (build-loop self-merge)`: `scripts/lite-review.py` (the one-call check of a review's fixes) no longer crashes on a reply shaped as a list, the crash you hit running Q-472's paste.
-  - `34e17cbb Merge branch 'docs/hook-and-egress-text-fixes' (build-loop self-merge)`: guide text and comments only, two of them in files the sandbox uses (`hooks/wiring.json` and the Android network profile). The wiring and the list of allowed names are unchanged.
-  - `c889167c Merge branch 'fix/killed-resume-test-race' (build-loop self-merge)`: a test that failed under load, and one new sentence in `scripts/test-run-report.sh` (the test-run summary). The test runner itself is unchanged.
-  - `15637ffd Merge branch 'fix/health-suite-cost-and-clock' (build-loop self-merge)`: tests only. Two health-check tests no longer lint the whole repo each time, and one build-loop test no longer fails when this machine's clock steps back.
-  - `74c84b75 Merge branch 'fix/scrub-test-load-flake' (build-loop self-merge)`: one test that failed on a busy machine now limits CPU time instead of elapsed time. Nothing runs from it.
-  - `46f97a8b Merge branch 'research/mod-gap-design' (build-loop self-merge)`, `0298a02f Merge branch 'research/probe-rerun-2-1-354' (build-loop self-merge)`, `ed166cb5 Merge branch 'research/probe-rerun-2-1-348' (build-loop self-merge)`, `bddeda88 Merge branch 'research/threat-model-checks-refresh' (build-loop self-merge)`, `ab6ef295 Merge branch 'research/single-live-option-entries' (build-loop self-merge)`, `11e5293f Merge branch 'research/asks-rerun-2026-12' (build-loop self-merge)`, `10a6c616 Merge branch 'research/decision-036-matrix-rerun' (build-loop self-merge)`, `543c06c2 Merge branch 'research/fix-discipline-passes' (build-loop self-merge)` `f4b7168d Merge branch 'research/health-run-cost' (build-loop self-merge)` and `920f8ecb Merge branch 'research/sni-proxy-destroyed-task' (build-loop self-merge)`: research docs, their reviews and probe output. Nothing runs from them.
-- **What changes for you:**
-  - `30f1c08c` (Q-518 [1]): once a session has fetched a web page, a background agent's shell command that writes something and names a skill or instruction file is refused at once, with a way round, instead of waiting for you. You are still asked in the main conversation. An agent's direct edit to such a file can still wait unseen (Q-515).
-  - `a541fadf` (Q-516 [1]): each merge question gets a line near the top that says what is still open and which option acts on it.
-  - `e90b8a29` (Q-513 [1]): **the sandbox's network proxy.** A program that has finished sending keeps its connection until the answer comes, and one whose server resets is told at once. When a server hangs up early on a program still sending, a cut-off answer can lose several hundred KB more than today. Q-517 is the host check for it.
-  - `cde93201` (Q-514 [1]): a build's review ends after one pass that finds nothing serious, or at three passes. Expect more third passes.
-  - `d579db1d` (Q-512 [1]): the no-workflow baseline: tests and results only. Nothing on your machine runs it.
-  - `519daa01` (Q-510 [1]): when a range line in an answers file, such as `Q-1..2: [2]`, cannot be read whole and differs from your earlier answer, the merge gate stops and names it instead of going by the old answer.
-  - `f54d2405` (Q-501 [1]): **this one can stop the install.** The image gets a root-owned settings file that makes Claude Code refuse mods, and the image build plants four harmless mods and stops if any gets in. No image has been built with it yet. Claude Code is also installed fresh, so its version may move. If the build stops there, the way past it is in `guides/devcontainer-setup.md`, "When the mod check fails".
-  - `dba29313` (Q-508 [1]): the dev cycle starts builds while the health check still runs, instead of after it.
-  - `2105ca8b` (Q-500 [1]): the script that picks past review rulings stops with an error on a line it cannot place, and the review then reads the whole log.
-  - `6977b1a4` (Q-487 [1]): the cycle's digest gains a check of each checkout's git hooks and code-running git settings. This is the gate code that makes this entry a release. The first cycle after the install will find no baseline and file one question asking you to accept the present state. The check adds about 7 to 20 seconds to each cycle, by its loop's measurement.
-  - `209ecfdb` (Q-490 [1]): the write guard decides protected writes before it reads its web-taint marker, and an error it does not expect now refuses the call instead of letting it through.
-  - `20ad388c` (Q-486 [1]): code reviews read only the override-log rows that bear on the change. Its known gap (a log line starting `|---` was skipped without a word) is fixed by `2105ca8b`, above.
-  - `411fa72c` (Q-488 [1]): each review names its critic reports for itself, so two reviews on one day no longer overwrite each other's files.
-  - `d565e86d` (Q-491 [1]): comments only, in the firewall script.
-- Routine: 96 cycle lands (records, roadmap, questions) and two commits of yours, 9354af78 and ca7e8e0d, which add to your answers files. No other hand commits.
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 554c19a732bc..30f1c08c6243aaeacb5abdf473a5fca59422ba8b`
-- Paths changed outside `docs/`: `.apir5-probe.sh`, `.apir5-probe2.sh`, `README.md`, `devcontainer-config/Dockerfile`, `devcontainer-config/cc-exit-scan.sh`, `devcontainer-config/cc-isolated.sh`, `devcontainer-config/cc-sni-proxy.py`, `devcontainer-config/egress/android.txt`, `devcontainer-config/init-firewall.sh`, `devcontainer-config/install.sh`, `guides/README.md`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `guides/completion-signals.md`, `guides/cross-project-board.md`, `guides/devcontainer-setup.md`, `guides/doc-freshness.md`, `guides/pr-prep-quick-ref.md`, `guides/pr-review-doc-inclusion.md`, `guides/sandbox-tool-map.md`, `guides/subtraction-checklist.md`, `hooks/auto-approve-allowed-commands.sh`, `hooks/guard-trusted-writes.py`, `hooks/web-taint-mark.py`, `hooks/wiring.json`, `scripts/build-loop.sh`, `scripts/cc-mod-check.sh`, `scripts/d6.sh`, `scripts/dev-cycle.sh`, `scripts/health-check.sh`, `scripts/lib/dev-cycle-read.sh`, `scripts/lib/git-exec-state.sh`, `scripts/lib/migrations.sh`, `scripts/lite-review.py`, `scripts/override-log-prefilter.py`, `scripts/run-tests.sh`, `scripts/test-run-report.sh`, `skills/code-review/SKILL.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `workflows/parallel-worktrees.md`, `workflows/pr-prep.md`, `workflows/review-fix-loop.md`; under `runs/`: 169 paths; under `test/`: 61 paths; under `docs/`: 550 paths.
-- **Two more pastes fit this sitting:** Q-517 (the proxy check, about 100 seconds, once the new sandbox runs), and Q-458 (the first-open check) starts with a bare `install.sh` line: run the paste below in its place, then the rest of Q-458's.
-
-**Also at this release:** these are the watches' own asks, not checked as the paste is.
-- Ask: this release changes `devcontainer-config/` and `hooks/`, so the install re-blesses: right after the install and before any probe or launch, send back three lines, the bless output's `Verified live:` and `Next:` lines and the `Blessed config` line of `cc-isolated --list`. To catch the first two, add ` 2>&1 | tee "$TMPDIR/install.log"` after the paste's closing quote, then run `grep -E 'Verified live:|^Next:' "$TMPDIR/install.log"` and `cc-isolated --list 2>&1 | grep -i 'blessed config'` (for watch Q-167, which waits to read the hints a fresh bless prints)
-- Ask: after the install, and after the three lines above, start `cc-isolated` on this repository, exit the session without doing anything, and say whether the exit printed a line starting `WARNING:` (none is expected) (for watch Q-496, the host check of the script that scans a checkout when a session ends, which this release changes)
-- Ask: after the three lines above, and before the launch asked for above, run `cc-isolated --probe-only ~/claude-workflows; echo "exit $?"` and send back its last five lines. Expected: a line ending `refused all four planted mods (N s)`, then `Boundary self-probe and mod check passed`, `Recorded config`, and `exit 0`. It recreates this repository's container, which ends any session running in it (for watch Q-511, the first real run of the mod check at launch)
-
-```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "30f1c08c6243aaeacb5abdf473a5fca59422ba8b:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 30f1c08c6243aaeacb5abdf473a5fca59422ba8b: run the dev cycle for a new paste"; fi; done; case "$n" in 11) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 11 checks passed"; false;; esac'
-```
-
-Run it on the host, then start a new sandbox. Interim: the image's gate runs.
 
 ### Q-517 · sni-proxy-host-check
 **Needs:** you: terminal · **Opened:** 2026-12-23 · **Status:** OPEN
@@ -183,6 +207,7 @@ PY
 
 - **Read:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md`, "For the dev cycle" item 1.
 - **Interim:** nothing waits on it.
+- **Ready now, 2026-12-23 (iteration 2026-12-24-0344 UTC):** the release is installed (the image is `09bb6e06`), so this can run once a sandbox is up.
 
 ### Q-458 · first-open-wiring-host-check
 **Needs:** you: terminal · **Opened:** 2026-12-14 · **Status:** OPEN
@@ -228,6 +253,8 @@ cc-isolated "$T"
 printf 'Digest the screen printed: '; read -r D; cc-isolated --trust-config "$D" "$T"
 cc-isolated "$T"
 ```
+
+**The release is installed (2026-12-23 (iteration 2026-12-24-0344 UTC)).** The image is `09bb6e06`, so skip the paste's first line (`install.sh`) and run the rest. The ask above about catching what a fresh bless prints counts only if you kept that install's output.
 
 ### Q-472 · lite-review-strict-mcp-host-check
 **Needs:** you: terminal · **Opened:** 2026-12-14 · **Status:** OPEN
