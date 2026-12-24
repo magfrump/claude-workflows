@@ -5,7 +5,8 @@ calls at their interim answers). The calls stay listed under "Calls for the auth
 later is a refresh. **Last verified:** 2026-11-18.
 **Changes:** 2026-11-18, the author's edit: the operator's worst misreading is now a half-applied paste
 or a buried remainder, with a wrong-environment run (which costs a repeat) second. The author read the
-rest and called it "LGTM", then ratified it (Q-299 [2]).
+rest and called it "LGTM", then ratified it (Q-299 [2]). 2026-12-22, by a build loop: merge entries'
+`Open points` line added to the register and the success test.
 **Venue:** text agents write to the owner in this repo and the repos it serves: `docs/working/questions.md`
 entries (all routes), the dev cycle's final messages, and the end-of-run summary. **Evidence read:**
 `docs/working/questions-archive.md` (all 277 entries, Q-001 2026-09-12 to Q-298 2026-11-14; answer lines
@@ -51,8 +52,9 @@ block.
 **Register.** The global CLAUDE.md's "Running questions document" section is this venue's style guide:
 the entry shape, the options table ("the format, not a suggestion", confirmed by Q-020), "gloss every
 reference" ("Clarity outranks length"), one judgment per entry, one paste for terminal entries. The dev
-cycle adds the `**If you say no:**` line (from trial T2, kept 2026-11-06). Don't restate those rules
-here.
+cycle adds the `**If you say no:**` line (from trial T2, kept 2026-11-06) and, on merge entries, the
+`**Open points:**` line in place of `Why it's yours` (step 7 of `skills/dev-cycle/SKILL.md`). Don't
+restate those rules here.
 
 **Norms that change how an entry is read.**
 
@@ -133,9 +135,9 @@ divergent-design pass.
 what they think it is. Second worst: answering when the call wasn't theirs. The routing rule says to check
 that first, and Q-133 shows what happens when nobody does.
 
-**Success test.** From the question line, `If you say no` and the table alone, they can answer with a bare
-option number. They can also say what each option costs them and what they eat if it's wrong. Nothing
-needs a lookup.
+**Success test.** From the question line, `If you say no`, a merge entry's `Open points` line and the table
+alone, they can answer with a bare option number. They can also say what each option costs them and
+what they eat if it's wrong. Nothing needs a lookup.
 
 **Task templates.**
 

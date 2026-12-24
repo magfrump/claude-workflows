@@ -4,6 +4,7 @@ Brief: `docs/working/briefs/2026-11-20-threat-model-walkthrough-prep.md` (read a
 Branch: docs/threat-model-walkthrough-prep
 Date: 2026-11-20
 Status: complete. Research only: no code, test, skill, workflow or instruction file changed.
+Corrected 2026-12-22: `docs/working/research-2026-12-22-threat-model-checks-refresh.md` replaces checks C2, C3 and C8, row R2, row R8's trigger and the "4-7 | R2" script line here; read it first.
 
 Failure-pattern grep: `rg -n '^- \*\*FP-' docs/failure-patterns.md | rg -i 'residual|doc-claim|stale-doc|drift|trust|same-uid|threat'` matched eight entries (FP-032, 073, 085, 089, 093, 105, 126, 186); two bear on this doc, FP-089 (count claims drift across the documents that cite them) and FP-073 (a guard deferring to deny rules that were never wired). Both shaped this doc: counts below are dated "as of 2026-11-20" and each check reads git or the installed file itself, and R2's check reads the installed deny rules rather than the repo's copy.
 
