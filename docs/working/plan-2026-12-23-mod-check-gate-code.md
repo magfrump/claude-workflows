@@ -6,7 +6,7 @@
 
 Research: [research-2026-12-23-mod-check-gate-code.md](research-2026-12-23-mod-check-gate-code.md)
 
-**Approach**: One alternative joins `GATE_CODE` and one joins the hook's `enforcement` pattern. Every copy, count and prose list follows, and tests pin the copies that had no pin.
+**Approach**: One alternative joins `GATE_CODE` and one joins the hook's `enforcement` pattern. Every copy, count and prose list follows. The skill's "PATHS' nine" gains a pin; the `build-loop.sh` header and the comment above `GATE_CODE` stay kept by hand.
 
 **Steps** (order: `[1, 2] → 3`)
 

@@ -42,7 +42,7 @@ One-line notes on the smaller choices:
 
 - **Anchored pattern.** `^scripts/cc-mod-check\.sh$`, as `install.sh$` is: a stray sibling such as `cc-mod-check.sh.orig` runs nowhere.
 - **The test file stays out.** `test/scripts/cc-mod-check.bats` decides no build and no launch, and no other gate's test is in the lists.
-- **The `cc-verify.sh` text.** The brief calls it a comment. It is the heading the tool prints for step 6, the only text there that names the probe, so that heading is what changes.
+- **The `cc-verify.sh` text.** The brief calls it a comment. It is the heading the tool prints for step 6, the only text in that step that names the probe, so that heading is what changes.
 - **A decision-log row** records that the script is in both lists, as row 95 does for the two scan files.
 
 ## Invariants
@@ -54,7 +54,7 @@ One-line notes on the smaller choices:
 
 ## Prior art
 
-`devcontainer-config/cc-exit-scan.sh` and `cc-gitdir.sh` joined the same lists in merge 6977b1a4 (decision log row 95).
+`devcontainer-config/cc-exit-scan.sh` and `cc-gitdir.sh` joined `GATE_CODE` and its copies in merge 6977b1a4 (decision log row 95); the hook already listed them as host tools.
 
 ## Gotchas
 
@@ -99,6 +99,7 @@ test/scripts/git-exec-state.bats
 
 ## For the dev cycle
 
-- **Release.** This merge changes gate code (`scripts/lib/dev-cycle-read.sh`, `skills/dev-cycle/`), so it needs a `merge-gate-` entry and shows as image lag. Until the release is installed, the gate that runs is the old one: it would still self-merge a change to `scripts/cc-mod-check.sh`.
+- **Release.** This merge changes gate code (`scripts/lib/dev-cycle-read.sh`, `scripts/build-loop.sh`, `skills/dev-cycle/`), so it needs a `merge-gate-` entry and shows as image lag. Until the release is installed, the gate that runs is the old one: it would still self-merge a change to `scripts/cc-mod-check.sh`.
 - **Live check owed.** The commits say `Live-verified: no` and `Host-tool-tested: no`. The next `cc-isolated --probe-only` after the release covers the first (watch Q-511, the mod check's first run at a launch on the owner's machine, already asks for that run). The next `cc-verify` run covers the second; only a printed heading changed there.
 - **Watch Q-387** (commits on main that lack a trailer): its next reading after this merge prints a fourth note, that the hook's patterns differ between the cursor and the tip. That is expected once. The older commits to the script all lie before the current cursor, 09bb6e06.
+- **Still open, for the owner if wanted:** the lines that call the check (two in `devcontainer-config/Dockerfile`, one in `devcontainer-config/cc-isolated.sh`) are not gate code, so a self-merge could drop them with only a trailer. Listing those files would cost the owner a merge entry for every launcher or Dockerfile change. Nothing here proposes it.

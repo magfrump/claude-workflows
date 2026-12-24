@@ -19,7 +19,7 @@ How a change to the mod check could land with no owner's review, no trailer, or 
 | The test weakened (`test/scripts/cc-mod-check.bats`) | Not covered, on purpose. No gate's test is in the lists; the build and the launch run the script against the real Claude Code |
 | A commit the hook does not see (`git -C DIR commit`) | Known gap, unchanged (Q-379, the owner's choice to leave the hook so). The trailer scan covers the path after the fact |
 | A real change dressed as a comment | The shebang line reads as a comment to the hook, for every script it gates. Unchanged; the merge gate and the release check read paths, not lines |
-| Only one of the copies updated | Yes. Tests hold the skill's copies and the paste's count to the lib's pattern |
+| Only one of the copies updated | For the copies something acts on: tests hold the skill's copies and the paste's count to the lib's pattern. Two comments (the `build-loop.sh` header, the one above `GATE_CODE`) are kept by hand |
 | An old image's gate judges the merge | Open until the next release: the running gate does not know the path. Stated in the research doc |
 
 This change can close no more of these: the open ones need other paths in the lists, or a release.

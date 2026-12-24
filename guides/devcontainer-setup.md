@@ -287,7 +287,8 @@ for six days while every root-run probe reported a healthy boundary (#43 refuted
 - **Repo half — the trailer.** `hooks/live-verify-gate.sh` (PreToolUse on Bash)
   blocks a `git commit` that includes any manifest-hashed file under
   `devcontainer-config/`, `install.sh` there, or `scripts/cc-mod-check.sh`, unless the
-  message carries a `Live-verified:` trailer.
+  message carries a `Live-verified:` trailer (a change to comments or blank lines only
+  passes without one).
   Either the hash `--list` shows after a passing probe, or `Live-verified: no — <why,
   and what will run it>`. The gate does not judge the answer; it refuses to let the
   question go unasked. `git log --grep 'Live-verified: no'` lists the outstanding debt.
@@ -323,7 +324,8 @@ Enforcement files are what `enforcement_files()` in `cc-isolated.sh` hashes:
 `Dockerfile`, `devcontainer.json`, `init-firewall.sh`, `cc-sni-proxy.py`,
 `link-claude-home.sh`, `cc-isolated.sh`, the `egress/*.txt` lists, every registered
 `projects/*.profile`, and the staged
-`claude-home/`.
+`claude-home/`. In the repo, a change to `scripts/cc-mod-check.sh`, which is staged there,
+follows this sequence too.
 
 **Host-only tools are not enforcement files for this sequence** (decision log row 71;
 they still count as enforcement files for code-review's mechanic 7 and RPI's
@@ -448,6 +450,7 @@ refresh date, and once that build passes both check steps, drop `DISABLE_AUTOUPD
 
 If exit 4 persists, no mod was admitted, and the log wording has changed, the fix is in
 `judge()` in the script, and in the stub in `test/scripts/cc-mod-check.bats`.
+That commit needs a `Live-verified:` trailer too.
 
 ### Refreshing the image's Claude Code
 
