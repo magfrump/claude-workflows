@@ -39,7 +39,6 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   what remains here is the first live `--probe` run.
   2026-11-18: the run-or-refuse question now waits on watch Q-301 (`docs/working/watching.md`), not Q-278.
   2026-12-14: Q-267's sandbox was rolled back (7caea26d, decision-log row 88), so the live `--probe` run waits on watches Q-301 and Q-161 (bwrap's return). Held.
-- **Agent: trim the display template in `workflows/divergent-design.md`** (filed 2026-12-23, step 7, from the no-workflow baseline merged at d579db1d, `docs/working/research-2026-12-15-no-workflow-baseline-arm.md`, "For the dev cycle"). Motive: on three design decisions Claude wrote a readable decision with no template, so the token key, the structure gate and the triple card spec look unneeded; those decisions were easy ones. First step: a review brief (`workflows/` never self-merges) that keeps one compact example and the Path A/B/C split, keeps the `step 1 diverge` and `recommend [N]` words the tests read, and re-runs the skill arm of that fixture.
 - **Agent: two texts still give a review loop the old stopping advice** (filed 2026-12-23, step 7, from the review-loop rule merged at cde93201, `docs/working/research-2026-12-23-one-clean-pass-ends-loop.md`, "For the dev cycle" 1 and 2). Motive: `skills/code-review/references/chat-synthesis.md` tells a loop to merge with two open medium findings, and the loop prompt in `scripts/build-loop.sh` says "clean" where a loop may also end at the three-pass limit. First step: a review brief (gate code) with the two suggested wordings.
 
 ## In flight
@@ -47,6 +46,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 - **Agent: count `scripts/cc-mod-check.sh` as gate code**: `docs/working/briefs/2026-12-23-mod-check-gate-code.md` (review: gate code and an instruction file). The script that refuses planted mods joins every list of gate code; the setup guide says that the check was seen to pass.
 - **Agent: read back the rest of the dev-cycle skill after a summary cuts it**: `docs/working/briefs/2026-12-23-dev-cycle-skill-read-back.md` (review: the cycle's own skill). When its image is released, file the watch in `docs/working/research-2026-12-22-dev-cycle-skill-split-design.md`, "For the dev cycle" item 3; unit 2 (two rare blocks to reference files) waits on that watch.
 - **Agent: the write guard misses `>CLAUDE.md` with no space, and five owed failure-pattern entries**: `docs/working/briefs/2026-12-23-guard-redirect-no-space.md` (review: `docs/failure-patterns.md` never self-merges).
+- **Agent: trim the display template in `workflows/divergent-design.md`**: `docs/working/briefs/2026-12-23-dd-trim-display-template.md` (review: `workflows/` never self-merges). One compact example replaces the token key, the structure gate and the triple card spec; the five committed fixtures are run again.
 
 ## Next
 

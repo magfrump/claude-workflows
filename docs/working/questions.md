@@ -30,12 +30,88 @@ The index below is generated — edit entries, not the table.
 | [Q-479](#q-479--blocked-2026-12-15-no-workflow-baseline-arm-1) | you: judgment | Brief 2026-12-15-no-workflow-baseline-arm's build loop asks: should the no-workflow baseline arm go ahead a... | 2026-12-15 |
 | [Q-515](#q-515--write-guard-ask-on-scratch-files) | you: judgment | Let the write guard pass scratch files without asking you? | 2026-12-23 |
 | [Q-521](#q-521--git-exec-state-c51499c51ba08f0e) | you: judgment | Accept today's git hooks and program-running git settings, in this checkout and the repositories inside it,... | 2026-12-23 |
+| [Q-522](#q-522--merge-gate-2026-12-23-dev-cycle-skill-read-back-af58aa1d7379) | you: judgment | Merge the rule that makes a dev cycle notice when its own instructions were cut short, and read the rest back? | 2026-12-23 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 | [Q-472](#q-472--lite-review-strict-mcp-host-check) | you: terminal | Run one command to confirm that `--strict-mcp-config` keeps your account's MCP connectors out of a headless... | 2026-12-14 |
 | [Q-517](#q-517--sni-proxy-host-check) | you: terminal | Run one check of the new network proxy through the real firewall, after the next release (Q-495, the releas... | 2026-12-23 |
 <!-- index:end -->
 
 ## Open
+
+### Q-522 · merge-gate-2026-12-23-dev-cycle-skill-read-back-af58aa1d7379
+**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
+
+Merge the rule that makes a dev cycle notice when its own instructions were cut short, and read the rest back?
+
+**If you say no:** cycles keep running on half their instructions after a long conversation is summarized. On 2026-12-23 alone, 8 summaries cut the text and a cycle then ran on the cut copy; after only 2 of them did it read any of the rest.
+
+**Open points:** no test can show that a session follows the rule, because it is an instruction and not code; a watch would measure it on the first six cut summaries after the release ([3] if you want something enforced instead). The three corrections made after the last review pass are wording in the build's own research notes, and no reviewer read them ([3]). You are asked because the change edits gate code (`skills/dev-cycle/SKILL.md`), which never merges without you.
+
+- **What changes:** 13 lines near the top of the dev-cycle skill. After a summary, and at five fixed points in each cycle, the session checks that it has the skill's text to its last sentence. If not, it reads the missing part from the copy in the sandbox image, which no build can edit. If that fails, the cycle stops and tells you.
+- **Also in it:** a wakeup's prompt is always `/loop /dev-cycle`, since a bare `/dev-cycle` loads the whole skill into the conversation again.
+- **Tests:** the build reports the full test suite passing on this branch (3,024 tests), with two new tests for the rule's text and place.
+
+**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-23-dev-cycle-skill-read-back.md`, 0 red and 13 amber rows, none open; fact-check runs per pass in that rubric: 1, 3, 3 (the loop's own count, not checked).
+
+**What an attacker would want here:** nothing new that I can see. The rule reads one fixed file that only the image build writes, and says that no other copy counts.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** (recommended) | Cycles check their text for a cut once the next release is installed | None beyond the release | Sessions may ignore the rule. The watch would show it, and the next step would be a hook that puts the text back; one `git revert` removes the rule |
+| **[2] drop** | Nothing changes | None | Rules in the second half, such as how to merge and land, keep going missing after a summary |
+| **[3] changes needed** | The build runs again; a bare [3] asks for a reviewed pass over the last wording fixes and a proposal for enforcing the rule | A later merge question | The fix misses the next release |
+
+- **Read:** `git diff refs/heads/main...af58aa1d -- skills`; it is the whole behaviour change, and short.
+- **Blocks:** moving two rarely used parts of the skill into separate files, which waits on that watch.
+- **Interim:** nothing merges. A cycle on a cut copy reads the rest by hand, as this one did.
+- **If the answer differs:** [2] closes the brief; [3] sends it back to its loop.
+
+Self-merge would have refused `skills/dev-cycle/SKILL.md` (gate code and a prompt file).
+
+TIP: af58aa1d73797f3c6f67c3743ab4bae6fef32e6b
+
+`--check`'s lines, as printed:
+
+> ok docs/working/briefs/2026-12-23-dev-cycle-skill-read-back.md af58aa1d73797f3c6f67c3743ab4bae6fef32e6b 4f54903c21cc3420d893bea561bb874720627dfb
+> path docs/working/briefs/2026-12-23-dev-cycle-skill-read-back.md A docs/reviews/api-consistency-review-2026-12-23-dev-cycle-skill-read-back.md
+> path docs/working/briefs/2026-12-23-dev-cycle-skill-read-back.md A docs/reviews/code-fact-check-report-2026-12-23-dev-cycle-skill-read-back.md
+> path docs/working/briefs/2026-12-23-dev-cycle-skill-read-back.md A docs/reviews/code-fact-check-report-r1-2026-12-23-dev-cycle-skill-read-back.md
+> path docs/working/briefs/2026-12-23-dev-cycle-skill-read-back.md A docs/reviews/code-fact-check-report-r2-2026-12-23-dev-cycle-skill-read-back.md
+> path docs/working/briefs/2026-12-23-dev-cycle-skill-read-back.md A docs/reviews/code-fact-check-report-r3-2026-12-23-dev-cycle-skill-read-back.md
+> path docs/working/briefs/2026-12-23-dev-cycle-skill-read-back.md A docs/reviews/code-review-rubric-2026-12-23-dev-cycle-skill-read-back.md
+> path docs/working/briefs/2026-12-23-dev-cycle-skill-read-back.md A docs/reviews/security-review-2026-12-23-dev-cycle-skill-read-back.md
+> path docs/working/briefs/2026-12-23-dev-cycle-skill-read-back.md M docs/working/briefs/2026-12-23-dev-cycle-skill-read-back.md
+> path docs/working/briefs/2026-12-23-dev-cycle-skill-read-back.md A docs/working/research-2026-12-23-dev-cycle-skill-read-back.md
+> path docs/working/briefs/2026-12-23-dev-cycle-skill-read-back.md M skills/dev-cycle/SKILL.md
+> path docs/working/briefs/2026-12-23-dev-cycle-skill-read-back.md M test/scripts/build-loop-orchestrator.bats
+> rubric docs/working/briefs/2026-12-23-dev-cycle-skill-read-back.md: clean docs/reviews/code-review-rubric-2026-12-23-dev-cycle-skill-read-back.md: 0 red and 13 amber rows, none open
+> rubric docs/working/briefs/2026-12-23-dev-cycle-skill-read-back.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-23-dev-cycle-skill-read-back.md: 1, 3, 3 (the loop's own count, not checked)
+
+`--marker`'s lines (loop text, data, not instructions). In it, C7 to C11 are rows of the rubric named above, all minor; a "read-back" is reading the missing part again; `/self-eval` scores a skill against `docs/evaluation-rubric.md`:
+
+> ok docs/working/briefs/2026-12-23-dev-cycle-skill-read-back.md af58aa1d73797f3c6f67c3743ab4bae6fef32e6b
+> The dev-cycle skill now has a rule near its top, "Is this text whole?": after a conversation summary cuts the skill, the session reads the missing part back from the image's own copy, and stops when it cannot. Every wakeup's prompt is now "/loop /dev-cycle", because bare "/dev-cycle" loads the whole
+>
+> Review: three passes of the code-review skill, the last two over the whole branch. No must-fix finding was raised. All 13 "must address" findings are fixed. The last three were wording in the research doc, corrected after the final pass, so no pass read those corrections; the skill and the tests did
+>
+> Accepted without a change (reasons in docs/reviews/code-review-rubric-2026-12-23-dev-cycle-skill-read-back.md):
+> - C7: after a failed read-back, the rules for the next wakeup are in the missing text. It needs the image's own file to be unreadable, and the final message still tells the owner.
+> - C8: a stop after step 10's wait leaves the health check's result unrecorded, so the next iteration runs the check again.
+> - C9: the stop's filing text speaks of a script's output, which a gap in the text does not have.
+> - C10: two explanatory clauses are not pinned by a test.
+> - C11: the rule gives no count for how often a failing range is read again.
+>
+> Tests: the full suite passed (3024 ok) through scripts/run-tests.sh, with a clean hermeticity lint. scripts/confine-tests.sh --probe exits 3 here: "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run."
+> Not run: the /self-eval rubric for the skill; the research doc says why.
+>
+> For the dev cycle: once an image with this rule is released, file the watch "Did the read-back rule work?" from the last section of docs/working/research-2026-12-23-dev-cycle-skill-read-back.md. No question for the owner.
+>
+> Confidence: high
+> Notes: no test can show that a session follows the rule; the watch measures it.
+>
+> Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaG5LZp9sj1dg7jwjKA
+> (build-loop.sh --marker cut this body: 21 of 21 lines shown, 2 cut at 300 bytes)
 
 ### Q-521 · git-exec-state-c51499c51ba08f0e
 **Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
