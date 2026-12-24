@@ -35,14 +35,16 @@ Every agent follows the **installed** skill file, `$HOME/.claude/skills/<name>/S
 `$HOME` expanded, never a copy in the repo or worktree the draft sits in: a branch must not change
 the rules of its own review. This holds in claude-workflows itself, where both copies exist, and
 when the branch edits that same skill.
-The files a skill links to or names (`references/`, `personas.md`, `patterns/`, `guides/`) come
-from the installed copy too, under `$HOME/.claude/`: tell each agent so in its prompt, and open
-your own there.
+A skill's own files (`references/`, `personas.md`, `patterns/`, `guides/`, `workflows/`), linked or
+only named, come from the same copy as its skill file: the installed ones, under `$HOME/.claude/`.
+The `docs/` files a skill names are the project's, not the skill's. Tell each agent both in its
+prompt, and open your own files there.
 
 **No installed copy** (skills not installed on this host, or a skill the branch adds): take the
 first that exists of the path the user or this session gives for that skill, the file beside the
 copy of this skill that this session loaded, and, in claude-workflows only, the checkout's. If
-none does, skip that skill and name the gap. Never use such a file quietly: the plan summary, the chat
+none does, skip that skill and name the gap. Its own files then come from that same copy, and its
+line covers them. Never use such a file quietly: the plan summary, the chat
 synthesis and the rubric (directly under its `**Draft:**` line) each carry one line per file,
 `Skill file: <name> from <path>, not installed`, ending `; the branch could have edited it` when
 the path is in the draft's repo.
@@ -191,8 +193,9 @@ For each fact-check agent, you MUST:
    (`$HOME/.claude/skills/fact-check/SKILL.md`, with `$HOME` expanded; see
    [Which copy an agent follows](#which-copy-an-agent-follows)) as its instructions, and tell it to
    read that whole file with the Read tool, not `cat` (the Bash output cap cuts a skill-sized
-   file to a preview), before anything else, and follow it, and that files the skill links to
-   or names come from the installed copy too
+   file to a preview), before anything else, and follow it, and that its own files (`references/`,
+   `personas.md`, `patterns/`, `guides/`, `workflows/`) come from that same copy and `docs/` files
+   are the project's
 3. Paste the contents instead only when the agent cannot reach the path (no file tools, or
    outside its sandbox). Sub-agents share your filesystem: all 9 agents of the 2026-11-19 A8
    review pass read their whole skill file by path (`docs/working/research-2026-11-19-code-review-lever3-correction.md`)
@@ -257,7 +260,9 @@ For each critic agent instance, you MUST:
    `$HOME/.claude/skills/cowen-critique/SKILL.md`, expanded; see
    [Which copy an agent follows](#which-copy-an-agent-follows)) and tell it
    to read that whole file with the Read tool, not `cat`, before anything else and follow it, and
-   that files the skill links to or names come from the installed copy too
+   that its own files (`references/`,
+   `personas.md`, `patterns/`, `guides/`, `workflows/`) come from that same copy and `docs/` files
+   are the project's
 3. Paste the contents instead only when the agent cannot reach the path (same rule as Stage 1
    step 3). `ai-personas-critique`'s Step 1 reads its persona catalog from the sibling file
    `personas.md` beside that path, so an agent that can read the skill file reads the catalog
@@ -379,6 +384,7 @@ Surface the items collected in the Goal-alignment scan above so the user sees co
 - For each sub-agent that answered `no` or `partial`: list the agent name and the one-phrase reason.
 - For each non-trivial `Out of scope:` bullet: list the agent name and what was set aside.
 - For each non-trivial `Escalate:` bullet: list the agent name and what the orchestrator should action separately.
+- For each skill file that is not the installed one: its `Skill file:` line (see [Which copy an agent follows](#which-copy-an-agent-follows)).
 
 If the scan surfaced nothing, render this section with a single line: "All sub-agents fully addressed their scope; no out-of-scope or escalate items." The heading must still appear so the section is auditable across runs.
 

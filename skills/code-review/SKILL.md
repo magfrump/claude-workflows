@@ -42,14 +42,16 @@ Every agent follows the **installed** skill file, `$HOME/.claude/skills/<name>/S
 `$HOME` expanded, never the copy in the repo or worktree under review: a branch must not change
 the rules of its own review. This holds in claude-workflows itself, where both copies exist, and
 when the branch edits that same skill; its copy is then what the agent reviews, not what it follows.
-The files a skill links to or names (`references/`, `personas.md`, `patterns/`, `guides/`) come
-from the installed copy too, under `$HOME/.claude/`: tell each agent so in its prompt, and open
-your own there.
+A skill's own files (`references/`, `personas.md`, `patterns/`, `guides/`, `workflows/`), linked or
+only named, come from the same copy as its skill file: the installed ones, under `$HOME/.claude/`.
+The `docs/` files a skill names are the project's, not the skill's. Tell each agent both in its
+prompt, and open your own files there.
 
 **No installed copy** (skills not installed on this host, or a skill the branch adds): take the
 first that exists of the path the user or this session gives for that skill, the file beside the
 copy of this skill that this session loaded, and, in claude-workflows only, the checkout's. If
-none does, skip that skill and name the gap. Never use such a file quietly: the plan summary, the chat
+none does, skip that skill and name the gap. Its own files then come from that same copy, and its
+line covers them. Never use such a file quietly: the plan summary, the chat
 synthesis and the rubric (directly under its `**Scope:**` line) each carry one line per file,
 `Skill file: <name> from <path>, not installed`, ending `; the branch could have edited it` when
 the path is in the repo under review.
@@ -488,8 +490,10 @@ For each of the three replicate agents:
 2. Tell it to read that whole file with the Read tool, not `cat` (the Bash output cap cuts a
    skill-sized file to a preview), before anything else, and follow it. Sub-agents share your
    filesystem: all 9 agents of the 2026-11-19 A8 pass read their whole skill file by path
-   (`docs/working/research-2026-11-19-code-review-lever3-correction.md`). Tell it that files the
-   skill links to or names come from the installed copy too. Paste the contents instead only when the agent cannot reach the path (no file tools, or outside its sandbox).
+   (`docs/working/research-2026-11-19-code-review-lever3-correction.md`). Tell it that its own files (`references/`,
+   `personas.md`, `patterns/`, `guides/`, `workflows/`) come from that same copy and `docs/` files
+   are the project's.
+   Paste the contents instead only when the agent cannot reach the path (no file tools, or outside its sandbox).
 3. Deliver the review material per Step 1's conditional diff-delivery rule (see
    [Inline shared-context prefix](#inline-shared-context-prefix-decision-032-3)): within the
    25k-token budget → the shared block (diff + enclosing-file context, inlined) opens the
@@ -914,7 +918,9 @@ For each critic agent, you MUST:
    `$HOME/.claude/skills/security-reviewer/SKILL.md`, expanded; see
    [Which copy an agent follows](#which-copy-an-agent-follows)) as its instructions
 2. Tell it to read that whole file with the Read tool before anything else and follow it, and that
-   files the skill links to or names come from the installed copy too; paste
+   its own files (`references/`,
+   `personas.md`, `patterns/`, `guides/`, `workflows/`) come from that same copy and `docs/` files
+   are the project's; paste
    the contents instead only when the agent cannot reach the path (same rule as Stage 1 step 2)
 3. Deliver the review material per Step 1's conditional diff-delivery rule (see
    [Inline shared-context prefix](#inline-shared-context-prefix-decision-032-3)): within the

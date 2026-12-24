@@ -17,20 +17,20 @@ Counted from the recorded Agent dispatches of the last 30 days in this container
 
 - **The 126 match the write-guard study's count.** They come from 13 transcripts, each a build loop. No transcript mixed the two: a loop used one copy for all its reviewers. [observed]
 - **Nine of the 13 had loaded `code-review` with the Skill tool**, which told them its base directory, `/home/node/.claude/skills/code-review`. They still wrote the worktree's path. So the cause is not that the installed path was unknown. [observed]
-- **The other four never loaded the skill** and read the checkout's `skills/code-review/SKILL.md` as a file. For them "the file this session loaded" was the worktree's. Of the ten review-dispatching loops that did not load the skill, four named the worktree's copy; of the 141 that did, nine. [observed]
+- **The other four never loaded the skill** and read the checkout's `skills/code-review/SKILL.md` as a file. For them the skill file "this session loaded" was the worktree's. Of the ten review-dispatching loops that did not load the skill, four named the worktree's copy; of the 141 that did, nine. [observed]
 - **Most loops got it right under the same text.** Of those 141, 131 named the installed copy, nine a worktree's, and one only a bare relative path. The wording allowed the wrong copy; it did not demand it. [observed]
 
 **Likeliest cause: the wording, helped by the loop's prompt.** The recorded files do not hold a loop's reason, so this is [inferred].
 
 1. The line that introduces the sub-skills offered "the repo's `skills/` inside claude-workflows", which describes a worktree of this repo exactly.
-2. The dispatch steps asked for "the file this session loaded" and gave the installed path only as an example ("e.g. … when installed").
+2. The dispatch steps asked for the skill file "this session loaded" and gave the installed path only as an example ("e.g. … when installed").
 3. The build loop's prompt tells it to start every command in its worktree, so the worktree's path is the one in front of it. The prompt names no `SKILL.md`, so it is not the source by itself. It does name `skills/code-review/references/rubric.md` by a relative path (`scripts/build-loop.sh`, the review line).
 
 A relative link is not the cause: the briefs name absolute worktree paths.
 
 **Did the copy matter?** Of the 12 branches (two of the 13 loops served one branch), two changed the `code-review` skill (`fact-check-report-names` and `critic-report-names`, both `SKILL.md` and `references/rubric.md`), and no merge found changed a fact-check or critic skill file. So no branch is known to have changed a reviewer's own file while that reviewer followed it. Merges were found by brief name, and whether a branch's base was newer than the installed release was not checked. [observed, with that limit]
 
-**Linked files.** Of 1,565 agents given an installed skill file, 11 opened the checkout's `patterns/orchestrated-review.md` with the Read tool. Whether as instructions or as reviewed material was not checked. The rule therefore says where linked files come from.
+**Linked files.** Of 1,565 agents given an installed skill file, 11 opened the checkout's `patterns/orchestrated-review.md` with the Read tool. In the same count, 61 opened a checkout's `SKILL.md` and 4 a file under its `references/`. Whether as instructions or as reviewed material was not checked. The rule therefore says where a skill's own files come from, and that `docs/` files are the project's: the installed copy has no `docs/`, so an agent sent there would miss, for example, `docs/reviews/hallucination-patterns.md`.
 
 ## What exists
 
@@ -58,10 +58,10 @@ Three rules bear on it: H1 (what reviews a change comes from a copy the change c
 | Copy the file from the target branch to a scratch folder | yes | yes | in this repo only, and not for a skill the branch adds; a second mechanism (S3) |
 | **Use another copy, in a fixed order, and say so** | only by disclosure | names the gap, does not refuse | yes |
 
-The third dominates (Path A), and it is Gate 1h's old behaviour. The order is: a path the user or the session gives, the file beside the loaded skill, and in claude-workflows only the checkout's. Otherwise the critic is skipped and the gap named, so another project's own `skills/` folder never supplies a reviewer's rules by itself. Residual risk: in this repo, a branch that adds a new critic is reviewed by that critic as the branch wrote it, and the rubric says so.
+The third is chosen because criterion 3 rules out the first, and the second works only in this repo and only for skills the target branch has. The second is stronger on H1 and H2 where it works. It would have cost a second mechanism for a case that does not occur in the build container, where every skill has an installed copy. The choice has the shape of Gate 1h's old fallback, which also fell back to the branch's copy and said so, but had no order and no skip. The order is: a path the user or the session gives, the file beside the loaded skill, and in claude-workflows only the checkout's. Otherwise the critic is skipped and the gap named, so another project's own `skills/` folder never supplies a reviewer's rules by itself. Residual risk: in this repo, a branch that adds a new critic is reviewed by that critic as the branch wrote it, and with no installed skills at all every reviewer may follow the checkout's file. The file beside the loaded skill can also be in the reviewed repo, when the session loaded the skill from there. In each case the rubric says so; no script reads that line.
 
 Smaller choices, one viable answer each:
-- **Where the rule sits:** one section in each skill's Dependencies block; every dispatch step links it.
+- **Where the rule sits:** one section in each skill's Dependencies block; four of the five dispatch steps link it, and the fifth (code-review Stage 2.5, submitted claims) says "installed" and follows Stage 1's steps.
 - **The rubric carries a `Skill file:` line only on the fallback.** Both rubric formats mention it beside the template. A line on every run would change the template and its worked example to say the same thing nearly always. The recorded briefs already show it.
 - **No decision-log row:** the brief fixes the rule; the one choice left is above.
 
@@ -101,7 +101,7 @@ Draft entry, for whoever next edits the file (the number is to be assigned):
 One wording change with pins, so the plan stays here.
 
 1. Add the rule section to both skills; point the introducing line, the dispatch steps and the reminder at it.
-2. Pin it in `test/skills/subagent-context-delivery.bats` (five cases). With the old skill text put back, all five fail, and nine single changes of the new wording in each skill each fail at least one. [observed]
+2. Pin it in `test/skills/subagent-context-delivery.bats` (five cases). With the old skill text put back, all five fail, and 27 single changes of the new wording (13 in code-review, 14 in draft-review) each fail at least one. [observed]
 3. Review, then close the brief.
 
 Failure modes considered: the old offer returns (the "no review skill offers" case); a new dispatch step omits "installed" (the "every dispatch step" case, for the known steps only); the fallback goes quiet (the "no installed copy" case). **Rollback:** `git revert` of the merge, then a release.

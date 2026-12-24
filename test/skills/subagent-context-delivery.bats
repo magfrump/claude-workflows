@@ -81,9 +81,9 @@ copy_rule() {
       'a branch must not change the rules of its own review' \
       'This holds in claude-workflows itself' \
       'when the branch edits that same skill' \
-      'The files a skill links to or names' \
-      'come from the installed copy too' \
-      'tell each agent so in its prompt'; do
+      "A skill's own files (\`references/\`, \`personas.md\`, \`patterns/\`, \`guides/\`, \`workflows/\`), linked or only named, come from the same copy as its skill file: the installed ones" \
+      "The \`docs/\` files a skill names are the project's" \
+      'Tell each agent both in its prompt'; do
       [[ "$rule" == *"$want"* ]] || { echo "$p: rule lacks: $want"; echo "rule: $rule"; return 1; }
     done
     grep -qE 'never (the|a) copy in the repo or worktree' <<< "$rule" || { echo "$p: rule does not refuse the checkout's copy"; return 1; }
@@ -98,6 +98,7 @@ copy_rule() {
       '**No installed copy**' \
       'the path the user or this session gives for that skill, the file beside the copy of this skill that this session loaded, and, in claude-workflows only, the checkout'"'"'s.' \
       'skip that skill and name the gap' \
+      'Its own files then come from that same copy, and its line covers them' \
       'Never use such a file quietly' \
       'the plan summary, the chat synthesis and the rubric' \
       '`Skill file: <name> from <path>, not installed`' \
@@ -110,6 +111,7 @@ copy_rule() {
 @test "the rubric formats and plan steps carry the fallback line" {
   grep -q 'Skill file: \.\.\.' "$ROOT/skills/code-review/references/rubric.md" || { echo "rubric.md does not mention the line"; return 1; }
   grep -q 'plus the `Skill file:` line of' "$ROOT/skills/draft-review/SKILL.md" || { echo "draft-review's rubric format does not mention the line"; return 1; }
+  grep -q '^- For each skill file that is not the installed one: its `Skill file:` line' "$ROOT/skills/draft-review/SKILL.md" || { echo "draft-review's chat format does not mention the line"; return 1; }
   local p
   for p in "${REVIEW_SKILLS[@]}"; do
     grep -q '^- Any agent whose skill file is not the installed one' "$ROOT/$p" || { echo "$p: plan step does not list it"; return 1; }
@@ -132,8 +134,8 @@ copy_rule() {
     # Two dispatch steps per skill (fact-check, critics), each linking the rule.
     n="$(tr -s '[:space:]' ' ' < "$ROOT/$p" | grep -oE "absolute path of (the|its|that critic's) installed [^.]{0,40}skill file \(.{0,110}\[Which copy an agent follows\]\(#which-copy-an-agent-follows\)" | wc -l)"
     [ "$n" -eq 2 ] || { echo "$p: $n of 2 dispatch steps name the installed file and link the rule"; return 1; }
-    n="$(tr -s '[:space:]' ' ' < "$ROOT/$p" | grep -oE 'that files the skill links to or names come from the installed copy too' | wc -l)"
-    [ "$n" -eq 2 ] || { echo "$p: $n of 2 dispatch steps pass on the linked-files rule"; return 1; }
+    n="$(tr -s '[:space:]' ' ' < "$ROOT/$p" | grep -oF "that its own files (\`references/\`, \`personas.md\`, \`patterns/\`, \`guides/\`, \`workflows/\`) come from that same copy and \`docs/\` files are the project's" | wc -l)"
+    [ "$n" -eq 2 ] || { echo "$p: $n of 2 dispatch steps pass on the own-files rule"; return 1; }
     grep -q '^- \*\*Give each agent its installed skill file by path;' "$ROOT/$p" || { echo "$p: reminder does not say installed"; return 1; }
   done
   tr -s '[:space:]' ' ' < "$ROOT/skills/code-review/SKILL.md" | grep -q 'give it the installed `code-fact-check` skill file by path' \
