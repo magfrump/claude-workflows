@@ -252,6 +252,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-23 (iteration 2026-12-24-0313 UTC):** `scanned 1fba01f10628610f5b7087e1cb0a28bcf7575efd..30f1c08c6243aaeacb5abdf473a5fca59422ba8b commits=33 missing=0 next-cursor=30f1c08c6243aaeacb5abdf473a5fca59422ba8b`. Not met.
 - **2026-12-23 (iteration 2026-12-24-0344 UTC):** `scanned 30f1c08c6243aaeacb5abdf473a5fca59422ba8b..09bb6e068d22370a1af5e0b41277464e21595304 commits=2 missing=0 next-cursor=09bb6e068d22370a1af5e0b41277464e21595304`. Not met.
 - **2026-12-24 (iteration 2026-12-24-0835 UTC):** `scanned 09bb6e068d22370a1af5e0b41277464e21595304..587faf6f50f3ca70ef0e73d9fd494aef9aaad3bd commits=42 missing=0 next-cursor=587faf6f50f3ca70ef0e73d9fd494aef9aaad3bd`. Not met.
+- **2026-12-24 (iteration 2026-12-24-2144 UTC):** `scanned 587faf6f50f3ca70ef0e73d9fd494aef9aaad3bd..07173485b205ec262b612b75c147465c4ddac816 commits=64 missing=0 next-cursor=07173485b205ec262b612b75c147465c4ddac816`. It also printed the note that the hook's patterns differ between the cursor and the tip, expected once after 490642fb. Not met.
 
 ### Q-413 · approval-carry-build-trigger
 **Needs:** trigger · **Opened:** 2026-12-02 · **Status:** OPEN
@@ -313,6 +314,7 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-23 (iteration 2026-12-24-0244 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. No new pair. Not met.
 - **2026-12-23 (iteration 2026-12-24-0313 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. No new pair. Not met.
 - **2026-12-23 (iteration 2026-12-24-0344 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. No new pair. Not met.
+- **2026-12-24 (iteration 2026-12-24-2144 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. No new pair. Not met.
 
 ### Q-446 · merge-approval-revisit-3
 **Needs:** trigger · **Opened:** 2026-12-09 · **Status:** OPEN
@@ -437,6 +439,7 @@ Does the owner still get a merge entry for a branch that could have merged itsel
 - **Closes unmet:** when ten cycle record files (`docs/working/cycles/cycle-*.md`) are dated after the Opened date, every entry opened so far is read, and none has fired it. A `Policy: review` brief written before the tenth record whose loop has not ended keeps it open until its entry is read or it is dropped. The closing line gives the count of each kind. If no entry was read as `forced`, `by choice` or `nothing forced`, it says `not shown`, which is no evidence that the rule works.
 - **Interim:** the rule stands as merged; no script checks it.
 - **2026-12-24 (iteration 2026-12-24-0835 UTC):** two entries read. Q-524 (the write guard and `>CLAUDE.md` with no space): `forced` (`docs/failure-patterns.md`, whose new entries its brief asks for). Q-527 (review agents follow the installed skill files): `forced` (`skills/code-review/SKILL.md` and `skills/draft-review/SKILL.md`, both asked for by its brief). Q-522, Q-523 and Q-526 are `merge-gate-` entries and Q-525 is not a merge entry, so they are not read. Not met.
+- **2026-12-24 (iteration 2026-12-24-2144 UTC):** one entry read. Q-532 (the shorter decision template): `forced` (`workflows/divergent-design.md`, which its brief asks for). Q-528 is a release entry, so it is not read. Not met.
 
 ### Q-519 · open-points-line-falsifier
 **Needs:** trigger · **Opened:** 2026-12-23 · **Status:** OPEN
@@ -451,6 +454,7 @@ Does the `**Open points:**` line on merge entries tell the owner the truth, and 
 - **Interim:** the line stands as merged; no script reads it.
 - **2026-12-23 (iteration 2026-12-24-0344 UTC):** the image `09bb6e06` holds a541fadf, so merge entries carry the line from now on. None filed yet.
 - **2026-12-24 (iteration 2026-12-24-0835 UTC):** five entries carry the line (Q-522, Q-523, Q-524, Q-526, Q-527); none is answered yet.
+- **2026-12-24 (iteration 2026-12-24-2144 UTC):** the five entries of the line above are answered, each [1]; none said "none that the record shows". A sixth, Q-532, carries the line and is open. 5 of 10.
 
 ### Q-520 · subagent-refusal-after-release
 **Needs:** deferred · **Opened:** 2026-12-23 · **Status:** OPEN
@@ -463,6 +467,7 @@ After the release that holds 30f1c08c is installed: are background agents' shell
 - **Wrong:** an agent stopped its work after a refusal it could have gone round, or a background shell command waited on the guard again. Then file agent work naming the command.
 - **Interim:** nothing waits on it.
 - **2026-12-23 (iteration 2026-12-24-0344 UTC), first half met:** the image is `09bb6e06`. The replay of session e5c010cc's 650 subagent calls through its guard gives 9 Bash refusals and no `ask`. The second half needs a new transcript that holds the refusal; no subagent transcript here is newer than the image yet. Not met.
+- **2026-12-24 (iteration 2026-12-24-2144 UTC):** searched this repository's subagent transcripts changed since the image was built: none holds the refusal. Second half not met.
 
 ### Q-529 · guard-no-space-after-release
 **Needs:** deferred · **Opened:** 2026-12-24 · **Status:** OPEN

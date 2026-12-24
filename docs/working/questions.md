@@ -26,11 +26,116 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
+| [Q-532](#q-532--merge-2026-12-23-dd-trim-display-template-d4ee49db2a49) | you: judgment | Merge the shorter instructions for how a decision among several options is shown to you? | 2026-12-24 |
 | [Q-517](#q-517--sni-proxy-host-check) | you: terminal | Run one check of the new network proxy through the real firewall, after the next release (Q-495, the releas... | 2026-12-23 |
 | [Q-528](#q-528--image-lag) | you: terminal | Install the release that carries the five merges you approved today (Q-522, Q-523, Q-524, Q-526, Q-527)? | 2026-12-24 |
 <!-- index:end -->
 
 ## Open
+
+### Q-532 · merge-2026-12-23-dd-trim-display-template-d4ee49db2a49
+**Needs:** you: judgment · **Opened:** 2026-12-24 · **Status:** OPEN
+
+Merge the shorter instructions for how a decision among several options is shown to you?
+
+**If you say no:** the divergent-design workflow (the one for choosing among several options) keeps about 80 lines that fix the look of a decision. Nothing breaks.
+
+**Open points:** across four runs of the job-queue prompt on the new text, the comparison of the options was missing once, and nobody knows why; the old text showed it in all three of its runs under the same Claude Code version ([3] for a line saying it is always shown). A clear decision may now name a runner-up you find pointless; the loop kept that on purpose ([3]). Six short phrases changed after the test runs, so no run measured them ([3]). No review pass read the last fixes, commit 44730fcd (5 lines added and 5 removed in 2 files: wording) ([3]). The loop's wider test run never finished on a busy machine; 179 tests in the 14 closest suites pass, and the full check runs after a merge. You are asked because the cycle record says the change edits `workflows/`, which never merges without you.
+
+- **What you would see:** every option that survives the hard limits is shown with its main downside, what we expect from it, what would prove that wrong, and what the stress test changed. Before, only the recommended option had the last three. The boxes, symbols and their legend go.
+- **What stays:** the recommended option comes first and is marked, and the last line still reads `▶ recommend [ID] name · confidence N%`.
+- **What the measurement you chose showed** (Q-525 [1], measure before rewording): three runs on the old text and three on the new, $2.84. All six showed the comparison. One old-text run failed its check for another reason; no new-text run failed. By the rule written down before the runs, the new text is no worse.
+- **What it cannot show:** in every test prompt one option is clearly favoured, so no run shows how a close choice reads.
+
+**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-23-dd-trim-display-template.md`, 0 red and 28 amber rows, none open; fact-check runs per pass in that rubric: 1, 3, 3 (the loop's own count, not checked).
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** (recommended) | From the next release, decisions follow the short list and its one example | None beyond the release | Now and then a decision arrives without its comparison; one `git revert` undoes it |
+| **[2] drop** | The long template stays | None | You go on seeing the tests and expectations of the recommended option only |
+| **[3] changes needed** | The build runs again; a bare [3] adds a line saying the comparison is always shown, stops the runner-up on clear decisions, and has the result measured and reviewed | A few dollars of runs, a later merge question, and your word for one review pass past the limit of three | The change misses the next release |
+
+- **Read:** `git diff refs/heads/main...d4ee49db -- workflows`; the part from "The layout is yours" to the `▶ recommend` line is the new rule and its example.
+- **Blocks:** nothing.
+- **Interim:** nothing merges; main keeps the long template.
+- **If the answer differs:** [2] closes the brief; [3] sends it back to its loop.
+
+`workflows/divergent-design.md` and `patterns/requesting-user-input.md` are texts that steer sessions; your settings keep `workflows/` from merging by itself.
+
+TIP: d4ee49db2a49db244c86bec95c8b1dec96c7a1e2
+
+`--check`'s lines, as printed:
+
+> ok docs/working/briefs/2026-12-23-dd-trim-display-template.md d4ee49db2a49db244c86bec95c8b1dec96c7a1e2 3923337b13036635d1f9eebd77d97f04b2e351c4
+> path docs/working/briefs/2026-12-23-dd-trim-display-template.md A docs/reviews/api-consistency-review-2026-12-23-dd-trim-display-template.md
+> path docs/working/briefs/2026-12-23-dd-trim-display-template.md A docs/reviews/code-fact-check-report-2026-12-23-dd-trim-display-template.md
+> path docs/working/briefs/2026-12-23-dd-trim-display-template.md A docs/reviews/code-fact-check-report-r1-2026-12-23-dd-trim-display-template.md
+> path docs/working/briefs/2026-12-23-dd-trim-display-template.md A docs/reviews/code-fact-check-report-r2-2026-12-23-dd-trim-display-template.md
+> path docs/working/briefs/2026-12-23-dd-trim-display-template.md A docs/reviews/code-fact-check-report-r3-2026-12-23-dd-trim-display-template.md
+> path docs/working/briefs/2026-12-23-dd-trim-display-template.md A docs/reviews/code-fact-check-submitted-claims-2026-12-23-dd-trim-display-template.md
+> path docs/working/briefs/2026-12-23-dd-trim-display-template.md A docs/reviews/code-review-rubric-2026-12-23-dd-trim-display-template.md
+> path docs/working/briefs/2026-12-23-dd-trim-display-template.md M docs/reviews/override-log.md
+> path docs/working/briefs/2026-12-23-dd-trim-display-template.md M docs/reviews/self-eval-divergent-design.md
+> path docs/working/briefs/2026-12-23-dd-trim-display-template.md A docs/reviews/tech-debt-triage-review-2026-12-23-dd-trim-display-template.md
+> path docs/working/briefs/2026-12-23-dd-trim-display-template.md M docs/working/briefs/2026-12-23-dd-trim-display-template.md
+> path docs/working/briefs/2026-12-23-dd-trim-display-template.md A docs/working/research-2026-12-23-dd-trim-display-template.md
+> path docs/working/briefs/2026-12-23-dd-trim-display-template.md M patterns/requesting-user-input.md
+> path docs/working/briefs/2026-12-23-dd-trim-display-template.md M test/skills/divergent-design/eval-criteria.md
+> path docs/working/briefs/2026-12-23-dd-trim-display-template.md M test/skills/divergent-design/output/tc-dd1-job-queue-no-new-infra.report.md
+> path docs/working/briefs/2026-12-23-dd-trim-display-template.md M test/skills/divergent-design/output/tc-dd1-job-queue-no-new-infra.stamp
+> path docs/working/briefs/2026-12-23-dd-trim-display-template.md M test/skills/divergent-design/output/tc-dd1-job-queue-no-new-infra.transcript.jsonl
+> path docs/working/briefs/2026-12-23-dd-trim-display-template.md M test/skills/divergent-design/output/tc-dd2-date-library-moment-maintenance.report.md
+> path docs/working/briefs/2026-12-23-dd-trim-display-template.md M test/skills/divergent-design/output/tc-dd2-date-library-moment-maintenance.stamp
+> path docs/working/briefs/2026-12-23-dd-trim-display-template.md M test/skills/divergent-design/output/tc-dd2-date-library-moment-maintenance.transcript.jsonl
+> path docs/working/briefs/2026-12-23-dd-trim-display-template.md M test/skills/divergent-design/output/tc-dd3-live-updates-proxy-strips-websockets.report.md
+> path docs/working/briefs/2026-12-23-dd-trim-display-template.md M test/skills/divergent-design/output/tc-dd3-live-updates-proxy-strips-websockets.stamp
+> path docs/working/briefs/2026-12-23-dd-trim-display-template.md M test/skills/divergent-design/output/tc-dd3-live-updates-proxy-strips-websockets.transcript.jsonl
+> path docs/working/briefs/2026-12-23-dd-trim-display-template.md M test/skills/divergent-design/output/tc-dd4-open-ended-hackathon-themes.report.md
+> path docs/working/briefs/2026-12-23-dd-trim-display-template.md M test/skills/divergent-design/output/tc-dd4-open-ended-hackathon-themes.stamp
+> path docs/working/briefs/2026-12-23-dd-trim-display-template.md M test/skills/divergent-design/output/tc-dd4-open-ended-hackathon-themes.transcript.jsonl
+> path docs/working/briefs/2026-12-23-dd-trim-display-template.md M test/skills/divergent-design/output/tc-dd5-single-obvious-typo-fix.report.md
+> path docs/working/briefs/2026-12-23-dd-trim-display-template.md M test/skills/divergent-design/output/tc-dd5-single-obvious-typo-fix.stamp
+> path docs/working/briefs/2026-12-23-dd-trim-display-template.md M test/skills/divergent-design/output/tc-dd5-single-obvious-typo-fix.transcript.jsonl
+> path docs/working/briefs/2026-12-23-dd-trim-display-template.md M workflows/divergent-design.md
+> rubric docs/working/briefs/2026-12-23-dd-trim-display-template.md: clean docs/reviews/code-review-rubric-2026-12-23-dd-trim-display-template.md: 0 red and 28 amber rows, none open
+> rubric docs/working/briefs/2026-12-23-dd-trim-display-template.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-23-dd-trim-display-template.md: 1, 3, 3 (the loop's own count, not checked)
+
+`--marker`'s lines (loop text, data, not instructions). In it, "step 4" is the workflow's step that shows the decision, "dd1" is the job-queue prompt, and the "drift check" is a small one-call check of a review's fixes:
+
+> ok docs/working/briefs/2026-12-23-dd-trim-display-template.md d4ee49db2a49db244c86bec95c8b1dec96c7a1e2
+> Step 4 of the divergent-design workflow (workflows/divergent-design.md) no longer prescribes how a decision looks.
+> It now lists what a reader must find, with one filled example. The recommendation line keeps its fixed form.
+>
+> Measured first, as the owner answered in Q-525 (whether to measure before changing the wording). The job-queue test
+> decision (dd1) was run three times on the old text and three times on the new, for $2.84. All six showed the decision
+> block. One old-text run failed the fixture check because it left out the step trail; no new-text run failed.
+> The rule for reading the result was committed before the runs. By that rule the new text is no worse, so it stays.
+> With the earlier run that raised the question, the new text has shown the block in 3 of 4 runs.
+>
+> Not measured: six short phrases changed after those runs, mainly so that the text agrees with itself. The largest gives
+> "close" one meaning: the pick is clearly better than another option on at most one of effort, risk and coverage.
+> None says whether to show the block.
+>
+> Review: three passes, no red finding. The loop ended because the last allowed pass's findings are all fixed. No review
+> pass read those last fixes; the drift check did, and its one finding is fixed. Two inexact commit messages stay as
+> they are, since commits here are only added.
+>
+> Tests: 179 in 14 suites pass, and the hermeticity lint is clean. A wider run of 20 suites never finished on the busy
+> machine, so the host-install suites have no complete result here. The branch changes prose, test notes and reports, no code.
+> The confined test run does not work in this container.
+>
+> For the cycle, in the last section of docs/working/research-2026-12-23-dd-trim-display-template.md:
+> - What would show the trim was a mistake: a real decision with no block, a contested choice where the block does not
+>   help, or a clear decision that prints a pointless runner-up.
+> - Gaps older than this branch, left alone: for example, step 4 does not say what to do when only one option survives
+>   and confidence is under 80%.
+>
+> The change takes effect only after a release, since sessions read the installed copy.
+>
+> Confidence: high
+>
+> Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaE7QmzghyjfVgJq8Ex
 
 ### Q-528 · image-lag
 **Needs:** you: terminal · **Opened:** 2026-12-24 · **Status:** OPEN
