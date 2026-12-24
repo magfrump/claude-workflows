@@ -42,3 +42,5 @@ Paths: docs/working/briefs/2026-12-23-write-guard-write-detection.md docs/workin
 - An entry in `docs/failure-patterns.md`: the self-merge floor refuses it. Write the `Failure-pattern skip:` line if one of your commits needs it.
 - Fetching or searching the web, by you or any agent you start: one fetch marks the whole session, and other builds' edits then wait on a prompt.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
+
+Dispatched: 1
