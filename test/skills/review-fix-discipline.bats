@@ -149,7 +149,7 @@ exits() {
     'When there is no installed script, or it exits non-zero, say so in the rubric under its `**Scope:**` line (`Fix-commit drift check: not done, <reason>`) and go on to the full pass.'; do
     echo "$s" | grep -qF -- "$p" || fail "review-fix-loop.md's drift check lacks: $p"
   done
-  flat "$RUBRIC" | grep -qF 'A `Fix-commit drift check: ...` line goes after it, when [review-fix-loop.md](../../../workflows/review-fix-loop.md#fix-commit-drift-check-lite) calls for one.' \
+  flat "$RUBRIC" | grep -qF 'A `Fix-commit drift check: ...` line goes there too, after any `Skill file:` line, when [review-fix-loop.md](../../../workflows/review-fix-loop.md#fix-commit-drift-check-lite) calls for one.' \
     || fail "rubric.md does not place the drift-check line"
   flat "$PRPREP" | grep -qF "In claude-workflows too, run this installed script, not the checkout's; testing a change to it, and a host without it, are covered in the section linked below." \
     || fail "pr-prep's drift check does not say to run the installed script"
