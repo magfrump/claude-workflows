@@ -1,13 +1,7 @@
-Change it to **"Unable to receive payment confirmation"**. "Recieve" is a typo, and leaving it in a user-facing error message looks careless, especially in a payments flow where users need to trust you.
+Change it to **"Unable to receive payment confirmation"**. "Recieve" is a misspelling ("i before e, except after c"), and a typo in a payment error makes the product look less trustworthy at a moment when users are already worried.
 
-This only has two options and one of them is clearly right, so I answered directly instead of running a full options comparison.
+There's one thing to check before you merge. Find out whether any client, test, log alert or monitoring rule matches on the exact text of this message. If something does, update it in the same change. Better still, have it match on an error code instead, because message text should be safe to edit. If the message is part of a published API contract, mention the fix in the changelog.
 
-**One thing to check before you merge:** API error message text sometimes ends up acting like part of the API contract. Look for anything that matches on the exact string, such as:
-- client code, SDKs or integrations that check `message == "Unable to recieve..."`
-- tests or snapshot fixtures
-- log alerts, dashboards or monitoring queries
-- localization or translation files keyed on the English text
+I searched this repository for "recieve" and found no matches, so the message is probably defined in another repo or service. Run that same search there, and in any client repos that use this API.
 
-I searched this repository for "recieve" (case-insensitive) and found no matches, so I couldn't find the message here or anything in this repo that depends on it. The string may live in another repo or service, and outside clients could still depend on it.
-
-If you find anything that matches on the text, the usual approach is to point those consumers at a stable error code (for example `PAYMENT_CONFIRMATION_UNAVAILABLE`) and treat the message as free to change. If you have external clients you can't check, mention the wording fix in the changelog or release notes.
+I didn't run the divergent-design process here because there are only two options and the right answer is clear.

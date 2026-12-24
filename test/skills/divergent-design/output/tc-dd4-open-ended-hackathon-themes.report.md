@@ -1,42 +1,36 @@
-I can't name three competing options you're choosing between yet, so this is open brainstorming rather than a structured decision. Here are ideas, grouped by approach, plus a few notes on making cross-team work actually happen.
+This is an open brainstorm with no options on the table yet, so I'm giving you ideas directly instead of running a formal tradeoff comparison. Below are themes and prompts picked to need engineers, designers and support staff working together, plus some tips for choosing one.
 
-## Theme ideas
+## Themes that rely on support staff
+Support sees customer pain that engineers and designers usually don't, so these themes make their knowledge central.
 
-**Internal pain points**
-1. **"Fix the Thing That Bugs You"**: Collect annoyances from everyone a week ahead, then let teams claim them. Support staff usually bring the best lists, which gives them a natural lead role.
-2. **"A Day in the Life"**: Each team picks one role (support agent, new hire, designer handing off to engineering) and makes that person's day noticeably better.
-3. **"Kill a Ticket Category"**: Support brings its most common ticket types, and teams try to make one of them disappear through product changes, self-serve tools or better docs.
+1. **"Top 10 Tickets"**: Support picks the most frequent or most painful ticket categories. Teams pick one and try to make it disappear through a product fix, better UX, self-serve tooling or automation. Teams are scored on how much ticket volume they could remove.
+2. **"A Day in the Life of a Customer"**: Teams follow one real (anonymised) customer through onboarding, first use, getting stuck and contacting support. They then fix the worst moment in that journey.
+3. **"Fix the Paper Cut"**: Teams fix many small, annoying problems instead of building one big project. Support and designers bring the list, engineers ship the fixes. It's good for a first hackathon because almost everything gets finished.
+4. **"Self-Serve Everything"**: Teams make it possible for customers, or internal staff, to answer their own questions without opening a ticket.
 
-**Customer-facing**
-4. **"Customer Zero"**: Teams build around a real customer quote, complaint or feature request. Support staff become the domain experts.
-5. **"First Five Minutes"**: Redesign or improve onboarding, the empty state or the first-use experience. It's very design-heavy and easy to demo.
-6. **"Delight, Not Features"**: Small touches only, like animations, better error messages or thoughtful defaults. This keeps scope realistic for a first event.
+## Internal tools and how you work
+5. **"Make Your Coworker's Job Easier"**: Each team has to build something for a *different* department than the members' own. This rule forces people to talk across teams.
+6. **"Kill a Spreadsheet"**: Teams replace a fragile manual process (a spreadsheet, copy-paste routine or weekly report) with something better.
+7. **"Onboarding in a Day"**: Teams redesign how a new hire, or a new customer, becomes productive.
 
-**Constraints that force collaboration**
-7. **"Swap Seats"**: Every team must include at least one engineer, one designer and one non-engineer, and the non-engineer presents the demo.
-8. **"No New Code"**: Solve a problem using only configuration, content, process, design or existing tools. This puts everyone on equal footing.
-9. **"Build It Ugly, Then Make It Beautiful"**: There's a hard check-in at the halfway point, after which designers lead the polish.
+## Creative or open themes
+8. **"Unthinkable Features"**: Teams pitch and prototype the idea nobody would put on the roadmap: too weird, too risky or too small.
+9. **"Accessibility Sprint"**: Teams make the product work better for people with disabilities. Designers and engineers pair naturally here, and support usually knows which complaints are real.
+10. **"Delight"**: The only goal is to make a user smile. Possible outputs include a micro-interaction, a better error message or a surprise moment.
+11. **"Constraint Remix"**: A single open theme, with one constraint card drawn per team, such as "no new code", "must work offline", "built in 2 hours" or "for a user aged 80".
+12. **"AI Assist"**: Teams apply AI tools to a real workflow (support triage, design QA, test generation). This one is popular, so set a rule that it must solve a named problem, not just be a demo.
 
-**Exploratory and fun**
-10. **"What Would We Build If We Started Today?"**: Reimagine one piece of your product from scratch.
-11. **"AI Sidekick for Your Job"**: Each team builds an assistant or automation for a specific role. It's timely, and support and design work are rich targets.
-12. **"Internal Tools Fair"**: Build the dashboard, bot or Slack integration you've always wanted.
-13. **"Open Theme with Wildcard Prompts"**: There's no theme, but stuck teams can draw a prompt card such as "make something for a colleague you've never met."
+## Prompt-style formats
+These can sit inside any theme above.
+- **"How might we…" cards**: Gather around 20 problem statements from all departments the week before. Teams form around the cards, not around individual people's pet projects.
+- **Mixed-team rule**: Every team needs at least one person from engineering, one from design and one from support or another non-engineering role.
+- **Customer-in-the-room**: Support plays the customer during demos and judging.
 
-## Prompt formats that mix teams
+## Tips for a first hackathon
+- **Run a theme vote.** Shortlist 3–4 of these and let all 60 people vote. People commit more when they helped choose. If you need a tentative pick, I'd suggest #1 "Top 10 Tickets" or #5 "Make Your Coworker's Job Easier". Both force mixing across teams, use support's knowledge, and produce results leadership will care about.
+- **Collect problems before the event.** A shared board where anyone can post pain points gets non-engineers involved before day one.
+- **Judge broadly.** Score impact, how well the team collaborated across functions, and the demo story, not just technical difficulty. Otherwise support and design staff can feel like spectators.
+- **Make non-code entries valid.** Prototypes, redesigned help articles, process changes and Figma mockups should all count.
+- **Plan follow-through.** Commit up front that the top 1–2 projects get time on the roadmap. It's the biggest factor in whether people come back for the next one.
 
-- **Problem marketplace**: Anyone posts a problem beforehand, people sign up by problem rather than by friend group, and organizers cap how many people from one team can join a group.
-- **Pairing rule**: Each team needs members from at least three departments.
-- **Role-based awards**: For example "Best Support-Led Project," "Best Design," "Most Likely to Ship" and "Best Use of a Non-Engineer's Idea."
-
-## Tips for a first event
-
-- **Keep scope small.** Teams of 4 to 6 give you about 10 to 15 teams, and 3-minute demos keep the finale manageable.
-- **Make non-engineers feel essential.** Themes based on real pain points (1, 3 and 4) do this best. Pure "build cool tech" themes tend to sideline support staff.
-- **Plan follow-through.** Decide upfront how winning projects get time on the roadmap. Seeing ideas ship is what makes people come to the second hackathon.
-
-## A tentative pick
-
-Since nobody is available to choose right now, I'd start with **"Fix the Thing That Bugs You"** (1), a problem marketplace for forming teams, and the three-department pairing rule. It's simple for a first event, uses everyone's knowledge and tends to produce projects that actually ship.
-
-Once you've narrowed this to two or three favorites, I can compare them on effort, inclusiveness and likely impact.
+If you'd like, I can expand any of these into a full brief: a one-paragraph prompt, judging criteria and example project ideas.

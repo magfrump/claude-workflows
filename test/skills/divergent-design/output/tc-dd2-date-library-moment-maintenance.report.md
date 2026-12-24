@@ -1,153 +1,196 @@
-**Pick date-fns (v4) with its time-zone add-on.** Moment and the Temporal polyfill don't fit your size limit. Luxon technically fits but leaves almost no room.
+I recommend **date-fns with its time-zone add-on**, loading only the guest's locale on each page. Use `@date-fns/tz` if you're on date-fns v4, or `date-fns-tz` otherwise. Day.js is a close second. Before you commit, run a 1–2 day test that measures the actual bundle size of date-fns and Day.js in a real build.
 
-The deciding fact is your budget. The cap is 60 KB and the rest of the widget is already 38 KB, so the date library gets **22 KB at most**.
+None of the sizes below were measured except your 74 KB Moment figure. The others are my estimates from memory, so treat them as things to check.
 
-- **Moment:** your own measurement was 74 KB, more than three times the 22 KB you have. Moment's docs also say not to use it in new projects. Ruled out.
-- **Temporal polyfill:** this is a large library. From memory, published measurements put it well over 22 KB (roughly 40 KB or more); I couldn't check that here. Ruled out unless the hotel contract doesn't count code that only loads when a browser lacks built-in Temporal (see Revisit triggers).
-- **Luxon:** about 20–23 KB, and you can't drop the parts you don't use. That leaves roughly 0–2 KB for the rest of the widget to ever grow. It fits now and blocks every future feature.
-- **date-fns + time-zone add-on:** your build only includes the functions you import. For a booking calendar that's likely a few KB, plus about 1–2 KB for time zones. The time-zone conversions use the time-zone data already built into the browser, so you don't ship any. Your team has used date-fns before and it's actively maintained.
+## The short reasoning
 
-Two practical points:
-1. **Don't bundle all 14 date-fns language packs.** Together they could take much of the budget. Format dates and times for display with the browser's built-in `Intl.DateTimeFormat`, which supports every language and time zone at no bundle cost. Use date-fns only for date math. If you do need a date-fns language pack, load only the current page's language.
-2. **Use the official `@date-fns/tz` package, not `date-fns-tz`.** Both work. `@date-fns/tz` is maintained by the date-fns team and is about 1 KB.
+- **The 60 KB cap leaves 22 KB for all date code**, including time-zone data and locale data. That rules out two options:
+  - **Moment** as prototyped is 74 KB on its own. Even trimmed, Moment's core plus 14 locales probably still goes over 22 KB, and it's a maintenance-mode library in new code.
+  - **`@js-temporal/polyfill`** is, as I recall, well over 22 KB on its own. Browsers that lack native Temporal (Safari, last I knew) would have to load all of it.
+- **Libraries that rely on the browser's built-in `Intl` support ship no time-zone data.** date-fns-tz, `@date-fns/tz`, Luxon and Day.js's timezone plugin all work this way. Size is only part of the benefit. Moment-timezone bundles its own time-zone tables, and when a country changes its daylight-saving rules you would have to redeploy across 900 sites. With `Intl`, browser updates handle it.
+- **date-fns fits best overall.** Its functions are imported one at a time, so you only ship what you use. Your team has used it before. Its locale objects carry `weekStartsOn`, which a calendar grid needs. `Intl` can't reliably give you the first day of the week in every browser.
+- **Day.js is the runner-up.** Its API is close to Moment's, so your team's Moment knowledge carries over and porting the prototype is cheaper. The doubt is its timezone plugin. It has had bug reports around daylight-saving conversions, so it must pass the same daylight-saving tests before you'd pick it.
+- **Luxon** is good but isn't split into separately importable pieces. At roughly 20 KB it would leave you only a couple of KB of headroom, and your team doesn't know it.
 
-All size figures are my estimates, not measurements. Before committing, spend half a day porting the prototype and checking the real total in CI with a size-limit check. If the date code comes in under about 12 KB, go ahead. If not, see the fallback under Revisit triggers.
+**One design point, whichever library you pick:** treat check-in and check-out as calendar dates in the hotel's time zone (for example `2027-03-28` in `Europe/Lisbon`), not as moments in the guest's time zone. The only value that really needs converting is "now", to work out which day it currently is at the hotel. Also avoid `new Date('2027-03-28')`: it reads the date as UTC midnight, so guests in time zones behind UTC see the previous day.
 
-Process note: I followed the decision workflow found in this repo (`workflows/divergent-design.md`), because the installed copy was outside the directory I can access. I couldn't write files, so the working notes and the decision record are printed below.
+## Process output
 
----
-
-### Decision workflow output
+I followed the divergent-design workflow file in this repo (`workflows/divergent-design.md`), because the installed copy under `~/.claude` was outside the folder I'm allowed to read. The repo has no `docs/decisions/` or `docs/constraints.md`, so there was no earlier decision or constraint list to build on. This is a non-interactive run, and the top two options differ mainly on risk, so the workflow says to record a tentative pick and file an open question for you rather than ask. I can't write files, so the contents of each file are printed below.
 
 ```
 ◇ step 1 diverge    13 candidates → docs/working/dd-date-library.md
-                      1 moment as-is  2 moment trimmed  3 date-fns v4+@date-fns/tz  4 date-fns+date-fns-tz
-                      5 luxon  6 @js-temporal/polyfill  7 native Temporal+conditional polyfill
-                      8 Intl-only+helper  9 day.js+tz plugin  10 server-formatted strings
-                      11 renegotiate cap  12 wait for native Temporal  13 temporal-polyfill (lite)
-◇ step 2 diagnose    9 constraints (4 hard · 5 soft) → docs/working/dd-date-library.md
-◇ step 3 match       4 of 13 survived → [3] [5] [9] [8]
+                      1 moment as prototyped  2 moment trimmed  3 date-fns+tz  4 luxon
+                      5 @js-temporal/polyfill  6 temporal-if-missing (light polyfill)  7 Intl only
+                      8 day.js+tz  9 server preformats  10 lazy chunk outside budget
+                      11 renegotiate cap  12 wait for native Temporal  13 hybrid Intl + date-fns math
+◇ step 2 diagnose    9 constraints (5 hard · 4 soft) → docs/working/dd-date-library.md
+◇ step 3 match       5 of 13 survived → [3] [8] [4] [7] [6]
 ```
 
 ```
-┌─ DECISION: date library for embedded booking widget within a 22 KB gz budget ─┐
-│ 4 candidates survived step-3 pruning · scored on the step-4 axes               │
-└────────────────────────────────────────────────────────────────────────────────┘
+DECISION: date library for the embedded booking widget · 5 of 13 candidates survived
 
-  legend   ● strong / low   ◐ partial / medium   ○ weak / high   ✗ fails hard constraint
+        approach                   effort    risk  coverage                key downside
+  ★ [3] date-fns + tz              2–4 days  low   5 of 5 hard (1 ~)       14 locale objects would break budget if bundled up front (fix: dynamic-import the guest's locale only)
+    [8] day.js + utc/tz plugins    1–2 days  med   5 of 5 hard (1 ~)       DST bugs reported in the tz plugin (fix: gate on DST test suite)
+    [4] luxon                      4–6 days  med   5 of 5 hard (1 ~)       not tree-shakeable; ~20 KB est. leaves ~2 KB headroom; new to team
+    [7] Intl only + own helpers    5–8 days  med   4 of 5 hard, 1 ~        hand-written wall-time→instant math; first-day-of-week not in every browser
+    [6] Temporal, polyfill if absent 5–7 days high 3 of 5 hard, 2 ~        Safari users pay polyfill bytes; size and production-readiness unverified
 
-   #    approach                  effort      risk      coverage        key downside
-  ───  ───────────────────────  ──────────  ────────  ──────────────  ─────────────────────────────
-   3  ★ date-fns v4 + @date-fns/tz  ◐ 3–5 d    ● low     ● 4/4 hard     ◐ 14 static locales would blow budget (mitig.)
-   5    Luxon                     ◐ 4–6 d    ○ high    ◐ 3/4 hard     ○ ~0–2 KB headroom, not tree-shakeable
-   9    Day.js + utc/timezone     ● 2–3 d    ◐ med     ◐ 3/4 hard     ◐ tz plugin's DST edge-case history
-   8    Intl-only + own helper    ○ 5–8 d    ◐ med     ◐ 3/4 hard     ◐ hand-rolled wall-time→instant math
+  [3] If we choose this, we expect date code (library + tz + one locale) ≤ 15 KB gz in a CI
+      size-limit check for every one of the 14 locales within a week of porting; counter-evidence
+      would be any locale build > 22 KB gz, or any DST test failing.
+      Stress test (invert thesis): Day.js argued for on team fit; survived — date-fns is
+      also known to the team. (failure-driven): eager locale bundling found → mitigation added.
+  [8] If we choose this, we expect the full Sydney↔Lisbon DST test suite to pass within 2 days
+      of the spike; counter-evidence would be any off-by-one-hour result at a transition.
+      Stress test (boring alternative): cheapest port from the Moment prototype → effort lowered;
+      (failure-driven): tz plugin DST reports → risk low → med.
+  [4] If we choose this, we expect date code ≤ 22 KB gz with zero locale bytes; counter-evidence
+      would be measured gz > 22 KB in the real build.
+      Stress test (implementation org chart): team has never used it → risk raised to med.
+  [7] If we choose this, we expect date code ≤ 5 KB gz and DST suite green within 2 weeks;
+      counter-evidence would be any DST failure after the first week of work.
+      Stress test (organizational survival): hand-rolled DST math is the code nobody wants to own.
+  [6] If we choose this, we expect Safari-path bundle ≤ 60 KB total; counter-evidence would be
+      measured polyfill gz > 22 KB.
+      Stress test (push to extreme): best long-term API, but today's cost falls on Safari users.
 
-  expand any card by naming its #
+▶ recommend [3] date-fns + tz · confidence 80% · runner-up [8], axis = risk (tz correctness) vs effort (Moment-like API)
 ```
 
-```
-╭─ [3] date-fns v4 + @date-fns/tz   ★ recommended ──────────────────────────────╮
-│ effort    3–5 dev-days (port prototype; Intl for display)   risk  low          │
-│ coverage  4/4 hard · 4/5 soft (Temporal-readiness partial)                     │
-│ hypothesis  "If chosen, CI size-limit shows date code ≤12 KB gz and total      │
-│             ≤55 KB within the 1-week port; counter-evidence = date code        │
-│             >15 KB gz or any DST fixture failing."                             │
-│ stress-tests applied                                                           │
-│   · Boring alternative → Intl for formatting removes date-fns locales/format   │
-│   · Invert thesis (Luxon) → better zone API, but loses on budget headroom      │
-│   · Org chart → team has used date-fns once; moment knowledge ≠ needed         │
-│   · Failure-driven → static 14-locale import found; lazy/Intl mitigation       │
-│ key downside  14 statically imported locales could add a lot of size;          │
-│               mitigated by formatting through Intl and lazy-loading at most 1  │
-╰────────────────────────────────────────────────────────────────────────────────╯
-```
-
-```
-▶ recommend [3] date-fns v4 + @date-fns/tz · confidence 85%
-```
-
-Outcome path: **Path A** (one option dominates at 85% confidence, above the 80% threshold), so no `questions.md` entry is needed. This is still a tentative pick until the size check passes.
+**Path C (no one available to answer).** I've tentatively picked [3]. The axis of disagreement is tz correctness vs porting effort. You haven't stated a preference on it, so I used this tiebreaker: when a hard constraint is at stake (daylight-saving correctness), pick the lower-risk option. The open question is filed below.
 
 ---
 
-### Would-be file: `docs/working/dd-date-library.md`
+### `docs/working/dd-date-library.md`
 
-**Step 1.0:** `Prior pruning grep: no matches found for [date, moment, timezone, bundle]` (there's no `docs/decisions/` directory, so there's nothing to re-use).
+**Pre-generation grep:** `docs/decisions/` doesn't exist. Prior pruning grep found no matches for `date|time zone|moment|bundle`. There's no candidate 0.
 
 **Step 1: candidates**
-1. Moment + moment-timezone as prototyped (keep what we have)
-2. Moment core without bundled locales + moment-timezone 10-year data + only the 14 needed locales
-3. date-fns v4 + official `@date-fns/tz` (TZDate), locales loaded on demand or skipped in favour of Intl
-4. date-fns + third-party `date-fns-tz`
-5. Luxon (uses the browser's Intl for zones and locales)
-6. `@js-temporal/polyfill` bundled
-7. Use native Temporal and load the polyfill only in browsers that lack it
-8. No library: Intl.DateTimeFormat plus our own small helper for date math (deliberately naive option)
-9. Day.js + utc/timezone plugins (Moment-like API; the option a newcomer might suggest)
-10. Server returns pre-formatted strings and "today at the hotel" (reframe)
-11. Renegotiate the 60 KB cap with hotel groups (organizational option)
-12. Wait until native Temporal is in every target browser (time-shifted option)
-13. `temporal-polyfill` (the lighter FullCalendar build)
+1. Moment + moment-timezone as prototyped, with all time-zone data and locales (the do-nothing option).
+2. Moment, trimmed: moment-timezone data for only the years and zones you need, plus only the 14 locales.
+3. date-fns plus date-fns-tz, or `@date-fns/tz` on v4. Import only the functions you use, and dynamic-import the active locale.
+4. Luxon, which uses `Intl` for time zones and locales.
+5. `@js-temporal/polyfill`, always bundled.
+6. Native Temporal where the browser has it. Elsewhere, load a lighter polyfill (e.g. `temporal-polyfill`).
+7. No library: `Intl.DateTimeFormat` with a `timeZone` setting, plus about 100 lines of your own helpers.
+8. Day.js with its utc and timezone plugins (Moment-like API, uses `Intl` for time zones).
+9. The server returns dates already formatted in the hotel's time zone and locale, so the client does almost no date work.
+10. Load the date library as a separate chunk after first paint and argue it's outside the cap. This one feels wrong.
+11. Renegotiate the 60 KB cap with the hotel groups. Also feels wrong.
+12. If effort were free: wait for every browser to ship Temporal and use it with no polyfill.
+13. Hybrid: `Intl` for formatting, plus a few date-fns functions for date arithmetic only, with no date-fns locales.
 
-Health check: candidates 3 and 4 are near-copies (the same library with different time-zone add-ons), so they're folded into one. Candidates 8, 10 and 11 were added after noticing that every other candidate assumed "ship a date library."
+*Health check:* candidates 1–8 were all "pick a library". I added 9–13 to cover other approaches: server-side formatting, contract/organizational options, a time-shifted option, and a hybrid.
 
 **Step 2: constraints**
-- **H1 (hard), bundle size:** the date code fits within 22 KB gz. *success:* a CI `size-limit` check on the production build reports total ≤ 60 KB gz.
-- **H2 (hard), correct time-zone conversion across daylight-saving changes:** *success:* fixture tests for a Sydney guest booking a Lisbon hotel, run across both cities' DST switch dates (Lisbon: last Sunday of March and of October; Sydney: first Sunday of April and of October), produce the correct hotel-local check-in date and time.
-- **H3 (hard), formatting in 14 languages:** *success:* snapshot tests of one fixed booking match `Intl.DateTimeFormat` reference output in all 14 languages.
-- **H4 (hard), doesn't touch the host page's globals:** *success:* on a test host page, the set of keys on `window` is the same before and after the widget loads.
-- **Soft:** S1, at least 5 KB of the budget left over; S2, team familiarity; S3, cost of porting the prototype; S4, actively maintained (not in maintenance mode); S5, easy future move to Temporal.
+- **H1, bundle:** date code adds ≤ 22 KB gz per page load, including time-zone data and whichever locale is loaded.
+  - *success:* a `size-limit` CI check on the production build, run once per locale, keeps the total ≤ 60 KB gz.
+  - *Assumption:* the cap counts every byte one page load downloads, including lazy chunks.
+- **H2, IANA conversions:** conversions must be correct across daylight-saving changes.
+  - *success:* a test suite passes for Sydney → Lisbon and Lisbon → Sydney on both sides of Lisbon's last-Sunday-of-March and last-Sunday-of-October changes and Sydney's first-Sunday-of-April and first-Sunday-of-October changes. It must also show that "today at the hotel" is correct when the guest's date differs from the hotel's.
+- **H3, 14 locales:**
+  - *success:* per-locale snapshot tests for long and short dates, month names, weekday headers and first day of the week match strings a native speaker has approved.
+- **H4, guest browsers:** the widget must work in the browsers guests actually use (inferred: iOS Safari is a large share).
+  - *success:* the H2 and H3 suites pass on real Safari, Chrome and Firefox versions covering 95% of the widget's own traffic analytics.
+- **H5, isolation:** nothing leaks into the host page.
+  - *success:* a test confirms that `window.Temporal`, `Date.prototype` and `Intl` are unchanged after the widget loads on a blank host page.
+- **S1:** the library is actively maintained. Moment's own documentation calls it legacy and maintenance-only.
+- **S2:** the team already knows it (Moment well, date-fns somewhat).
+- **S3:** time-zone rules update without redeploying to 900 sites, i.e. it uses the browser's `Intl` data rather than bundled tables.
+- **S4:** porting the prototype costs little.
 
-**Step 3: compatibility matrix (key: ✓ addresses well, ~ partial or uncertain, ✗ doesn't address, ⚠ makes it worse)**
+**Step 3: compatibility matrix**
 
-| # | H1 | H2 | H3 | H4 | S1 | S2 | S4 | Result |
-|---|---|---|---|---|---|---|---|---|
-| 1 Moment as-is | ⚠ 74 KB | ✓ | ✓ | ✓ | ✗ | ✓ | ✗ | pruned |
-| 2 Moment trimmed | ✗ (estimated over 22 KB) | ✓ | ✓ | ✓ | ✗ | ✓ | ✗ | pruned |
-| 3 date-fns v4 + tz | ✓ | ✓ | ✓ (via Intl) | ✓ | ✓ | ~ | ✓ | **survives** |
-| 5 Luxon | ~ (20–23 KB) | ✓ | ✓ | ✓ | ✗ | ✗ | ✓ | survives |
-| 6 Temporal polyfill | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ | ✓ | pruned |
-| 7 native Temporal + conditional polyfill | ~ (depends on contract) | ✓ | ✓ | ✓ | ~ | ✗ | ✓ | pruned (could be revived) |
-| 8 Intl-only | ✓ | ~ | ✓ | ✓ | ✓ | ~ | n/a | survives |
-| 9 Day.js | ✓ | ~ | ✓ | ✓ | ✓ | ✓ | ✓ | survives |
-| 10 server-formatted | ✓ | ✓ | ✓ | ✓ | ✓ | ~ | n/a | pruned (only a partial fix) |
-| 11 renegotiate cap | ⚠ | — | — | — | — | — | — | pruned |
-| 12 wait for Temporal | ✗ today | — | — | — | — | — | — | pruned |
-| 13 temporal-polyfill lite | ~ (tight) | ✓ | ✓ | ✓ | ✗ | ✗ | ✓ | pruned |
+Key: ✓ addresses well · ~ partial or uncertain · ✗ doesn't address · ⚠ actively makes worse (prunes a candidate when it hits a hard constraint).
 
-Fixes for the survivors' weak spots:
-- **[5] Luxon:** none available, because it can't be trimmed.
-- **[9] Day.js:** pin a known-good version and require the H2 DST tests to pass.
-- **[8] Intl-only:** convert hotel wall-clock time to an exact moment by calculating the zone's offset with Intl and re-checking once.
-- **[3] date-fns:** a calendar grid needs to know which day each language's week starts on. Hard-code a 14-entry table instead of loading the locale packs.
+| # | Approach | H1 | H2 | H3 | H4 | H5 | S1 | S2 | S3 | S4 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | Moment as prototyped | ⚠ 74 KB | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ | ✗ | ✓ |
+| 2 | Moment trimmed | ⚠ likely >22 (est.) | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ | ✗ | ✓ |
+| 3 | date-fns + tz | ~ (✓ with lazy locale) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ~ |
+| 4 | Luxon | ~ ~20 KB est. | ✓ | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ | ✗ |
+| 5 | @js-temporal/polyfill | ⚠ (est.) | ✓ | ✓ | ✓ | ✓ | ~ | ✗ | ✓ | ✗ |
+| 6 | Temporal if missing | ~ | ✓ | ✓ | ~ | ~ must not install global | ✓ | ✗ | ✓ | ✗ |
+| 7 | Intl only | ✓ | ~ hand-written | ✓ (weekStart ~) | ✓ | ✓ | ✓ | ~ | ✓ | ✗ |
+| 8 | Day.js + tz | ✓ | ~ plugin DST reports | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| 9 | Server preformats | ✓ | ✓ | ~ | ✓ | ✓ | ✓ | ✓ | ✓ | ✗ |
+| 10 | Lazy chunk outside cap | ⚠ contract | ✓ | ✓ | ✓ | ✓ | – | – | – | – |
+| 11 | Renegotiate cap | ✗ | – | – | – | – | – | – | – | – |
+| 12 | Wait for native Temporal | ✓ | ✓ | ✓ | ⚠ | ✓ | ✓ | ✗ | ✓ | ✗ |
+| 13 | Intl + date-fns math | ✓ | ✓ | ~ | ✓ | ✓ | ✓ | ✓ | ✓ | ~ |
+
+*Fix sketches:*
+- [3]: dynamic-import only the guest's locale, and check it in CI for each locale.
+- [8]: run the H2 suite in the test spike before committing.
+- [6]: use the polyfill's non-global import, never its global-installing entry point.
+- [13] is a variant of [3]: if [3]'s locale bytes come out too high, switch to it.
+
+### `docs/decisions/001-booking-widget-date-library.md`
+
+**Goal:** Choose the date/time library for the embedded booking widget so that it handles IANA time zones and 14 locales within the 60 KB gz contract cap.
+**Project state:** replace the Moment prototype's date layer · standalone · not blocked (a size spike should come before merge)
+**Task status:** in-progress (tentative pick on Path C; waiting for the user to answer Q-001 and for the size spike)
+
+**Context:** The widget is embedded on about 900 hotel sites under a 60 KB gz cap, and the rest of the widget is 38 KB. The contractor's Moment + moment-timezone prototype measures 74 KB gz. Moment's own documentation calls it legacy. The widget needs IANA time-zone conversion (guest's zone to hotel's zone) and formatting in 14 locales. The team is two developers who know Moment well and have used date-fns once.
+
+**Options considered:**
+- [3] date-fns + tz
+- [8] Day.js + tz
+- [4] Luxon
+- [7] Intl only
+- [6] Temporal with a polyfill only when missing
+
+**Decision and rationale:** Use **date-fns + `@date-fns/tz`** (or `date-fns-tz`), dynamic-importing only the active locale. It's the only option that is maintained, known to the team, imported per function, gets time zones from `Intl`, and provides first-day-of-week per locale. This is a tentative pick at 80% confidence. The runner-up is Day.js, and the deciding axis is tz correctness vs porting effort. There's no stated preference on that axis, so the tiebreaker was to prefer lower risk when a hard constraint (H2) is involved. See alternatives considered →
+
+**Pruned candidates and why:**
+How to read: each entry is `[candidate-ID]: one-line reason for discard`. Future DDs in adjacent areas can grep this section to avoid regenerating already-pruned approaches.
+- [1]: 74 KB gz measured, over the 22 KB headroom; in maintenance mode.
+- [2]: trimmed Moment is probably still over 22 KB (not measured); in maintenance mode; bundled time-zone tables need redeploys.
+- [5]: polyfill is estimated to be over 22 KB gz on its own.
+- [9]: the calendar grid and night counts still need date math in the client; useful only as an addition to another option.
+- [10]: treating a lazy chunk as outside the cap goes against the contract.
+- [11]: renegotiating across hotel groups is slow and doesn't fix the maintenance problem.
+- [12]: Temporal isn't in every guest browser yet.
+- [13]: kept in reserve as the fallback if [3]'s locale bytes measure too high.
+
+Prior pruning grep: no matches found for `date|time zone|moment|bundle`.
+
+**Stress-test mitigations:**
+- How to read: *Failure-driven* mitigation. Bundling all 14 date-fns locales up front could break H1, so load the guest's locale with dynamic import and add a size-limit check for each locale.
+- How to read: *Failure-driven* mitigation. The Day.js tz plugin has DST bug reports, so [8]'s risk went from low to medium, and it can only be chosen after passing the H2 suite.
+- How to read: *Implementation org chart* mitigation. The team has no Luxon experience, so [4]'s risk went to medium.
+
+**Consequences:**
+- *Easier:* time-zone rules come from the browser, with no tz data to ship or redeploy. Tree-shaking keeps the date code small. The calendar grid gets first day of the week from each locale.
+- *Harder:* porting the Moment prototype is a rewrite (date-fns works on plain `Date` values and has no chainable wrapper). Locale loading becomes asynchronous, so the widget needs a short loading state.
+
+**Revisit triggers:**
+How to read: each entry is a concrete, observable condition that should prompt re-evaluating this decision. Future readers can grep this section when their context changes to see whether earlier decisions still apply.
+- If any locale build's date code is over 22 KB gz.
+- If any H2 daylight-saving test fails in a browser covering ≥ 2% of traffic.
+- If native Temporal reaches ≥ 95% of the widget's traffic.
+- If the contract cap changes.
+
+### `docs/working/questions.md` entry
+
+**Q-001** · **Needs:** you: judgment
+**Question:** Which date library should the booking widget use? (Choose "Other" to name one not listed.)
+**Read:** docs/decisions/001-booking-widget-date-library.md
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| [3] date-fns + tz (tentative) | Per-function imports; time zones via `Intl`; locale loaded on demand | 2–4 days | Locale bundling breaks budget unless lazy-loaded |
+| [8] Day.js + tz | Moment-like API; plugins use `Intl` | 1–2 days | DST off-by-one-hour bugs |
+| [4] Luxon | Full `Intl`-based library | 4–6 days | ~2 KB headroom left; learning curve |
+| [7] Intl only | No dependency; your own helpers | 5–8 days | Your own DST bugs; first day of week unreliable in some browsers |
+| [6] Temporal if missing | Native Temporal, polyfill elsewhere | 5–7 days | Safari users pay polyfill bytes |
+
+**Interim:** [3]. The tiebreaker was to prefer lower risk on the hard constraint for tz correctness over lower porting effort.
+**If the answer differs:** redo the prototype's date layer port and the per-locale size-limit checks.
 
 ---
 
-### Would-be file: `docs/decisions/001-booking-widget-date-library.md`
-
-**Goal:** Choose the date and time-zone library for the embedded booking widget.
-**Project state:** Booking widget date handling · standalone · not blocked
-**Task status:** in-progress (decision drafted; waiting on the size-limit check)
-
-**Context:** The widget is embedded on about 900 hotel sites under a 60 KB gzipped cap, and the rest of the widget is already 38 KB. It needs IANA time-zone conversion and formatting in 14 languages. The prototype used Moment, which measured 74 KB and whose own docs recommend against it for new projects.
-
-**Options considered:** Moment (as-is and trimmed), date-fns v4 + `@date-fns/tz` (or `date-fns-tz`), Luxon, Temporal polyfill (bundled or loaded only when needed), Day.js, Intl-only, server-formatted strings, renegotiating the cap, waiting for native Temporal.
-
-**Decision and rationale:** date-fns v4 + `@date-fns/tz`. Display formatting goes through `Intl.DateTimeFormat`, and at most one date-fns language pack loads at a time. It's the only option that meets every hard constraint while leaving meaningful budget for the rest of the widget, and the team has used it before. See alternatives considered →
-
-**Pruned candidates and why:** Each entry is `[candidate-ID]: one-line reason for discard`. Future DDs in adjacent areas can grep this section to avoid regenerating already-pruned approaches.
-[1]: 74 KB measured; budget is 22 KB; maintenance mode. [2]: still estimated over budget; maintenance mode. [4]: folded into [3]. [5]: survived, but leaves about 0–2 KB headroom and can't be trimmed. [6]: polyfill far over budget. [7]: fails the cap in browsers without native Temporal unless the contract excludes loaded-later code (unknown). [8]: survived, but means hand-writing risky time-zone math. [9]: survived, but the timezone plugin has a history of DST bugs. [10]: a calendar grid still needs date math in the browser. [11]: the cap is a contract across 900 sites. [12]: not usable today. [13]: tight on budget and less proven. Prior pruning grep: no matches found for [date, moment, timezone, bundle].
-
-**Stress-test mitigations:**
-- *Boring alternative*: moved display formatting from date-fns `format` and its language packs to the browser's built-in Intl, which removed the largest size risk.
-- *Failure-driven*: found that statically importing all 14 language packs could use much of the budget. Fixed by loading at most one pack, or none.
-
-**Consequences:** The widget gets small, tree-shaken date code and a library that's still maintained. The prototype needs a port (about 3–5 developer-days), and the team must avoid one trap: importing all 14 language packs at once.
-
-**Revisit triggers:** Each entry is a concrete, observable condition that should prompt re-evaluating this decision. Future readers can grep this section when their context changes to see whether earlier decisions still apply.
-- If the measured date code is over 12 KB gz, fall back to [8] Intl-only.
-- If any H2 DST fixture fails.
-- If the hotel contract turns out to exclude loaded-later code from the cap, revive [7].
-- If native Temporal ships in stable Safari and fewer than 5% of guest browsers lack it, plan a move to native Temporal.
-- If the rest of the widget grows past 50 KB gz.
+**Next step:** a 1–2 day test. Port the prototype's date calls to both date-fns and Day.js. Run the per-locale size check and the Sydney↔Lisbon daylight-saving tests on real Safari, Chrome and Firefox. If date-fns stays under 22 KB and passes, the decision is settled. If Day.js also passes and porting effort matters most to you, it's a reasonable choice too.

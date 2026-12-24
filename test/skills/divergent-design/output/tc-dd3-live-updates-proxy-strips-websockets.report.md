@@ -1,206 +1,227 @@
-**Recommendation: use Server-Sent Events (SSE), with long polling as an automatic fallback.** Build it in phases: long polling first, so it works for every customer from the start, and SSE on top. My confidence is about 65%. The close second choice is long polling alone, so I've filed that choice as an open question rather than calling it settled.
+# Recommendation for Tallyboard live counts: Server-Sent Events, with automatic fallback to 3-second polling
 
-The reasoning in brief:
-- **WebSockets are out.** For 30% of your customers' sites they already failed silently once.
-- **Polling every 15 seconds is out.** It can't meet your 5-second target, since a change could take up to 15 seconds to appear.
-- **SSE alone is a risk.** If a proxy can strip the `Upgrade` header, it can read your traffic. On HTTPS that means it decrypts and inspects it. A proxy like that can also hold back a streamed response, which would bring back the same silent failure you saw with the chat widget. Nobody has tested SSE through those proxies yet, so a fallback is required.
+Build it in two phases. Each phase can ship on its own.
 
-I followed `workflows/divergent-design.md` from this repo. The run was non-interactive, so I couldn't stop to ask you to choose between the two close options. I made a tentative choice (Path C) and printed the files the process would normally write further down.
+1. **First, a counts snapshot endpoint polled every 3 seconds** (about 2–3 days). It returns the counts as JSON with an `ETag`, so unchanged counts cost a cheap 304. This alone meets the 5-second target for every customer, including the 30% behind proxies. It also works with no special setup on the load balancer.
+2. **Then an SSE stream on top** (about 3–4 more days). Browsers whose stream works get pushed updates in about 1 second, with no repeated requests. If a browser gets no first event within 5 seconds, it quietly switches to the phase-1 polling.
 
-```
-◇ step 1 diverge    14 candidates → docs/working/dd-live-dashboard-transport.md
-                      1 do-nothing  2 poll-15s  3 fast-poll-3s  4 long-poll  5 SSE-only
-                      6 SSE+LP-fallback  7 WS-only  8 Socket.IO(poll→upgrade)  9 wss-on-443-only
-                      10 managed-realtime-SaaS  11 fetch-stream  12 meta-refresh-5s
-                      13 LP-now/SSE-later  14 WebTransport
-◇ step 2 diagnose    9 constraints (4 hard · 5 soft) → docs/working/dd-live-dashboard-transport.md
-◇ step 3 match       4 of 14 survived → [6] [4] [8] [3]
-```
+**Why not the other three options you discussed:**
+- **WebSockets** are ruled out. For the 30% of sites whose proxies strip `Upgrade`, it fails silently. You've already seen that happen with the chat widget.
+- **Polling every 15 seconds** misses the target. A change can take up to 15 seconds to appear, and the target is 5.
+- **Long polling** works and was the close runner-up (see below). It does more work for the same result: every update means a new authenticated request on every open dashboard for that site.
 
-```
-┌─ DECISION: live dashboard counts, ≤5 s fresh, incl. Upgrade-stripping proxy sites ─┐
-│ 4 candidates survived step-3 pruning · scored on the step-4 axes                   │
-└────────────────────────────────────────────────────────────────────────────────��───┘
+**A risk the facts don't settle, and it's why I'm not recommending plain SSE alone.** If Tallyboard is served over HTTPS, a proxy can only see and remove the `Upgrade` header if it decrypts the traffic. Proxies that decrypt traffic often also hold back responses that stream, which is what SSE does. I worked this out from the facts; I haven't confirmed it. If it's true, SSE could fail silently at the same customers where the chat widget did. The first-event timeout, the fallback, and a visible "updated Xs ago" indicator are there to catch exactly that.
 
-  legend   ● strong / low   ◐ partial / medium   ○ weak / high   ✗ fails hard constraint
+**Before phase 2, a cheap test (about 1 day):** for a week, have dashboards quietly open a test SSE stream in the background and report whether the first event arrives within 5 seconds, per customer. If SSE fails for 30% or more of sessions, skip SSE and use long polling or the phase-1 polling only.
 
-   #    approach                effort       risk      coverage    key downside
-  ───  ─────────────────────  ───────────  ────────  ──────────  ───────────────────────────────
-   6  ★ SSE + long-poll fallbk  ◐ 6–8 days   ◐ med     ● 4/4 hard  ◐ two transports to run (mitig.)
-   4    Long polling only       ● 3–5 days   ● low     ● 4/4 hard  ◐ ~1 request per update per client
-   8    Socket.IO (poll→WS)     ◐ 5–7 days   ◐ med     ● 4/4 hard  ○ sticky sessions + unneeded 2-way stack
-   3    Fast poll every 3 s     ● 2–3 days   ◐ med     ● 4/4 hard  ○ ~1,300 req/s at peak; fails 10× scale
-
-  drill-down: name a # to expand its card (only [6] is expanded below)
-```
-
-```
-╭─ [6] SSE + long-poll fallback   ★ recommended ───────────────────────────────────╮
-│ effort    6–8 dev-days (shared change feed 2–3 · long poll 1–2 · SSE 1–2 ·         │
-│           fallback detection + lag telemetry 1–2)          risk   med              │
-│ coverage  4/4 hard · 4/5 soft (misses: single code path)                           │
-│ hypothesis  "If chosen, within 2 weeks of rollout ≥95% of non-proxy sessions run   │
-│             on SSE and p95 change-to-render lag is ≤3 s on both transports;        │
-│             counter-evidence = p95 lag >5 s on either transport, or >1% of         │
-│             sessions going >10 s with no data or heartbeat."                       │
-│ stress-tests applied                                                               │
-│   · Boring alternative → [4] meets every hard constraint alone; build order        │
-│     changed to long poll first, then SSE, so [4] is a no-waste exit                │
-│   · Failure-driven → proxies that strip Upgrade can buffer SSE too; added          │
-│     first-event deadline + downgrade (risk ○→◐)                                    │
-│   · Scale test → 40k dashboards = 40k idle sockets, fine across a few Node         │
-│     instances; [3] hits ~13k req/s there                                           │
-│ key downside  two transports to run (mitig.: both read one versioned snapshot      │
-│               feed; SSE is a thin layer on top, easy to drop)                      │
-╰────────────────────────────────────────────────────────────────────────────────────╯
-
-▶ recommend [6] SSE + long-poll fallback · confidence 65% · runner-up [4], axis = per-update efficiency vs single code path
-```
-
-**What to build, in order:**
-1. **A shared change feed (most of the work; every transport needs it).** Keep one version number per customer for the dashboard counts. Bump it on every change and broadcast the bump to all Node instances, using Redis pub/sub or Postgres `LISTEN/NOTIFY`. Group changes into batches of about 500 ms so a busy warehouse doesn't trigger a flood of updates. Expose a "snapshot since version N" read on top of it.
-2. **Long polling:** `GET /live/counts?since=N`. The server holds the request for up to 25 seconds and returns early when anything changes. Without SSE, this alone already covers every site.
-3. **SSE:** `GET /live/stream` with the `text/event-stream` content type.
-   - Send a full snapshot right away, plus about 2 KB of padding to push through proxy buffers.
-   - Send a heartbeat comment every 15 seconds, shorter than the load balancer's idle timeout.
-   - Set `Cache-Control: no-cache, no-transform` and `X-Accel-Buffering: no`.
-   - Use event IDs so the browser can resume with `Last-Event-ID` after a reconnect.
-4. **Client-side fallback:** if the first SSE event hasn't arrived within 5 seconds, close the stream, switch to long polling, and remember that choice for the browser. Show a "reconnecting / data may be stale" badge after 10 seconds with no data or heartbeat, so a failure can never be silent again. Send telemetry on which transport each session uses and on the delay from change to display.
-5. **Checks:**
-   - Turn off response buffering at the load balancer.
-   - Confirm the load balancer serves HTTP/2. Browsers cap HTTP/1.1 at 6 connections per origin, which would affect managers with many tabs open.
-   - Load-test 8,000 simulated clients before rollout.
-
-**Where you could disagree:** if a canary on the proxy sites shows SSE gets downgraded for most of that 30%, stop after step 2. Long polling alone is then the better answer. That's the trade-off recorded in the open question below.
+Confidence is about 75%. Long polling is a close second; the trade-off is one code path everywhere versus lower ongoing server load. Since no one can answer questions in this run, SSE plus fallback is a tentative pick. The open question is written up as a questions-doc entry below.
 
 ---
 
-### Files the process would write (printed here, since this run can't write files)
+## How I got there
 
-**`docs/working/dd-live-dashboard-transport.md`**
+I followed the divergent-design workflow. The installed copy at `~/.claude/workflows/` was outside what I could read, so I used `workflows/divergent-design.md` from this repo. That's the only file in the repo, and it matches the skill. You asked me not to write files, so the three files the workflow would create are printed below.
 
-```markdown
-# DD working doc: live dashboard transport
-
-## Step 1 — Diverge
-Prior pruning grep: no matches found for [websocket, SSE, polling, realtime, proxy] (docs/decisions/ absent). No candidate 0: there are no prior decisions.
-
-1. Do nothing: keep counts updating only on page refresh.
-2. Short poll every 15 s (as discussed).
-3. Fast short poll every 3 s against a cached counts endpoint (adaptive: 30 s when the tab is hidden).
-4. Long polling: the server holds GET ?since=version for up to 25 s and returns on change.
-5. SSE only.
-6. SSE primary, with automatic long-poll fallback on a first-event deadline.
-7. WebSockets only, through the existing load balancer.
-8. Socket.IO / Engine.IO: start on HTTP polling, upgrade to WS where possible.
-9. WebSockets only, over wss on 443, assuming TLS hides Upgrade from proxies. (Unconventional. The chat-widget failure suggests the proxies inspect TLS.)
-10. Managed realtime SaaS (Pusher/Ably) with built-in fallbacks. (The "ideal if effort were free" option.)
-11. fetch() with a ReadableStream over HTTP/2 (a custom stream, no EventSource).
-12. Meta-refresh the whole page every 5 s. (Naive.)
-13. Time-shifted: ship long polling now, add SSE later only if telemetry justifies it.
-14. WebTransport over HTTP/3. (Unconventional.)
-
-Health check: candidates 4/5/6/11 cluster on "hold an HTTP response open". Added 3, 12 and 13 to break the anchor on persistent connections. Lenses covered: technical, interface, time-shifted (13), reframe (1, 12), organizational (10).
-
-## Step 2 — Diagnose
-H1 (hard) Must work for the ~30% of sites behind proxies that strip Upgrade.
-  success: in a canary on ≥10 known proxy-site customers, ≥99% of dashboard sessions receive an update within 5 s of a server-side change (client lag telemetry).
-H2 (hard) A change shows on the dashboard within 5 s.
-  success: p95 of (client render time − server change timestamp) ≤5 s, per transport, over one peak week.
-H3 (hard) Node backend holds 4,000 concurrent dashboards at peak with headroom.
-  success: staging load test with 8,000 simulated clients keeps event-loop lag p99 <100 ms and RSS under the instance memory limit for 30 min.
-H4 (hard) Failure must be visible, never silent (the chat-widget lesson).
-  success: with the transport blocked in a test, the client shows a "stale/reconnecting" badge within 10 s and emits a transport-failure telemetry event.
-S1 (soft) Server→client only; avoid bidirectional machinery.
-S2 (soft) No new third-party domain (customer proxy allowlists).
-S3 (soft) A single code path is preferred (maintenance).
-S4 (soft) Low request rate and database load per update.
-S5 (soft) Works through the existing LB without sticky sessions or exotic config.
-
-## Step 3 — Match
-| #  | H1 | H2 | H3 | H4 | S1 | S2 | S3 | S4 | S5 | verdict |
-|----|----|----|----|----|----|----|----|----|----|---------|
-| 1  | ✓  | ✗  | ✓  | ~  | ✓  | ✓  | ✓  | ✓  | ✓  | prune (H2) |
-| 2  | ✓  | ✗  | ✓  | ✓  | ✓  | ✓  | ✓  | ~  | ✓  | prune (H2: worst case 15 s) |
-| 3  | ✓  | ✓  | ~  | ✓  | ✓  | ✓  | ✓  | ✗  | ✓  | survive |
-| 4  | ✓  | ✓  | ✓  | ✓  | ✓  | ✓  | ✓  | ~  | ✓  | survive |
-| 5  | ~  | ✓  | ✓  | ⚠  | ✓  | ✓  | ✓  | ✓  | ~  | prune (buffering proxy = silent failure; dominated by 6) |
-| 6  | ✓  | ✓  | ✓  | ✓  | ✓  | ✓  | ~  | ✓  | ~  | survive |
-| 7  | ⚠  | ✓  | ✓  | ⚠  | ~  | ✓  | ✓  | ✓  | ~  | prune (known 30% failure) |
-| 8  | ✓  | ✓  | ~  | ✓  | ✗  | ✓  | ~  | ~  | ~  | survive |
-| 9  | ⚠  | ✓  | ✓  | ⚠  | ~  | ✓  | ✓  | ✓  | ~  | prune (contradicted by chat-widget evidence) |
-| 10 | ~  | ✓  | ✓  | ✓  | ~  | ✗  | ✓  | ✓  | ✓  | prune (new vendor domain vs allowlists; recurring cost) |
-| 11 | ~  | ✓  | ✓  | ⚠  | ✓  | ✓  | ✗  | ✓  | ~  | prune (SSE's proxy risk without reconnect/Last-Event-ID) |
-| 12 | ✓  | ~  | ✗  | ~  | ✓  | ✓  | ✓  | ✗  | ✓  | prune (full reload ×4,000 every 5 s) |
-| 13 | —  | —  | —  | —  | —  | —  | —  | —  | —  | merged into 6 as its build order |
-| 14 | ✗  | ✓  | ~  | ~  | ✓  | ✓  | ✓  | ✓  | ✗  | prune (UDP/HTTP3 blocked by corporate networks) |
-
-Fix sketches:
-- 6: a first-event deadline (5 s) plus a sticky per-browser downgrade to long polling closes the buffering-proxy gap. Padding plus `no-transform` reduces how often it triggers.
-- 4: hold 25 s (under typical proxy and LB idle limits); coalesce changes so busy tenants don't cause a request storm.
-- 3: serve counts from an in-memory per-tenant cache keyed by version; return 304 when unchanged.
-- 8: needs LB stickiness for the polling transport plus the Redis adapter for multiple nodes.
-
-## Step 4 — Stress tests
-- Boring alternative (6): [4] alone meets all hard constraints. → Reordered 6 to build long polling first, making [4] a no-waste exit.
-- Failure-driven (6, 5): Upgrade stripping implies the proxies parse HTTP (TLS inspection on HTTPS), so they can buffer event streams. → Risk for 6 rated ◐ only because of the fallback; 5 stays pruned.
-- Scale test (all): at 10× (40k dashboards), 3 needs ~13k req/s, 4 needs ~1.6k req/s idle (40k/25 s) plus updates, 6 needs 40k idle sockets (fine across instances). → 3's risk is ◐, downside ○.
-- Invert the thesis (6 vs 4): the case for 4 is one code path, no proxy uncertainty, and latency close to SSE. What survives for 6: fewer requests and lower DB load on busy tenants, plus built-in resume. → The two are within ~1 cell; Path C.
-- Implementation org chart (8): pulls in a bidirectional framework, sticky sessions and an adapter for a server→client-only need. → Downside ○.
+```
+◇ step 1 diverge    14 candidates → docs/working/dd-live-dashboard-counts.md
+                      1 do-nothing  2 poll/15s  3 poll/3s+ETag  4 long-poll  5 SSE-only  6 WebSockets
+                      7 Socket.IO(WS+poll)  8 SSE+poll-fallback  9 hosted realtime SaaS  10 Web Push
+                      11 fetch-stream  12 meta-refresh/5s  13 WebTransport  14 customers allowlist WS
+◇ step 2 diagnose    9 constraints (4 hard · 5 soft) → docs/working/dd-live-dashboard-counts.md
+◇ step 3 match       4 of 14 survived → [8] [4] [7] [3]
 ```
 
-**`docs/decisions/001-live-dashboard-transport.md`**
+```
+DECISION: how to push live counts to ~4,000 open dashboards · 4 of 14 candidates survived
+
+        approach                  effort    risk  coverage     key downside
+  ★ [8] SSE + 3s-poll fallback    5–7 days  low   4 of 4 hard  two delivery paths (mitigated: the poll path IS the
+                                                               snapshot endpoint SSE needs anyway; ship it first)
+    [4] long polling only         4–6 days  low   4 of 4 hard  one new request per update on every dashboard; held requests
+                                                               must stay under proxy timeouts (hold ≤25s)
+    [7] Socket.IO (WS + poll)     3–5 days  med   4 of 4 hard  needs sticky sessions at the load balancer; two-way protocol
+                                                               and client library for one-way data
+    [3] short poll 3s + ETag      2–3 days  low   4 of 4 hard  steady ~1,300 requests/s even when idle; freshness
+                                                               capped by the interval; 13k requests/s at 10x
+
+  [8] If we choose this, we expect within 2 weeks of full rollout: p95 change-to-screen ≤3s on SSE
+      sessions and ≤5s on fallback sessions, with ≥99% of sessions showing last-update age <10s;
+      counter-evidence would be any customer with >1% stale sessions, or SSE sessions that stop
+      receiving events without falling back.
+      Stress test (failure-driven): proxies holding back streamed responses could repeat the chat-widget
+      silent failure → added the 5s first-event timeout, the stale indicator and per-customer telemetry.
+      Stress test (boring alternative): [3] alone meets every hard constraint → reordered the build
+      so [3] ships first as phase 1.
+  [4] If we choose this, we expect p95 ≤2s for all customers within 2 weeks; counter-evidence would
+      be proxy-cut held requests pushing reconnect errors above 5% for proxied customers, or the
+      request rate exceeding 3× the [8] baseline.
+      Stress test (invert the thesis): one path that works everywhere is a real advantage; [8] keeps
+      only an overhead edge → confidence in [8] down from 85% to 75%.
+  [7] If we choose this, we expect proxied sites to settle on Socket.IO's polling mode and still
+      meet p95 ≤5s within 2 weeks; counter-evidence would be failed upgrade attempts adding >5s
+      at connect, or more than 0.1% of requests failing because they hit an instance without the session.
+      Stress test (implementation org chart): adds load-balancer sticky routing and a Redis adapter
+      → risk low → med.
+  [3] If we choose this, we expect p95 ≤4s and ≥90% of polls answered as 304 from cache within
+      1 week; counter-evidence would be p95 >5s or the count queries' database load rising >25%.
+      Stress test (scale): at 10x dashboards, load grows linearly to about 13k requests/s, while SSE
+      holds about 40k mostly idle connections → kept as phase 1 and fallback, not the end state.
+
+▶ recommend [8] SSE + 3s-poll fallback · confidence 75% · runner-up [4], axis = steady-state load vs single-path simplicity
+```
+
+**Decision path C:** the trade-off is close and no human was available to answer, so I didn't ask and proceeded on the tentative pick. There's no stated project preference on this axis. I broke the tie on lower steady-state server load at 4,000 or more dashboards (constraint S2). That fits the scale stress test.
+
+---
+
+### File: `docs/working/dd-live-dashboard-counts.md`
 
 ```markdown
-# 001 — Live dashboard transport
+# DD working doc — live dashboard counts
 
-**Goal**: Choose how Tallyboard dashboard counts update live (≤5 s), including sites behind Upgrade-stripping proxies.
-**Project state**: Live dashboard counts · standalone · not blocked
-**Task status**: in-progress (tentative pick under Path C; awaiting user judgment Q-001)
+## Step 1 — Diverge
+Prior pruning grep: no matches found for [realtime, websocket, sse, polling, dashboard] (docs/decisions/ absent).
+Adjacent prior decisions: none (docs/decisions/ absent) → no candidate 0.
+
+1. Do nothing: counts update only on page refresh (add a manual refresh button).
+2. Short poll every 15s (as discussed).
+3. Short poll every 3s against a per-site cached snapshot endpoint with ETag/304.
+4. Long polling: server holds the request until counts change or 25s pass.
+5. SSE alone (EventSource, text/event-stream).
+6. WebSockets through the existing load balancer.
+7. Socket.IO / Engine.IO: start on long polling, try to upgrade to WS.
+8. SSE first; if no first event within 5s, fall back to #3 polling.
+9. Hosted realtime vendor (Pusher/Ably), which brings its own fallbacks.
+10. Web Push via a service worker (unconventional).
+11. fetch() with a ReadableStream of NDJSON over HTTP/2 (custom streaming).
+12. Meta-refresh the whole page every 5s (naive).
+13. WebTransport over HTTP/3 (ideal if effort were free).
+14. Ask customers' IT to allow WebSockets through their proxies (organizational).
+
+Lenses covered: technical (3–8, 11, 13), interface (10, 12), social (14), reframe (1), vendor (9).
+Health check: transports cluster (2–8 all change only how bytes travel) → dimensional anchoring
+on the "transport" dimension. Added 9 (who operates it), 14 (who changes their network) and 12
+(coarser unit of refresh). Also noted that every option still needs server-side fan-out
+(one count computation per site, sent to N connections), so that goes in as a constraint, not a candidate.
+
+## Step 2 — Diagnose
+H1 (hard) Works for the ~30% of sites behind proxies that strip Upgrade and may decrypt TLS and buffer responses.
+   success: on a test rig with mitmproxy set to strip Upgrade AND buffer responses, a count change
+   appears in the DOM within 5s; in production, per-customer telemetry shows ≥99% of sessions
+   with last-update age <10s.
+H2 (hard) Freshness ≤5s.
+   success: a synthetic monitor changes a test site's "orders waiting" every minute and measures
+   time to DOM update; p95 ≤5s on both the direct path and the proxied rig.
+H3 (hard) 4,000 concurrent dashboards on the Node backend, with headroom.
+   success: a 30-minute load test with 6,000 simulated clients holds p95 delivery ≤5s,
+   Node event-loop lag p99 <100ms and 5xx <0.1%.
+H4 (hard) Failures must be visible, not silent (chat-widget lesson).
+   success: the client reports transport type and last-update age; the UI shows "updated Xs ago"
+   and turns amber after 10s; an alert fires when any customer has >1% stale sessions over 15 min.
+S1 (soft) Low build and maintenance effort for a Node team.
+S2 (soft) Low steady-state load: compute counts once per site per change, not per connection.
+S3 (soft) Data stays on our own domain and infrastructure (corporate allowlists, B2B data handling).
+S4 (soft) Works with the existing load balancer: idle timeout above the heartbeat interval,
+   no sticky sessions, no response buffering.
+S5 (soft) Several tabs per user must not exhaust the HTTP/1.1 limit of 6 connections per origin
+   (likely through decrypting proxies).
+
+## Step 3 — Match
+| #  | Approach               | H1 | H2 | H3 | H4 | S1 | S2 | S3 | S4 | S5 |
+|----|------------------------|----|----|----|----|----|----|----|----|----|
+| 1  | do nothing             | ✓  | ✗  | ✓  | ✗  | ✓  | ✓  | ✓  | ✓  | ✓  |
+| 2  | poll 15s               | ✓  | ✗  | ✓  | ✓  | ✓  | ~  | ✓  | ✓  | ✓  |
+| 3  | poll 3s + ETag         | ✓  | ~  | ~  | ✓  | ✓  | ✗  | ✓  | ✓  | ✓  |
+| 4  | long polling           | ✓  | ✓  | ✓  | ✓  | ~  | ~  | ✓  | ~  | ~  |
+| 5  | SSE only               | ~  | ✓  | ✓  | ~  | ✓  | ✓  | ✓  | ~  | ~  |
+| 6  | WebSockets             | ⚠  | ✓  | ✓  | ✗  | ~  | ✓  | ✓  | ~  | ✓  |
+| 7  | Socket.IO              | ✓  | ✓  | ✓  | ~  | ✓  | ~  | ✓  | ✗  | ~  |
+| 8  | SSE + poll fallback    | ✓  | ✓  | ✓  | ✓  | ~  | ✓  | ✓  | ~  | ~  |
+| 9  | hosted vendor          | ~  | ✓  | ✓  | ~  | ✓  | ✓  | ✗  | ✓  | ✓  |
+| 10 | Web Push               | ✗  | ~  | ✓  | ✗  | ✗  | ✓  | ✗  | ✓  | ✓  |
+| 11 | fetch stream           | ~  | ✓  | ✓  | ~  | ✗  | ✓  | ✓  | ~  | ~  |
+| 12 | meta-refresh 5s        | ✓  | ~  | ⚠  | ✓  | ✓  | ⚠  | ✓  | ✓  | ✓  |
+| 13 | WebTransport           | ⚠  | ✓  | ✓  | ✗  | ✗  | ✓  | ✓  | ✗  | ✓  |
+| 14 | customers allowlist WS | ✗  | ✓  | ✓  | ✗  | ~  | ✓  | ✓  | ~  | ✓  |
+
+Survivors: 8, 4, 7, 3. Rows 6, 12 and 13 have ⚠ on a hard constraint; 1, 2, 10 and 14 fail one outright; 5, 9 and 11 are beaten by 8 or 7.
+Fix sketches:
+- [8] Make the fallback the same snapshot endpoint SSE uses for initial state and reconnect, so the second path is about 30 lines of client code.
+- [4] Hold requests ≤25s to stay under common proxy timeouts; send at most 1 response/s per site.
+- [7] Enable sticky sessions on the load balancer and the Redis adapter; disable the upgrade attempt for customers known to be behind proxies.
+- [3] Cache a per-site snapshot in memory or Redis and serve 304 on a matching ETag.
+- [5] Tested buffering risk: [inferred] if the site is HTTPS, stripping Upgrade requires decryption, and decrypting proxies often buffer response bodies.
+
+Implementation notes for [8]:
+- Headers: `Content-Type: text/event-stream`, `Cache-Control: no-cache, no-transform`, `X-Accel-Buffering: no`.
+- Compression middleware must skip event streams.
+- Send the snapshot as the first event; `id` = counts version, so `Last-Event-ID` resumes.
+- Send a heartbeat comment every 15s (well under the load balancer's idle timeout).
+- Fan out from one per-site subscription (Redis pub/sub or Postgres LISTEN/NOTIFY), coalesced to ≤1 push/s per site.
+- One stream per browser, shared across tabs via BroadcastChannel leader election (S5).
+- Remember the fallback choice in localStorage for 24h, then retry SSE.
+```
+
+### File: `docs/decisions/001-live-dashboard-counts-transport.md`
+
+```markdown
+# 001 — Transport for live dashboard counts
+
+**Goal**: Choose how Tallyboard pushes live counts (orders waiting, pickers active, trucks at dock) to open dashboards within 5s.
+**Project state**: live dashboard counts · standalone · not blocked
+**Task status**: in-progress (tentative pick under Path C; awaiting judgment on Q-001 and the SSE spike)
 
 ## Context
-Counts (orders waiting, pickers active, trucks at dock) refresh only on page load. ~30% of customer sites sit behind proxies that strip `Upgrade`, which silently broke a WebSocket chat widget last spring. Data flows server→client only. Target freshness is ≤5 s. Peak is ~4,000 concurrent dashboards on Node.
+Counts update only on page refresh. About 30% of customer sites sit behind proxies that strip `Upgrade`;
+WebSockets failed silently there during last spring's chat-widget rollout. Data flows one way
+(server → client). Target: changes visible within 5s; about 4,000 concurrent dashboards on Node.
 
 ## Options considered
-Survivors: [6] SSE + long-poll fallback, [4] long polling only, [8] Socket.IO (poll→WS upgrade), [3] fast poll every 3 s. Ten others pruned (below). Full analysis: docs/working/dd-live-dashboard-transport.md.
+14 generated; 4 survived: [8] SSE + 3s-poll fallback, [4] long polling, [7] Socket.IO, [3] 3s short poll + ETag.
 
 ## Decision and rationale
-Tentative: [6] SSE with automatic long-poll fallback, built long-poll-first on a shared per-tenant versioned change feed. It meets all four hard constraints and gives the lowest per-update cost where SSE gets through. Long polling guarantees coverage where proxies buffer streams. Confidence 65%; runner-up [4], axis = per-update efficiency vs single code path. No stated project preference; picked by the tiebreaker "choose the option whose build order contains the runner-up, so reversal wastes no work".
+Tentative: [8] SSE with automatic fallback to 3s polling of a cached snapshot endpoint. Ship the
+snapshot and polling first (phase 1, meets the target for everyone), then add SSE (phase 2) after
+a 1-week background spike measures per-customer SSE delivery. It is the lowest steady-state load
+among the options that satisfy every hard constraint. The fallback and stale indicator are there
+to stop a repeat of the chat-widget silent failure. Close call against [4] on the axis "steady-state
+load vs single-path simplicity"; no stated preference, tiebreaker = lower steady-state load (S2).
 See alternatives considered →
 
 ## Pruned candidates and why
 How to read: each entry is `[candidate-ID]: one-line reason for discard`. Future DDs in adjacent areas can grep this section to avoid regenerating already-pruned approaches.
-[1]: no live updates (fails ≤5 s). [2]: 15 s worst case fails ≤5 s. [5]: buffering proxies would fail silently; dominated by [6]. [7]: known silent failure for ~30% of sites. [9]: chat-widget evidence shows TLS does not protect Upgrade. [10]: new third-party domain vs customer allowlists; recurring cost. [11]: SSE's proxy risk without reconnect semantics. [12]: full page reload ×4,000 every 5 s. [13]: merged into [6] as its build order. [14]: HTTP/3/UDP blocked on corporate networks. Prior pruning grep: no matches found for [websocket, SSE, polling, realtime, proxy].
+[1]: misses 5s freshness. [2]: worst-case 15s, misses 5s freshness. [5]: buffering proxies could cause silent failure; replaced by [8]. [6]: confirmed silent failure behind Upgrade-stripping proxies (chat widget). [9]: third-party domain may be blocked by corporate allowlists; data leaves our infrastructure. [10]: needs notification permission; not built for counts. [11]: custom SSE with more code, same proxy risk. [12]: full-page reloads at 4,000×/5s; poor UX. [13]: HTTP/3/UDP blocked by corporate networks. [14]: depends on 30% of customers' IT departments. Prior pruning grep: no matches found for [realtime, websocket, sse, polling, dashboard].
 
 ## Stress-test mitigations
-How to read: *Boring alternative*: [4] meets every hard constraint alone, so [6]'s build order became long poll → SSE, making [4] a zero-waste exit.
-How to read: *Failure-driven*: Upgrade-stripping proxies can also buffer SSE, so a 5 s first-event deadline with a per-browser downgrade was added; [6]'s risk changed ○→◐.
-How to read: *Scale test*: at 10× load, [3] needs ~13k req/s, so its downside was rated ○.
+How to read: *Failure-driven* — buffering proxies could make SSE fail silently, as the chat widget did; added the 5s first-event timeout, polling fallback, stale indicator and per-customer alert.
+How to read: *Boring alternative* — [3] alone satisfied all hard constraints; resequenced so [3] ships first as phase 1 and stays as the fallback.
+How to read: *Invert the thesis* — long polling's single path is a real advantage; confidence in [8] down from 85% to 75% and Q-001 filed.
+How to read: *Implementation org chart* — [7] needs load-balancer sticky sessions and a Redis adapter; risk low → med.
 
 ## Consequences
-Easier: one change feed serves every transport; telemetry shows the real transport mix per customer; failures become visible.
-Harder: two transports to test; the LB must not buffer responses and must allow idle times longer than 15 s; cross-instance fan-out (Redis/LISTEN-NOTIFY) becomes a dependency.
+Easier: meeting 5s freshness everywhere early (phase 1); sub-second updates for directly connected customers; seeing transport health per customer.
+Harder: two client delivery paths to test; SSE-specific setup (no buffering, compression exclusion, heartbeat vs load-balancer idle timeout); sharing one stream across tabs.
 
 ## Revisit triggers
 How to read: each entry is a concrete, observable condition that should prompt re-evaluating this decision. Future readers can grep this section when their context changes to see whether earlier decisions still apply.
-if >50% of proxy-site sessions downgrade to long poll in the canary (drop SSE, keep [4]). if p95 change-to-render lag >5 s on either transport for a week. if the dashboard needs client→server messages (reconsider [8]). if concurrent dashboards >40k. if the customer share behind Upgrade-stripping proxies falls below 5%.
+if spike shows SSE first-event failure ≥30% of sessions → drop SSE, use [4] or [3]. if any customer has >1% stale sessions over 15 min. if concurrent dashboards >20,000. if the dashboard needs to send data client→server beyond navigation. if the load balancer or CDN changes response buffering or idle-timeout behavior.
 ```
 
-**`docs/working/questions.md` entry**
+### File: entry for `docs/working/questions.md`
 
 ```markdown
-### Q-001 — Live dashboard transport: SSE+fallback or long polling only?
+### Q-001 — Transport for live dashboard counts
 **Needs:** you: judgment
-**Question:** How should dashboard counts update live (≤5 s), including sites behind Upgrade-stripping proxies?
-**Read:** docs/decisions/001-live-dashboard-transport.md
+**Question:** How should live counts reach ~4,000 open dashboards within 5s, given 30% of sites behind Upgrade-stripping proxies?
+**Read:** docs/decisions/001-live-dashboard-counts-transport.md
 
 | Option | What it means | Cost to you | If it's wrong |
 |---|---|---|---|
-| [6] SSE + long-poll fallback | Stream where possible, auto-downgrade to long poll where proxies buffer | 6–8 dev-days | Two transports to maintain |
-| [4] Long polling only | One held-request endpoint for everyone | 3–5 dev-days | ~1 request per update per client; more DB reads on busy tenants |
-| [8] Socket.IO (poll→WS) | Library handles fallback and upgrade | 5–7 dev-days | Sticky sessions plus a 2-way stack we don't need |
-| [3] Fast poll every 3 s | Simple timer against a cached endpoint | 2–3 dev-days | ~1,300 req/s at peak; breaks at 10× scale |
+| [8] SSE + 3s-poll fallback | Push stream where it works, automatic polling where it doesn't | 5–7 days | two delivery paths to maintain |
+| [4] Long polling only | Server holds each request until counts change | 4–6 days | a new request per update; proxy-timeout tuning |
+| [7] Socket.IO | Library starting on polling, upgrading to WS | 3–5 days | sticky sessions at the load balancer; two-way protocol for one-way data |
+| [3] 3s short poll + ETag | Fetch the cached snapshot every 3s | 2–3 days | ~1,300 requests/s constant; scales linearly |
 
-**Interim:** [6], built long-poll-first. Tiebreaker: its build order contains [4], so reversing wastes no work.
-**If the answer differs:** choosing [4] drops the SSE layer and fallback detection (about 2–3 days not built); [8] or [3] replaces the transport layer but keeps the change feed.
+**Interim:** [8], tiebreaker = lower steady-state server load (no stated preference on load vs single-path simplicity). Phase 1 ([3]) is common to [8] and [3], so it proceeds regardless.
+**If the answer differs:** phase 2 (SSE endpoint, fan-out, fallback detection) is replaced by long polling ([4]) or dropped ([3]); the phase-1 snapshot endpoint is kept either way.
 ```

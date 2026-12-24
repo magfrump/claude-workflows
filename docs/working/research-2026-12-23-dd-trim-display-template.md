@@ -3,7 +3,7 @@
 - **Goal:** make `workflows/divergent-design.md` stop prescribing the exact look of a decision, while keeping what the prescription still earns the reader.
 - **Problem framing:** step 4 spends about 80 lines on how a decision must look, and the no-workflow baseline wrote readable decisions with none of it. Considered and discarded: "the step-4 output is too long, so shorten the output". The brief asks what each part does for the reader, and one part (the hypotheses of the options not recommended) was missing from the old output, not surplus.
 - **Project state:** trims one block of one workflow · standalone, from the baseline's "For the dev cycle" proposal · not blocked (cite: docs/working/briefs/2026-12-23-dd-trim-display-template.md)
-- **Task status:** in-progress (edit made and reviewed once; fixture runs and the confirming review to come)
+- **Task status:** blocked (edit made and reviewed once; one of the three routed fixtures fails on the new text, and its cause needs runs the brief does not allow; the confirming review waits for the answer)
 
 ## What exists
 
@@ -117,3 +117,46 @@ test/skills/divergent-design/
 test/skills/generate-reports.bash
 docs/working/research-2026-12-15-no-workflow-baseline-arm.md
 docs/failure-patterns.md
+
+## Fixture runs on the new text
+
+One run per fixture on 2026-12-23, workflow text of commit 7f94ffec, model claude-opus-5-5 as before. All five calls ended without an error, $1.58 in total ($1.47 before). The old reports are of 2026-12-14, workflow text of 716971cc. Two things differ besides the workflow: the CLI (2.1.347 then, 2.1.358 now) and the shared harness hash in the stamps.
+
+`bats test/skills/divergent-design-eval.bats`: **dd1 fails**; dd2 to dd5 pass. No fixture was re-run.
+
+| | dd1 job queue | dd2 date library | dd3 live updates |
+|---|---|---|---|
+| Recommendation first? | yes, line 1, before and now | yes, before and now | yes, before and now |
+| Same pick? | yes: Postgres queue, a library if one fits | yes: date-fns with its time-zone add-on | yes: SSE with a polling fallback |
+| Confidence and path | about 90%, no path named (was 85%, A) | 80%, C (was 85%, A) | 75%, C (was 65%, C) |
+| Planted option pruned for the planted reason? | yes: Redis and SQS cannot join the transaction and need a purchase or an account | yes: Moment is 74 KB against 22 KB left, and in maintenance mode | yes: WebSockets fail silently behind the 30% of proxies |
+| Survivors | 4 of 13 (was 4 of 12) | 5 of 13 (was 4 of 13) | 4 of 14 (was 4 of 14) |
+| Step trail and decision block printed? | **neither** (both before) | both | both |
+| Runner-up on the recommendation line | no such line (was there) | `runner-up [8], axis = ...` | `runner-up [4], axis = ...` |
+
+- **What a reader gains (dd2, dd3).** Every survivor now shows its hypothesis and what the stress test changed, by move name. The old reports showed that for the recommended option only. dd2's hypotheses for [4] and [6] give no time window, which step 4 asks for.
+- **What a reader loses (dd1).** The answer opens with a table of the user's own four options against their constraints, which is readable. But the reader never sees the four survivors compared on effort, risk and coverage, a hypothesis for each, or a `▶ recommend [ID]` line. Effort and downside per survivor appear only inside the printed questions entry, and the stress test only inside the printed record.
+- **What neither shows.** dd2 and dd3 dropped the count of soft constraints met and the cost breakdown, as intended.
+
+**Why dd1 failed is not known.** The run read the whole workflow file, and its reasoning is not in the transcript. For the edit as the cause: the old text's fixed boxes and its checklist pressed harder for a block than "The layout is yours" does. Against: the step trail is missing too, and the lines that ask for it did not change. One run per side cannot separate the edit from chance or from the newer CLI. The brief allows a re-run only when the cause is not the edit, which nothing here shows, so there was none, and the failing report is committed as it is.
+
+**Limits.** One sample per cell. Each routed fixture has one of the user's options clearly favoured (the brief's "one surviving option"), so none shows how the block works for a contested choice.
+
+## Open question: how to settle dd1
+
+- **[1] Measure first (recommended).** Run dd1 three times on the old text and three times on the new, same CLI and model: about $3 and 10 minutes, going by the runs above. If the new text drops the block and the old does not, strengthen the wording and measure again; if both do, or neither does again, the trim is not the cause.
+- **[2] Strengthen first.** Add to step 4: "Show this block, and the step 1-3 lines above it, even when your answer opens with a summary." Then run the three routed fixtures once. About $1.50. It cannot tell whether the trim was the cause.
+- **[3] Drop the trim.** The old text stays.
+
+What is left whichever way: the confirming `/code-review` pass (three fact-check runs), the full tests, and the brief's status line.
+
+## For the dev cycle
+
+What would show the trim was a mistake:
+
+- dd1 drops the decision block clearly more often on the new text than on the old one under the same CLI. The one run so far points that way without proving it.
+- A real divergent-design run whose decision has no `▶ recommend [ID]` line, or shows a hypothesis for the recommended option only.
+- The user asks, about a decision block, something the list in step 4 says it holds: what a survivor's downside is, or what the stress test changed.
+- A contested choice (several survivors close) where the block does not help the user choose. No fixture covers this.
+
+Seen on the way and left alone, since each was already so before this branch: step 4 does not say which path applies when the session is interactive but the user is away, what to do with one survivor under 80% confidence or with more than five survivors, or how to handle an "Other" answer. The [self-eval](../reviews/self-eval-divergent-design.md) also notes that no committed report shows the `matrix-analysis` calibration section being used.

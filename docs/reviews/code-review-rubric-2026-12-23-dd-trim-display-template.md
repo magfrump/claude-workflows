@@ -3,7 +3,7 @@ Fact-check runs: 1
 
 # Code Review Rubric
 
-**Scope:** main...HEAD (full branch) | **Reviewed:** 2026-12-23 | **Status: 🟡 CONDITIONAL PASS** — every amber fixed in the commit that adds this file; the confirming pass is still to come
+**Scope:** main...HEAD (full branch) | **Reviewed:** 2026-12-23 | **Status: 🟡 CONDITIONAL PASS** — every amber fixed in the commit that added this file, except A4 (a commit message, which cannot be edited); the confirming pass is still to come
 
 Iteration 1 of 3 (`--loop-pass`). One fact-check run and the api-consistency critic, each reading one shared block. A self-eval of the workflow ran beside them.
 
@@ -41,7 +41,7 @@ None.
 | C2 | `coverage` was not defined at the block | api-consistency 4, self-eval 7 | Minor | for-author | — | ✅ Fixed; dropping the soft count is recorded as a choice |
 | C3 | The closing checklist restated part of the list and left out confidence and the three axes | api-consistency 5 | Minor | for-author | — | ✅ Fixed: it points to the list |
 | C4 | `med` against `medium`, and calibrated ratings that could reach the block | api-consistency 6, self-eval 5 | Informational | for-orchestrator-synthesis | — | ✅ Fixed |
-| C5 | Eleven places in step 4 that were already unclear on main, such as Path B or C when the session is interactive but the user is away | self-eval 8-18 | Not rated | for-author | — | Deferred: outside the brief; named in the research doc for the dev cycle |
+| C5 | About eleven places in step 4 that were already unclear on main, such as Path B or C when the session is interactive but the user is away | self-eval 8-18 | Not rated | for-author | — | Deferred: outside the brief; named in the research doc for the dev cycle |
 
 ---
 
