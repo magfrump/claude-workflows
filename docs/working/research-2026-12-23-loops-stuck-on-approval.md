@@ -22,7 +22,7 @@
 
 ### Measured
 
-A replay of every Bash, Edit, Write and MultiEdit call of session 2d0ab6ea's subagents through the image's guard, with that session's marker (the calls' waits are from the transcripts, which include the time a command ran):
+A replay of the Bash, Edit, Write and MultiEdit calls of session 2d0ab6ea's subagents (those in transcript rows with a timestamp) through the image's guard, with that session's marker (the calls' waits are from the transcripts, which include the time a command ran):
 
 | | under 1 min | 1 to 10 min | over 10 min |
 |---|---|---|---|
@@ -30,12 +30,12 @@ A replay of every Bash, Edit, Write and MultiEdit call of session 2d0ab6ea's sub
 | Write, ask | 1 | 0 | 1 |
 
 - The 12 are the brief's 12. Some of the short ones came before the session's first fetch, so they were not asked at the time.
-- I read the write and name lines of all 23 Bash commands. None writes a policy file. Four hold no write at all: `/home/node/...` followed by ` -c` (as in `head -c 29000`) reads to `WRITE_PRIMITIVE` as `node -c`.
+- I read the write and name lines of all 23 Bash commands. None writes a policy file. Four hold no write at all: `/home/node/...` followed by ` -c` (as in `cat <skill> | head -c 29000`) reads to `WRITE_PRIMITIVE` as `node -c`.
 - The main thread's 324 calls in the same session: no ask.
 
 ### Reproduction
 
-`bats test/hooks/guard-subagent-deny.bats`. On the guard at 8077cfd5 the first case shows `ask` for the brief's three shapes with an `agent_id` (5 of the 8 cases fail there; the other 3 pin what must not change).
+`bats test/hooks/guard-subagent-deny.bats`. On the guard at 8077cfd5 the brief's three shapes ask with an `agent_id`, and the first case fails at the first of them (5 of the 8 cases fail there; the other 3 pin what must not change).
 
 ## Invariants
 
@@ -121,7 +121,7 @@ Survivors: 2, 5, 6.
 | 5 | ~200 lines | high | 3/4, C1 unproven | a shell reader inside an enforcement file |
 | 6 | ~30 lines | low | 4/4 | the owner loses an ask that works |
 
-- **2, falsifiable:** if chosen, a replay at the first cycle after a release finds no subagent Bash call asked by this rule; counter-evidence is one such call, or an agent that retries the refused command unchanged and stops.
+- **2, falsifiable:** if chosen, a replay at the first cycle after a release finds no subagent Bash call asked by this rule, and Claude Code still sends `agent_id`; counter-evidence is one such call, a held one in the new transcripts, or an agent that retries the refused command unchanged and stops.
 - **Boring alternative** (on 5): 2 alone removes every hang. 5 saves about 20 extra turns in a session as busy as the measured one. That does not pay for a parser of the kind Q-048 had to withdraw.
 - **Invert** (on 2): the best case for asking is an owner at the desk with a foreground subagent. `agent_id` does not tell foreground from background, so that owner loses the ask for shell commands. The way round costs a turn, and a real edit still asks by Edit or Write.
 - **Failure-driven** (on 2): a refused agent might write a script to get past the guard. A script run by path is not seen by the guard today either (its `TODO(A8)` note); the text says a script must not change these files either.
@@ -130,7 +130,7 @@ Survivors: 2, 5, 6.
 
 ### Smaller choices
 
-- **Edit, Write and MultiEdit keep the ask in a subagent.** Two options, so no matrix. There the target is known, so every ask is about a real policy file, and a refusal would end any loop that edits a skill in a marked session with no way for the owner to say yes. It would also push the agent to `sed -i` on `skills/x/SKILL.md`, which the guard does not see in a checkout, so the refusal would weaken the protection. The cost is that such an ask can wait unseen, on every edit of a build whose job is a skill (next section). It is the owner's to change, so the ready marker is to ask.
+- **Edit, Write and MultiEdit keep the ask in a subagent.** Two options, so no matrix. There the path is known. The ask also catches scratch files and fixtures below a folder named like a policy folder, which Q-515 (an open question to the owner: whether the guard should let scratch files pass) is about. For a real policy file, a refusal would end any loop that edits a skill in a marked session with no way for the owner to say yes. It would also push the agent to `sed -i` on `skills/x/SKILL.md`, which the guard does not see in a checkout, so the refusal would weaken the protection. The cost is that such an ask can wait unseen, on every edit of a build whose job is a skill (next section). It is the owner's to change, and Q-515 already puts these prompts to them, so this unit asks nothing more.
 - **`agent_id`, not `agent_type`:** a main thread started with `--agent` has a type and an owner at the screen.
 - **New test file:** `guard-trusted-writes.bats` has over 1,500 lines.
 - **No decision-log row:** the merge entry holds the choice and this document the reasons.
@@ -217,9 +217,9 @@ docs/failure-patterns.md
 
 ## For the dev cycle
 
-- **After the next release:** replay that session's subagent calls through the image's guard, with each call's `agent_id` set. Expect no Bash `ask`. Then look for an agent that stopped after a refusal. The script is `runs/guard-subagent-deny-2026-12-23/replay.py.txt`; its header has the usage. Its counts put the hard rules' refusals under `deny` too.
+- **After the next release:** replay that session's subagent calls through the image's guard, with each call's `agent_id` set. Expect no Bash `ask`. The script sets `agent_id` itself, so this checks the image's guard only. That Claude Code still sends the field shows in the new sessions' own transcripts: look for the refusal's text ("you are a subagent, whose prompt can wait unseen") among the tool results, or repeat the live run. Then look for an agent that stopped after a refusal. The script is `runs/guard-subagent-deny-2026-12-23/replay.py.txt`; its header has the usage. For the "more than 50 a session" trigger, run it with `--no-agent-id` and read the Bash `ask` rows.
 - **Skill-editing briefs still need a session that has fetched nothing.** This branch does not lift that hold: their Edit calls ask as before.
-- **For the owner, in the ready marker:** whether a subagent's Edit or Write to a policy file should be refused too, instead of asked.
-- **Idea, not built:** `WRITE_PRIMITIVE` reads `/home/node/... -c` as `node -c`, so `head -c` on a skill counts as a write. Four of the 23 asks came from it. The same pattern feeds the hard rules, so a fix loosens them and needs its own unit.
+- **Q-515** (whether the guard should let scratch files pass without asking) is about the Edit and Write asks this branch leaves. Refusing those in a subagent, as this branch does for shell commands, is an option it does not list.
+- **Idea, not built:** `WRITE_PRIMITIVE` reads `/home/node/... -c` as `node -c`, so a `head -c` after such a path on the same line counts as a write. Four of the 23 asks came from it. The same pattern feeds the hard rules, so a fix loosens them and needs its own unit.
 - **Idea, not built:** `SOFT_FRAG` names `.claude/skills` only, so a shell write to `skills/x/SKILL.md` in a checkout gets no opinion while an Edit of the same file asks.
 - **The roadmap's idea to name an agent that has waited over ten minutes on one call** still has a use: the other prompts listed above remain.

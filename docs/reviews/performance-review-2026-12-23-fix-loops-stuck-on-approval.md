@@ -1,94 +1,63 @@
-# Performance Review — fix/loops-stuck-on-approval
+# Performance Review: fix/loops-stuck-on-approval (confirming pass)
 
-**Commit:** 003f19555
+**Commit:** e5a0d1c2
 
-**Scope:** `git diff main...HEAD` at 003f19555. The only runtime change is in `hooks/guard-trusted-writes.py`; I also priced `test/hooks/guard-subagent-deny.bats`.
+**Scope:** branch diff `refs/heads/main...HEAD` at e5a0d1c2a
 **Date:** 2026-12-23
-**Based on:** `docs/reviews/code-fact-check-report-2026-12-23-fix-loops-stuck-on-approval.md`, plus my own timings (scripts in `/tmp/claude-1000/s/756918319133/scratchpad/2026-12-23-loops-stuck-on-approval/perf1/`: `bench.py`, `suite.sh`)
+**Based on:** the merged fact-check summary in critic-brief2.txt, shared-p2.txt, and the whole of `hooks/guard-trusted-writes.py`
 
-## Data Flow and Hot Paths
+### Data Flow and Hot Paths
 
-The guard is a new `python3` process on every Bash, Edit, Write and MultiEdit call, so the whole file is hot. The diff adds this to that path:
-- **Every call:** one module-level string constant.
-- **Bash calls classed `soft`:** one `data.get("agent_id")`.
-- **`soft` calls from a subagent in a marked session:** one `str.format` in place of an f-string, then the same `fetch_summary` call the ask already made.
+**Hot path: the guard.** It runs as a new python3 process on every Bash, Edit, Write and MultiEdit call.
+- The branch adds no import, file read, regex or loop. It adds one string constant at module level, one `data.get("agent_id")` on the soft Bash branch, and one `.format` when it refuses.
+- The subagent refusal exits before `fetch_summary`, so it skips the read of up to 64 KiB from the marker that the main-thread ask does.
 
-It adds no import, no regex and no file read.
+I timed the merge-base guard (ecc696df) against HEAD. Each figure is the median of 60 interleaved runs per case, with HOME and the taint directory in scratch and a 1,000-line marker.
 
-Cost per call, 60 interleaved runs per guard. The machine was busy (load average about 25), so read the comparison, not the absolute numbers.
-
-| Input | main, median ms | HEAD, median ms |
+| Case | Base, median (min) ms | HEAD, median (min) ms |
 |---|---|---|
-| `ls`, subagent | 51.9 | 52.5 |
-| `ls`, main thread | 51.3 | 51.2 |
-| soft command, marked session, subagent (main asks, HEAD denies) | 49.4 | 49.9 |
-| soft command, marked session, main thread | 53.7 | 53.7 |
-| soft command, 3,000-row fetch log, subagent | 46.9 | 45.9 |
+| Ordinary command, no opinion | 85.1 (58.2) | 82.4 (56.1) |
+| Soft command, main thread | 93.0 (55.4) | 95.8 (55.4) |
+| Soft command, subagent | 93.8 (51.7), asks | 82.1 (55.2), denies |
 
-All differences are 1 ms or less. The p90 values sit 12 to 20 ms above the medians, so the differences are inside the noise.
+The machine was busy (load average 44 on 16 CPUs), so treat these as "no difference visible above the noise", not as exact costs. Bare `python3 -c pass` took a median of 32.5 ms in the same run, so interpreter start is a large share of each call.
 
-## Findings
+**Refusal size.** The text is 1,072 characters (1,190 bytes of JSON), against 565 characters for the ask in the same setup. It is sent only on a refusal. The stored replay shows 23 soft Bash asks among the 3,465 calls first measured. The larger cost is the extra model turn per refusal, which the research doc already states. It replaces waits of 10 to 87 minutes for 12 of those commands.
 
-#### More than half of a full-size refusal is the fetch list, which the refused agent is given no use for
+**Cold path: the test file.** Its 8 cases passed in 12.5 s wall time under that load (9.5 s user). The slowest case took 4.8 s: 14 real-write shapes, each run for both callers. Its cost is one guard process plus `jq` calls per assertion, and it grows linearly with the number of shapes.
 
-**Severity:** Informational
-**Location:** `hooks/guard-trusted-writes.py:299-300` (the list is built in `fetch_summary`, `:220-253`)
-**Move:** Serialization tax (payload larger than the consumer needs)
-**Classification:** Micro (fixed cost per refusal, capped) / Hot file, but a rare branch: only soft Bash calls by a subagent in a marked session
-**Confidence:** High on the sizes, Medium on whether trimming is worth doing
-**Baseline:** 2,276 characters for the largest refusal I produced (3,000-row log, 320-character URLs, HEAD guard, `bench.py`)
-**Legibility-target:** for-author
+**Cold path: `replay.py.txt`.** It is run by hand and starts one process per call, six at a time.
+- 4,191 calls at about 82 ms each come to roughly one minute. That is derived from my timing; I did not run the script.
+- It does not hold whole transcripts in memory. It reads them line by line (`for line in path.open(...)`, line 45) and keeps only the Bash, Edit, Write and MultiEdit request blocks. Memory therefore grows with the size of those inputs, not with transcript size.
 
-**Evidence** (excerpt, truncated: the rest of `soft_gate` is the unchanged ask path):
-```
-        emit("deny", SUBAGENT_BASH.format(why=why)
-                     + ("" if err else fetch_summary(TAINT_DIR / sid)))
-```
+### Findings
 
-| Marker content | Ask, main thread | Deny, subagent |
-|---|---|---|
-| empty | 275 chars | 1,094 chars |
-| 5 rows, long URLs | 1,431 | 2,250 |
-| 3,000 rows, long URLs | 1,457 | 2,276 |
-| unreadable | 755 | 1,290 |
+No findings.
 
-For comparison, the existing hard deny is 790 characters. My scratch marker path is longer than the real one, so real totals are slightly smaller.
+Coverage notes (Legibility-target: for-orchestrator-synthesis):
+- `WRITE_PRIMITIVE` has open-ended `[^\n]*` parts that could backtrack on very long single lines. The branch does not touch it, and I did not time such input.
+- `replay.py.txt` sets no timeout on its guard subprocess. For a hand-run script I do not count this as a finding.
 
-- **Growth:** the text does not grow with the log. It shows five rows, with each target cut to 200 characters.
-- **Cost:** at a rough 4 characters per token, the largest refusal is about 570 tokens. The 23 refusals in the research doc's replay would total about 13,000 tokens across all agents. The fact-check could not verify that count of 23.
-- **Repeated refusals:** each identical retry adds the full text again. The text says "Don't retry it as it is", which is the right control. The extra turn per refusal probably costs more than the text.
-- **Use:** the list helps an owner judge an ask. The deny text never tells the agent to do anything with it.
+### Endorsements
 
-**Recommendation:** Optional, and not a reason to hold the merge. If the text is edited for another reason, replace the list in the deny with the marker path alone. Test 5 pins a fetched URL in the reason (`guard-subagent-deny.bats`, "names the fetches") and would change with it.
+- The subagent refusal does not read the fetch log: `emit("deny", ...)` comes before the only `fetch_summary` call in `soft_gate`, and `emit` exits. `[read: hooks/guard-trusted-writes.py:195-200,294-314]`
+- The branch adds no measurable time per guard call on the three Bash cases above. Route: code-fact-check. `[unverified — submitted as claim]`
 
-### Coverage note: test run time (no finding)
-
-**Legibility-target:** for-orchestrator-synthesis
-
-- The new file took 4.95, 5.10 and 4.45 s in three runs at the same load. All 8 tests passed.
-- It starts 65 `python3` processes, all of them the guard, and 115 `jq` processes, counted with PATH shims.
-- Test 2 (14 shapes × 2 callers) is the slowest at 2.1 s.
-- `scripts/run-tests.sh:551` passes `--no-parallelize-within-files`, so the file's tests run one after another even with `--jobs`.
-- Each shape checks a separate text rule, so I recommend no cut.
-
-## Endorsements
-
-- On these five inputs, the HEAD guard's median time per call is within 1 ms of main's. `[unverified — submitted as claim]` (measured above; route: code-fact-check)
-- The refusal's fetch list is capped at five rows, and its log read at the last 64 KiB. `[read: hooks/guard-trusted-writes.py:211-253]`
-
-## Summary Table
+### Summary Table
 
 | # | Finding | Severity | Location | Confidence |
 |---|---------|----------|----------|------------|
-| 1 | Fetch list is over half of a full-size refusal | Informational | `hooks/guard-trusted-writes.py:299-300` | High (sizes) / Medium (value) |
+| – | none | – | – | – |
 
-## Overall Assessment
+### Overall Assessment
 
-I found no performance reason to hold this branch. It adds no measurable time per call, its refusal text is capped at about 2.3 KB, and its test file adds about 5 s on a loaded machine. The roughly 50 ms per call is process start plus module setup, and main has it too. The one finding is an optional trim. No further profiling is needed for this diff.
+I found no performance reason to hold this branch. The hot path gains only constant-time work, and the side-by-side timing shows no slowdown above the noise on a loaded machine. Refusals are rare, and the longer text is small next to the extra turn each one costs. The test file and the replay script both scale linearly and are not on the hot path. No further profiling is needed for this change.
+
+I changed nothing in the checkout. `git status` there showed one modified and three untracked fact-check reports under `docs/reviews/`, none of them mine. The timing script is `/tmp/claude-1000/s/756918319133/scratchpad/2026-12-23-loops-stuck-on-approval/perf2/bench.py`.
 
 ## Goal-Alignment Note
 
 - **Success criterion:** "a performance review in the skill's format, returned as your final message."
-- **Answered:** guard cost per call (main against HEAD), size of the deny text including repeated refusals, and the test file's run time and process count.
-- **Out of scope:** the guard's existing start-up cost and regexes, which this diff does not change; the replay counts, which need the session's transcripts; the full suite's run time. I changed nothing in the checkout, and both scripts ran to completion with no background processes.
+- **Answered:** the guard's cost per call (measured against the merge base), the refusal's size, the test file's run time, and the replay script's process count and memory use (by reading).
+- **Out of scope:** the wording and accuracy findings already in the fact-check and pass 1; the guard's older regexes; timing of the Edit, Write and MultiEdit path, whose classification code the branch does not change.
 - **Escalate:** nothing.

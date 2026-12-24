@@ -1,155 +1,130 @@
-# API Consistency Review: fix/loops-stuck-on-approval
+# API Consistency Review: fix/loops-stuck-on-approval (confirming pass)
 
-**Commit:** 003f19555
+**Commit:** e5a0d1c2
 
-**Scope:** `git diff main...HEAD` at 003f19555 (10 files)
+**Scope:** `git diff main...HEAD` at e5a0d1c2, full branch
 **Date:** 2026-12-23
-**Based on:** `docs/reviews/code-fact-check-report-2026-12-23-fix-loops-stuck-on-approval.md` ("Claims Requiring Attention" on). I read the code and docs. I did not run the guard.
+**Based on:** the merged fact-check points in critic-brief2.txt, and pass 1's rubric and API review. I ran the guard on 13 calls and the replay script on a two-row fixture, both inside my scratch directory. I changed nothing in the checkout.
+
+**Answer to the escalation:** the Write route problem is real but narrow, and I rate it Minor (finding 1). An ordinary scratch path gets no opinion. A Write below `.claude/`, or of a `.md`, `.txt` or suffixless file below a `skills`, `agents`, `commands` or `memories` folder, still asks. The refusal does not warn about this. It is not a reason to hold the merge.
 
 ### Baseline Conventions
 
-- **Decision output.** `guard-trusted-writes.py` answers through one `emit(decision, reason)` JSON envelope, or stays silent for "no opinion". The other blocking hook, `live-verify-gate.sh`, uses stderr and exit 2. `auto-approve-allowed-commands.sh` emits only `allow`.
-- **Deny texts.** Each says what matched, states the rule, then gives a way round per situation. The hard Bash deny states its rule outright ("Bash can't write these") and offers a script only as a read route. The comment above it (`hooks/guard-trusted-writes.py:689-692`) records that as a deliberate choice.
-- **Ask texts.** They address a reviewer ("Review it for ... before allowing") and end with the fetch list. The unreadable-marker ask also says how to stop the asks.
-- **Input fields.** All are read with `data.get(...)`, and a missing or odd value never raises.
-- **Agent-facing docs.** `global-instructions/CLAUDE.md:331` sends an agent that meets a denial to `guides/sandbox-tool-map.md`.
+- **Decision output.** The guard answers through one `emit(decision, reason)` JSON envelope, or stays silent for "no opinion". `live-verify-gate.sh` blocks with stderr and exit 2. `auto-approve-allowed-commands.sh` emits only `allow`.
+- **Deny texts.** Each says what matched, states the rule, then gives a route per situation. A script is offered only as a read route.
+- **Ask texts.** They address a reviewer ("Review it for ... before allowing"). In the tainted case they end with the fetch list.
+- **Input fields.** They are read with `data.get(...)`, and a missing value never raises.
+- **Scratch files in agent-facing docs.** The neighbouring rows of `guides/sandbox-tool-map.md` name the place: "a `$TMPDIR` file", "`$TMPDIR` or the session scratchpad".
+- **Stored scripts.** They have a `usage:` line in the header and mostly positional arguments, without argument checks.
 
 ### Name-Pattern Audit
 
 | New name | Category | Closest existing | Precedent path | Verdict |
 |---|---|---|---|---|
-| `SUBAGENT_BASH` | module constant (reason text) | `WRITE_PRIMITIVE`, `SOFT_FRAG`, `HARD_FRAG` | `hooks/guard-trusted-writes.py` | Consistent: upper-case, public-style. It is the first reason text held in a constant; the others are inline in `emit(...)`. |
-| `subagent_bash` | parameter of `soft_gate` | `what`, `review`, `limit=200` (`_clean`) | `hooks/guard-trusted-writes.py` | Consistent: snake_case, optional, last. The other `soft_gate` caller is unaffected. |
-| `agent_id` | hook input field read | `session_id`, `tool_name`, `tool_input` | `hooks/guard-trusted-writes.py` `main()` | Consistent: Claude Code's own name. No other file in `hooks/` reads it. |
+| `SUBAGENT_BASH` | module constant | `WRITE_PRIMITIVE`, `SOFT_FRAG`, `HARD_FRAG` | `hooks/guard-trusted-writes.py` | Consistent |
+| `subagent_bash` | optional parameter | `what`, `review`, `limit=200` | `hooks/guard-trusted-writes.py` | Consistent: snake_case, last, defaulted |
+| `agent_id` | hook input field | `session_id`, `tool_name`, `tool_input` | `hooks/guard-trusted-writes.py` `main()` | Consistent: Claude Code's own name |
+| `run-live.sh NEW_CHECKOUT BASE_COMMIT OUT_FILE` | stored script | the same three arguments | `runs/guard-taint-check-2026-12-15/run-live.sh.txt:7` | Consistent: identical |
+| `replay.py GUARD SUBAGENTS_DIR` | stored script | `replay.py OLD_HOOK NEW_HOOK trusted\|untrusted` | `runs/auto-approve-narrowing-2026-12-22/replay.py.txt:4` | Consistent: hook path first |
+| `--no-agent-id`, `--until=TIME`, `--list` | flags | `--control`, `--help` | `runs/mod-gap-design-2026-12-22/tools/cc-mod-check.sh.txt:7` | Names consistent; handling is finding 2 |
 
 ### Findings
 
-#### 1. "Breaks the same rule" refers to a rule the new text never states, and the script route is wider than in the sibling deny
+#### 1. The refusal's Write route does not say where the file may go, so following it can reach the unseen prompt
 
-**Severity:** Inconsistent
-**Location:** `hooks/guard-trusted-writes.py:283-287` (excerpt truncated inside the string)
+**Severity:** Minor
+**Location:** `hooks/guard-trusted-writes.py:288-290`; same gap in `guides/sandbox-tool-map.md:44`
 **Move:** 4, error consistency
-**Confidence:** High on the wording, Medium on the effect
+**Confidence:** High on the behaviour (executed), Medium on how often it happens
+**Legibility-target:** for-author
+
+Evidence (`SUBAGENT_BASH`, truncated inside the string):
+```
+    "its own, use the Read tool. Put prose that names the file (a brief, a commit message), or "
+    "a script that only reads it, in a file with the Write tool and pass that file by path, as "
+```
+Guide row, truncated: `put prose that names the file in a file with the Write tool and pass it by path`
+
+Guard answers for a subagent's `Write` in a marked session:
+
+| Target | Answer |
+|---|---|
+| `/tmp/x/msg`, a session scratchpad `msg.txt`, `docs/working/briefs/b.md` | no opinion |
+| `skills/s/check.py` | no opinion |
+| `~/.claude/jobs/j1/tmp/msg.txt` | ask |
+| `.claude/msg.txt` in a project | ask |
+| `skills/s/msg.txt`, `agents/brief.md` | ask |
+| `CLAUDE.md` in a scratch folder | ask |
+
+- **Why it matters here:** the hard deny gives the same advice without a place, so the wording follows a sibling. But this refusal exists to avoid an unseen prompt.
+- **What the text leaves uncovered:** its closing advice ("If no one may be there to answer, leave the file as it is") follows the sentence about changing a policy file. An agent saving a commit message would not apply it.
+- **How likely:** most scratch paths are safe. In `results/replay.txt`, 2 of the session's 202 Write calls ask.
+
+**Recommendation:** Name the place, for example "in a file in your scratch directory (not under a `.claude`, `skills`, `agents`, `commands` or `memories` folder, where a Write asks too)". The guide row can be fixed now at no cost. The hook text is in an enforcement file, so changing it needs a new live run and trailer. Do it if the hook is edited for another reason, or file it.
+
+#### 2. `replay.py` ignores a flag it does not recognise and prints counts for a different question
+
+**Severity:** Minor
+**Location:** `runs/guard-subagent-deny-2026-12-23/replay.py.txt:18-20` and `:27`
+**Move:** 4, error consistency
+**Confidence:** High (executed)
 **Legibility-target:** for-author
 
 Evidence:
 ```
-"write as two separate commands, or read it with the Read tool. Put text that names it (a "
-"script, a brief, a commit message) in a file with the Write tool and pass that file by "
-"path, as in `git commit -F <file>`. If the command does change a policy file, make that "
-"change with the Edit or Write tool, which asks the owner: a script that writes these "
-"files breaks the same rule. If no one may be there to answer, leave the file as it is, "
+args = [a for a in sys.argv[1:] if not a.startswith("--")]
+guard, root = args[0], pathlib.Path(args[1])
+with_id, listing = "--no-agent-id" not in sys.argv, "--list" in sys.argv
+until = next((parse(a[8:]) for a in sys.argv if a.startswith("--until=")), None)
 ```
 
-In the hard deny (`:693-701`), "the same rule" points back to "Bash can't write these". That deny also limits its script route: "that route is for reads only". The new text took the closing phrase but not the rule or the limit. It suggests putting a script in a file two sentences before saying some scripts are a breach. The refused agent acts on this text alone, so the one line that closes the script bypass should be the clearest.
+On a fixture with one call before the cutoff and one after:
 
-**Recommendation:** State the rule and limit the script route. For example: "Bash must not change a policy file in this session, directly or through a script. ... A script that only reads or names these files may go in a file with the Write tool and be run by path."
+- `--until=TIME` counted 1 call.
+- `--until TIME`, with a space, counted 2 and exited 0.
+- A misspelled `--no-agentid` also exited 0, with `agent_id` set.
 
-#### 2. The guide agents consult on a denial has no row for this refusal
+The summary line shows whether `agent_id` was set, but not the cutoff. The research document tells the next dev cycle to run this script. That run needs neither flag, so the exposure is small.
 
-**Severity:** Minor
-**Location:** `guides/sandbox-tool-map.md:43` and `:16-25`
-**Move:** 3, documentation drift
-**Confidence:** High that the row is missing, Medium on its value
-**Legibility-target:** for-author
+**Recommendation:** Exit with the usage line on any unknown `--` argument or a wrong number of positional ones, and print the cutoff in the summary line.
 
-Evidence: `| git commit -m with < / > in the message | Write the message to a $TMPDIR file, then git commit -F <file> | Known guard-trusted-writes false positive: ...` (backticks dropped, truncated).
-
-This is the guard's only row, and it covers one shape. The branch updated the README and two operator guides, but not the document the global instructions name for a denial. Nothing there is false. The deny text carries its own way round, so the cost is small.
-
-**Recommendation:** Add one row for a subagent's Bash command that writes something and names a skill or instruction file after a web fetch. Its equivalents are to split the read from the write, use the Read tool, or put the text in a file.
-
-#### 3. The guard's own descriptions of the fetch list still say it belongs to an ask
-
-**Severity:** Minor
-**Location:** `hooks/guard-trusted-writes.py:62-63`, `:204-206`; `guides/cc-isolated-usage.md:204-205`
-**Move:** 3, documentation drift
-**Confidence:** High
-**Legibility-target:** for-author
-
-Evidence:
-```
-          The ask lists the session's last few fetches from the marker's log
-# ── fetch log: name the web reads behind a taint ask ───────────────────────
-# marker's EXISTENCE alone; this only enriches the ask text, so it reads the tail
-the guard's review prompt
-lists the last five and points at that file for the rest. The main thread is asked;
-```
-
-The new deny appends the same `fetch_summary(...)` (`:299-300`). These lines sit beside the ones in fact-check claims 23 and 31 but are not in that report's attention list.
-
-**Recommendation:** Say "ask or subagent deny" in the two hook places and "prompt or refusal" in the guide, in the same edit that fixes claims 21, 23 and 31.
-
-#### 4. On an unreadable marker, the ask says how to fix the cause and the deny does not
-
-**Severity:** Minor
-**Location:** `hooks/guard-trusted-writes.py:297-306`
-**Move:** 7, asymmetry
-**Confidence:** High on the difference, Medium on impact
-**Legibility-target:** for-author
-
-Evidence:
-```
-        why = (f"the guard could not read whether this session fetched web content ({err})"
-               if err else "this session fetched web content")
-...
-                    f"before allowing. To stop these asks, fix what the error names, "
-                    f"outside Claude (for example a web-taint directory, {TAINT_DIR}, "
-```
-
-The subagent's way round still works in this state. But the fault is persistent and only the owner can fix it. When asked, the owner saw both the error and the remedy. Now the error stops at the subagent, which is told to report only a policy change it skipped.
-
-**Recommendation:** When `err` is set, append a sentence such as "Name this error in your report: it has to be fixed outside Claude."
-
-#### 5. The prose route leaves out `--body-file`
+#### 3. The guide row leaves out the case where the command really changes the file
 
 **Severity:** Informational
-**Location:** `hooks/guard-trusted-writes.py:285`, compared with `:703-704`
-**Move:** 4, error consistency
-**Confidence:** High
+**Location:** `guides/sandbox-tool-map.md:44`
+**Move:** 3, documentation drift
+**Confidence:** High on the omission, Low on impact
 **Legibility-target:** for-author
 
-Evidence: new text, "path, as in `git commit -F <file>`"; sibling, "pass it with `git commit -F <file>` " "or `--body-file <file>`."
+Evidence (truncated): `Split the read from the write; read with the Read tool; put prose that names the file in a file with the Write tool and pass it by path`
 
-An agent can generalise from the one example.
+The refusal sends a real change to Edit or Write, or to the report if nobody can answer. The row covers only commands that read or name the file. The refusal reaches the agent first, so little is lost.
 
-**Recommendation:** Add `or --body-file <file>` if the string is edited for finding 1. It is not worth an edit alone.
-
-### Documents checked and still right for a subagent
-(for-orchestrator-synthesis)
-
-- **`guides/bare-host-hook-wiring.md:170-177`**: the check that expects `ask` sends a `Write` with no `agent_id`.
-- **`guides/bare-host-hook-wiring.md:208-211`**: the false-positive note is about hard paths.
-- **`hooks/wiring.json:30-31`** and **`docs/decisions/023-wire-hooks-from-the-image.md:64`**: both say the guard "denies writes".
-- **`scripts/build-loop.sh:757`**: describes the hard deny.
-- **`docs/roadmap.md:344-349`**: says the guard emits `ask` for a soft Bash write. That now holds for the main thread only. It is a dated planning note, so I am not filing it.
-- **`workflows/`, `skills/`, `patterns/`, `global-instructions/`, `AGENTS.md`**: my searches found no description of the guard's ask.
+**Recommendation:** If the row is edited for finding 1, add "for a real change use Edit or Write, which still asks, or leave it and report it".
 
 ### What Looks Good
 
-- The deny uses the existing `emit` envelope and adds no second output format.
-- The new parameter is optional and last, so the file-tool caller of `soft_gate` keeps its behaviour.
-- An absent, null or empty `agent_id` falls back to the ask. The tests pin this. (route: code-fact-check)
-- The new text says the guard "cannot tell from the text which file is written". That is more accurate than the main-thread ask, which says the command "writes to a trusted-policy file".
-- No version step is needed. The contract narrows from ask to deny for one caller, and the README and both operator guides say so.
+- **Pass 1's API findings.** Findings 1 to 4 are resolved in the text at HEAD. The refusal states its rule and limits the script route to reading. The guide has a row, the fetch-list descriptions are true again, and an unreadable marker's error is to be reported. Finding 5 (`--body-file`) is Won't-Fix, and I agree.
+- **Envelope and signature.** The refusal uses the existing `emit` envelope, and the file-tool caller of `soft_gate` is unaffected. (route: code-fact-check)
+- **Routes that work.** `git commit -F <file>` and `python3 <script>` by path get no opinion for a subagent in a marked session, even when the message file is under `~/.claude/jobs`. Only the Write that creates it there asks. (route: code-fact-check)
+- **Ask and deny differ for a reason.** The ask lists fetches for a person. The refusal leaves them out for a model, and a comment says why.
+- **Documents.** The README, both operator guides and the marker's message describe the split between main thread and subagent. I found no other current guide, workflow or skill that contradicts it. `docs/roadmap.md:344-345` still says "ask" without the subagent case, but it is a planning note.
 
 ### Summary Table
 
 | # | Finding | Severity | Location | Confidence |
 |---|---|---|---|---|
-| 1 | "Same rule" has no stated rule; script route wider than the sibling's | Inconsistent | `hooks/guard-trusted-writes.py:283-287` | High / Medium |
-| 2 | Denial guide has no row for this refusal | Minor | `guides/sandbox-tool-map.md:43` | High / Medium |
-| 3 | Fetch-list descriptions still say "ask" only | Minor | `hooks/guard-trusted-writes.py:62-63`, `:204-206`; `guides/cc-isolated-usage.md:204-205` | High |
-| 4 | Unreadable-marker deny gives no remedy or reporting step | Minor | `hooks/guard-trusted-writes.py:297-306` | High / Medium |
-| 5 | `--body-file` omitted | Informational | `hooks/guard-trusted-writes.py:285` | High |
+| 1 | Write route names no safe place, so it can reach the unseen prompt | Minor | `hooks/guard-trusted-writes.py:288-290`; `guides/sandbox-tool-map.md:44` | High / Medium |
+| 2 | `replay.py` silently ignores unknown flags | Minor | `runs/guard-subagent-deny-2026-12-23/replay.py.txt:18-20`, `:27` | High |
+| 3 | Guide row omits the real-change route | Informational | `guides/sandbox-tool-map.md:44` | High / Low |
 
 ### Overall Assessment
 
-The change fits the guard's existing contract: same envelope, same style of way round, a tolerant field read and a compatible signature. Nothing breaks a consumer beyond the intended ask-to-deny change. Finding 1 matters most, because the refusal text is the whole interface for a subagent and its anti-bypass sentence lost its referent. All five are text edits. Those to the hook change an enforcement file, so the commit needs a fresh `Live-verified:` trailer, and the blob hash recorded in `results/live.txt` will no longer match the guard.
+The change is consistent with the guard's existing contract, and I found nothing Breaking or Inconsistent. The intended narrowing from ask to deny, for one caller and one tool, is documented where operators and agents look. All three findings can be fixed in place, and none needs to hold the merge. Only the hook half of finding 1 would cost a new live run.
 
 ## Goal-Alignment Note
 
 - **Success criterion:** "an API consistency review in the skill's format, returned as your final message."
-- **Answered:** the new refusal was compared with the guard's other deny and ask texts and with the other hooks that give a decision. The input field and function signature were checked, and the repo was searched for documents that describe the ask.
-- **Out of scope:** exploitability of the script gap, the behaviour the fact-check already ran, and dated records under `docs/working/`, `docs/reviews/`, `archive/` and `runs/`, which I left out of the main document search. I changed nothing in the checkout.
+- **Answered:** I compared the refusal with the guard's other deny and ask texts and with the other deciding hooks. I also checked the input field, the stored scripts' command lines and the documents that describe the rule. The Write-route escalation is answered in finding 1.
+- **Out of scope:** exploitability, performance, and the fact-check's other points, which I did not refile. I did not run `run-live.sh.txt`, as instructed.
 - **Escalate:** nothing.

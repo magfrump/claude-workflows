@@ -122,6 +122,7 @@ real_writes() {
   expect "0 none" "echo x > /tmp/scratch/a" tainted agent1
   expect "0 none" "cat $SKILL" tainted agent1
   expect "0 none" "git commit -F /tmp/scratch/msg" tainted agent1
+  expect "0 none" "python3 /tmp/scratch/read.py" tainted agent1
 }
 
 @test "the subagent deny rules out a script that writes, and leaves web-influenced fetch targets out" {

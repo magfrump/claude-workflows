@@ -82,7 +82,7 @@ try:
         n = 0
     nth = f" (fetch #{n} this session)" if n else ""
     print(json.dumps({"systemMessage":
-        f"⚠ web taint: {tool} {target or '(no target)'}{nth} — later writes to policy "
+        f"⚠ web taint: {tool} {target or '(no target)'}{nth} — most later writes to policy "
         f"files (skills, CLAUDE.md, .claude/) will ask for review or be refused. Log: {marker}"}))
     # ensure_ascii (the default) on stdout: valid JSON whatever the locale's encoding.
 except Exception:

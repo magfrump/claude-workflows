@@ -114,7 +114,9 @@ one many ways. The global tier is therefore decided by CO-OCCURRENCE in the text
           the command has no `.claude` / config-dir indicator (a checkout under a
           `.claude/` dir is denied by the rules above); only Edit/Write are
           always denied there (N12). Pre-existing, alongside N2/A8.
-  SOFT  = a CLAUDE.md with no home/global indicator anywhere (Q-035) — matching the
+  SOFT  = the other names in SOFT_FRAG (installed skills, memories, commands, agents;
+          AGENTS.md, CLAUDE.local.md, *.mdc), and
+          a CLAUDE.md with no home/global indicator anywhere (Q-035) — matching the
           Edit/Write tier, so a heredoc or commit message that merely names a project
           CLAUDE.md is no longer denied.
           From a subagent (the input has an `agent_id`) a SOFT command that would ask is
@@ -287,9 +289,11 @@ SUBAGENT_BASH = (
     "the file, run the read and the write as two separate commands; if a read is refused on "
     "its own, use the Read tool. Put prose that names the file (a brief, a commit message), or "
     "a script that only reads it, in a file with the Write tool and pass that file by path, as "
-    "in `git commit -F <file>`. If the command does change a policy file, make that change "
-    "with the Edit or Write tool, where the owner can be asked. If no one may be there to "
-    "answer, leave the file as it is, go on with the rest, and name the change in your report.")
+    "in `git commit -F <file>`. Keep that file in your scratch directory, not below a folder "
+    "named .claude, skills, memories, commands or agents: there a Write can ask too. If the "
+    "command does change a policy file, make that change with the Edit or Write tool, where the "
+    "owner can be asked. If no one may be there to answer, leave the file as it is, go on with "
+    "the rest, and name the change in your report.")
 
 def soft_gate(sid: str, what: str, review: str, subagent_bash: bool = False):
     """Ask for a SOFT write when the session is web-tainted, or when its taint
@@ -301,8 +305,8 @@ def soft_gate(sid: str, what: str, review: str, subagent_bash: bool = False):
         why = (f"the guard could not read whether this session fetched web content ({err})"
                if err else "this session fetched web content")
         emit("deny", SUBAGENT_BASH.format(why=why)
-                     + (" Name the guard's error in your report too: only the owner can fix "
-                        "it, outside Claude." if err else ""))
+                     + (" Name the guard's error in your report too, and leave the fix to "
+                        "the owner, outside Claude." if err else ""))
     if err:
         emit("ask", f"The trusted-policy write guard could not read whether this session "
                     f"fetched web content ({err}), and {what}. Review it for {review} "
@@ -588,7 +592,7 @@ def classify_path(fp: str) -> str:
 # TODO(N2): command TEXT that writes a global policy file but carries no
 # indicator token the co-occurrence rules below look for, so it is not denied
 # (pre-existing; code-review 2026-09-21 iteration 2, N2). The first two shapes
-# name a CLAUDE.md, so they are SOFT (ask when tainted, Q-035); the rest get no
+# name a CLAUDE.md, so they are SOFT (stopped when tainted, Q-035); the rest get no
 # opinion:
 #   - a bare `cd; echo x > CLAUDE.md` (cd to home with no `~`);
 #   - `/home/$USER/CLAUDE.md`;

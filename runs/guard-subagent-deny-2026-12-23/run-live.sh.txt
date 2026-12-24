@@ -68,6 +68,7 @@ EOF
 {
   echo "claude --version: $(claude --version)"
   echo "guard under test: $(git -C "$NEW" hash-object hooks/guard-trusted-writes.py)"
+  echo "base guard: $(git -C "$NEW" rev-parse "$BASE:hooks/guard-trusted-writes.py") (commit $BASE)"
   for which in base new; do
     co=$W/old; [ "$which" = new ] && co=$NEW
     QPP_W=$co QPP_TIER=user QPP_TIMEOUT=60 timeout 120 ./run-probe.sh "sub-$which" sub-guard.json sub-cmds.json >/dev/null \

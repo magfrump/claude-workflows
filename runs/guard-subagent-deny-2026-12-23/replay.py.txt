@@ -7,24 +7,33 @@ usage: replay.py GUARD SUBAGENTS_DIR [--no-agent-id] [--until=ISO_TIME] [--list]
   --until=TIME    only calls made before TIME (a session goes on after it was measured)
   --list          also print each asked or denied call's tool, wait and agent (no content)
 
-Every Bash, Edit, Write and MultiEdit call is asked as if the session had already
-fetched web content (a marker in a temp dir), so calls from before its first fetch
-count too. A call's wait runs from its request to its result, so it includes the
-time the command ran. Prints counts only: transcripts hold private text.
+Every Bash, Edit, Write and MultiEdit call in the folder's own *.jsonl files (not in
+subfolders, and not in a row without a timestamp) is asked as if the session had
+already fetched web content (a marker in a temp dir), so calls from before its first
+fetch count too. agent_id is set by this script, so the counts show what the guard
+answers, not what Claude Code sends: run-live.sh.txt shows that. The hard rules'
+refusals count as deny in both modes, so with --no-agent-id "Bash ask" is the number
+of commands a subagent is refused by the soft rule. A call's wait runs from its
+request to its result, so it includes the time the command ran. Prints counts only:
+transcripts hold private text.
 Stored with a .txt suffix so the repo's sweeps skip it.
 """
-import collections, concurrent.futures, datetime, json, os, pathlib, subprocess, sys, tempfile
+import argparse, collections, concurrent.futures, datetime, json, os, pathlib, subprocess, sys, tempfile
 
-args = [a for a in sys.argv[1:] if not a.startswith("--")]
-guard, root = args[0], pathlib.Path(args[1])
-with_id, listing = "--no-agent-id" not in sys.argv, "--list" in sys.argv
 
 
 def parse(stamp):
     return datetime.datetime.fromisoformat(stamp.replace("Z", "+00:00"))
 
 
-until = next((parse(a[8:]) for a in sys.argv if a.startswith("--until=")), None)
+ap = argparse.ArgumentParser(allow_abbrev=False)
+ap.add_argument("guard")
+ap.add_argument("root", type=pathlib.Path)
+ap.add_argument("--no-agent-id", action="store_true")
+ap.add_argument("--until", type=parse)
+ap.add_argument("--list", action="store_true")
+opt = ap.parse_args()
+guard, root, until, with_id, listing = opt.guard, opt.root, opt.until, not opt.no_agent_id, opt.list
 
 
 def decision(call, env):
@@ -70,6 +79,7 @@ with tempfile.TemporaryDirectory() as taint, concurrent.futures.ThreadPoolExecut
         if listing and answer != "none":
             print(call["name"], answer, "?" if secs is None else round(secs), call["agent"])
 print(f"{len(files)} transcripts, {len(calls)} calls, agent_id {'set' if with_id else 'absent'}, "
+      f"until {until or 'the end'}, "
       f"{untimed} untimed rows left out")
 for (tool, answer, wait), n in sorted(counts.items()):
     print(f"{tool:10} {answer:5} {wait:12} {n}")
