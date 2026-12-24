@@ -135,13 +135,16 @@ check_runner_settings() {
 # skill itself is read from <skills_test_dir>/../../skills/<skill>/.
 
 # skill_has_reports <skills_test_dir> <skill>: true when the skill's output
-# directory holds at least one generated <fixture>.report.md. This is the one
+# directory holds at least one generated <fixture>.report.md of the skill arm
+# (a no-workflow arm's <fixture>.no-workflow.report.md does not count: no
+# suite grades it; see "Arms" in generate-reports.bash). This is the one
 # definition of "the skill has reports": run-tests.sh runs a skill's
 # report-dependent suites only then, and once it is true a missing report for
 # one of that skill's fixtures is a failure, never a skip.
 skill_has_reports() {
   local f
   for f in "$1/$2/output/"*.report.md; do
+    [[ "$f" == *.no-workflow.report.md ]] && continue
     [ -f "$f" ] && return 0
   done
   return 1
@@ -196,8 +199,9 @@ _stamp_harness_hash() {
 }
 
 # The stamp's first line. Bump it whenever the set or meaning of the lines
-# changes, so every older stamp reads as stale ("stamp format") rather than as
-# a changed input.
+# check_report_stamp reads changes, so every older stamp reads as stale
+# ("stamp format") rather than as a changed input. The no-workflow arm's
+# trailing "arm" line (below) is never read, so adding it needed no bump.
 REPORT_STAMP_FORMAT="format 2"
 
 # report_stamp <skills_test_dir> <skill> <fixture>: the provenance stamp of a
@@ -207,6 +211,9 @@ REPORT_STAMP_FORMAT="format 2"
 #   runner   test/skills/<skill>/runner.bash
 #   fixture  test/skills/<skill>/fixtures/<fixture> (a file, or a tree fixture)
 #   harness  the shared harness code (_stamp_harness_hash); informational only
+# A no-workflow arm's stamp (generate-reports.bash, "Arms") adds one last line,
+# "arm no-workflow": not an input and never compared, so the format line stays
+# the same and skill-arm stamps are unaffected.
 # generate-reports.bash writes it as <fixture>.stamp beside the report;
 # check_report_stamp recomputes it and compares.
 #

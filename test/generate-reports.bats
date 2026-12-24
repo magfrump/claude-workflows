@@ -15,7 +15,7 @@ setup() {
   # The caller's environment must not reach the argv under test, and the stub
   # lists its working directory, which must not be the repo root (395k files
   # there made this suite take 10-14 s).
-  unset CLAUDE_MODEL CLAUDE_FLAGS
+  unset CLAUDE_MODEL CLAUDE_FLAGS REPORT_ARM
   cd "$TEST_TMPDIR" || return 1
 
   # The stub records its argv, working directory and stdin, then prints a
