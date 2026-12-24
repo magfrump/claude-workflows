@@ -95,7 +95,7 @@ No existing test's expectation changed, and the guard's three suites pass.
 
 1. The failing tests. 2. The pattern and the header. 3. The live run. 4. The failure-pattern entries. 5. pr-prep's review-fix loop. Order: 1 → 2 → [3, 4] → 5.
 
-Failures to prevent: a stop that is lost (replay); ordinary work refused (the pinned reads, the counts); a slow pattern (it stays linear; 128 KiB of `>` takes two to three times as long as before, about 12 ms against 5, and `&` or `|` alone about the same; the whole hook takes about 44 ms either way, by the two performance reviews).
+Failures to prevent: a stop that is lost (replay); ordinary work refused (the pinned reads, the counts); a slow pattern (it stays linear; 128 KiB of `>` takes two to three times as long as before, about 12 ms against 5, and `&` or `|` alone about the same; the whole hook takes about 44 ms either way, by the performance reviews of passes 1 and 2, as stored at 5c04ccab and bea6b97b).
 
 **Rollback:** `git revert` of the merge, then an image release (a bare host re-runs `install.sh`). No state is kept.
 

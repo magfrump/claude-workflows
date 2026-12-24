@@ -61,6 +61,7 @@ None.
 | C16 | `guides/sandbox-tool-map.md` kept "named like an instruction file", which the refusal dropped (C8) | api-consistency-reviewer (pass 3) 2 | Minor | for-author | — | ✅ Fixed (it lists the names) |
 | C17 | The new `TODO(N2)` line did not fit the block's introduction, which speaks of global files only | api-consistency-reviewer (pass 3) 3 | Informational | for-author | — | ✅ Fixed |
 | C18 | A test's title said "a closed character", a term the file does not define | api-consistency-reviewer (pass 3) 4 | Informational | for-author | — | ✅ Fixed |
+| C19 | The research doc cited timings from the performance reviews, and pass 3's review replaced the file that held them | drift check after pass 3 | Medium (the loop's own records) | for-author | — | ✅ Fixed (it names the commits that hold them; not read by a later pass). The check's other line, a ratio of "up to 3.1", fits a second run of the reviewer's probe (3.01) and stands |
 
 ---
 
