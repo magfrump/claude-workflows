@@ -18,13 +18,13 @@ Counted from the recorded Agent dispatches of the last 30 days in this container
 - **The 126 match the write-guard study's count.** They come from 13 transcripts, each a build loop. No transcript mixed the two: a loop used one copy for all its reviewers. [observed]
 - **Nine of the 13 had loaded `code-review` with the Skill tool**, which told them its base directory, `/home/node/.claude/skills/code-review`. They still wrote the worktree's path. So the cause is not that the installed path was unknown. [observed]
 - **The other four never loaded the skill** and read the checkout's `skills/code-review/SKILL.md` as a file. For them "the file this session loaded" was the worktree's. Of the ten review-dispatching loops that did not load the skill, four named the worktree's copy; of the 141 that did, nine. [observed]
-- **Most loops got it right under the same text**, 132 of those 141. The wording allowed the wrong copy; it did not demand it. [observed]
+- **Most loops got it right under the same text.** Of those 141, 131 named the installed copy, nine a worktree's, and one only a bare relative path. The wording allowed the wrong copy; it did not demand it. [observed]
 
 **Likeliest cause: the wording, helped by the loop's prompt.** The recorded files do not hold a loop's reason, so this is [inferred].
 
 1. The line that introduces the sub-skills offered "the repo's `skills/` inside claude-workflows", which describes a worktree of this repo exactly.
 2. The dispatch steps asked for "the file this session loaded" and gave the installed path only as an example ("e.g. … when installed").
-3. The build loop's prompt tells it to start every command in its worktree, so the worktree's path is the one in front of it. The prompt names no skill file, so it is not the source by itself.
+3. The build loop's prompt tells it to start every command in its worktree, so the worktree's path is the one in front of it. The prompt names no `SKILL.md`, so it is not the source by itself. It does name `skills/code-review/references/rubric.md` by a relative path (`scripts/build-loop.sh`, the review line).
 
 A relative link is not the cause: the briefs name absolute worktree paths.
 
@@ -46,23 +46,23 @@ A relative link is not the cause: the briefs name absolute worktree paths.
 ## Prior art
 
 - Decision 022 records the same fault in the retired Gate 1h: its reviewer was pointed at the branch's skill file. The fix read the installed copy and warned when it fell back to the branch's. The rule here has the same shape.
-- `code-review` Step 3.5 already runs the installed override-log script, "never the reviewed branch's own copy".
+- `code-review` Step 3.5 already runs the installed override-log script, never the reviewed branch's own copy.
 
 ## Design choice: what to do with no installed copy
 
-Hard constraints: H2 (a gap is named, never silent) and the brief's criterion 3 (a host without the installed skills still works).
+Three rules bear on it: H1 (what reviews a change comes from a copy the change cannot edit), H2 (a gate refuses and names the gap) and the brief's criterion 3 (a host without the installed skills still works, and the run says which file it used). Criterion 3 is why the run goes on where H1 and H2 alone would have it stop.
 
-| Option | H2 | Works on a host without the skills |
-|---|---|---|
-| Refuse to review | yes | no: pruned |
-| Copy the file from the target branch to a scratch folder | yes | yes in this repo only; elsewhere the target branch has no `skills/`; a second mechanism (S3) |
-| **Use the file beside the loaded skill, else the checkout's, and say so** | yes | yes |
+| Option | H1 | H2 | Works on a host without the skills |
+|---|---|---|---|
+| Refuse to review | yes | yes | no: pruned by criterion 3 |
+| Copy the file from the target branch to a scratch folder | yes | yes | in this repo only, and not for a skill the branch adds; a second mechanism (S3) |
+| **Use another copy, in a fixed order, and say so** | only by disclosure | names the gap, does not refuse | yes |
 
-The third dominates (Path A). It is also Gate 1h's old behaviour. Its residual risk: a branch that adds a new critic is reviewed by that critic as the branch wrote it, and the rubric says so.
+The third dominates (Path A), and it is Gate 1h's old behaviour. The order is: a path the user or the session gives, the file beside the loaded skill, and in claude-workflows only the checkout's. Otherwise the critic is skipped and the gap named, so another project's own `skills/` folder never supplies a reviewer's rules by itself. Residual risk: in this repo, a branch that adds a new critic is reviewed by that critic as the branch wrote it, and the rubric says so.
 
 Smaller choices, one viable answer each:
 - **Where the rule sits:** one section in each skill's Dependencies block; every dispatch step links it.
-- **No "installed" line in the rubric on a normal run:** it would change the rubric template and its worked example for a line that is nearly always the same. The recorded briefs already show it.
+- **The rubric carries a `Skill file:` line only on the fallback.** Both rubric formats mention it beside the template. A line on every run would change the template and its worked example to say the same thing nearly always. The recorded briefs already show it.
 - **No decision-log row:** the brief fixes the rule; the one choice left is above.
 
 ## Uses that mean the working copy on purpose
@@ -81,7 +81,9 @@ Searched `skills/`, `workflows/`, `patterns/`, `guides/` and `scripts/` for text
 
 1. **The router skills** (`pr-prep`, `research-plan-implement`, `spike`, `divergent-design` and the others) say "the installed copy at `~/.claude/workflows/…`, or this repo's own file when working inside claude-workflows". They steer the loop, not a reviewer, but `pr-prep` sets how a branch is reviewed, so a branch that edits `workflows/pr-prep.md` can follow its own version. Whether loops should follow the installed workflows is a wider change than this brief.
 2. **`workflows/pr-prep.md`, the lite-check step**, says that in claude-workflows `scripts/lite-review.py` "is the same file" as the installed one. On a branch that edits that script it is not.
-3. **Loops that read `code-review` as a file** instead of loading the skill (nine of the 151 loops that dispatched reviewers) are told to run `/code-review` by the loop prompt already. No text here can reach a loop that reads the branch's older file.
+3. **The build loop's prompt** names `skills/code-review/references/rubric.md` by a relative path (`scripts/build-loop.sh`, the line starting "Each review pass of that loop"). In a worktree that is the branch's copy, and the file also defines severity and the words that close a row. The brief keeps this script out of scope. The fix is to name the installed path.
+4. **`skills/code-review/references/chat-synthesis.md`** (out of scope) does not mention the fallback line; the rule in `SKILL.md` asks for it there.
+5. **Loops that read `code-review` as a file** instead of loading the skill (nine of the 151 loops that dispatched reviewers) are told to run `/code-review` by the loop prompt already. No text here can reach a loop that reads the branch's older file.
 
 ## Gotchas
 
@@ -99,14 +101,14 @@ Draft entry, for whoever next edits the file (the number is to be assigned):
 One wording change with pins, so the plan stays here.
 
 1. Add the rule section to both skills; point the introducing line, the dispatch steps and the reminder at it.
-2. Pin it in `test/skills/subagent-context-delivery.bats` (four cases). With the old skill text put back, all four fail. [observed]
+2. Pin it in `test/skills/subagent-context-delivery.bats` (five cases). With the old skill text put back, all five fail, and nine single changes of the new wording in each skill each fail at least one. [observed]
 3. Review, then close the brief.
 
 Failure modes considered: the old offer returns (the "no review skill offers" case); a new dispatch step omits "installed" (the "every dispatch step" case, for the known steps only); the fallback goes quiet (the "no installed copy" case). **Rollback:** `git revert` of the merge, then a release.
 
 ## For the dev cycle
 
-**Count again a month after the release that carries this change.** Run this in the container; it prints counts only. Before the change: 1,586 installed, 126 worktree, 6 other.
+**Count again a month after the release that carries this change.** Run this in the container. It prints the counts, then one line for each transcript that named a worktree's copy: when it started, whether it had loaded `code-review`, and its path. Before the change: 1,586 installed, 126 worktree, 6 other.
 
 ```bash
 python3 - <<'PY'
@@ -140,12 +142,18 @@ for f in glob.glob(os.path.expanduser("~/.claude/projects/**/*.jsonl"), recursiv
                 if kind == "worktree":
                     where.add(f)
 print(dict(count), "transcripts naming a worktree's copy:", len(where))
+for f in sorted(where):
+    text = open(f, errors="replace").read()
+    start = re.search(r'"timestamp":"([^"]+)', text)
+    loaded = re.search(r'"name":"Skill","input":\{"skill":"code-review"', text)
+    print(start and start.group(1)[:16], "loaded" if loaded else "not loaded", f)
 PY
 ```
 
-- **Read it so:** any worktree count from a session started after the release is a miss. Open that transcript and see whether the loop loaded `code-review` or read the branch's file, and whether its rubric carries the fallback line. A few may be briefs that only discuss a skill file.
+- **Read it so:** a transcript that started after the release is a miss, unless its rubric carries a `Skill file:` line or the brief only discusses the file. Ignore earlier ones: the script picks files by when they last changed.
+- **`other`** holds relative paths and copies in a main checkout; it was 6, so look only if it grows.
 - **It worked** if loops that loaded the skill name no worktree copy (nine of 141 did before).
-- **To file, if wanted:** the router skills' "this repo's own file" wording (item 1 of the search above).
+- **To file, if wanted:** items 1 to 4 of the search above. Item 3 is the most direct: it points a loop at the branch's copy of a file its review follows.
 
 ## Files read
 

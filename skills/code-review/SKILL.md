@@ -41,15 +41,18 @@ Orchestrates the sub-skills below. Each entry `<name>.md` refers to the skill at
 Every agent follows the **installed** skill file, `$HOME/.claude/skills/<name>/SKILL.md` with
 `$HOME` expanded, never the copy in the repo or worktree under review: a branch must not change
 the rules of its own review. This holds in claude-workflows itself, where both copies exist, and
-when the branch edits that same skill; its copy is then what the agent reviews, not what it
-follows. The files a skill links to (`references/`, `../../patterns/`) come from the installed copy too:
-tell each agent to open them relative to its skill file, and open your own the same way.
+when the branch edits that same skill; its copy is then what the agent reviews, not what it follows.
+The files a skill links to or names (`references/`, `personas.md`, `patterns/`, `guides/`) come
+from the installed copy too, under `$HOME/.claude/`: tell each agent so in its prompt, and open
+your own there.
 
-**No installed copy** (skills not installed on this host, or a skill the branch adds): use the file
-beside the copy of this skill that this session loaded, or else the checkout's, and never quietly.
-Say in the plan summary, the rubric (one line under its `**Scope:**` line) and the chat synthesis
-which file each such agent followed and, if it is in the repo under review, that the branch could
-have edited it.
+**No installed copy** (skills not installed on this host, or a skill the branch adds): take the
+first that exists of the path the user or this session gives for that skill, the file beside the
+copy of this skill that this session loaded, and, in claude-workflows only, the checkout's. If
+none does, skip that skill and name the gap. Never use such a file quietly: the plan summary, the chat
+synthesis and the rubric (directly under its `**Scope:**` line) each carry one line per file,
+`Skill file: <name> from <path>, not installed`, ending `; the branch could have edited it` when
+the path is in the repo under review.
 
 > On bad output, see guides/skill-recovery.md
 
@@ -201,7 +204,7 @@ This step is **read-only with respect to the log** during the run, with one exce
 
 ### Step 4: Known critic roles
 
-The orchestrator uses a fixed taxonomy of skills. Do not scan `skills/*.md` at runtime — use the lists below. Each entry `<name>.md` refers to the skill at `skills/<name>/SKILL.md`. (If a listed skill's `SKILL.md` exists in neither copy, skip it and note the gap in your plan summary. If the user references a skill not listed here, they can include it via `--include`.)
+The orchestrator uses a fixed taxonomy of skills. Do not scan `skills/*.md` at runtime — use the lists below. Each entry `<name>.md` refers to the skill at `skills/<name>/SKILL.md`. (If [Which copy an agent follows](#which-copy-an-agent-follows) finds no file for a listed skill, skip it and note the gap in your plan summary. If the user references a skill not listed here, they can include it via `--include`.)
 
 **Orchestrators (skip — not reviewers):**
 - `code-review.md` — that's you
@@ -270,6 +273,7 @@ The user can include or exclude any critic:
 Before launching any agents, tell the user:
 - The scope being reviewed
 - Which core critics will run
+- Any agent whose skill file is not the installed one (the line [Which copy an agent follows](#which-copy-an-agent-follows) gives)
 - Which contextual critics were auto-selected (and why)
 - Total agent count (3 fact-check replicates, or 1 on a `--loop-pass`, + N critics, plus one Stage-2.5
   submitted-claims fact-check pass if critics route endorsement claims)
@@ -484,8 +488,8 @@ For each of the three replicate agents:
 2. Tell it to read that whole file with the Read tool, not `cat` (the Bash output cap cuts a
    skill-sized file to a preview), before anything else, and follow it. Sub-agents share your
    filesystem: all 9 agents of the 2026-11-19 A8 pass read their whole skill file by path
-   (`docs/working/research-2026-11-19-code-review-lever3-correction.md`). Paste the contents
-   instead only when the agent cannot reach the path (no file tools, or outside its sandbox).
+   (`docs/working/research-2026-11-19-code-review-lever3-correction.md`). Tell it that files the
+   skill links to or names come from the installed copy too. Paste the contents instead only when the agent cannot reach the path (no file tools, or outside its sandbox).
 3. Deliver the review material per Step 1's conditional diff-delivery rule (see
    [Inline shared-context prefix](#inline-shared-context-prefix-decision-032-3)): within the
    25k-token budget → the shared block (diff + enclosing-file context, inlined) opens the
@@ -909,7 +913,8 @@ For each critic agent, you MUST:
 1. Give the critic the absolute path of its installed skill file (e.g.,
    `$HOME/.claude/skills/security-reviewer/SKILL.md`, expanded; see
    [Which copy an agent follows](#which-copy-an-agent-follows)) as its instructions
-2. Tell it to read that whole file with the Read tool before anything else and follow it; paste
+2. Tell it to read that whole file with the Read tool before anything else and follow it, and that
+   files the skill links to or names come from the installed copy too; paste
    the contents instead only when the agent cannot reach the path (same rule as Stage 1 step 2)
 3. Deliver the review material per Step 1's conditional diff-delivery rule (see
    [Inline shared-context prefix](#inline-shared-context-prefix-decision-032-3)): within the
