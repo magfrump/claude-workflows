@@ -8,7 +8,7 @@
 **Total claims checked:** 31
 **Summary:** 24 verified, 4 mostly accurate, 0 stale, 2 incorrect, 1 unverifiable
 
-Merged from the three replicate reports beside this file (`-r1-`, `-r2-`, `-r3-`), most severe verdict first. Log names in a claim are those of the replicate it came from.
+Merged from the three replicate reports beside this file (`-r1-`, `-r2-`, `-r3-`), most severe verdict first. Log names in a claim are those of the replicate it came from. Claim numbers inside a claim's text are its replicate's own.
 
 ---
 

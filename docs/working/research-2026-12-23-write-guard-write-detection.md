@@ -168,23 +168,23 @@ Q-515's options, in short: [1] let scratch files written by Write and Edit pass,
 | **G** | `>` not followed by `=` and a space or digit | 18 | 9 | 0 | **picked** |
 | G2 | `>` not followed by `=` at all | 19 or more | 10 or more | 0 | out: zsh reads `>=x` as the path of a command `x`, so it can reach a protected name |
 
-**Path A: A, N and G together, with one look per line.** Each frees only text that cannot be the thing it was taken for: a command name followed by `/` is a folder, one followed by `.sh` is another name, and `>= 2` or `>=2` as a redirect would name a file `=` or `=2`. (A program whose own name starts that way, such as `install-sh`, is freed with it: see the bypass table.) D frees 5 more but has to know which options take a value, and a new one would be a way through (C2).
+**Path A: A, N and G together, with one look per line.** Each frees only text that cannot be the thing it was taken for: a command name followed by `/` is a folder, one followed by `.sh` is another name, and `>= 2` or `>=2` as a redirect would name a file `=` or `=2`, or one in a folder `=2`. (A program whose own name starts that way, such as `install-sh`, is freed with it: see the bypass table.) D frees 5 more but has to know which options take a value, and a new one would be a way through (C2).
 
 - **Falsifiable:** after a release, a month of transcripts shows no refusal whose only write is one of these three. One such refusal, or a protected file written by a command these three let through, is counter-evidence.
 - **Boring alternative:** A alone is one lookahead and frees 13 firing stops. N and G are one lookahead each and free 40 more, in the same review.
 
-The shape tried on the scratch copy (`re` patterns; `cmd` is the whole command):
+The shape tried on the scratch copy (`cmd` is the whole command):
 
 ```python
-WORD = r">>?(?!=[\s\d]|&\s*(?:\d|-)|\s*/dev/null\b)"  \
-       r"|\btee\b|\btruncate\b|\b(cp|mv|install|rsync)\b(?![.\-/]\w)"
+WORD = re.compile(r">>?(?!=[\s\d]|&\s*(?:\d|-)|\s*/dev/null\b)"
+                  r"|\btee\b|\btruncate\b|\b(cp|mv|install|rsync)\b(?![.\-/]\w)")
 # word, its flag, where to go on after a failed look. Three separate passes over cmd.
-PASSES = (
+PASSES = [tuple(map(re.compile, row)) for row in (
     (r"\bdd\b",  r"[^\n]*\bof=", r"\n|\Z"),
     (r"\b(?:python(?![0-9.]*/)[0-9.]*|(?:node|perl|ruby)(?![0-9.]*/))\b",
                  r"[^\n]*\s-[ce]\b", r"\n|\Z"),
     (r"\bsed\b", r"[^\n|;&]*\s-\w*i\w*\b", r"[\n|;&]|\Z"),  # sed alone stops at | ; &
-)
+)]
 def is_write(cmd):
     if WORD.search(cmd): return True
     for word, flag, end in PASSES:
