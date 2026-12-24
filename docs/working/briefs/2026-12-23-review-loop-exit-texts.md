@@ -39,3 +39,5 @@ Policy: review
 - `docs/failure-patterns.md`: another build adds to it (`docs/working/briefs/2026-12-23-guard-redirect-no-space.md`); if one of your commits needs an entry, use the `Failure-pattern skip:` line and draft the entry in the research doc.
 - Fetching or searching the web, by you or any agent you start: one fetch marks the whole session, and edits to skill files then wait on a prompt.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`.
+
+Dispatched: 1
