@@ -240,6 +240,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-23 (iteration 2026-12-23-2023 UTC):** `scanned df8001a801809b4e2ba72b7572f9351d9b5d2f85..ca7e8e0d0129490d8f90ff2edcd2cc1e152e4fef commits=14 missing=0 next-cursor=ca7e8e0d0129490d8f90ff2edcd2cc1e152e4fef`. Not met.
 - **2026-12-23 (iteration 2026-12-23-2055 UTC):** `scanned ca7e8e0d0129490d8f90ff2edcd2cc1e152e4fef..382179949c1a92a3faed1f92cc9646896fda99be commits=27 missing=0 next-cursor=382179949c1a92a3faed1f92cc9646896fda99be`. Not met.
 - **2026-12-23 (iteration 2026-12-23-2234 UTC):** `scanned 382179949c1a92a3faed1f92cc9646896fda99be..d1d2ec8fbd216b7b87fa8f634d0a2e18f722f89f commits=24 missing=0 next-cursor=d1d2ec8fbd216b7b87fa8f634d0a2e18f722f89f`. Not met.
+- **2026-12-23 (iteration 2026-12-23-2342 UTC):** `scanned d1d2ec8fbd216b7b87fa8f634d0a2e18f722f89f..dfc0c67765bdf2a5e1c615358ebfa0d7216a65d0 commits=10 missing=0 next-cursor=dfc0c67765bdf2a5e1c615358ebfa0d7216a65d0`. Not met.
 
 ### Q-413 · approval-carry-build-trigger
 **Needs:** trigger · **Opened:** 2026-12-02 · **Status:** OPEN
@@ -295,6 +296,7 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-23 (iteration 2026-12-23-1655 UTC):** same counts as before (`would-carry=0`). Not met.
 - **2026-12-23 (iteration 2026-12-23-1752 UTC):** `counts: code-changed=4 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. The new pair is Q-503 and Q-510: the re-ask came from renumbering a failure-pattern entry, which changes the diff, so a carry would not have saved it. Not met.
 - **2026-12-23 (iteration 2026-12-23-2234 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. The new pair is Q-464 and Q-512: main moved between them, so the change against it differs, and a carry by exact change would not have saved the second question. Not met.
+- **2026-12-23 (iteration 2026-12-23-2342 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. No new pair. Not met.
 
 ### Q-446 · merge-approval-revisit-3
 **Needs:** trigger · **Opened:** 2026-12-09 · **Status:** OPEN
