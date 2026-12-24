@@ -19,6 +19,8 @@ None.
 
 ## 🟡 Must Address
 
+Claim numbers are those of the pass that raised the row; the Confirmed Good rows cite pass 3's.
+
 | # | Finding | Domain | Severity | Source | Legibility-target | Considered overrides | Status | Author note |
 |---|---|---|---|---|---|---|---|---|
 | A1 | Decision 023 amendment C says "the rest stands", but the record's "deep equality" and "strands the old entry" have been false since FP-161 (`docs/decisions/023-wire-hooks-from-the-image.md:179-180`) | Docs | Incorrect (doc-only) / Inconsistent | Fact-check claim 3, api-consistency 1, tech-debt D1 | for-author | — | ✅ Fixed in 5e026a41 | The amendment names both |
@@ -58,7 +60,7 @@ None.
 | C14 | Pass 2: guide §2 gives #39344's check as 2.1.347 only, the wiring comment 2.1.347 to 2.1.354 (`guides/bare-host-hook-wiring.md:94`) | api-consistency 2 | Informational | for-author | — | Won't-Fix: both true; override-log row |
 | C15 | Pass 2: the merge cannot retire the last hook of an event (`hooks/lib/wiring-merge.jq:38`); the retirement test names a file that is gone | tech-debt T3, T4 | Low | for-orchestrator-synthesis | — | Won't-Fix: older than the branch, this removal is not affected; override-log row |
 | C16 | Pass 3: no wiring test covers a hook group that mixes our hook with a user's (`hooks/lib/wiring-merge.jq:43`) | tech-debt V1, fact-check escalation (r1, r3) | Low | for-orchestrator-synthesis | — | Deferred: the merge program is not changed here; named under "For the dev cycle"; override-log row |
-| C17 | Pass 3: a fourth roadmap idea speaks of the hook as present (`docs/roadmap.md:345-351`) | tech-debt V2 | Low | for-orchestrator-synthesis | — | Fixed: named under "For the dev cycle"; the roadmap is out of scope |
+| C17 | Pass 3: a fourth roadmap idea speaks of the hook as present (`docs/roadmap.md:345-351`) | tech-debt V2 | Low | for-orchestrator-synthesis | — | Deferred: the roadmap is out of scope; named under "For the dev cycle" |
 
 ---
 
