@@ -52,6 +52,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-498](#q-498--asks-load-after-second-rerun) | trigger | Reopen the question of how many asks reach the owner if one of the four conditions below is met. It was ans... | 2026-12-22 |
 | [Q-499](#q-499--merge-entries-nothing-forced) | trigger | Does the owner still get a merge entry for a branch that could have merged itself, with no reason that the ... | 2026-12-22 |
 | [Q-509](#q-509--dispatch-before-check-ends-works) | trigger | Does the dev cycle now start builds before its health check ends? | 2026-12-23 |
+| [Q-519](#q-519--open-points-line-falsifier) | trigger | Does the `**Open points:**` line on merge entries tell the owner the truth, and is it of any use? | 2026-12-23 |
 <!-- index:end -->
 
 ## Open
@@ -430,6 +431,18 @@ Does the owner still get a merge entry for a branch that could have merged itsel
 - **2026-12-23 (iteration 2026-12-24-0040 UTC):** three entries read, late: iterations since they were filed had not added their lines. Q-512 (the no-workflow baseline): `left to Q-482`; appendix B refuses only its own three review reports, which its brief does not ask for, and the brief's by-choice reason is model quota, which the rule excludes (the brief was written 2026-12-15, before any release carried the rule). Q-513 (the network proxy fix): `by choice`; nothing its brief asks for is refused, and the reason is whether the fix is worth its downside, which [2] or [3] can still change. Q-514 (the review-loop exit rule): `forced` (three `workflows/` files, on the never list, and two dot files). Not met.
 - **Closes unmet:** when ten cycle record files (`docs/working/cycles/cycle-*.md`) are dated after the Opened date, every entry opened so far is read, and none has fired it. A `Policy: review` brief written before the tenth record whose loop has not ended keeps it open until its entry is read or it is dropped. The closing line gives the count of each kind. If no entry was read as `forced`, `by choice` or `nothing forced`, it says `not shown`, which is no evidence that the rule works.
 - **Interim:** the rule stands as merged; no script checks it.
+
+### Q-519 · open-points-line-falsifier
+**Needs:** trigger · **Opened:** 2026-12-23 · **Status:** OPEN
+
+Does the `**Open points:**` line on merge entries tell the owner the truth, and is it of any use?
+
+- **Read:** `docs/working/research-2026-12-22-single-live-option-entries.md`, "Falsifier"; the paragraph "Open points" in step 7 of `skills/dev-cycle/SKILL.md`.
+- **Condition:** the first weekly digest (`docs/working/weekly/`) by which 10 or more merge entries carrying the line have been answered. The line appears only after the image release that holds a541fadf.
+- **Wrong:** an entry whose line said "none that the record shows" was answered with something other than [1]; or, for such an entry, the paragraph's git command (with `MERGE^1` in place of `refs/heads/main`, MERGE being its merge commit) lists a commit with a `diff --git` line; or its rubric holds a red or amber row closed without a fix that changes how the merged result behaves. One case: the test for open points needs a new point. Two: remove the "none" form and keep only named points.
+- **Ignored or useless:** the owner says again that they cannot see what an entry asks, or 8 of the first 10 lines say the same thing. Then remove the line, by one revert.
+- **Not evidence:** an all-[1] record. 149 of 153 answers were [1] at 782b3b75, before the line existed.
+- **Interim:** the line stands as merged; no script reads it.
 
 ## Closed
 

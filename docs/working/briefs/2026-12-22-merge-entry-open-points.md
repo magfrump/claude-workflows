@@ -37,4 +37,4 @@ Policy: review
 
 Dispatched: 2
 Asked: Q-502@97b402c034ca8d0a9f284f48765985799ece8fca
-Applied: Q-502=redispatch
+Applied: Q-502=redispatch, Q-516=merged
