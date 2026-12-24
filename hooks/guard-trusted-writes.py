@@ -698,8 +698,8 @@ def _in_own_scratch(fp: str, data) -> bool:
 # indicator token the co-occurrence rules below look for, so it is not denied
 # (pre-existing; code-review 2026-09-21 iteration 2, N2). The first two shapes
 # name a CLAUDE.md, so they are SOFT (stopped when tainted, Q-035); the rest get no
-# opinion. The line on bare names is about a policy file in any folder, and what it
-# lacks is the name:
+# opinion. The line on bare names and the last one are about a policy file in any
+# folder, and what they lack is the name:
 #   - a bare `cd; echo x > CLAUDE.md` (cd to home with no `~`);
 #   - `/home/$USER/CLAUDE.md`;
 #   - a globbed or quoted `.claude` name: `~/.clau*/settings.json`,
@@ -710,7 +710,9 @@ def _in_own_scratch(fp: str, data) -> bool:
 #   - `/opt/claude-workflows/hooks/...` (the payload, by its real path);
 #   - whole-tree copies into the config dir: `cp -r dir/. ~/.claude/`,
 #     `rsync -a dir/ ~/.claude/`, `cd ~/.claude && cp /tmp/p/* .`. These
-#     replace settings.json (hook wiring + deny list) with no gate, even tainted.
+#     replace settings.json (hook wiring + deny list) with no gate, even tainted;
+#   - the same into any other folder (`cp -r <scratch>/x/. <repo>/`), where a policy
+#     file in the copied folder is not named.
 # Security's suggested direction: write primitive + CFG_INDICATOR -> HARD.
 # TODO(A8): write primitives not recognised here (predates Q-035; code-review
 # 2026-09-21 A8): `ln -sf`, `curl -o`, `wget -O`, `tar -C` / `tar -x`,

@@ -6,7 +6,7 @@ Commit: 3dd981f9
 **Runs:** three independent runs on one commit, in full in `code-fact-check-report-r1-…`, `-r2-…` and `-r3-2026-12-24-guard-pass-scratch-files.md`. Pass 1's single run is this file at commit 1ae34828.
 **Summary:** 0 claims about what the guard decides were refuted in any run. 1 Incorrect and 1 Stale, both sentences of the research doc.
 
-A cluster takes its strictest verdict. "r1 31" is claim 31 of run 1.
+A cluster takes its strictest verdict, except 11 and 12: there run 1 could not settle the claim and the evidence of a later run did. "r1 31" is claim 31 of run 1.
 
 ## Clusters where a run found something
 

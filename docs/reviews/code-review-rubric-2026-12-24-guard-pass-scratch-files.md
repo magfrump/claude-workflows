@@ -10,7 +10,7 @@ Pass 1 (`--loop-pass`, full branch at 0c8fab13, 1 fact-check run, all three core
 
 Pass 2 (confirming, full branch at 3dd981f9, 3 fact-check runs, all three core critics): 0 red, 5 new amber (A10 to A14), 6 new green. No direct Write outside the two folders, and none in a git worktree there, got a weaker answer. The security critic found one two-step route the pre-mortem had wrong (A10): a policy-named file written in scratch, then copied out by a command that does not name it.
 
-**Outcome: the loop ends after 2 iterations by exit condition 3, "Last pass's findings fixed".** No review pass read the edits made after pass 2: the guard's header paragraph (its code is unchanged, compared by syntax tree), one line of the README, one guide bullet, a test title, and sentences in the research doc and pre-mortem. The guard's tests and the live run were repeated on the final version.
+**Outcome: the loop ends after 2 iterations by exit condition 3, "Last pass's findings fixed".** No review pass read the edits made after pass 2: the guard's header paragraph (its code is unchanged, compared by syntax tree), one line of the README, one guide bullet, a test title, and sentences in the research doc and pre-mortem. The guard's tests and the live run were repeated on the final version. The drift check after pass 2 had three low findings, all fixed: `TODO(N2)` did not cover a folder copy to a place other than the config dir, and two sentences of these review records.
 
 ---
 
@@ -73,7 +73,7 @@ No row matches a finding of this review.
 
 ## ⏭️ Skipped Core Critics
 
-None in either pass. `tech-debt-triage` ran in pass 1, because the diff is over 500 lines with its working docs. It was left out of pass 2: it is advisory, and pass 1's fixes added no code.
+None in either pass. `tech-debt-triage` ran in pass 1, because the diff is over 500 lines with its working docs. It was left out of pass 2: it is advisory, and pass 1's fixes changed no code in the hook, only its tests and texts.
 
 ---
 
