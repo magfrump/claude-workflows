@@ -1,7 +1,7 @@
 # Research: the dev-cycle skill notices a cut copy of itself and reads the rest back
 
 - **Goal**: a dev-cycle session whose copy of the skill was cut by a conversation summary notices it and reads back the missing part before it acts.
-- **Problem framing**: after a summary the orchestrator works without the second half of its rules and nothing tells it to look. Considered and discarded: "the skill costs too many tokens"; the design measured the possible saving as real but small (under 3% of an iteration).
+- **Problem framing**: after a summary the orchestrator works without the second half of its rules and nothing in the skill tells it to look (only Claude Code's own truncation note does). Considered and discarded: "the skill costs too many tokens"; the design measured the possible saving as real but small (under 3% of an iteration).
 - **Project state**: this branch delivers unit 1 of the skill-split design · unit 2 (two reference files) waits on this unit's result · not blocked (cite: docs/working/research-2026-12-22-dev-cycle-skill-split-design.md)
 - **Task status**: complete
 
@@ -42,9 +42,9 @@ The 20,000-character place holds too: the rule sits between the intro and `## Ru
 - **The stop points to the Rules and adds what the final message says.** The Rules already say what a stop does (end the iteration, file it once, name it in the final message), and they sit inside the first 20,000 characters, so a cut copy has them. Restating them would be a second copy (S3).
 - **"a summary's own mention of that sentence does not count" is new.** A summary may describe the skill's ending in its own words or quote it, while the middle of the file is still missing.
 - **What whole means now comes before when to check.** The occasions are the design's.
-- **The wakeup sentence gives its reason**: bare `/dev-cycle` adds the whole skill again each time (29 of 29 in the design). It stands at the first mention of a wakeup, not at the end of the cases, so that "Otherwise every thread waits on the user" still follows the case it negates. It does not claim that `/loop /dev-cycle` adds none on today's Claude Code, because no such wakeup has been seen after 2.1.337. `wake.py`, run again for this unit, still shows none since 2026-12-10.
+- **The wakeup sentence gives its reason**: bare `/dev-cycle` adds the whole skill each time (29 of 29 in the design; 13 of those were wakeups in a running conversation, 16 a session's first load). It stands at the first mention of a wakeup, not at the end of the cases, so that "Otherwise every thread waits on the user" still follows the case it negates. It does not claim that `/loop /dev-cycle` adds none on today's Claude Code, because no such wakeup has been seen after 2.1.337. `wake.py`, run again for this unit, still shows none since 2026-12-10.
 
-Kept from the design, though its reason did not hold here: "as line ranges", with no size given. The design expected the missing part to exceed what one Read returns. In this session one Read of the installed copy from step 4b's heading (line 707) returned everything to the last sentence. Limits vary, so the rule asks only that the ranges leave no gap.
+Kept from the design: "as line ranges", with no size given. The design expected the missing part to exceed what one Read returns. That varies: a Read of the installed copy from step 4b's heading (line 707) returned everything to the last sentence in some sessions, and one session refused it (26,458 tokens against a limit of 25,000). So the rule asks only that the ranges leave no gap.
 
 No choice here had three or more viable options, so divergent design was not run. The design settled the approach; the placement (own paragraph before the Rules, or a first bullet in them) had two, and the paragraph is read first.
 
@@ -67,7 +67,7 @@ Searched with `git grep` for `wakeup`, `wake-up` and `ScheduleWakeup`, and for `
 
 ## Plan and tests
 
-One step: the rule, the wakeup sentence and two tests, about 40 lines. The skill is not an enforcement file by `hooks/live-verify-gate.sh`'s patterns, so no trailer or pre-mortem is due.
+One step: the rule, the wakeup sentence and two tests, 46 changed lines. The skill is not an enforcement file by `hooks/live-verify-gate.sh`'s patterns, so no trailer or pre-mortem is due.
 
 Not run: `/self-eval dev-cycle` (pr-prep step 3a). The change adds one rule and one sentence, and no step, input or output that the rubric scores.
 
