@@ -1,7 +1,7 @@
 # Research: the build loop reads the installed rubric reference
 
 - **Goal**: A build loop takes the rules that judge its own work, and the drift check's script, from the installed copy, never from the branch it is building.
-- **Problem framing**: Two texts hand a loop its branch's copy of the file that judges it. Considered and discarded: "a loop only consults these files for a format" (`rubric.md` sets severity and the words that close a row).
+- **Problem framing**: Three texts (the prompt, `pr-prep.md`, `review-fix-loop.md`) hand a loop its branch's copy of a file that judges it. Considered and discarded: "a loop only consults these files for a format" (`rubric.md` sets severity and the words that close a row).
 - **Project state**: this branch delivers the wording and its pins · follows the merge at 20fe7a97, which did the same for review agents · not blocked (cite: docs/working/research-2026-12-23-review-briefs-installed-skills.md)
 - **Task status**: complete
 
@@ -68,7 +68,7 @@ Nine router skills, `pr-prep` among them, say to read the installed workflow "or
 3. Add the `Skill file:` line's place to `chat-synthesis.md`, and the drift-check line's place to `rubric.md`.
 4. Review, then close the brief.
 
-Failure modes considered: the relative path comes back (the prompt test refuses a `skills/NAME/…` path that is not under `~/.claude/`; it does not see `skills/NAME` with no slash after it, or `skills//…`); a workflow offers the checkout's script again (the drift-check test refuses the old wording and any change to the new one, not every new way to say it); the missing-copy case goes quiet (all three tests). **Rollback:** `git revert` of the merge, then a release.
+Failure modes considered: the relative path comes back (the prompt test refuses a `skills/NAME/…` path that is not under `~/.claude/`; it does not see `skills/NAME` with no slash after it, or `skills//…`); a workflow offers the checkout's script again (the drift-check test refuses the old wording and any change to the sentences it pins, which leave out only the paragraph's last clause; it does not catch every new way to say it); the missing-copy case goes quiet (all three tests). **Rollback:** `git revert` of the merge, then a release.
 
 **Checked:** with the prompt, either workflow or the chat format put back to its old text, a test fails. Single changes that each fail at least one test: in the prompt, the relative path, no "never from a copy in your worktree", no "never use another copy without that line", an added `./skills/…` path and an added worktree path; in `review-fix-loop.md`, no "in claude-workflows too", "can replace the installed run", and a missing or failed script only noted; one weaker wording each in `pr-prep.md`, `chat-synthesis.md` and `rubric.md`. [observed]
 
