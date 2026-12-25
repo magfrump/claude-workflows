@@ -7,7 +7,7 @@ long unattended runs.
 
 | | Default harness (`~/.claude`) | Interview profile (`~/.claude-interview`) |
 |---|---|---|
-| Instructions | 36 KB: decision tree, /away mode, questions.md, commit cadence | ~120 lines: brief plan → run → report; time and research discipline; library pitfalls |
+| Instructions | about 13 KB, plus guides: decision tree, /away mode, questions.md, commit cadence | ~120 lines: brief plan → run → report; time and research discipline; library pitfalls |
 | Hooks / plugins | the hooks in `hooks/wiring.json`, 4 plugins | none |
 | Subagents, docs, commits | routine | only if asked |
 | Permissions | allowlist + guards | `auto` mode; Python, pip, uv, nvidia-smi, `huggingface-cli`, read-only shell tools plus `mkdir`/`tee`, and `git status`/`diff`/`log` pre-allowed; commands starting `rm -rf`, `git push`, `git reset --hard` denied |

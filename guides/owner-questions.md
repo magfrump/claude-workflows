@@ -1,6 +1,6 @@
 # Owner Questions Guide
 
-The full rules for entries in `docs/working/questions.md` and `docs/working/watching.md`. Read this before writing, answering or closing an entry. The "Gloss every reference" rule stays in the global instructions, because it also covers text outside these files. Everything below the line was moved from there on 2026-12-25, with only the two phrases that said where the text sits reworded.
+The full rules for entries in `docs/working/questions.md` and `docs/working/watching.md`. Read this before writing, answering or closing an entry. The "Gloss every reference" rule stays in the global instructions, because it also covers text outside these files. Everything below the line was moved from there on 2026-12-25, unchanged except that a phrase about where the text sits is gone and another is reworded.
 
 ---
 

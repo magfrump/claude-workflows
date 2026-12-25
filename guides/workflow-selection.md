@@ -41,7 +41,7 @@ Is the question "can this work?" or a feasibility/proof-of-concept question?
   YES → spike
   NO  ↓
 
-Is the work ready to open a PR?
+Is the work ready to land, or to open as a PR?
   YES → pr-prep (includes review-fix-loop)
   NO  ↓
 
@@ -112,7 +112,7 @@ Workflows hand off to each other. The most common paths:
 - **RPI → its own verify step**: If RPI research reveals the root cause of a bug, skip to RPI step 7, Verify and loop.
 - **Systematic debugging → RPI**: After 3 failed hypotheses, pivot to RPI's research phase, carrying the "What this bug isn't" section as the global instructions' Debugging defaults describe.
 
-Each workflow's "When to pivot" section documents these handoffs in detail. When loading a downstream workflow, carry forward the upstream artifacts (research docs, decision records, spike seeds) rather than starting from scratch, and note the composition in commit messages or working docs (e.g., "DD output loaded into RPI plan") to maintain traceability.
+Most workflows have a "When to pivot" section that documents these handoffs in detail. When loading a downstream workflow, carry forward the upstream artifacts (research docs, decision records, spike seeds) rather than starting from scratch, and note the composition in commit messages or working docs (e.g., "DD output loaded into RPI plan") to maintain traceability.
 
 ## Workflow Reference
 

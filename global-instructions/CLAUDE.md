@@ -4,7 +4,7 @@ This file applies to all projects. Project-specific CLAUDE.md files supplement t
 
 ## Workflow & Skill Activation
 
-For a non-trivial task, use the table below and invoke the matching skill; it points at the workflow to follow. For a question or a small edit, just do it. The user can also name a workflow.
+For a non-trivial task, use the table below and invoke the matching skill; it points at the workflow to follow. Answer a question directly, and make a small edit without a workflow; the approval rules below still apply. The user can also name a workflow.
 
 ### Workflow decision tree
 
@@ -23,7 +23,7 @@ Take the **first** row that matches. If none does, use research-plan-implement (
 | 9 | Work is ready to land or to open as a PR | `pr-prep.md`; its review-fix loop is required |
 | 10 | Planning, running or analyzing a usability test | `user-testing-workflow.md` |
 | 11 | High-throughput development on many branches with async review | `branch-strategy.md` |
-| 12 | A maintenance or planning pass: "run the dev cycle", "what should we work on next" | `dev-cycle` skill |
+| 12 | The user asks for a maintenance or planning pass: "run the dev cycle", "what should we work on next" | `dev-cycle` skill |
 
 ### Debugging defaults
 
@@ -44,7 +44,7 @@ If unsure whether it is a batch, ask: do these items share files or an order? If
 
 ### Tooling discovery (before building new skills/workflows)
 
-Before building a reusable tool, search for one that already does the job: `~/.claude/skills/`, `~/.claude/workflows/`, `~/.claude/plugins/cache` (absent until a plugin is installed) and `~/.claude/plugins/marketplaces`. Offer the user what you find as **use existing**, **extend existing** or **build new**, and build only when they choose that. Skip this only if they have already confirmed that nothing fits.
+However the task came in, a direct call to `skill-creator` included, search before building a reusable tool for one that already does the job: `~/.claude/skills/`, `~/.claude/workflows/`, `~/.claude/plugins/cache` (absent until a plugin is installed) and `~/.claude/plugins/marketplaces`. Offer the user what you find as **use existing**, **extend existing** or **build new**, and build only when they choose that. Skip this only if they have already confirmed that nothing fits.
 
 ### Skill routing
 
@@ -55,6 +55,8 @@ Use these without being asked, based on what the diff touches. Other skills trig
 | UI or any visual rendering code | `ui-visual-review`, after implementation |
 | Auth, input handling, crypto, trust boundaries, file I/O, network calls, serialization | `security-reviewer` |
 | Anything, on a branch about to merge or become a PR | `code-review`, which covers the two above where they apply |
+
+Before running one review skill on its own, check whether a full `code-review` would fit better.
 
 ## Context Packing
 
@@ -98,7 +100,7 @@ When something is ambiguous, say so and wait for guidance.
 
 The user is away or hasn't said. Make as much progress as is safe.
 
-- **Without asking:** create commits, open draft PRs, and make judgment calls on ambiguous but low-risk details.
+- **Without asking:** create commits, push the branch you are working on (never the default branch), open draft PRs, and make judgment calls on ambiguous but low-risk details.
 - **Stop and wait** when resolving a merge conflict would discard a change from either side that can't be combined with the other, or for anything irreversible not covered above.
 - **Defer, file and continue** when tests fail and the fix isn't obvious, or when requirements are ambiguous and a wrong guess would waste significant effort. Set that task aside (a WIP commit or a blocked note), file the question with its options and an interim choice, and keep working on whatever doesn't depend on it. Everything below the stop-and-wait bar goes this way; nothing is dropped silently.
 - **Log your decisions** in the body of each autonomous commit:
@@ -112,7 +114,7 @@ When the user switches back to /active, summarize: the commits, one line each; t
 
 In autonomous or long-running work, questions that don't justify stopping go in `docs/working/questions.md`. It holds only what is blocked on the user: agent work goes on the roadmap (`docs/roadmap.md`), and things to watch go in `docs/working/watching.md`.
 
-**Before you write, answer or close an entry, read `guides/owner-questions.md`.** It has the entry grammar, the options table, the four `Needs:` routes, and rules such as "One judgment per entry". Run `~/.claude/scripts/questions.sh check` before committing an entry. When the user writes `Q-NNN: [2]`, that is a complete instruction.
+**Before you write, answer or close an entry, read `guides/owner-questions.md`.** It has the entry grammar, the options table, the four `Needs:` routes, and rules such as "One judgment per entry". Never close an entry by inference: if its closing condition names something to be observed, it stays open until someone has observed it. Run `~/.claude/scripts/questions.sh check` before committing an entry. When the user writes `Q-NNN: [2]`, that is a complete instruction.
 
 - **Gloss every reference.** Text the owner reads — an entry, a build loop's marker body (its handoff note), a cycle's final message or an end-of-run summary — says in plain words what each internal reference is and why it matters here: a Q-ID, a trial or constraint number, a rubric row, a route name, a residual risk's name. A numbered label also links the doc that defines it, wherever the label appears: `T3 (the batched-answers trial, docs/working/trials/2026-10-30-friction-engagement.md)`, never a bare `T3`. A Q-ID needs only the gloss. A long gloss or link can sit in the prose above a table. No gloss line in an entry opens with `Q-NNN:` or `- Q-NNN:`, which the gate reads as an answer. Clarity outranks length, and a longer entry that needs no lookup is the better one. The `**Needs:**` line and text quoted verbatim (gate output, a marker body) stay as they are; the lines around them carry the gloss.
 
@@ -133,7 +135,7 @@ In autonomous or long-running work, questions that don't justify stopping go in 
 
 ## Tool Preferences (sandbox-aware)
 
-Tools and permissions differ between sessions. **Where this section disagrees with the session's own tool instructions, follow the session's.** That does not cover a denial: never retry a denied command verbatim, and never reach for disabling the sandbox as a first resort. Look up the allowed equivalent in `guides/sandbox-tool-map.md`.
+Tools and permissions differ between sessions. **Where this section disagrees with the session's own tool instructions, follow the session's.** One rule holds whatever the session's instructions say: after a sandbox or permission failure, never retry the command verbatim, and never disable the sandbox as a first resort. Look up the allowed equivalent in `guides/sandbox-tool-map.md`.
 
 - `find`, `fd`, `sed`, `wsl`, `hyperfine` and `terraform plan` are not on the permission allowlist, so they may prompt or be denied. `rg --files -g '<glob>'`, `rg -l` and `rg -n` cover most searches.
 - Prefer the dedicated read, edit and write tools to shell equivalents when the session has them.

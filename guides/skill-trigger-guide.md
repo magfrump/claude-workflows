@@ -118,12 +118,12 @@ Standalone skills for evaluating decisions and plans rather than code or drafts.
 
 ### Plugin-shipped skills
 
-Installed plugins under `~/.claude/plugins/cache/` ship skills that trigger from their own descriptions. The ones most relevant to routine work:
+Installed plugins under `~/.claude/plugins/cache/` ship skills that trigger from their own descriptions. Suggest one when no local skill fits; when both apply, use them together. The ones most relevant to routine work:
 
-- **`frontend-design:frontend-design`**: building distinctive frontend interfaces. Pairs with `ui-visual-review` (build, then review).
-- **`claude-md-management:claude-md-improver`**: auditing and editing CLAUDE.md files. `claude-md-management:revise-claude-md` is its slash-command form, for targeted edits.
-- **`skill-creator:skill-creator`**: creating new skills, after the "Tooling discovery" step in the global instructions finds nothing that fits.
-- **`code-simplifier`**: sweeping a recently changed area for reuse, quality and efficiency. Useful after `code-review` on a large diff.
+- **`frontend-design:frontend-design`** — building distinctive frontend interfaces. Pairs with `ui-visual-review` (build, then review).
+- **`claude-md-management:claude-md-improver`** — auditing and editing CLAUDE.md files. `claude-md-management:revise-claude-md` is its slash-command form, for targeted edits.
+- **`skill-creator:skill-creator`** — creating new skills, after the "Tooling discovery" step in the global instructions finds nothing that fits.
+- **`code-simplifier`** — sweeping a recently changed area for reuse, quality and efficiency. Useful after `code-review` on a large diff.
 
 If one of these isn't installed, install it rather than reimplementing it. `claude plugin install <name>@claude-plugins-official` works inside the cc-isolated sandbox, because the marketplace clone is local. The install lives in the project's own `~/.claude` volume and takes effect at the next session start.
 
