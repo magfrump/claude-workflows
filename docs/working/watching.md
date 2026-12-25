@@ -451,6 +451,7 @@ Does the `**Open points:**` line on merge entries tell the owner the truth, and 
 - **2026-12-24 (iteration 2026-12-24-2227 UTC):** a seventh entry, Q-533, carries the line and is open. Still 5 of 10 answered.
 - **2026-12-24 (iteration 2026-12-24-2352 UTC):** Q-532, Q-533 and Q-534 are answered, each [1]: 8 of 10. A ninth, Q-537, carries the line and is open.
 - **2026-12-24 (iteration 2026-12-25-0322 UTC):** Q-537 is answered [1]: 9 of 10.
+- **2026-12-24 (iteration 2026-12-25-0325 UTC):** Q-539 asks Q-537's question again, because the cycle had filed it under the wrong name; it counts once with Q-537, so still 9 of 10.
 
 ### Q-520 · subagent-refusal-after-release
 **Needs:** deferred · **Opened:** 2026-12-23 · **Status:** OPEN
