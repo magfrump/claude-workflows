@@ -1,13 +1,17 @@
-Commit: 5f6bf457
-Fact-check runs: 1
+Commit: 9bc367ce
+Fact-check runs: 1, 3
 
 # Code Review Rubric
 
-**Scope:** fix/loops-follow-installed-workflows, 8e7cbff8..5f6bf457 (the whole branch) | **Reviewed:** 2026-12-24 | **Status: 🟡 CONDITIONAL PASS** — every amber is fixed in the commit that adds this file; the confirming pass is still to come
+**Scope:** fix/loops-follow-installed-workflows, 8e7cbff8..9bc367ce (the whole branch) | **Reviewed:** 2026-12-24 | **Status: 🟡 CONDITIONAL PASS** — pass 2's amber (A4) is fixed in the commit that carries this version; a third, confirming pass follows
+Fix-commit drift check: not done for 5f6bf457..9bc367ce, the script refused the range as too large (1450 KB, nearly all regenerated eval output); pass 2 read the whole branch
 
-Pass 1 of 3 (`--loop-pass`): one fact-check run, security, API consistency and tech-debt triage. Every review agent was given its installed skill file under `/home/node/.claude/skills/`, and the severity and closing rules used here are the installed `rubric.md`'s. Agents returned their reports as text; the loop saved them condensed. They read the review material from one shared file instead of having it inlined.
+- **Pass 1** (`--loop-pass`, 5f6bf457): one fact-check run, security, API consistency, tech-debt triage. Rows A1-A3 and C1-C13.
+- **Pass 2** (full branch, 9bc367ce): three fact-check runs, security, API consistency. Rows A4 and C14-C18. It fixed an amber, so it does not end the loop; tech-debt triage and the check of the security review's positive claims are left to pass 3.
 
-After the pass, the loop's own tests found that the router change made the five stored divergent-design eval reports stale. They were generated again.
+Every review agent was given its installed skill file under `/home/node/.claude/skills/`, and the severity and closing rules used here are the installed `rubric.md`'s. Agents returned their reports as text, which the loop saved (pass 1's condensed, pass 2's word for word). They read the review material from one shared file instead of having it inlined.
+
+After pass 1, the loop's own tests found that the router change made the five stored divergent-design eval reports stale. They were generated again.
 
 ---
 
@@ -24,6 +28,7 @@ None.
 | A1 | With no installed file, the prompt sent a loop to the code-review skill's "No installed copy" rule, which can end at the branch's own copy and is written for skills (`scripts/build-loop.sh`, `loop_prompt`) | Security | Medium | security-reviewer 1; Fact-check 23 (Mostly Accurate); api-consistency-reviewer 2 | for-author | — | Fixed | The prompt names the default branch's commit instead, never the worktree's copy |
 | A2 | `rubric.md` places every line that goes under Scope, but not the new `Workflow file:` line | API consistency | Inconsistent | api-consistency-reviewer 1 | for-author | — | Fixed | One sentence in `rubric.md`, pinned; the prompt gives the same order |
 | A3 | The new path test claims to refuse every other path "whatever stands in front of it"; joined and `..` paths pass (`test/scripts/build-loop-dispatch.bats`) | Accuracy | Mostly Accurate | Fact-check 27 and 17; security-reviewer 4 | for-author | — | Fixed | The comment and the research doc say what it catches and what it does not |
+| A4 | The research doc's check for the dev cycle says a `Workflow file:` line explains a fallback the script lists; the script never lists one, and misses `rg` reads ("For the dev cycle") | Accuracy | Mostly Accurate | Fact-check pass 2, claim 3 (3 of 3 replicates) | for-author | — | Fixed | It now says what the script sees and how to find fallbacks |
 
 ---
 
@@ -44,12 +49,17 @@ None.
 | C11 | The missing-copy rule is stated for skill files and again for workflow files | tech-debt-triage TD2 | Medium | for-author | — | Deferred |
 | C12 | The prompt tests pin whole sentences and repeat their setup | tech-debt-triage TD3 | Low | for-author | — | Won't-Fix: the brief asks for pins |
 | C13 | One hand-off sentence stands in nine routers | tech-debt-triage TD4 | Low | for-orchestrator-synthesis | — | Won't-Fix: a test holds the nine equal |
+| C14 | Commit 5f6bf457 says 71 code lines, not 73 (C1 again) | Fact-check pass 2, claim 1 (Incorrect) | Incorrect | for-author | — | Fixed: corrected in 9bc367ce's message; about this loop's own record |
+| C15 | The research doc quotes the routers' old wording in the present tense | Fact-check pass 2, claim 2 | Stale | for-author | — | Fixed |
+| C16 | "The commit it was dispatched from" is ambiguous on a re-dispatch (research doc; commit 9bc367ce) | Fact-check pass 2, claim 4 | Mostly Accurate | for-author | — | Fixed in the doc; the prompt prints the hash |
+| C17 | The override row says the router test holds the nine sentences equal; it holds their key phrases | Fact-check pass 2, claim 5 | Mostly Accurate | for-author | — | Fixed |
+| C18 | For a missing code-review skill, the prompt's next line but one (already on main) can still end at the branch's copy, while the new line rules that out for workflow files | api-consistency-reviewer pass 2, 1; security-reviewer pass 2, Escalate | Minor | for-author | — | Deferred: the research doc asks the dev cycle to file it |
 
 ---
 
 ## ↩️ Considered Overrides
 
-Scan: pre-filter, 353 of 1175 rows
+Scan: pre-filter, 395 of 1180 rows
 
 | Override (PR ref / Date) | Prior finding | Original → Override | Reason | This run's treatment |
 |---|---|---|---|---|
@@ -85,7 +95,8 @@ All findings' evidence resolved.
 | Cluster | File / lines | Fragments | Disposition |
 |---|---|---|---|
 | 1 | `scripts/build-loop.sh:2480` | FC 23, security 1-3, api 1-5 | distinct defects: each states its own mechanism and fix; the shared ones are already merged in A1, C4 and C7 |
-| 2 | `test/scripts/build-loop-dispatch.bats:149` | FC 27, security 4 | distinct defects: one finding, reported twice (A3) |
+| 2 | `scripts/build-loop.sh:2480-2482` | api pass 2 1, FC pass 2 escalation | distinct defects: one finding, reported twice (C18) |
+| 3 | `test/scripts/build-loop-dispatch.bats:149` | FC 27, security 4 | distinct defects: one finding, reported twice (A3) |
 
 ---
 
