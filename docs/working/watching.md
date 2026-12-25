@@ -343,6 +343,7 @@ Has the container's Claude Code moved past the version the 2026-12-22 probe re-r
 - **2026-12-24 (iteration 2026-12-24-0835 UTC):** the container now prints 2.1.358. Its changelog has not been read: a web fetch would mark this session, and skill edits by its builds would then wait on prompts. To read in a session that runs no builds.
 - **2026-12-24 (iteration 2026-12-24-2227 UTC):** the container still prints 2.1.358. **Added to what a version change re-checks,** once Q-533 (scratch files pass the write guard) has merged: work out a running session's scratch folder as `_scratch_roots` in `hooks/guard-trusted-writes.py` does, and see that it exists. If it does not, the prompts on scratch files are back. Measured today for this session: they agree.
 - **2026-12-24 (iteration 2026-12-24-2314 UTC):** the auto-approve hook is gone (07b3aea5), so its two trust probes, asked for in the 2026-12-22-0252 line, are no longer part of a re-run. The scratch-folder check of the line above applies from now on: Q-533 merged at 27d3f489.
+- **2026-12-24 (iteration 2026-12-25-0142 UTC):** one more thing to repeat on a new version: whether a hook's ask still does nothing in `bypassPermissions` mode for files under `.claude/` (measured on 2.1.358). The command in section 3 of `docs/working/research-2026-12-24-guard-ask-by-mode.md`, run with `MODE=bypassPermissions`, shows it in one short session.
 
 ### Q-496 · git-exec-state-release-checks
 **Needs:** deferred · **Opened:** 2026-12-22 · **Status:** OPEN

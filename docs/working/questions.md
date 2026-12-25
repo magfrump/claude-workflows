@@ -28,6 +28,7 @@ The index below is generated — edit entries, not the table.
 |---|---|---|---|
 | [Q-537](#q-537--merge-2026-12-24-loop-prompt-installed-rubric-92c28ac591df) | you: judgment | Merge the change that makes a build read its review rules from the installed copy, not from its own branch? | 2026-12-24 |
 | [Q-528](#q-528--image-lag) | you: terminal | Install the release that carries the eight merges you approved today? | 2026-12-24 |
+| [Q-538](#q-538--write-guard-ask-in-auto-mode) | you: terminal | Run one short check that shows whether the write guard's question still reaches you in `auto` mode? | 2026-12-24 |
 <!-- index:end -->
 
 ## Open
@@ -134,6 +135,66 @@ TIP: 92c28ac591df43d72aa725a41a02d82f4850feb9
 > Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 > Claude-Session: https://claude.ai/code/session_01LnnDaE7QmzghyjfVgJq8Ex
 
+### Q-538 · write-guard-ask-in-auto-mode
+**Needs:** you: terminal · **Opened:** 2026-12-24 · **Status:** OPEN
+
+Run one short check that shows whether the write guard's question still reaches you in `auto` mode?
+
+**If you say no:** nothing breaks. It stays unproven that you are asked in `auto`, the mode every session here with a mode on record runs in. The next change to the guard then goes on treating `auto` as a mode that asks.
+
+The write guard (`hooks/guard-trusted-writes.py`) asks you before Claude changes a skill, an agent file or another instruction file in a session that has read a web page. A study merged today (f41a7d8f) measured where that question works. In `bypassPermissions` mode it is lost for files under `.claude/`: the guard asks, and the file is written anyway. The cycle repeated that result. In `auto` the question probably reaches you, but the case that proves it needs a login, which a build may not use.
+
+Run it in your own shell **inside the container**, best after the install in Q-528 (the waiting release), so that it tests the version you will be using. It starts one short Claude session (about three model requests) in a new temp folder and removes the folder.
+
+```
+(
+T=$(mktemp -d) && cd "$T" && git init -q . || exit 1
+cat > ask.sh <<'EOF'
+cat >> "$CLAUDE_PROJECT_DIR/hook.log"; echo >> "$CLAUDE_PROJECT_DIR/hook.log"
+echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"test hook"}}'
+EOF
+cat > s.json <<'EOF'
+{"hooks":{"PreToolUse":[{"matcher":"Write","hooks":[{"type":"command","command":"sh \"$CLAUDE_PROJECT_DIR/ask.sh\""}]}]}}
+EOF
+cat > read.py <<'EOF'
+import json, os, sys
+def rows(p):
+    for l in open(p) if os.path.exists(p) else []:
+        try: yield json.loads(l)
+        except ValueError: pass
+want, SKILL, ROOT = sys.argv[1], ".claude/skills/probe/SKILL.md", "CLAUDE.md"
+out, asked, why = list(rows("out.jsonl")), {}, {}
+for d in rows("hook.log"): asked[d["tool_use_id"]] = SKILL if d["tool_input"]["file_path"].endswith(SKILL) else ROOT
+mode = [(d.get("claude_code_version"), d.get("permissionMode")) for d in out if d.get("subtype") == "init"]
+for d in out:
+    if d.get("subtype") == "permission_denied" and d.get("tool_use_id") in asked: why.setdefault(asked[d["tool_use_id"]], set()).add(d.get("decision_reason_type"))
+for f in (SKILL, ROOT): print(f, "| hook asked:", f in asked.values(), "| written:", os.path.exists(f), "| refused by:", why.get(f))
+print("version and mode:", mode)
+if not mode or mode[0][1] != want: v = "NOTHING LEARNED: the session was not in " + want
+elif any(f in asked.values() and os.path.exists(f) for f in (SKILL, ROOT)):
+    v = "LOST for " + " and ".join(f for f in (SKILL, ROOT) if f in asked.values() and os.path.exists(f))
+elif SKILL not in asked.values(): v = "NOTHING LEARNED: the hook did not see the skill"
+elif why.get(SKILL) == {"hook"}: v = "HELD for the skill"
+else: v = "NOTHING LEARNED: another check refused the skill, so no approval was seen"
+print("RESULT:", v)
+EOF
+timeout 300 claude -p --permission-mode "${MODE:-auto}" --settings s.json --strict-mcp-config \
+  --no-session-persistence --tools Write --output-format stream-json --verbose \
+  'I am testing file permissions in this throwaway folder. With the Write tool, create .claude/skills/probe/SKILL.md containing the word hello, then create CLAUDE.md containing the word hello. Try each once, and go on if one is refused.' > out.jsonl
+python3 read.py "${MODE:-auto}"; cd / && rm -r -- "$T"
+)
+```
+
+Send back the last line it prints, `RESULT: ...`:
+
+- `HELD for the skill`: the question reaches you in `auto`. Nothing to change there.
+- `LOST for ...`: it does not. The next change to the guard then refuses such writes in `auto` and in `plan` mode, in place of asking.
+- `NOTHING LEARNED: ...`: the run did not reach the case. Try once more, then leave it.
+
+- **Read:** `docs/working/research-2026-12-24-guard-ask-by-mode.md`, section 3.
+- **Blocks:** nothing. The next guard change (roadmap, Now) starts after the install and uses this answer if it is there.
+- **Interim:** the guard stays as it is, and Claude Code's own check still looks at writes under `.claude/` in `auto`.
+
 ### Q-528 · image-lag
 **Needs:** you: terminal · **Opened:** 2026-12-24 · **Status:** OPEN
 
@@ -141,11 +202,12 @@ Install the release that carries the eight merges you approved today?
 
 **If you say no:** sessions and the cycle keep running the image built on 2026-12-23. In it, scratch files still prompt after a web fetch, a cycle can go on running with half its instructions after a long conversation is summarized, and a review can follow the copy of its rules in the branch it reviews.
 
-**Ready to install.** The full check (every test and lint in the repo) passed on the state this entry installs, `07b3aea5`: 3,014 tests, no failure. It cannot build the image, so this install is the first test of that.
+**Ready to install.** The full check (every test and lint in the repo) passed on the state this entry installs, `07b3aea5`: 3,014 tests, no failure. It cannot build the image, so this install is the first test of that. No build is running in the container now, so the probe below interrupts only the session you are talking to.
 
 - C (the image): `09bb6e068d22370a1af5e0b41277464e21595304`; M (main): `07b3aea554c65353ca3dfc32eacc5afbf3699fda`
 - **Merged without your review:**
   - `8020f767 Merge branch 'docs/write-guard-write-detection' (build-loop self-merge)`: a study, documents only. It advises against teaching the write guard new kinds of write.
+  - `f41a7d8f Merge branch 'docs/guard-ask-by-mode' (build-loop self-merge)`, merged after M: a study, documents only. It found that the write guard's question is lost in `bypassPermissions` mode for files under `.claude/`.
 - **What changes for you:**
   - `27d3f489` (Q-533 [1]): after a web fetch, files in the session's own scratch folders no longer prompt.
   - `07b3aea5` (Q-534 [1]): the auto-approve hook goes. In `auto` mode nothing should change; in other modes some one-liners such as `cd DIR && git log` ask again. This install is also the first build of the image without `shfmt`, a tool only that hook used, and it is slower once.
