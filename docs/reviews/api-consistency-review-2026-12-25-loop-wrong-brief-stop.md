@@ -1,6 +1,5 @@
 # API Consistency Review: feat/loop-wrong-brief-stop, pass 2
 
-**Commit:** 40bc942a
 
 **Commit:** 40bc942a
 **Scope:** `git diff main...HEAD -- . ':!docs/reviews'` in /workspace/.worktrees/wt-2026-12-25-loop-wrong-brief-stop: the marker contract, the brief's fields, and dev-cycle steps 6 to 10

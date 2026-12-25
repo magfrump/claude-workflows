@@ -4,7 +4,7 @@ Fact-check runs: 1, 2
 # Code Review Rubric
 
 **Scope:** feat/loop-wrong-brief-stop against main | **Reviewed:** 2026-12-25 | **Status: ✅ PASSES REVIEW** — no red item; every amber fixed or noted
-Fix-commit drift check: a0bbdf4a..5fc8858b, one finding (the owner case at the last dispatch did not match step 10's cap entry), fixed in 40bc942a
+Fix-commit drift check: a0bbdf4a..5fc8858b, one finding (the owner case at the last dispatch did not match step 10's cap entry), fixed in 40bc942a; 40bc942a..c15d6f87, two findings (one clause of the prompt, a doubled `Commit:` line in a report), fixed
 
 ---
 
