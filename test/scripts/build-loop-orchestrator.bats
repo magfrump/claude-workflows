@@ -1878,9 +1878,9 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
     [[ "$a" == *"**It does not hold**"*"**It holds and puts an owner decision in doubt**"*"**It holds, work is left"*"**It holds otherwise**"* ]] || { echo "the outcomes are out of order"; return 1; }
     want "$(sect '### 6. Roadmap')" "step 7 applies a drop answer or drops a wrong brief → Ideas, with the reason" || return 1
     a="$(sect '### 10. Dispatch')"
-    for f in "\"Sent back for you: your claim at TIP was checked: FOUND. The brief on the default branch is HOW.\"" "a wrong-brief stop's [1]" \
+    for f in "\"Sent back for you: your claim at TIP was checked: FOUND. The brief on the default branch is HOW.\"" "a wrong-brief stop's [1]" "${q}unchanged: leave that criterion unmet$q" \
         "each brief or criterion a loop called wrong (step 7), with the claim, what the check found and what followed" \
-        "A brief still open, with no merge entry open for TIP, that ${q}--status$q read with DISPATCHED 4"; do want "$a" "$f" || return 1; done
+        "A brief still open, with no merge entry for TIP still open or not yet applied, that ${q}--status$q read with DISPATCHED 4"; do want "$a" "$f" || return 1; done
     # The opening the skill matches is the one the prompt gives, and --status prints it as the reason's start.
     grep -qF 'end with "handoff: stopped: brief looks wrong: WHAT IS FALSE"' "$BL" || { echo "the prompt's opening differs"; return 1; }
     constraints "H1: small" "success: 400 lines"

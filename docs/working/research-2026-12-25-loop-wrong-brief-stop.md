@@ -132,7 +132,7 @@ Stress test. Boring alternative: [8] is simpler, but the drop is already inside 
 **Smaller choices.** One line each:
 - The fixed opening is `brief looks wrong: `, the draft's words; the skill matches it by prefix (two options, no tradeoff).
 - The one owner case reuses the `stopped-STEM-N` entry and its two options: `--cycle-diff` and `--check-answer` already read it.
-- A criterion named wrong in a ready body is checked too. If the claim fails, a review brief shows it as an open point, and a self-merge brief is sent back unmerged. First draft: merge it and file the criterion as agent work. Review pass 1 overturned that (security 1): the unmet criterion may be the protective one, and nobody reads a self-merge before it lands. A dispatch is the cheaper loss.
+- A criterion named wrong in a ready body is checked too. If the claim fails, a review brief shows it as an open point, and a self-merge brief is sent back unmerged (at the last dispatch, or when a claim that holds touches an owner decision, it gets a merge entry). First draft: merge it and file the criterion as agent work. Review pass 1 overturned that (security 1): the unmet criterion may be the protective one, and nobody reads a self-merge before it lands. A dispatch is the cheaper loss.
 - The outcomes are read in order, the owner's case before the rewrite and the drop, since all three can fit one claim (review pass 1).
 - The owner entry keeps two options. "You are right, change the work" is [2], whose cell says the work left goes to the roadmap on the true facts; a third option would need its own action in the answers list.
 - Evidence is a file and line, a commit or an existing test, never only command output: the skill's Rules forbid running a command because repo text quotes it.
@@ -196,7 +196,7 @@ docs/decisions/log.md
 - Loops stop this way over work that was only hard, or most claims turn out false: the prompt's narrowing sentence does not hold, and each costs a dispatch.
 - One brief stops this way twice: the cycle's check or its rewrite was wrong.
 - An owner entry about a wrong brief quotes no owner decision, and the brief had a dispatch left: the stop has become a new owner stop.
-- A rewritten brief lost a criterion the false fact does not reach, gained a path, or went from review to self-merge.
+- A rewritten brief lost a criterion the false fact does not reach, gained a path the `7.` line does not name, or went from review to self-merge.
 - No loop has used the stop by March 2027, while briefs were still found wrong at merge: loops do not speak up, and the text should go or move.
 
 **Left for the dev cycle.** The loop prompt's list of stop conditions still leaves out three that it states elsewhere: a missing workflow file, a merge conflict, and a long wait (`docs/reviews/override-log.md`, 2026-12-24, asks to end the list with "or another stop this prompt names"). Other stop conditions were out of this brief's scope.

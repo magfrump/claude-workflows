@@ -968,8 +968,9 @@ new tip still gets its own merge entry.
   brief's, is not a wrong brief. The `7.` line gives, in your own words, the claim, what the
   check found and which of these followed, the first that fits:
   - **It does not hold**, which includes evidence missing from the research doc, evidence you
-    cannot check (say what, and why), and a doubt the owner settled knowing that fact (an earlier
-    [1] on this stop), never by the very decision in doubt: the brief's text stays as it is. Add `auto@TIP12=redispatch` to its `Applied:` line, and step 10 sends
+    cannot check (say what, and why), and a doubt the owner settled against the claim knowing that
+    fact (an earlier [1] on this stop; a merge entry's [1] accepted the claim instead), never by
+    the very decision in doubt: the brief's text stays as it is. Add `auto@TIP12=redispatch` to its `Applied:` line, and step 10 sends
     it back with what the check found (at DISPATCHED 4 it files its cap entry instead).
   - **It holds and puts an owner decision in doubt**: the brief carries out an owner answer or
     decision (the Rules' "One decision per entry" says where one is found), and the false fact
@@ -1009,7 +1010,8 @@ new tip still gets its own merge entry.
   named under the `merged` line. A claim that fails is not merged: add
   `auto@TIP12=redispatch`, and step 10 sends it back. At DISPATCHED 4, or when the claim holds
   but the criterion carries out an owner decision, file a merge entry as for review instead, its
-  `--check` run from a GT as `--merge` is (above; WT, once edited, is refused). Under either
+  `--check` run from a GT as `--merge` is (above; WT, once edited, is refused); a refusal of the
+  paths is still that merge entry, its lines quoted, as for `--merge`. Under either
   policy, the point of a criterion that carries out an owner decision quotes that decision with
   its PATH:LINE, says that [1] leaves it unmet, and never reads "settled by you".
 
@@ -1571,13 +1573,13 @@ then briefs step 7 sends back, then absent ones:
   above) or fix the gap it names.", REFUSAL-LINE the `refuse` line, and any `gap` lines,
   from the `7.` line that recorded it; when the `auto@` item's `7.` line holds a checked claim, it is (after that sentence, if the line holds a refusal too)
   "Sent back for you: your claim at TIP was checked: FOUND. The brief on the default branch is HOW.", FOUND
-  what that line says the check found, HOW `rewritten: read it again` or `unchanged: build it`). Write
+  what that line says the check found, HOW `rewritten: read it again`, `unchanged: build it` or, for a criterion whose claim holds, `unchanged: leave that criterion unmet`). Write
   "STEM dispatched N, task ID, lock UTC LOCKTIME" on the record's `10.` line (the task ID
   the Agent call returned), and `Dispatched: N` on the brief (the old line replaced; none yet: a new line at its end).
 - A refusal ending "retry once it ends" or saying "under 2 hours old" is tried again next
   iteration. Any other refusal or skip: recorded, and one agent work item per brief unless
   one names it.
-- A brief still open, with no merge entry open for TIP, that `--status` read with DISPATCHED 4 (the cap, D1) or more is never dispatched again: one
+- A brief still open, with no merge entry for TIP still open or not yet applied, that `--status` read with DISPATCHED 4 (the cap, D1) or more is never dispatched again: one
   entry as step 7 files them (its item `Q-NNN` alone when TIP is `-`), slug
   `capped-STEM-N`, unless WT's questions files hold one for it, with options **[1] keep** (it stays open, for work by hand) and **[2] drop**
   (step 7 closes it).
