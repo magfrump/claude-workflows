@@ -1,15 +1,17 @@
-Commit: 9bc367ce
-Fact-check runs: 1, 3
+Commit: 331b7dc9
+Loop closed at 331b7dc9
+Fact-check runs: 1, 3, 3
 
 # Code Review Rubric
 
-**Scope:** fix/loops-follow-installed-workflows, 8e7cbff8..9bc367ce (the whole branch) | **Reviewed:** 2026-12-24 | **Status: 🟡 CONDITIONAL PASS** — pass 2's amber (A4) is fixed in the commit that carries this version; a third, confirming pass follows
+**Scope:** fix/loops-follow-installed-workflows, 8e7cbff8..331b7dc9 (the whole branch) | **Reviewed:** 2026-12-24 | **Status: ✅ PASSES REVIEW** — pass 3 raised no red and no amber, and none is open (exit condition 1, clean, in 3 of 3 passes)
 Fix-commit drift check: not done for 5f6bf457..9bc367ce, the script refused the range as too large (1450 KB, nearly all regenerated eval output); pass 2 read the whole branch
 
 - **Pass 1** (`--loop-pass`, 5f6bf457): one fact-check run, security, API consistency, tech-debt triage. Rows A1-A3 and C1-C13.
-- **Pass 2** (full branch, 9bc367ce): three fact-check runs, security, API consistency. Rows A4 and C14-C18. It fixed an amber, so it does not end the loop; tech-debt triage and the check of the security review's positive claims are left to pass 3.
+- **Pass 2** (full branch, 9bc367ce): three fact-check runs, security, API consistency. Rows A4 and C14-C18. It fixed an amber, so it did not end the loop. Its drift check (9bc367ce..331b7dc9) found three Low items, all in the saved word-for-word reports of an earlier state, left as they are.
+- **Pass 3** (full branch, 331b7dc9, confirming): three fact-check runs, security, API consistency, tech-debt triage. No red, no amber; rows C19-C21. No separate check of the security review's positive claims was needed: the fact-check runs had executed the same tests, and the one claim they did not cover, that the installed files are root-owned, the loop saw itself (`ls -l`).
 
-Every review agent was given its installed skill file under `/home/node/.claude/skills/`, and the severity and closing rules used here are the installed `rubric.md`'s. Agents returned their reports as text, which the loop saved (pass 1's condensed, pass 2's word for word). They read the review material from one shared file instead of having it inlined.
+Every review agent was given its installed skill file under `/home/node/.claude/skills/`, and the severity and closing rules used here are the installed `rubric.md`'s. Agents returned their reports as text, which the loop saved (pass 1's condensed, later ones word for word). They read the review material from one shared file instead of having it inlined.
 
 After pass 1, the loop's own tests found that the router change made the five stored divergent-design eval reports stale. They were generated again.
 
@@ -54,12 +56,15 @@ None.
 | C16 | "The commit it was dispatched from" is ambiguous on a re-dispatch (research doc; commit 9bc367ce) | Fact-check pass 2, claim 4 | Mostly Accurate | for-author | — | Fixed in the doc; the prompt prints the hash |
 | C17 | The override row says the router test holds the nine sentences equal; it holds their key phrases | Fact-check pass 2, claim 5 | Mostly Accurate | for-author | — | Fixed |
 | C18 | For a missing code-review skill, the prompt's next line but one (already on main) can still end at the branch's copy, while the new line rules that out for workflow files | api-consistency-reviewer pass 2, 1; security-reviewer pass 2, Escalate | Minor | for-author | — | Deferred: the research doc asks the dev cycle to file it |
+| C19 | Two commit messages are loose: 71 for 73 lines (C1 again), and "the commit it was dispatched from" (C16 again) | Fact-check pass 3, claims 1 and 2 | Incorrect / Mostly Accurate | for-author | — | Fixed: corrected in 9bc367ce's message and in the research doc; about this loop's own record |
+| C20 | The prompt's list of stop conditions leaves out three stops the prompt states elsewhere, one of them new | tech-debt-triage pass 3, TD-B; fact-check caveat | Low | for-author | — | Deferred |
+| C21 | The transcript-counting script is copied between research docs | tech-debt-triage pass 3, TD-A | Low | for-orchestrator-synthesis | — | Won't-Fix: each copy runs once |
 
 ---
 
 ## ↩️ Considered Overrides
 
-Scan: pre-filter, 395 of 1180 rows
+Scan: pre-filter, 395 of 1180 rows (pass 2); the later commit adds only docs
 
 | Override (PR ref / Date) | Prior finding | Original → Override | Reason | This run's treatment |
 |---|---|---|---|---|

@@ -1,95 +1,80 @@
-Commit: 9bc367ce
+Commit: 331b7dc9
 
 # Security Review — fix/loops-follow-installed-workflows
 
-**Scope:** `git diff main...HEAD` at 9bc367ce, full branch. The eval output was scanned for secrets only, not reviewed as prose.
+**Scope:** `git diff main...HEAD` at 331b7dc9 (full branch; the generated eval prose was only searched for secrets, not reviewed)
 **Date:** 2026-12-24
-**Based on:** fc2-summary.md (merged fact-check, k=3)
+**Based on:** fc3-summary.md (Stage 1 fact-check, k=3)
 
-### Trust Boundary Map
+## Trust Boundary Map
 
 ```
-B1 (moved): [workflow text in the loop's worktree] → [loop_prompt line :2480, router exception]        → [steps the loop is built and reviewed by]
-B2 (new):   [workflow missing or unreadable]       → [git show $MAIN_SHA:..., plus disclosure line]    → [steps the loop follows]
-B3:         [brief path, branch name, tip, sha]    → [unquoted heredoc in loop_prompt]                 → [prompt text]
-B4:         [eval run event stream]                → [generate-reports.bash]                           → [committed transcripts]
+B1 (moved): [branch's workflows/*.md, agent-writable] → [loop_prompt rule, scripts/build-loop.sh:2480] → [steps the loop is built and reviewed by]
+B2 (new):   [default branch commit $MAIN_SHA]         → [git show fallback plus "Workflow file:" line] → [the same steps, when no installed file]
+B3 (moved): [branch's workflows/*.md]                 → [nine routers' "except in a build loop"]       → [steps a routed session follows]
+B4:         [eval run event streams]                  → [generate-reports.bash]                        → [committed transcripts]
 ```
 
-S1: worktree `workflows/`, `skills/` — runtime-mutable — UNTRUSTED as a source of review logic (H1); it is the work under review
-S2: `~/.claude/{workflows,skills,guides,patterns}` → `/opt/claude-workflows` — deploy-time, root-owned — trusted as review logic
-S3: `$MAIN_SHA:workflows/NAME.md` — git object named by the default branch's full hash — trusted as review logic relative to this branch, which cannot change what that hash names
-S4: `$MAIN_SHA` in the new line — a commit hash from the script — trusted for prompt interpolation
-S5: eval transcripts — machine-written — not trusted as instructions; checked for disclosure
+S1: worktree workflow files — runtime-mutable — UNTRUSTED as review or build rules; trusted as the thing under review
+S2: installed files (`~/.claude/workflows` → `/opt/claude-workflows`; the installed `pr-prep.md` is root-owned, mode 0444) — deploy-time — trusted as rules (H1)
+S3: `$MAIN_SHA` — fixed at dispatch — trusted as fallback rules: later commits on the loop's branch do not change what that hash names
+S4: `$a`, `$br` and the other heredoc values — not changed by this diff
+S5: eval transcripts — machine-written — data only
 
-The diff moves a boundary in the direction H1 asks for. Branch-editable workflow text stops being the loop's instructions and becomes only its work product. Enforcement is by instruction. That fits S1 (honest slips), and the diff does not touch the merge gate's own checks.
+The diff narrows B1 and B3: the source of a loop's rules moves from S1 to S2, with S3 as a disclosed fallback. The control is an instruction to a model, not an enforced check. That fits S1's "honest slips by a same-uid loop", and the brief puts the merge gate's checks out of scope.
 
-### Findings
+## Findings
 
 No findings.
 
-### Primitive sweep
-
-Primitive: interpolation into the unquoted `<<PROMPT` heredoc (added or changed lines only)
-
-| Call site | Source | Guard | Disposition |
-|---|---|---|---|
-| `scripts/build-loop.sh:2480` (`$MAIN_SHA`, twice) | S4 | full hash, per the fact-check | cleared: the line adds no backtick or `$(`, and `~` is not expanded in a heredoc |
-| `scripts/build-loop.sh`, `handoff: ready` line | constant | n/a | cleared: literal path, no new variable |
-
-The new line adds no process execution, fetch or deserialization to the script. The `git show` is text for the loop to run, and its only variable part is a workflow name.
+Considered and not filed:
+- **Missing code-review skill can still end at the checkout's copy** (`scripts/build-loop.sh:2482`, through `skills/code-review/SKILL.md`, "No installed copy"). This sits on H1's subject, but it is already on main, the `Skill file:` line discloses it, and it is deferred in `docs/reviews/override-log.md` and listed under "To file" in the research doc. This branch does not widen it.
+- **Eval transcripts carry the owner's git identity.** The dd2 and dd3 `.transcript.jsonl` files hold a fixture's reflog line with the owner's commit email. The same address is already on main in `devcontainer-config/devcontainer.json` and is the author of HEAD, so nothing new is disclosed. My pattern search of the added eval lines (Anthropic and GitHub token prefixes, `oauth`, `api_key`, `bearer`, `password`, `refresh_token`) matched only `"apiKeySource":"none"`.
 
 ## Untested bypass candidates
 
-These are ways a loop could still end up on its branch's copy. The control is prompt text, so no static check settles how a model behaves.
+For the rule in the prompt and routers (B1, B3), ways an honest loop could still follow S1:
+- **A subagent that is not told the rule.** It does not see the loop's prompt, so a router's "except in a build loop" may not register. The prompt's "tell each subagent you start the same" covers it by instruction. Untested: needs a live loop.
+- **A bare `workflows/NAME.md` in the router's bold text, read after `cd $DIR`.** The same sentence names the installed path and the exception. Untested: model behaviour.
+- **A relative link inside an installed workflow, resolved against the worktree instead of the file's own folder.** The prompt covers linked skill, guide and pattern files. Untested: model behaviour.
 
-- A subagent the loop forgets to brief. The routers' "except in a build loop" does not tell a subagent it is in one; the prompt covers this with "tell each subagent you start the same". Not tested: needs a live dispatch.
-- A bare `workflows/NAME.md` mention in an installed file (for example `skills/code-review/references/chat-synthesis.md:146`), resolved against the worktree because every command starts with `cd $DIR`. The new line covers it with "each workflow this prompt, a skill or another workflow sends you to". Not tested: same reason.
-- A missing code-review skill, where line :2482 points at a rule that can end at the checkout. Read, not exercised; see Escalate.
+The research doc's post-release transcript count would show direct checkout reads by the loop itself. By its own account it does not count subagents. For the test that guards the prompt's paths, the fact-check summary already covers the forms it misses.
 
-The post-release script in the research doc measures the second candidate for `Read` and `cat`-like reads. It excludes subagents, so the first stays unmeasured.
+## Endorsement Claims
 
-### Endorsement Claims
-
-- **Claim:** The installed workflow and code-review skill files the prompt names are not writable by the loop's uid in this container.
-  **Location:** `/home/node/.claude/workflows` → `/opt/claude-workflows/workflows`
+- **Claim:** the `--start` and `--prompt` outputs both carry the installed-copy rule, with the fallback pinned to the dispatch-time default-branch hash.
+  **Location:** `scripts/build-loop.sh:2480`
   **Evidence:** executed
-  **Verified:** `ls -ld` shows `dr-xr-xr-x root root` on `/opt/claude-workflows`, its `workflows/` and `skills/code-review`. As `node`, `test -w` on `pr-prep.md` fails.
-  **Not verified:** the `~/.claude/workflows` symlink is itself owned by `node`, so a session could repoint it. That takes a deliberate act, which is out of scope under S1.
-  **route: code-fact-check**
-
-- **Claim:** The printed prompt carries the installed-copy rule and the `$MAIN_SHA` fallback in both `--start` and `--prompt` modes, and each `workflows/NAME.md` path the test's pattern matches is the installed one or the default branch's commit.
-  **Location:** `scripts/build-loop.sh:2480`; `test/scripts/build-loop-dispatch.bats`
+  **Verified:** ran the new test in `test/scripts/build-loop-dispatch.bats` by filter; it passed.
+  **Not verified:** that a running loop obeys the text.
+- **Claim:** each of the nine routers limits the repo's-own-file option to sessions that are not build loops.
+  **Location:** `skills/*/SKILL.md`, "Hand off to the workflow"
   **Evidence:** executed
-  **Verified:** ran that one test by filter; it passes.
-  **Not verified:** path shapes the test's own comment excludes (names with `_`, subfolders, two paths joined with no space).
-  **route: code-fact-check**
+  **Verified:** ran the router hand-off test in `test/skills/workflow-routers.bats`; it passed. Read all nine changed sentences.
+  **Not verified:** how a subagent with no loop prompt reads the exception.
+- **Claim:** the added heredoc text introduces no command substitution; its one expansion is `$MAIN_SHA`.
+  **Location:** `scripts/build-loop.sh:2480`
+  **Evidence:** read-static
+  **Verified:** read `loop_prompt` whole; the new line has no backtick or `$(`.
+  **Not verified:** the code that sets `MAIN_SHA` (the fact-check ran it and saw main's full hash).
 
-- **Claim:** All routed workflow skills carry the "except in a build loop" exception.
-  **Location:** the nine changed `skills/*/SKILL.md`; `test/skills/workflow-routers.bats`
-  **Evidence:** executed
-  **Verified:** all 7 tests in the router file pass.
-  **Not verified:** the installed routers, which still have the old wording until the next release (expected).
-  **route: code-fact-check**
+## Primitive sweep
 
-- **Claim:** A pattern scan of the added eval output found no API key, token or private-key strings.
-  **Location:** `test/skills/divergent-design/output/`
-  **Evidence:** executed
-  **Verified:** grep of added lines for common key, token, JWT and private-key shapes. The only personal data matched was the owner's git email in two transcripts; it is already tracked on main and is the commit author address.
-  **Not verified:** secrets in shapes the patterns do not cover.
+Primitive sweep: no dangerous primitives in scope. The diff adds prompt text, Markdown and tests; the `git show` it names is an instruction to the loop, not a call the script makes.
 
-### Summary Table
+## Summary Table
 
 | # | Finding | Severity | Boundary | Location | Confidence |
 |---|---------|----------|----------|----------|------------|
-| – | none | – | – | – | – |
+| — | none | — | — | — | — |
 
-### Overall Assessment
+## Overall Assessment
 
-No findings within the code paths read; endorsement claims marked for routing are pending the fact-check's verdict. The change narrows what a branch can influence about its own review. Its failure path is sound by design: it goes to a commit the branch cannot edit and says so, or it stops.
+No findings within the code paths read. The change moves a build loop's rules from a source its branch can edit to the root-owned installed copy, which is H1's direction. A missing file leads to a pinned default-branch commit with a disclosure line, or to a stop, and the text forbids falling back to the branch. The remaining risk is whether loops comply, which only post-release observation can show. The follow-up that matters most is the already deferred skill-file fallback.
 
 ## Goal-Alignment Note
 
-- **Success criterion:** a returned markdown report structured per the security-reviewer skill, every finding grounded in quoted lines.
-- **Answered:** yes. Zero findings; the boundaries, the heredoc interpolation, the fallback path, installed-file permissions and committed transcripts were checked. I ran one filtered dispatch test and the router test file, no full suites. While reading the diff's `docs/reviews/override-log.md` I saw this branch's five new rows, which summarize some non-security findings of the earlier pass. I did not open the files you listed as off limits.
-- **Out of scope:** hostile branch or loop author (S1), `skills/dev-cycle/`, the merge gate's checks, and what the workflows say.
-- **Escalate:** one follow-up, not a change request for this branch. `scripts/build-loop.sh:2482`, already on main, says "If the code-review skill is not installed, follow its "No installed copy" rule". That rule (`skills/code-review/SKILL.md:50`) can end at "in claude-workflows only, the checkout's", which the branch can edit. With no install at all, the new line sends the loop to `$MAIN_SHA` for the files a workflow links, so the two lines can point at different copies of the same skill. The use is disclosed by the `Skill file:` line, and the branch's research doc ("To file, if wanted") and override log already record it as deferred. Because it touches H1, I suggest the dev cycle files it rather than leaving it as optional.
+- **Success criterion:** a returned Markdown report structured per the security-reviewer skill, every finding grounded in quoted lines.
+- **Answered:** yes. There are no findings to ground; the claims above name what was run or read.
+- **Out of scope:** hostile branch or loop authors (S1), `skills/dev-cycle/`, the merge gate's checks, what the workflows say, the eval output's prose. I did not read the earlier passes' reports, but I did see this branch's six override-log rows, which cite some of their findings.
+- **Escalate:** nothing blocks the merge. For the dev cycle: file the research doc's "To file" item (default-branch commit as the fallback for a missing skill file), since it is the remaining path by which a branch's own copy can supply review rules.

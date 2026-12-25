@@ -1,504 +1,285 @@
-Commit: 9bc367ce
+Commit: 331b7dc9485a3718b7159b9ce2e7216d58da3fca
 
 # Code Fact-Check Report
 
-**Repository:** /workspace/.worktrees/wt-2026-12-24-loops-follow-installed-workflows (claude-workflows, branch fix/loops-follow-installed-workflows)
-**Scope:** `git diff main...HEAD` (merge base 8e7cbff8) plus the two commit messages. Left out: the prose of the generated eval output, and the earlier-pass review files that shared.md excludes.
-**Checked:** 2026-12-24 (runs at 2026-12-25 04:22–04:25 UTC)
-**Total claims checked:** 28
-**Summary:** 25 verified, 1 mostly accurate, 0 stale, 1 incorrect, 1 unverifiable
+**Repository:** /workspace/.worktrees/wt-2026-12-24-loops-follow-installed-workflows (claude-workflows)
+**Scope:** `git diff main...HEAD`, without the 2026-12-24 review reports, `self-eval-workflow-routers.md` and the prose of the generated eval output (excluded by shared.md)
+**Checked:** 2026-12-24 (runs 2026-12-25 04:36 to 04:38 UTC)
+**Total claims checked:** 18
+**Summary:** 16 verified, 1 mostly accurate, 0 stale, 0 incorrect, 1 unverifiable
 
-The hallucination pattern log was read. Only Claim 27 resembles an entry: a wrong count stated in a commit message.
-
-**Provenance for "executed" claims.** S = `/tmp/claude-1000/s/408617057420/scratchpad/2026-12-24-loops-follow-installed-workflows/fc2-r1`.
-- **E1, bats, 04:22:08–04:22Z.** `TMPDIR=$S timeout 100 bats -f PATTERN FILE`, cwd `$S/new` (`git archive HEAD`) and `$S/old` (`git archive main` with HEAD's three test files copied in). Exit 0 for all four cases in `new`, exit 1 for all four in `old`. Output: `$S/new.log`, `$S/old.log`.
-- **E2, probes, 04:23:55Z.** `timeout 115 bash $S/probe.sh`, exit 0. The script changes to the worktree, then to copies under `$S`. Output: `$S/probe.out`.
-- **E3, the research doc's own script, 04:22:44Z.** Extracted to `$S/check.py`, run as `timeout 110 python3 -I check.py`, cwd `$S`, exit 0. Output: `$S/counts.txt`. Its input is the live transcript folder, so the counts are true as of that time.
-- **E4, the script's two regexes on three sample commands, 04:24:58Z.** `python3 -I $S/t.py`, exit 0. Output: `$S/t.out`.
-- **E5, pr-prep step 1a's size command** (`git diff --numstat main...COMMIT -- <1a pathspec> | awk …`), cwd the worktree, at about 04:22Z. It printed `5f6bf457 73` and `9bc367ce 83`. The output was shown in the session and not saved to a file, and I did not record its exit code separately.
+Executed claims ran in the worktree or in throwaway copies under SCR = `/tmp/claude-1000/s/408617057420/scratchpad/2026-12-24-loops-follow-installed-workflows/fc3-r1/`. No claim matches a logged hallucination pattern in the part of the log I read (its first 60 lines).
 
 ---
 
-## Claim 1: "**FP-226** 2026-12-23 symptom:build-loops-briefed-their-reviewers-with-the-reviewed-worktrees-own-skill-files cause:boundary-too-wide fix:fix-the-path ref:…"
+## Claim 1: "FP-226 is the entry drafted in the first unit's research doc" (form and number)
 
 **Location:** `docs/failure-patterns.md:369`
-**Type:** Reference / Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the entry's form, number, vocabulary, ref and match with the draft; does not establish that the date meets the schema's meaning.
-**Legibility-target:** for-orchestrator-synthesis
-
-It equals the draft entry (`docs/working/research-2026-12-23-review-briefs-installed-skills.md:97`) with NNN filled in. FP-225 is main's last entry and FP-226 occurs once. Both categories are in the vocabulary tables (`:64`, `:97`). Caveat: the schema defines the date as "Date the pattern was recorded", and the entry was added on 2026-12-24. The first new override-log row already closes that as Won't-Fix.
-
-**Evidence:** `docs/failure-patterns.md:64`, `docs/failure-patterns.md:97`, `docs/failure-patterns.md:369`, `docs/working/research-2026-12-23-review-briefs-installed-skills.md:95-97`
-
----
-
-## Claim 2: "its date is the draft's, not the day it was recorded … The brief orders the entry as drafted, and its ref leads to the fault."
-
-**Location:** `docs/reviews/override-log.md:1255`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the row's facts; does not judge the disposition.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the text, the number and the two category tokens; does not establish that the date is the recording day. The schema says "Date the pattern was recorded", and the entry keeps the draft's 2026-12-23; the first new override row discloses this.
 
-Brief criterion 6: "gets the entry drafted in … ("Draft entry"), under the next free number". The symptom field has no "workflow" in it.
+The text equals the draft at `docs/working/research-2026-12-23-review-briefs-installed-skills.md:97` with `FP-NNN` filled in. Main's last entry is FP-225 and main has no FP-226. `boundary-too-wide` (:64) and `fix-the-path` (:97) are in the vocabulary.
+**Evidence:** `docs/failure-patterns.md:64`, `docs/failure-patterns.md:97`, `docs/working/research-2026-12-23-review-briefs-installed-skills.md:97`
 
-**Evidence:** `docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md` (criterion 6), `docs/failure-patterns.md:369`
+## Claim 2: The six new override-log rows
 
----
-
-## Claim 3: "The build loop's prompt grows with each fix, 2.6 times its size of 2026-10-12"
-
-**Location:** `docs/reviews/override-log.md:1256`
-**Type:** Performance
+**Location:** `docs/reviews/override-log.md` (last six rows)
+**Type:** Behavioral / Reference
 **Verdict:** Verified
-**Confidence:** Medium
+**Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the size of the `loop_prompt` function's source; does not establish the size of a printed prompt with the constraints expanded, or that every single fix added text.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers what the rows say about code and docs; does not establish the cited finding and rubric IDs (C8, TD1 and so on), whose files I was told not to read.
 
-The function is 8,096 bytes at HEAD. On 2026-10-12 it was 3,115 bytes at the day's first commit (2.60 times) and 3,175 for most of the day (2.55 times). By words it is 1,345 against 503 or 513 (2.67 or 2.62 times).
+- "2.6 times its size of 2026-10-12": the prompt text is 7943 bytes at HEAD and 3023 at 8f99a919c (2026-10-12), a ratio of 2.63.
+- "holds the sentence's key phrases equal in all nine": the loop over routed names greps each phrase (`test/skills/workflow-routers.bats:113-124`).
+- "The sentence is older than the branch": the missing-skill sentence is on main. The research doc does ask the dev cycle to file it.
 
-**Evidence:** `scripts/build-loop.sh:2473`, `$S/probe.out` (E2, "prompt sizes")
+**Evidence:** `python3 -I SCR/p.py` (cwd: worktree, exit 0, 04:38 UTC; output was not saved to a file, figures quoted above), `scripts/build-loop.sh:2482`
 
----
+## Claim 3: "How often it happened" table, "Counted with the script under 'For the dev cycle'"
 
-## Claim 4: "The two now differ on purpose: a loop's workflow comes from the default branch's commit, never the checkout … the research doc suggests the same fallback for skill files."
+**Location:** `docs/working/research-2026-12-24-loops-follow-installed-workflows.md` ("How often it happened")
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers all eight counts, as of 2026-12-25 04:36 UTC over a rolling 30-day window; does not establish that the table is the script's whole output.
 
-**Location:** `docs/reviews/override-log.md:1257`
+The doc's own script gave exactly 104/19, 98/11, 74/8 and 40/3. It also printed two rows the table leaves out without saying so: `1 branch-strategy.md checkout` and `2 parallel-worktrees.md checkout`. They do not change the conclusion.
+**Evidence:** `bash check.sh` (cwd SCR, exit 0, 04:36:01 UTC), output `SCR/check.out`
+
+## Claim 4: "What exists" (relative path on the ready line, nine routers, links from installed files, "No installed copy")
+
+**Location:** `docs/working/research-2026-12-24-loops-follow-installed-workflows.md` ("What exists")
+**Type:** Architectural
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers main's text and link targets; does not cover links into `docs/`. Five of those have no installed target (`divergent-design.md` 2, `pr-prep.md` 2, `review-fix-loop.md` 1), and the doc's sentence, limited to workflow, skill, guide and pattern files, does not claim them.
+
+Every other relative link in the installed workflows resolves under `/opt/claude-workflows` (paraphrased — no quote available because it comes from a link walk over all workflow files). The skill's rule ends "in claude-workflows only, the checkout's" (`skills/code-review/SKILL.md:50-52`).
+**Evidence:** `skills/code-review/SKILL.md:50-57`, `/home/node/.claude/workflows/`
+
+## Claim 5: "Invariants" (line order, router form, merge gate unchanged, "a rubric with and without it parses the same")
+
+**Location:** `docs/working/research-2026-12-24-loops-follow-installed-workflows.md` ("Invariants")
+**Type:** Invariant
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers `rubric_parse` on the worked-example rubric with the line under Scope, with a good and with a malformed "Fact-check runs" line; does not cover a rubric with an unreadable table. A `bad LINE WHY` record prints a line number, which one added line above it would shift.
+
+Both pairs of parses were identical. In `scripts/build-loop.sh` the branch changes only heredoc text and the comment, and `scripts/lib/rubric-check.sh` is untouched.
+**Evidence:** `bash SCR/parse.sh` (cwd: worktree, exit 0, 04:37 to 04:38 UTC), outputs `SCR/a.out`, `SCR/b.out`, `SCR/c0.out`, `SCR/c1.out`; `scripts/lib/rubric-check.sh:13-46`
+
+## Claim 6: "Choices" (how a loop is told apart, H1/H2, default branch's commit "at the commit that branch had when the loop was dispatched")
+
+**Location:** `docs/working/research-2026-12-24-loops-follow-installed-workflows.md` ("Choices", "Gotchas")
 **Type:** Behavioral / Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the two rules' texts and the research doc's suggestion; does not establish which rule an agent obeys when both apply.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the prompt's second line, the constraint paraphrases and the commit used; does not establish that agents obey the text.
 
-Skill rule: "and, in claude-workflows only, the checkout's" (`skills/code-review/SKILL.md:52`). Prompt: "never fall back to your worktree's copy: in claude-workflows, follow the default branch's" (`scripts/build-loop.sh:2480`).
+The prompt's line 2 is "You are the build loop for $a" (`scripts/build-loop.sh:2477`). H1 and H2 say what the doc says (`docs/constraints.md:3`, `:6`).
+**Evidence:** `scripts/build-loop.sh:2477`, `scripts/lib/dev-cycle-read.sh:575-598`, `docs/constraints.md:3-6`
 
-**Evidence:** `skills/code-review/SKILL.md:50-57`, `scripts/build-loop.sh:2480`, `docs/working/research-2026-12-24-loops-follow-installed-workflows.md:134`
+## Claim 7: "Failure modes considered", "no enforcement file", and "No guide says which copy of a workflow a loop follows"
 
----
-
-## Claim 5: The two test rows: the prompt tests "pin whole sentences and repeat the `--start`/`--prompt` setup"; "`test/skills/workflow-routers.bats` holds the nine equal"
-
-**Location:** `docs/reviews/override-log.md:1258-1259`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the which-copy clause of each router, and "Never follow a same-named file"; does not establish that the rest of each hand-off paragraph is equal (divergent-design's lead-in is worded differently, and "that belongs to another project" is not pinned).
-**Legibility-target:** for-orchestrator-synthesis
-
-On main's text the router test names all nine as offending (E1).
-
-**Evidence:** `test/skills/workflow-routers.bats:104-129`, `test/scripts/build-loop-dispatch.bats:87-156`, `$S/old.log`
-
----
-
-## Claim 6: The rows' pass and rubric labels ("api-consistency 6 of pass 1; rubric C8", "TD1 … C10", "TD2 … C11", "TD3 … C12", "TD4 … C13") and their severities
-
-**Location:** `docs/reviews/override-log.md:1255-1259`
-**Type:** Reference
-**Verdict:** Unverifiable
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers only the cross-references to the earlier pass; the rows' other facts are Claims 2 to 5.
-**Legibility-target:** for-orchestrator-synthesis
-
-The files that hold these IDs are the ones shared.md tells this reviewer not to read. The orchestrator can check them against the pass 1 rubric (paraphrased — no quote available because the sources are excluded from this review).
-
-**Evidence:** `docs/reviews/override-log.md:1255-1259`
-
----
-
-## Claim 7: "[the prompt] sends a loop to `research-plan-implement`, `pr-prep` and divergent design by name, and its `handoff: ready` line named `workflows/review-fix-loop.md` by a relative path. The prompt has a loop start every command in its worktree, so that path is the branch's file."
-
-**Location:** `docs/working/research-2026-12-24-loops-follow-installed-workflows.md:10`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the prompt text before and after the change; does not establish which file any past loop opened.
-**Legibility-target:** for-orchestrator-synthesis
-
-Main's ready line has "exit conditions in workflows/review-fix-loop.md". The prompt says "start every command with "cd $DIR &&"" (`scripts/build-loop.sh:2477`).
-
-**Evidence:** `scripts/build-loop.sh:2477`, `scripts/build-loop.sh:2481`, `scripts/build-loop.sh:2492`
-
----
-
-## Claim 8: "Nine router skills each say … `review-fix-loop` has no router: `pr-prep.md` links it."
-
-**Location:** `docs/working/research-2026-12-24-loops-follow-installed-workflows.md:11`
+**Location:** `docs/working/research-2026-12-24-loops-follow-installed-workflows.md` ("Plan")
 **Type:** Architectural
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the count, the old wording and the opt-out; does not cover skills that are not routers.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the enforcement patterns, the pins named and a grep of the listed places plus `skills/`, `workflows/` and `patterns/`; does not cover older files under `docs/working/`.
 
-Nine skills carry "(router)" in their title and the same nine carry the new clause. The workflow's frontmatter has `router: "none — runs only inside pr-prep step 3…"`.
+No changed path matches `enforcement=` or `host_tools=` (`hooks/live-verify-gate.sh:119`, `:127`). No guide is made wrong. The nearest text, `guides/skill-creation.md:89`, says a router "hands off to `~/.claude/workflows/<name>.md`", and decision-log row 66 says the body "names the installed copy"; both stay true.
+**Evidence:** `hooks/live-verify-gate.sh:119-127`, `guides/skill-creation.md:89`, `docs/decisions/log.md:89`
 
-**Evidence:** `skills/pr-prep/SKILL.md:19-21`, `workflows/pr-prep.md:173`, `workflows/review-fix-loop.md:1-6`
+## Claim 8: "For the dev cycle": what the script prints and does not see
 
----
+**Location:** `docs/working/research-2026-12-24-loops-follow-installed-workflows.md` ("For the dev cycle")
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the output shape (run) and the stated blind spots (read from the script's code); does not establish that every loop will write a `Workflow file:` line.
 
-## Claim 9: "Workflow files link each other, and skill, guide and pattern files, by relative path. From an installed file those links lead to installed files."
+It prints the counts, then one line per loop with start time, files and transcript. `SHOW` lists only `cat|sed -n|head|tail|awk`, so `git show` and `rg` are unseen. `kind()` calls any path without `.claude/workflows/` or `/opt/claude-workflows/` a checkout's, so `cd ~/.claude && cat workflows/NAME.md` counts as one. The first-message filter leaves out subagents.
+**Evidence:** `SCR/check.sh`, `SCR/check.out` (run as in Claim 3)
 
-**Location:** `docs/working/research-2026-12-24-loops-follow-installed-workflows.md:12`
+## Claim 9: "The line above 'Run research-plan-implement' does the same for the workflow files"
+
+**Location:** `scripts/build-loop.sh:2468-2470`
 **Type:** Architectural
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers links to workflows, skills, guides and patterns, the kinds the sentence and the prompt name; does not establish anything for `docs/` links.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers position and content; does not establish that the rubric line and the workflow line fall back alike (they do not, see Claim 10).
 
-Every `../skills`, `../guides` and `../patterns` target exists under the installed tree, both through the symlink and as a textual path. Caveat: five links go to `../docs/…` (`docs/decisions/log.md` three times, record 007, one self-eval) and have no installed file. Neither this sentence nor the prompt line mentions them (paraphrased — no quote available because this comes from resolving the links across all installed workflow files).
+The new line is `:2480`, directly above "Run research-plan-implement" at `:2481`. The brief it cites exists.
+**Evidence:** `scripts/build-loop.sh:2468-2481`
 
-**Evidence:** `workflows/pr-prep.md:9-20`, `scripts/build-loop.sh:2480`
-
----
-
-## Claim 10: "`skills/code-review/SKILL.md` … has the "No installed copy" rule … In claude-workflows it can end at the checkout's copy."
-
-**Location:** `docs/working/research-2026-12-24-loops-follow-installed-workflows.md:13`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the rule's text; does not establish how often the last fallback is reached.
-**Legibility-target:** for-orchestrator-synthesis
-
-"take the first that exists of … and, in claude-workflows only, the checkout's."
-
-**Evidence:** `skills/code-review/SKILL.md:50-57`
-
----
-
-## Claim 11: The count table (review-fix-loop 104/19, pr-prep 98/11, research-plan-implement 74/8, divergent-design 40/3), "over 30 days of build-loop transcripts"
-
-**Location:** `docs/working/research-2026-12-24-loops-follow-installed-workflows.md:17-26`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers what the script counts as of 2026-12-25 04:22Z; does not establish which copy a loop followed (the doc says so), nor reads the script cannot see, such as `git show`.
-**Legibility-target:** for-orchestrator-synthesis
-
-The rerun gave all eight numbers exactly. The script also printed two rows the table leaves out without saying so: `parallel-worktrees.md` 2 and `branch-strategy.md` 1, both checkout.
-
-**Evidence:** `docs/working/research-2026-12-24-loops-follow-installed-workflows.md:19-26`, `$S/counts.txt` (E3)
-
----
-
-## Claim 12: Invariants: the review line stays directly under the line naming the review-fix loop; each router names its installed path, keeps "Never follow a same-named file" on one line, and stays a stub
-
-**Location:** `docs/working/research-2026-12-24-loops-follow-installed-workflows.md:30-31`
-**Type:** Invariant
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers what the named tests assert and the present text; does not report a run of the review-line or stub cases.
-**Legibility-target:** for-orchestrator-synthesis
-
-The review-line test uses `grep -A 1 … | tail -n 1` (`build-loop-dispatch.bats:94`). The router test greps the unfolded body for "Never follow a same-named file", so the phrase must sit on one line. `MAX_BODY_LINES=45` limits the stub.
-
-**Evidence:** `test/scripts/build-loop-dispatch.bats:93-94`, `test/skills/workflow-routers.bats:25`, `test/skills/workflow-routers.bats:104-129`
-
----
-
-## Claim 13: "The merge gate's checks do not change. The new `Workflow file:` line changes nothing `scripts/lib/rubric-check.sh` prints: a rubric with and without it parses the same."
-
-**Location:** `docs/working/research-2026-12-24-loops-follow-installed-workflows.md:32`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers `rubric_parse` on the example rubric, with the line directly under Scope; does not cover the line placed inside a table, or `rubric_lines` run end to end.
-**Legibility-target:** for-orchestrator-synthesis
-
-`rubric_parse` returned 0 on both files and the outputs were byte-identical. In `scripts/build-loop.sh` the diff touches only the prompt text and its comment.
-
-**Evidence:** `scripts/lib/rubric-check.sh:99`, `test/skills/code-review/rubric-current-format.md`, `$S/probe.out` (E2, "rubric parse")
-
----
-
-## Claim 14: Gotchas: the new line reaches loops when the copy of `build-loop.sh` the cycle runs has it; constraint H1 "asks for" following the last release's steps
-
-**Location:** `docs/working/research-2026-12-24-loops-follow-installed-workflows.md:42-43`
-**Type:** Architectural / Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers where the prompt is printed and H1's text; does not establish which copy of the script the cycle runs.
-**Legibility-target:** for-orchestrator-synthesis
-
-H1: "Code that gates, reviews or bounds a change runs from a copy that change cannot edit".
-
-**Evidence:** `docs/constraints.md:3`, `scripts/build-loop.sh:2296`, `scripts/build-loop.sh:2473`
-
----
-
-## Claim 15: Choices: "the second line of a loop's prompt calls it "the build loop for" its brief … nothing else in the routers changes"
-
-**Location:** `docs/working/research-2026-12-24-loops-follow-installed-workflows.md:47-49`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the prompt's second line and the router diffs; does not establish that a loop applies the exception in practice, or that a subagent forked with the loop's own context lacks the prompt.
-**Legibility-target:** for-orchestrator-synthesis
-
-Line two of the heredoc is "You are the build loop for $a (dispatch …". The router diffs are that clause plus rewrapping.
-
-**Evidence:** `scripts/build-loop.sh:2476-2477`, `skills/divergent-design/SKILL.md:39-45`
-
----
-
-## Claim 16: "in claude-workflows the loop follows the default branch's copy at the commit it was dispatched from, which its branch cannot change, and says so. Anywhere else, or with no such file, it stops"
-
-**Location:** `docs/working/research-2026-12-24-loops-follow-installed-workflows.md:50` (repeated in commit 9bc367ce's message)
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the prompt's rule and where the commit comes from; does not establish loop behaviour, or that this is the commit the prompt elsewhere calls "the commit you were dispatched at".
-**Legibility-target:** for-orchestrator-synthesis
-
-The prompt matches. Caveat on wording: on a `--prompt` re-dispatch, `$MAIN_SHA` is the default branch's commit at that moment, while the prompt's own "the commit you were dispatched at" is `$5`, the branch tip. The doc's phrase holds only as "the default branch's commit at dispatch". H2 ("a missing dependency … refuses and names what went unenforced") supports the stop.
-
-**Evidence:** `scripts/build-loop.sh:2259-2260`, `scripts/build-loop.sh:2480`, `scripts/lib/dev-cycle-read.sh:575-600`, `docs/constraints.md:6`
-
----
-
-## Claim 17: Plan and Failure modes: the tests "fail on the old text"; "The router change makes the five stored divergent-design eval reports stale"; the listed failures are each pinned; "no enforcement file"
-
-**Location:** `docs/working/research-2026-12-24-loops-follow-installed-workflows.md:55-60`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the pinned tests, the stamps and the enforcement patterns; does not judge whether the pre-mortem or architecture triggers were read correctly.
-**Legibility-target:** for-orchestrator-synthesis
-
-All four pinned cases fail on main's text and pass on HEAD's (E1). Main's five reports against the branch's skill each give "Stale report … changed since generation: skill"; HEAD's five stamps are fresh (E2). `scripts/build-loop.sh`, the routers and the rubric match neither pattern in `hooks/live-verify-gate.sh`.
-
-**Evidence:** `test/skills/runner-contract.bash:230-282`, `hooks/live-verify-gate.sh:115-127`, `$S/old.log`, `$S/new.log`, `$S/probe.out`
-
----
-
-## Claim 18: "No guide says which copy of a workflow a loop follows … Decision-log row 66 says each router names the installed copy, which stays true."
-
-**Location:** `docs/working/research-2026-12-24-loops-follow-installed-workflows.md:62`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the places the doc lists, plus `workflows/`, `skills/` and `docs/decisions/`; does not cover older working docs, which describe the past.
-**Legibility-target:** for-orchestrator-synthesis
-
-I found no text the change makes wrong. The nearest is `guides/skill-creation.md:89` ("whose body hands off to `~/.claude/workflows/<name>.md`"), which stays true. Row 66: "its body names the installed copy" (paraphrased for the absence — no quote available because it is a search with no hits).
-
-**Evidence:** `guides/skill-creation.md:89`, `docs/decisions/log.md:89`
-
----
-
-## Claim 19: "a `Workflow file:` line in its rubric explains a fallback" (as a reason for a loop that the script lists)
-
-**Location:** `docs/working/research-2026-12-24-loops-follow-installed-workflows.md:131`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers whether the check script can list a loop that used the prompt's fallback; does not dispute that the rubric line records a fallback.
-**Legibility-target:** for-author
-
-The line does record a fallback, but the script will not list one done as the prompt says. The prompt's fallback is `git show $MAIN_SHA:workflows/NAME.md`, and the script reads paths only after these commands:
-
-```python
-SHOW = re.compile(r"\b(?:cat|sed -n|head|tail|awk)\b[^|;&\n]*")
-```
-
-(from the check script in the research doc; the Bash branch applies `PATH` only to `SHOW` matches.) On `git show SHA:workflows/pr-prep.md`, alone or piped to `sed -n`, it found nothing; on `sed -n 1,9p workflows/pr-prep.md` it found the path (E4).
-
-So a listed checkout read is not explained by a compliant fallback, and "every other loop read only installed workflow files" cannot reveal one. Precise version: the script does not see a fallback read; look for the `Workflow file:` line in the research doc or rubric to find one.
-
-**Evidence:** `docs/working/research-2026-12-24-loops-follow-installed-workflows.md:84-132`, `scripts/build-loop.sh:2480`, `$S/t.out`
-
----
-
-## Claim 20: The rest of "For the dev cycle": what the script prints, "The script does not count a loop's subagents", and that the code-review skill's fallback "can still end at the branch's own copy"
-
-**Location:** `docs/working/research-2026-12-24-loops-follow-installed-workflows.md:84-134`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the output's form and the first-message filter; does not establish that every read is classed rightly (a relative path after `cd ~/.claude` counts as a checkout's).
-**Legibility-target:** for-orchestrator-synthesis
-
-It ran with exit 0 and printed the counts, then one line per loop with start, files and transcript. A transcript counts only if its first user message opens as a build loop's.
-
-**Evidence:** `docs/working/research-2026-12-24-loops-follow-installed-workflows.md:84-134`, `skills/code-review/SKILL.md:50-57`, `$S/counts.txt`
-
----
-
-## Claim 21: "It names the installed rubric.md, not the worktree's … The line above "Run research-plan-implement" does the same for the workflow files"
-
-**Location:** `scripts/build-loop.sh:2467-2470`
-**Type:** Architectural
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the line's position and subject; does not cover older sentences of the comment.
-**Legibility-target:** for-orchestrator-synthesis
-
-The new line is `:2480` and "Run research-plan-implement" is `:2481`. The new test takes that line by position and passes (E1).
-
-**Evidence:** `scripts/build-loop.sh:2480-2481`, `test/scripts/build-loop-dispatch.bats:141`, `$S/new.log`
-
----
-
-## Claim 22: Prompt line: "in claude-workflows, follow the default branch's ("git show $MAIN_SHA:workflows/NAME.md" …) … or when that commit has no such file, end with "handoff: stopped: REASON""
+## Claim 10: The new prompt line: `git show $MAIN_SHA:workflows/NAME.md` works, names a commit the branch cannot change, and agrees with the rest of the prompt
 
 **Location:** `scripts/build-loop.sh:2480`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the command, the expansion of `$MAIN_SHA` and agreement with the rest of the prompt; does not establish that a loop obeys it, or behaviour when the installed code-review skill is missing too (the next lines have their own rule).
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers expansion in both modes, reading the object from this loop's worktree, and wording against the ready, skill-file and stopped lines; does not establish agent behaviour, or a workflow file reached through a skill that itself came from a fallback copy.
 
-- **Command:** `git show a9a6ebb9…:workflows/pr-prep.md` printed the file from the loop's own worktree (E2).
-- **Commit:** `MAIN_SHA` is `git rev-parse --verify --quiet "$sha^{commit}"` of the default branch's ref, a full hash naming a fixed commit. The test compares with `git rev-parse main` in full and passes for both `--start` and `--prompt`.
-- **Agreement:** the stop form is the one at `:2494`. That bullet's list of stop conditions does not name this case, as it does not name the prompt's existing merge-conflict and wait stops. The ready line names the installed file.
+- `MAIN_SHA` is `git rev-parse --verify --quiet "$sha^{commit}"` of the local default branch (`scripts/lib/dev-cycle-read.sh:586`), a full 40-character commit. The test's `$M` pin passes for `--start` and `--prompt`.
+- `git show <main sha>:workflows/pr-prep.md` worked in this worktree although main's tip is not an ancestor of HEAD.
+- The stop form matches `:2494`. Caveat: `:2494` lists the stop conditions and does not list this one; the wait rule at `:2496` adds its own stop in the same way, so nothing contradicts.
+- Caveat: the next-but-one line keeps "No installed copy" for skill files, and that rule takes a skill's own `workflows/` files from the same fallback copy (`skills/code-review/SKILL.md:53-54`). The override log and research doc record the difference for the skill file, not this linked-workflow case.
 
-**Evidence:** `scripts/build-loop.sh:2259-2296`, `scripts/build-loop.sh:2480-2494`, `scripts/lib/dev-cycle-read.sh:575-600`, `$S/probe.out`, `$S/new.log`
+**Evidence:** `bats -f 'installed workflows|allows the ready marker' test/scripts/build-loop-dispatch.bats` (cwd: worktree, exit 0, 04:36:26 UTC), output `SCR/bats.out`; `scripts/build-loop.sh:2478-2496`
 
----
+## Claim 11: rubric.md: "So does a build loop's `Workflow file: ...` line, after any `Skill file:` line, when its prompt calls for one."
 
-## Claim 23: The nine routers: "the installed copy at `~/.claude/workflows/NAME.md`, or, except in a build loop, this repo's own file when working inside claude-workflows"
+**Location:** `skills/code-review/references/rubric.md:67`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers agreement with the prompt's "under its Scope line after any "Skill file:" line"; does not establish an order between this line and a `Fix-commit drift check:` line, since both are placed only "after any `Skill file:` line".
+
+**Evidence:** `skills/code-review/references/rubric.md:61-67`, `scripts/build-loop.sh:2480`
+
+## Claim 12: The nine routers: "or, except in a build loop, this repo's own file when working inside claude-workflows"
 
 **Location:** `skills/pr-prep/SKILL.md:19-21` (and the eight other routers)
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers all nine texts, each naming its own workflow, and agreement with the prompt; does not cover a loop's subagent, which only the prompt's "tell each subagent" reaches.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers all nine sentences and their agreement with the prompt; does not establish that a loop's subagent, which does not see the prompt, knows it is in a build loop (the prompt has the loop tell it).
 
-The router test passes on HEAD and names all nine on main's text (E1).
+All nine carry the sentence with their own name, and a person's session keeps the offer. The whole router suite passes (7 of 7).
+**Evidence:** `bats test/skills/workflow-routers.bats` (cwd: worktree, exit 0, 04:36 UTC), output `SCR/bats.out`
 
-**Evidence:** `skills/pr-prep/SKILL.md:19-21`, `skills/divergent-design/SKILL.md:39-45`, `$S/new.log`, `$S/old.log`
+## Claim 13: The path test's comment: "This catches a bare, ./ or worktree path; not a name with _ or in a subfolder, nor a second path joined to a good one with no space."
 
----
-
-## Claim 24: "So does a build loop's `Workflow file: ...` line, after any `Skill file:` line, when its prompt calls for one."
-
-**Location:** `skills/code-review/references/rubric.md:67`
-**Type:** Reference
+**Location:** `test/scripts/build-loop-dispatch.bats:204-205`
+**Type:** Behavioral
 **Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers each case the comment names; does not establish that the not-seen list is complete: `workflows//a.md` also passes unseen, a case the sibling skills comment does name (`skills//NAME`).
+
+I ran the two greps over sample paths. Bare, `./`, absolute, backticked and `$HOME/x/` paths were caught. `a_b.md`, `sub/a.md` and `~/.claude/workflows/a.md,workflows/b.md` passed, as the comment says. The comment at :195, "directly above the first line that sends the loop to a workflow", also holds.
+**Evidence:** `test/scripts/build-loop-dispatch.bats:188-210`; inline grep probe (cwd: worktree, 04:37 UTC; output was not saved to a file, results listed above)
+
+## Claim 14: The pinned tests fail on the old text and pass on the new ("Both changed tests and the new one fail on the old text"; plan step 1)
+
+**Location:** commit 5f6bf457 message; `docs/working/research-2026-12-24-loops-follow-installed-workflows.md` ("Plan")
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers HEAD's four pinned tests against main's `build-loop.sh`, routers and `rubric.md`; does not replay the first commit's own version of the tests, or show that each phrase alone would fail.
+
+With main's text, all four fail for the intended reason: the ready line shows `workflows/review-fix-loop.md`; "missing: Follow the installed copy..."; nine "offers this repo's own file without 'except in a build loop'"; "rubric.md does not place the Workflow file line". On the branch all four pass.
+**Evidence:** `SCR/old.out` (cwd `SCR/old`, exit 1 each, 04:37:09 UTC; its rubric case failed only in setup, from a partial copy), `SCR/old2.out` (the rubric case again on a full copy, exit 1, 04:37:51 UTC), `SCR/bats.out` (exit 0)
+
+## Claim 15: Commit sizes: "Size: 83", "71 code lines", "the count was 73"
+
+**Location:** commits 5f6bf457, 9bc367ce, 331b7dc9
+**Type:** Configuration
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the installed pr-prep step 1a command against main's current merge base; the first commit's own "71" is wrong and the second commit's message corrects it, so nothing is left to fix.
+
+The command gives 73, 83 and 83.
+**Evidence:** `/home/node/.claude/workflows/pr-prep.md:91` (run in the worktree, 04:37 UTC; output was not saved to a file, figures quoted above)
+
+## Claim 16: "a loop follows the default branch's copy at the commit it was dispatched from"
+
+**Location:** commit 9bc367ce message
+**Type:** Behavioral
+**Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers agreement with the prompt's placement; does not establish an order between this line and a `Fix-commit drift check:` line, which neither text gives.
-**Legibility-target:** for-orchestrator-synthesis
-
-Prompt: "in your rubric, under its Scope line after any "Skill file:" line". The rubric's "there" is "directly under the template's `**Scope:**` line".
-
-**Evidence:** `skills/code-review/references/rubric.md:61-67`, `scripts/build-loop.sh:2480`
-
----
-
-## Claim 25: "This catches a bare, ./ or worktree path; not a name with _ or in a subfolder, nor a second path joined to a good one with no space." (with the test's name and its "One line, directly above …" comment)
-
-**Location:** `test/scripts/build-loop-dispatch.bats:140-155`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the two regexes on ten sample paths and the case on `--start` and `--prompt`; does not cover a path that starts `~/.claude/workflows/` and leaves it again with `..`, or one without `.md`.
-**Legibility-target:** for-orchestrator-synthesis
-
-Refused: bare, `./`, a worktree path, a backticked path and `main:`. Let through: `workflows/my_flow.md`, `workflows/sub/x.md` and `~/.claude/workflows/a.md,workflows/b.md`, as the comment says.
-
-**Evidence:** `test/scripts/build-loop-dispatch.bats:134-156`, `$S/probe.out` (E2, "path regex")
-
----
-
-## Claim 26: Test comments and names in the two skill test files: "Line breaks folded, since the sentence wraps"; "the rubric format places the build loop's Workflow file line"
-
-**Location:** `test/skills/workflow-routers.bats:118-123`, `test/skills/review-fix-discipline.bats:164-167`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers both cases on old and new text; does not cover the other cases in those files.
-**Legibility-target:** for-orchestrator-synthesis
-
-Both pass on HEAD and fail on main's text (E1). The fold is `tr '\n' ' '`.
-
-**Evidence:** `test/skills/workflow-routers.bats:118-123`, `test/skills/review-fix-discipline.bats:164-167`, `$S/new.log`, `$S/old.log`
-
----
-
-## Claim 27: "Size: 71 code lines against main" (commit 5f6bf457)
-
-**Location:** commit `5f6bf457` message
-**Type:** Configuration
-**Verdict:** Incorrect
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the count by pr-prep step 1a's command; the difference does not affect the 400-line gate.
 **Legibility-target:** for-author
+**Scope:** Covers which commit is named in each mode; does not question the behaviour, which is right in both.
 
-Step 1a's command gives 73 for that commit (E5). The next commit's message already corrects it: "The previous commit's message says 71 code lines; the count was 73." No new commit can edit this one, so nothing further needs fixing in the text; it is a candidate for an `Accepted-immutable` row in the override log. It is a miscount of the branch's own diff and not a fabricated symbol, so I propose no pattern-log entry.
+True for `--start`. On a `--prompt` re-dispatch the loop is dispatched at its own branch tip (`tip="${STATUS[sha]}"`, `scripts/build-loop.sh:2258`; the prompt calls `$5` "the commit you were dispatched at"), while the fallback is `$MAIN_SHA`, the default branch's commit at that moment. The precise version is already in the research doc: "at the commit that branch had when the loop was dispatched". It is only a commit message, so no edit is needed.
+**Evidence:** `scripts/build-loop.sh:2258-2260`, `scripts/build-loop.sh:2480`, `scripts/build-loop.sh:2491`
 
-**Evidence:** `workflows/pr-prep.md` (step 1a), commit `5f6bf457`, commit `9bc367ce`
+## Claim 17: Other checkable statements in the commit messages
 
----
-
-## Claim 28: The rest of both commit messages
-
-**Location:** commits `5f6bf457` and `9bc367ce`
-**Type:** Behavioral / Reference
+**Location:** commits 5f6bf457, 9bc367ce, 331b7dc9
+**Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the statements listed below; does not establish how many eval runs were tried before the stored ones.
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the statements below; does not establish "one run each" for the eval reports, or that the drift check was in fact run and refused.
 
-- **5f6bf457, "Both changed tests and the new one fail on the old text":** with that commit's own test files on main's tree, all three fail (E2).
-- **5f6bf457, "only the prompt's text and its comment change", and 9bc367ce, "only the prompt's text changes":** true of both diffs of `scripts/build-loop.sh`.
-- **9bc367ce, "The first wording could end at the branch's copy":** the first wording said "choose another copy by the code-review skill's "No installed copy" rule … "; the branch could have edited it" when PATH is in your worktree".
-- **9bc367ce, "Size: 83 code lines against main", and 73 for the earlier commit:** both match (E5).
-- **9bc367ce, five reports generated again, "one run each":** five stamps are fresh, and each stored transcript holds one result record.
-- **9bc367ce, "the brief asks only that the loop says so and does not fall back quietly":** criterion 3 says that.
+- "diff of 1450 KB, nearly all regenerated eval output": `lite-review.py`'s own formula gives 1450 for 5f6bf457..9bc367ce, 97% of it under `test/skills/divergent-design/output/`. Its limit is 192 KB, so it would refuse.
+- "No code, prompt, skill or test changes in this commit" (331b7dc9): it touches nine files, all under `docs/`.
+- "The first wording could end at the branch's copy": 5f6bf457's line used the "No installed copy" rule.
+- "made the five stored divergent-design eval reports stale; generated again": all five stamps changed only their `skill` hash and now match the tree.
 
-**Evidence:** `scripts/build-loop.sh:2480`, `docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md` (criterion 3), `$S/probe.out`
+**Evidence:** `scripts/lite-review.py:300-309`, `test/skills/runner-contract.bash:230-237`; `bash SCR/st.sh` (cwd: worktree, 04:37 UTC; output was not saved to a file, result stated above)
+
+## Claim 18: "Pass 2 read the whole branch at 9bc367ce with three fact-check runs, security and API consistency. It raised one amber ... the rubric says so"
+
+**Location:** commit 331b7dc9 message
+**Type:** Reference
+**Verdict:** Unverifiable
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers only that report files of those kinds exist on the branch; does not establish what they say.
+
+The proof is in the review reports and rubric that shared.md tells me not to read. The orchestrator can check it there.
+**Evidence:** `docs/reviews/` (file names only)
 
 ---
 
 ## Claims Requiring Attention
 
 ### Incorrect
-- **Claim 27** (commit `5f6bf457` message): says 71 code lines; the count is 73. The next commit's message already corrects it, and history cannot be edited.
+None.
 
 ### Stale
-- None.
+None.
 
 ### Mostly Accurate
-- **Claim 19** (`docs/working/research-2026-12-24-loops-follow-installed-workflows.md:131`): the check script cannot see a `git show` fallback, so the `Workflow file:` line does not explain a loop the script lists. Say that fallbacks are found by that line, not by the script.
+- **Claim 16** (commit 9bc367ce): "the commit it was dispatched from" is loose for a `--prompt` re-dispatch; the prompt and research doc are precise. No edit needed.
 
 ### Unverifiable
-- **Claim 6** (`docs/reviews/override-log.md:1255-1259`): the pass 1 finding IDs, rubric row numbers and severities; checking them needs the earlier pass's files, which this reviewer may not read.
+- **Claim 18** (commit 331b7dc9): what pass 2 raised; check against the rubric.
+
+### Verified, with a caveat worth a glance
+- **Claim 3**: the table leaves out two small rows the script prints (branch-strategy 1, parallel-worktrees 2).
+- **Claim 13**: `workflows//NAME.md` is a further path form the test does not see.
+- **Claim 10**: a workflow file reached through a fallback copy of a skill has two rules that differ.
 
 ## Goal-Alignment Note
 
-- **Success criterion (verbatim):** "a returned report in the code-fact-check skill's format, every claim with a verdict, confidence, evidence with path:line, and a Legibility-target."
-- **Answered:** all seven items of the fact-check brief. The pinned tests fail on main's text and pass on HEAD's; the prompt's fallback command works in a loop's worktree; no guide or doc elsewhere is made wrong. Claims in commit messages cite the commit, since they have no file line.
-- **Out of scope:** the generated eval reports' prose, the earlier pass's review files, code quality, and full test suites (only the four pinned cases were run).
-- **Escalate:** nothing blocks. The author may want to fix the one sentence in Claim 19. The orchestrator should check Claim 6's labels against the pass 1 rubric and decide on an `Accepted-immutable` row for Claim 27. The repo was not changed, and no process I started is still running.
+- **Success criterion:** "a returned report in the code-fact-check skill's format, every claim with a verdict, confidence, evidence with path:line, and a Legibility-target."
+- **Answered:** all seven items of fcbrief.md. The prompt line works in both modes, the pinned tests fail on main's text and pass on the branch's, the counts and sizes reproduce, and no guide is made wrong. For some executed claims (2, 13, 15, 17) the output was not saved to a file, which the skill asks for; the figures are quoted instead.
+- **Out of scope:** the earlier passes' reports and the self-eval (not read), the generated eval prose, whether agents obey the prompt, and code-quality judgments. No report was saved and the hallucination log was not changed; no claim called for an entry.
+- **Escalate:** nothing blocking. No permission refusals, and no probe of mine is still running.
