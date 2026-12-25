@@ -44,6 +44,8 @@ Run it in your own shell **inside the container**, best after the install in Q-5
 
 ```
 (
+[ -d /opt/claude-workflows ] || { echo "STOP: this is not the container"; exit 1; }
+[ -z "${CLAUDE_CODE_SUBPROCESS_ENV_SCRUB:-}" ] || { echo "STOP: CLAUDE_CODE_SUBPROCESS_ENV_SCRUB is set, which forces default mode"; exit 1; }
 T=$(mktemp -d) && cd "$T" && git init -q . || exit 1
 cat > ask.sh <<'EOF'
 cat >> "$CLAUDE_PROJECT_DIR/hook.log"; echo >> "$CLAUDE_PROJECT_DIR/hook.log"
@@ -91,4 +93,5 @@ Send back the last line it prints, `RESULT: ...`:
 - **Blocks:** nothing. The next guard change (roadmap, Now) starts after the install and uses this answer if it is there.
 - **Interim:** the guard stays as it is, and Claude Code's own check still looks at writes under `.claude/` in `auto`.
 - **2026-12-25, first run, sent back in session:** `RESULT: NOTHING LEARNED: the session was not in auto`. It decides nothing about the guard. The script prints this both when the session started in another mode and when no session started at all; the line just above it, `version and mode:`, tells which (`[]` means none started). That line was not sent back, so the cause is not known. One more run is fair, sending back both lines; after that, leave it.
+- **2026-12-25, second run, sent back in session:** the same `RESULT:` line, now with its cause. Claude Code printed `Permission mode forced to default — CLAUDE_CODE_SUBPROCESS_ENV_SCRUB is set`, and `version and mode:` read `[('2.1.354', 'default')]`. The container has 2.1.358 and a session's shell there does not have that variable, so the run used another install, probably the host's. It says nothing about `auto`. In `default` the hook asked for both files and neither was written (`safetyCheck` refused the skill, `hook` refused `CLAUDE.md`), as the study found. The script now stops at once outside the container or with the variable set, so one run inside the container is still worth making.
 
