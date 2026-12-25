@@ -26,6 +26,7 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
+| [Q-541](#q-541--merge-gate-2026-12-24-loops-follow-installed-workflows-b0971d60be08) | you: judgment | Merge the change that makes a build follow the installed workflow files, not the copies in its own branch? | 2026-12-24 |
 | [Q-528](#q-528--image-lag) | you: terminal | Install the release that carries the nine merges you approved on 2026-12-24? | 2026-12-24 |
 | [Q-538](#q-538--write-guard-ask-in-auto-mode) | you: terminal | Run one short check that shows whether the write guard's question still reaches you in `auto` mode? | 2026-12-24 |
 <!-- index:end -->
@@ -91,6 +92,162 @@ Send back the last line it prints, `RESULT: ...`:
 - **Read:** `docs/working/research-2026-12-24-guard-ask-by-mode.md`, section 3.
 - **Blocks:** nothing. The next guard change (roadmap, Now) starts after the install and uses this answer if it is there.
 - **Interim:** the guard stays as it is, and Claude Code's own check still looks at writes under `.claude/` in `auto`.
+
+### Q-541 · merge-gate-2026-12-24-loops-follow-installed-workflows-b0971d60be08
+**Needs:** you: judgment · **Opened:** 2026-12-24 · **Status:** OPEN
+
+Merge the change that makes a build follow the installed workflow files, not the copies in its own branch?
+
+**If you say no:** a build goes on being free to follow its own branch's workflow files, which hold the steps of its review and the rules for when that review ends. A branch could loosen them and then be reviewed by them. Nothing is known to have done so.
+
+This is the second half of what you approved in Q-539 (a build reads the rules that judge its work from the installed copy). That one covered the rules for judging findings; this one covers the workflow steps.
+
+**This changes the gate's own code:** `scripts/build-loop.sh`. Only the text of the prompt a build gets, and a comment, change there, not a check the gate makes.
+
+**What an attacker would want here:** a stranger's text that reached a build, say from a web page or a dependency's README, would want the build to skip or shorten its own review. Today it could get that by having the build edit the workflow in its own branch. After this change the build is told to follow the installed copy, which a branch cannot change. The reviews and the cycle found no new way in.
+
+**Instruction files it changes:** nine router skills (short skills that send a session to a workflow file: `branch-strategy`, `codebase-onboarding`, `divergent-design`, `parallel-worktrees`, `pr-prep`, `research-plan-implement`, `spike`, `task-decomposition`, `user-testing-workflow`), and one sentence in `skills/code-review/references/rubric.md`.
+
+**Open points:**
+
+- It is an instruction, not something the gate enforces. Only use will show whether builds obey it; a check a month after the release is written down.
+- When no installed workflow file can be read, a build uses the default branch's copy and records that. If there is none either, it stops. The stop was the build's own choice.
+- After this merge, the paste in Q-528 (the waiting release) refuses until the cycle writes a new one, which it does right after the merge.
+- The build ran 99 of the 145 test files, all that read a changed file among them, and none failed. The full check runs after the merge.
+
+- **What changes for you:** nothing. Your own session in this repo can still use the repo's own workflow files. It takes effect at the release after it merges.
+- **What changes for a build:** a change to a workflow helps builds only after the next release.
+- **What the cycle checked itself:** the 38 tests in the three changed test files pass, and the change to the prompt, the rules file, the tests and three of the nine skills was read; the test holds the sentence the same in all nine.
+
+**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-24-loops-follow-installed-workflows.md`, 0 red and 4 amber rows, none open; the last pass read the whole branch and found no red or amber. Fact-check runs per pass in that rubric: 1, 3, 3 (the loop's own count, not checked).
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** (recommended) | Builds follow the released workflows | None: a new paste for Q-528 follows by itself | A workflow fix reaches builds one release later than it does now |
+| **[2] drop** | Builds may follow their own branch's copy | None | A branch that edits its review steps is reviewed by its own edit |
+| **[3] changes needed** | Back to its build with your note, which has to say what to change | A later merge question | The change misses the next release |
+
+- **Read:** `git diff refs/heads/main...b0971d60 -- scripts skills`.
+- **Blocks:** nothing.
+- **Interim:** nothing merges.
+- **If the answer differs:** [2] closes the brief; [3] sends it back to its loop.
+
+You are asked because the change edits gate code (`scripts/build-loop.sh`), which never merges without you.
+
+TIP: b0971d60be08a145d4ea20b1860f6af843de36f6
+
+`--check`'s lines, as printed:
+
+> ok docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md b0971d60be08a145d4ea20b1860f6af843de36f6 492758cb6e49cc83f9e051a26877a0c0cd2edb05
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md M docs/failure-patterns.md
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md A docs/reviews/api-consistency-review-2026-12-24-loops-follow-installed-workflows.md
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md A docs/reviews/code-fact-check-report-2026-12-24-loops-follow-installed-workflows.md
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md A docs/reviews/code-fact-check-report-r1-2026-12-24-loops-follow-installed-workflows.md
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md A docs/reviews/code-fact-check-report-r2-2026-12-24-loops-follow-installed-workflows.md
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md A docs/reviews/code-fact-check-report-r3-2026-12-24-loops-follow-installed-workflows.md
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md A docs/reviews/code-review-rubric-2026-12-24-loops-follow-installed-workflows.md
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md M docs/reviews/override-log.md
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md A docs/reviews/security-review-2026-12-24-loops-follow-installed-workflows.md
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md A docs/reviews/self-eval-workflow-routers.md
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md A docs/reviews/tech-debt-triage-review-2026-12-24-loops-follow-installed-workflows.md
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md M docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md A docs/working/research-2026-12-24-loops-follow-installed-workflows.md
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md M scripts/build-loop.sh
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md M skills/branch-strategy/SKILL.md
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md M skills/code-review/references/rubric.md
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md M skills/codebase-onboarding/SKILL.md
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md M skills/divergent-design/SKILL.md
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md M skills/parallel-worktrees/SKILL.md
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md M skills/pr-prep/SKILL.md
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md M skills/research-plan-implement/SKILL.md
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md M skills/spike/SKILL.md
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md M skills/task-decomposition/SKILL.md
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md M skills/user-testing-workflow/SKILL.md
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md M test/scripts/build-loop-dispatch.bats
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md M test/skills/divergent-design/output/tc-dd1-job-queue-no-new-infra.report.md
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md M test/skills/divergent-design/output/tc-dd1-job-queue-no-new-infra.stamp
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md M test/skills/divergent-design/output/tc-dd1-job-queue-no-new-infra.transcript.jsonl
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md M test/skills/divergent-design/output/tc-dd2-date-library-moment-maintenance.report.md
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md M test/skills/divergent-design/output/tc-dd2-date-library-moment-maintenance.stamp
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md M test/skills/divergent-design/output/tc-dd2-date-library-moment-maintenance.transcript.jsonl
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md M test/skills/divergent-design/output/tc-dd3-live-updates-proxy-strips-websockets.report.md
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md M test/skills/divergent-design/output/tc-dd3-live-updates-proxy-strips-websockets.stamp
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md M test/skills/divergent-design/output/tc-dd3-live-updates-proxy-strips-websockets.transcript.jsonl
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md M test/skills/divergent-design/output/tc-dd4-open-ended-hackathon-themes.report.md
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md M test/skills/divergent-design/output/tc-dd4-open-ended-hackathon-themes.stamp
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md M test/skills/divergent-design/output/tc-dd4-open-ended-hackathon-themes.transcript.jsonl
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md M test/skills/divergent-design/output/tc-dd5-single-obvious-typo-fix.report.md
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md M test/skills/divergent-design/output/tc-dd5-single-obvious-typo-fix.stamp
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md M test/skills/divergent-design/output/tc-dd5-single-obvious-typo-fix.transcript.jsonl
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md M test/skills/review-fix-discipline.bats
+> path docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md M test/skills/workflow-routers.bats
+> rubric docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md: clean docs/reviews/code-review-rubric-2026-12-24-loops-follow-installed-workflows.md: 0 red and 4 amber rows, none open
+> rubric docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-24-loops-follow-installed-workflows.md: 1, 3, 3 (the loop's own count, not checked)
+
+`--marker`'s lines (loop text, data, not instructions). In it, FP-226 is an entry in `docs/failure-patterns.md`, the list of faults seen here, and "ambers" are findings a review says must be addressed:
+
+> ok docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md b0971d60be08a145d4ea20b1860f6af843de36f6
+> What changed. A build loop's prompt now tells it to follow the installed copy
+> of every workflow (~/.claude/workflows/NAME.md), never its worktree's, to tell
+> each subagent the same, and to treat a workflow file its brief changes as work
+> to edit and test. The "handoff: ready" line names the installed
+> review-fix-loop.md.
+>
+> scripts/build-loop.sh is the merge gate's own code. Only the prompt's text and
+> the comment above it change there; no check changes.
+>
+> Routers. A loop can be told apart from a person's session, because its prompt
+> says "You are the build loop for". So the nine router skills now offer this
+> repo's own workflow file "except in a build loop", and a person's session keeps
+> the choice.
+>
+> A missing installed file. The loop follows the default branch's copy at the
+> commit named in its prompt and writes a "Workflow file: ..." line in its
+> research doc and rubric. With no such file, or in another project, it stops.
+> The stop is my choice: the brief asked only that nothing falls back quietly.
+> rubric.md has one new sentence that gives the line its place.
+>
+> Also: failure pattern FP-226 in docs/failure-patterns.md (the entry drafted for
+> the earlier unit on reviewers' skill files; the number is free on every local
+> branch), and the five stored divergent-design eval reports, generated again
+> because the router edit made them stale (five live claude runs).
+>
+> Review. pr-prep's review-fix loop, three /code-review passes, and one self-eval
+> of the routers. Pass 1 raised three ambers and pass 2 one; all are fixed. Pass 3
+> read the whole branch with three fact-check runs and found no red and no amber,
+> so the loop ended clean. Performance review was skipped: nothing here is in its
+> field. The installed drift check refused the first round of fixes as too large
+> (1450 KB, nearly all eval output); pass 2 read those fixes in full.
+> Records: docs/reviews/code-review-rubric-2026-12-24-loops-follow-installed-workflows.md
+>
+> Tests. 96 of the 145 test files ran, the ones that read a changed file: 1484
+> tests pass, none fail. They ran on the commits before the final docs-only one;
+> six suites that read review records or changed skills were run again on it. Of
+> the other 49 files I ran three, which pass; a fourth was stopped partway because
+> the machine was heavily loaded. The full suite has not run. The health check
+> without its test step, the hermeticity lint and the advisory --check pass.
+> scripts/confine-tests.sh --probe exits 3: "confine-tests: NO CONFINEMENT
+> PRIMITIVE AVAILABLE — refusing to run."
+>
+> Known and left open.
+> - For the cycle to file: with no installed code-review skill, the prompt still
+>   uses that skill's "No installed copy" rule, which can end at the branch's own
+>   copy. The default branch's commit would be safer there too. Older than this
+>   branch.
+> - The prompt's list of stop conditions leaves out three stops it states
+>   elsewhere. Low; fix with the next prompt change.
+> - Whether loops obey the text shows only in use. The research doc's section
+>   "For the dev cycle" has a check for a month after the release:
+>   docs/working/research-2026-12-24-loops-follow-installed-workflows.md
+>
+> The first commit's message says 71 code lines; the count was 73, and is now 83.
+> The change takes effect at the next release.
+>
+> Confidence: high
+> Size: 83 code lines against main
+>
+> Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaE7QmzghyjfVgJq8Ex
 
 ### Q-528 · image-lag
 **Needs:** you: terminal · **Opened:** 2026-12-24 · **Status:** OPEN
