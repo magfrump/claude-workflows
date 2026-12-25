@@ -53,7 +53,6 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 ## In flight
 
-- **Agent: sub-agent briefs leave room to push back** (filed 2026-12-25, step 5): `docs/working/briefs/2026-12-25-subagent-briefs-push-back.md`, self-merge. The briefing guide says that "this brief looks wrong" is an acceptable result. 2026-12-25 (iteration 2026-12-25-2211 UTC): merged at befa95ff; it moves to Done in the next iteration.
 - **Agent: a build loop may stop on a wrong brief** (filed 2026-12-25, step 5): `docs/working/briefs/2026-12-25-loop-wrong-brief-stop.md`, review (gate code). The cycle checks the claim itself, so it adds no question for the owner.
 
 ## Next
@@ -534,6 +533,7 @@ Unranked. Each names the signal that motivates it.
 
 ## Done
 
+- **Agent: sub-agent briefs leave room to push back**: merged befa95ff, self-merge (2026-12-25), brief `docs/working/briefs/closed/2026-12-25-subagent-briefs-push-back.md`. The briefing guide says that "this brief looks wrong" is an acceptable result. Watch Q-546 checks a month after the release whether any prompt uses the line.
 - **Agent: the write guard refuses where its question is known to be lost**: merged 84b5b1c1 on Q-542 [1] (2026-12-24), brief `docs/working/briefs/closed/2026-12-24-guard-refuse-by-mode.md`. In `bypassPermissions` mode, or one it does not know, the guard refuses in place of asking. Watch Q-535 checks it after the release; Q-538 (whether the question holds in `auto`) closed unproven on 2026-12-25: nothing was written, but Claude Code's own check stopped the skill first.
 - **Agent: a build follows the installed workflow files, not its branch's**: merged cac6033e on Q-541 [1] (2026-12-24), brief `docs/working/briefs/closed/2026-12-24-loops-follow-installed-workflows.md`. A branch can no longer change the steps and end rules of its own review. Watch Q-540 checks it a month after the release.
 - **Agent: the build loop's prompt and two workflows point at the installed review rules**: merged 528c71bc on Q-539 [1] (2026-12-24), brief `docs/working/briefs/closed/2026-12-24-loop-prompt-installed-rubric.md`. A build reads the rules that judge its work from a copy its branch cannot edit. Watch Q-540 checks it a month after the release.
