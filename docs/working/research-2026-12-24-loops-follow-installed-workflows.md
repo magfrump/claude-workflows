@@ -10,7 +10,7 @@
 - `loop_prompt` in `scripts/build-loop.sh` prints the loop's prompt. It sends a loop to `research-plan-implement`, `pr-prep` and divergent design by name, and its `handoff: ready` line named `workflows/review-fix-loop.md` by a relative path. The prompt has a loop start every command in its worktree, so that path is the branch's file. [observed]
 - Nine router skills each say to read `~/.claude/workflows/NAME.md`, "or this repo's own file when working inside claude-workflows". `review-fix-loop` has no router: `pr-prep.md` links it. [observed]
 - Workflow files link each other, and skill, guide and pattern files, by relative path. From an installed file those links lead to installed files. [observed]
-- `skills/code-review/SKILL.md`, "Which copy an agent follows", has the "No installed copy" rule: which other copy to take, and the line that says so. [observed]
+- `skills/code-review/SKILL.md`, "Which copy an agent follows", has the "No installed copy" rule for skill files: which other copy to take, and the `Skill file:` line that says so. In claude-workflows it can end at the checkout's copy. [observed]
 
 ## How often it happened
 
@@ -29,11 +29,11 @@ One loop can be in both columns, and a read is not proof that the loop followed 
 
 - The prompt's review line stays directly under the line that names the review-fix loop (`test/scripts/build-loop-dispatch.bats`). The new line therefore goes above that pair. [observed]
 - Each router names its installed path, keeps "Never follow a same-named file" on one line, and stays a stub (`test/skills/workflow-routers.bats`). [observed]
-- The merge gate's checks do not change. The new `Workflow file:` line is not a table row or a `Fact-check runs:` line, the things `scripts/lib/rubric-check.sh` reads. [observed]
+- The merge gate's checks do not change. The new `Workflow file:` line changes nothing `scripts/lib/rubric-check.sh` prints: a rubric with and without it parses the same. [observed]
 
 ## Prior art
 
-The two earlier units. This one reuses their rule for a missing file by name, with `Workflow file:` in place of `Skill file:`.
+The two earlier units. This one keeps the form of their line for a missing file, with `Workflow file:` in place of `Skill file:`, and takes a safer copy (see "Choices").
 
 ## Gotchas
 
@@ -44,19 +44,20 @@ The two earlier units. This one reuses their rule for a missing file by name, wi
 
 ## Choices
 
-- **Can the routers tell a build loop from a person's session?** Yes: a loop's prompt opens by calling it "the build loop for" its brief. So each router's offer of the repo's own file now reads "except in a build loop", and nothing else in the routers changes. The other option was the prompt alone; it would leave a skill that contradicts the prompt.
+- **Can the routers tell a build loop from a person's session?** Yes: the second line of a loop's prompt calls it "the build loop for" its brief. So each router's offer of the repo's own file now reads "except in a build loop", and nothing else in the routers changes. The other option was the prompt alone; it would leave a skill that contradicts the prompt.
 - **Where the rule lives:** in the prompt. The routers carry only the exception.
-- **A missing or unreadable installed file:** the "No installed copy" rule picks the other copy, and the prompt gives the line to write, because that rule's own line speaks of skills.
-- **No change to `rubric.md`:** the prompt says where the line goes.
+- **Subagents:** they never see the loop's prompt, so a router's "except in a build loop" does not reach them. The prompt has the loop tell each one the rule; the routers stay as they are.
+- **A missing or unreadable installed file:** in claude-workflows the loop follows the default branch's copy at the commit it was dispatched from, which its branch cannot change, and says so. Anywhere else, or with no such file, it stops, because a loop without its review steps cannot be ready (constraint H2: a missing dependency refuses and says so). The other option, the "No installed copy" rule, can end at the branch's own copy and has no answer for a workflow that is nowhere.
+- **Where the line goes:** the research doc, since a loop reads its first workflow before it has a rubric, and the rubric, whose format names the line's place beside the two like it.
 
 ## Plan
 
-1. Pin the prompt's new line and ready line, and the routers' exception, in the two test files. They fail on the old text.
-2. Change the prompt and the nine routers.
+1. Pin the prompt's new line and ready line, the routers' exception and the rubric format's sentence in three test files. They fail on the old text.
+2. Change the prompt, the nine routers and `rubric.md`. The router change makes the five stored divergent-design eval reports stale, so regenerate them.
 3. Add the drafted failure-pattern entry as FP-226.
 4. Review, then close the brief.
 
-Failure modes considered: a relative workflow path comes back in the prompt (the test refuses any `workflows/NAME.md` not under `~/.claude/`); a loop that changes a workflow stops editing its copy, or follows it (the "your copy is your work" sentence is pinned); a fallback goes quiet (the line is pinned); a router offers the repo's file to loops again (pinned for every router). `/pre-mortem` and `/architecture-review`: not triggered (wording in a prompt and nine stubs, no enforcement file, no module boundary). **Rollback:** `git revert` of this branch's merge commit, then a release; nothing else holds state.
+Failure modes considered: a relative workflow path comes back in the prompt (the test refuses a bare, `./` or worktree `workflows/NAME.md`; its comment names what it does not see); a loop that changes a workflow stops editing its copy, or follows it (the "your copy is your work" sentence is pinned); a fallback goes quiet (the line is pinned); a router offers the repo's file to loops again (pinned for every router). `/pre-mortem` and `/architecture-review`: not triggered (wording in a prompt and nine stubs, no enforcement file, no module boundary). **Rollback:** `git revert` of this branch's merge commit, then a release; nothing else holds state.
 
 No guide says which copy of a workflow a loop follows (searched `guides/`, `docs/thoughts/`, `docs/dev-cycle.md`, `README.md`, `AGENTS.md` and the global instructions), so none changes. Decision-log row 66 says each router names the installed copy, which stays true.
 
@@ -128,5 +129,6 @@ PY
 ```
 
 - **Read it so:** look only at loops that started after the release. A loop whose brief changes a workflow file reads its worktree's copy as its own work, and a `Workflow file:` line in its rubric explains a fallback.
-- **It worked** if every other loop read only installed workflow files.
+- **It worked** if every other loop read only installed workflow files. The script does not count a loop's subagents.
 - **It was a mistake** if loops apply an old step that main had already changed, and a review pass or the owner has to send the work back for it; if a loop briefed to change a workflow leaves its worktree's copy alone or tries to edit the installed one; or if a person's session in this repo stops being offered the repo's own file.
+- **To file, if wanted:** the prompt's sentence for a missing code-review skill, and that skill's "No installed copy" rule, can still end at the branch's own copy of a skill file, with a line that says so. The default branch's commit would be the safer fallback there too.

@@ -161,6 +161,11 @@ exits() {
   done
 }
 
+@test "the rubric format places the build loop's Workflow file line (brief 2026-12-24-loops-follow-installed-workflows)" {
+  flat "$RUBRIC" | grep -qF "So does a build loop's \`Workflow file: ...\` line, after any \`Skill file:\` line, when its prompt calls for one." \
+    || fail "rubric.md does not place the Workflow file line"
+}
+
 @test "pr-prep step 3d keeps a confirming pass confirming when its fact-check finds errors" {
   flat "$PRPREP" | grep -qF "a pass started without the flag does not become a loop pass when its fact-check finds errors; the skill's Fact-Check Gate says what runs next." \
     || fail "pr-prep step 3d lets a confirming pass turn into a loop pass"

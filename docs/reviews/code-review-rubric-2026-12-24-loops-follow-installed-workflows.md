@@ -1,0 +1,94 @@
+Commit: 5f6bf457
+Fact-check runs: 1
+
+# Code Review Rubric
+
+**Scope:** fix/loops-follow-installed-workflows, 8e7cbff8..5f6bf457 (the whole branch) | **Reviewed:** 2026-12-24 | **Status: 🟡 CONDITIONAL PASS** — every amber is fixed in the commit that adds this file; the confirming pass is still to come
+
+Pass 1 of 3 (`--loop-pass`): one fact-check run, security, API consistency and tech-debt triage. Every review agent was given its installed skill file under `/home/node/.claude/skills/`, and the severity and closing rules used here are the installed `rubric.md`'s. Agents returned their reports as text; the loop saved them condensed. They read the review material from one shared file instead of having it inlined.
+
+After the pass, the loop's own tests found that the router change made the five stored divergent-design eval reports stale. They were generated again.
+
+---
+
+## 🔴 Must Fix
+
+None.
+
+---
+
+## 🟡 Must Address
+
+| # | Finding | Domain | Severity | Source | Legibility-target | Considered overrides | Status | Author note |
+|---|---|---|---|---|---|---|---|---|
+| A1 | With no installed file, the prompt sent a loop to the code-review skill's "No installed copy" rule, which can end at the branch's own copy and is written for skills (`scripts/build-loop.sh`, `loop_prompt`) | Security | Medium | security-reviewer 1; Fact-check 23 (Mostly Accurate); api-consistency-reviewer 2 | for-author | — | Fixed | The prompt names the default branch's commit instead, never the worktree's copy |
+| A2 | `rubric.md` places every line that goes under Scope, but not the new `Workflow file:` line | API consistency | Inconsistent | api-consistency-reviewer 1 | for-author | — | Fixed | One sentence in `rubric.md`, pinned; the prompt gives the same order |
+| A3 | The new path test claims to refuse every other path "whatever stands in front of it"; joined and `..` paths pass (`test/scripts/build-loop-dispatch.bats`) | Accuracy | Mostly Accurate | Fact-check 27 and 17; security-reviewer 4 | for-author | — | Fixed | The comment and the research doc say what it catches and what it does not |
+
+---
+
+## 🟢 Consider
+
+| # | Finding | Source | Severity | Legibility-target | Considered overrides | Status |
+|---|---|---|---|---|---|---|
+| C1 | Commit 5f6bf457 says 71 code lines; the count is 73 | Fact-check 3 | Mostly Accurate | for-author | — | Fixed: the next commit's `Size:` line is counted by pr-prep's command |
+| C2 | The research doc's list of what `rubric-check.sh` reads is short | Fact-check 13b | Mostly Accurate | for-author | — | Fixed: it now states the parse result |
+| C3 | The words "the build loop for" are on the prompt's second line, not its first | Fact-check 15a | Mostly Accurate | for-author | — | Fixed |
+| C4 | "No copy found" has no outcome | security-reviewer 2 (Low); api-consistency-reviewer 2 | Low | for-author | — | Fixed: the loop stops |
+| C5 | A loop reads its first workflow before it has a rubric, so the line could be lost | api-consistency-reviewer 3 | Minor | for-author | — | Fixed: the line goes in the research doc too |
+| C6 | It is unclear which line covers a file a workflow links | api-consistency-reviewer 4 | Minor | for-author | — | Fixed: linked files come from the same commit, under the workflow's line |
+| C7 | A loop's subagents are not told the rule, so a router can still offer them the branch's file | security-reviewer 3 (Low); api-consistency-reviewer 5; self-eval | Low | for-author | — | Fixed: the prompt has the loop tell each one |
+| C8 | FP-226's symptom never says "workflow", and its date is the draft's | api-consistency-reviewer 6 | Informational | for-author | — | Won't-Fix: the brief orders the drafted entry |
+| C9 | Three hand-off lines were over 100 characters | api-consistency-reviewer 7 | Informational | for-author | — | Fixed |
+| C10 | The loop prompt grows with each fix (2.6 times its size of 2026-10-12) | tech-debt-triage TD1 | Medium | for-orchestrator-synthesis | — | Deferred |
+| C11 | The missing-copy rule is stated for skill files and again for workflow files | tech-debt-triage TD2 | Medium | for-author | — | Deferred |
+| C12 | The prompt tests pin whole sentences and repeat their setup | tech-debt-triage TD3 | Low | for-author | — | Won't-Fix: the brief asks for pins |
+| C13 | One hand-off sentence stands in nine routers | tech-debt-triage TD4 | Low | for-orchestrator-synthesis | — | Won't-Fix: a test holds the nine equal |
+
+---
+
+## ↩️ Considered Overrides
+
+Scan: pre-filter, 353 of 1175 rows
+
+| Override (PR ref / Date) | Prior finding | Original → Override | Reason | This run's treatment |
+|---|---|---|---|---|
+| `fix/agents-md-no-imports` / 2026-09-29 | Bare workflow names in `AGENTS.md` could resolve to the installed copy | Informational → Won't-Fix | "the router skills (log row 66) name both paths explicitly" | Still true: the routers name both, one of them with an exception |
+
+---
+
+## ✅ Confirmed Good
+
+| Item | Verdict | Evidence | Source | Legibility-target |
+|---|---|---|---|---|
+| The two changed tests and the new one fail on main's prompt and routers and pass on the branch's | ✅ Confirmed | `scripts/build-loop.sh:2480` — "Follow the installed copy of every workflow"; FC claim 2 (executed) | Fact-check | for-orchestrator-synthesis |
+| A `Workflow file:` line under Scope changes nothing the rubric reader prints | ✅ Confirmed | FC claim 13a (executed): the same rubric parsed with and without the line | Fact-check | for-orchestrator-synthesis |
+
+---
+
+## ⚠️ Unverified Findings
+
+All findings' evidence resolved.
+
+---
+
+## ⏭️ Skipped Core Critics
+
+| Critic | Reason | Signal |
+|---|---|---|
+| performance-reviewer | No content in its domain | The diff is prompt and skill prose, one log entry and test assertions; no fact-check claim touches cost |
+
+---
+
+## 🧩 Composition check
+
+| Cluster | File / lines | Fragments | Disposition |
+|---|---|---|---|
+| 1 | `scripts/build-loop.sh:2480` | FC 23, security 1-3, api 1-5 | distinct defects: each states its own mechanism and fix; the shared ones are already merged in A1, C4 and C7 |
+| 2 | `test/scripts/build-loop-dispatch.bats:149` | FC 27, security 4 | distinct defects: one finding, reported twice (A3) |
+
+---
+
+To pass review: all 🔴 items must be resolved. All 🟡 items must be either fixed or
+carry a qualifying author note (a discoverable TODO or a concrete revisit trigger; see
+"Qualifying author note" in `skills/code-review/references/rubric.md`). 🟢 items are optional.

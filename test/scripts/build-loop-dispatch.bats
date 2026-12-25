@@ -141,15 +141,17 @@ lock() { git worktree unlock "$1" 2>/dev/null; git worktree lock --reason "$2" "
     # One line, directly above the first line that sends the loop to a workflow.
     l="$(grep -B 1 '^Run research-plan-implement ' <<<"$p" | head -n 1)"
     for w in "Follow the installed copy of every workflow, ~/.claude/workflows/NAME.md, never your worktree's, which your branch can change." \
-        "This holds for each workflow this prompt, a skill or another workflow sends you to, and for the skill, guide and pattern files those workflows link, in claude-workflows too." \
+        "This holds for each workflow this prompt, a skill or another workflow sends you to, and for the skill, guide and pattern files those workflows link, in claude-workflows too; tell each subagent you start the same." \
         "When your brief changes a workflow file, your worktree's copy is your work: edit it, test it and have it reviewed, and still follow the installed one." \
-        "If an installed workflow file is missing or cannot be read, choose another copy by the code-review skill's \"No installed copy\" rule and put the line \"Workflow file: NAME from PATH, not installed\" in your rubric, directly under its Scope line, ending \"; the branch could have edited it\" when PATH is in your worktree (\"Workflow file: NAME, no copy found\" when there is none); never use another copy without that line."; do
+        "If an installed workflow file is missing or cannot be read, never fall back to your worktree's copy: in claude-workflows, follow the default branch's (\"git show $M:workflows/NAME.md\", and the files it links from the same commit)" \
+        "put the line \"Workflow file: NAME from $M, not installed\" (or \"not readable\") in your research doc and in your rubric, under its Scope line after any \"Skill file:\" line; in any other project, or when that commit has no such file, end with \"handoff: stopped: REASON\"."; do
         [[ "$l" == *"$w"* ]] || { echo "missing: $w"; echo "got: $l"; show; return 1; }
     done
-    # Every workflows/NAME.md path in the prompt is under ~/.claude/, whatever stands in front of it.
+    # A workflows/NAME.md path is the installed one or the default branch's commit. This catches a bare, ./ or
+    # worktree path; not a name with _ or in a subfolder, nor a second path joined to a good one with no space.
     run grep -oE '[^ ("]*workflows/[A-Za-z0-9-]+\.md' <<<"$p"
     [ "$status" -eq 0 ] || { echo "no workflow path found"; show; return 1; }
-    ! grep -vE '^~/\.claude/workflows/' <<<"$output" || { echo "not the installed path"; return 1; }
+    ! grep -vE "^(~/\.claude/|$M:)workflows/" <<<"$output" || { echo "not the installed path"; return 1; }
     done
 }
 
