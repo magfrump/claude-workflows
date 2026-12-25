@@ -10,7 +10,7 @@ Pass 1 (`--loop-pass`, full branch at 1f45a2ba, 1 fact-check run, all three core
 
 Pass 2 (confirming, full branch at 2299e1f5, 3 fact-check runs, all three core critics, two submitted claims checked): 0 red, 5 new amber (A9 to A13), 4 new green (C11 to C14). All are wording. The security critic ran 1,071 payload pairs and the submitted-claims check 2,136: none got a weaker answer, and no soft write off the list ended with an ask or with no answer.
 
-**Outcome: the loop ends after 2 iterations by exit condition 3, "Last pass's findings fixed".** No review pass read the edits made after pass 2: one sentence of the refusal text, one comment in the guard, two guide passages, one test line, and sentences in the research doc and pre-mortem. The live run, the replay and the 660-payload comparison were repeated on the final guard, with the same results.
+**Outcome: the loop ends after 2 iterations by exit condition 3, "Last pass's findings fixed".** No review pass read the edits made after pass 2: one sentence of the refusal text, one comment in the guard, two guide passages, one line in each of two test cases, and sentences in the research doc and pre-mortem. The live run, the replay and the 660-payload comparison were repeated on the final guard, with the same results.
 
 ---
 
