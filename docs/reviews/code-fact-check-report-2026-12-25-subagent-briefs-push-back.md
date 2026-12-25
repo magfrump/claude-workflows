@@ -1,435 +1,544 @@
-Commit: 5fcfed94
+Commit: 6a59b57e
 
 # Code Fact-Check Report
 
-**Repository:** claude-workflows (`/workspace/.worktrees/wt-2026-12-25-subagent-briefs-push-back`)
-**Commit:** 5fcfed94
-**Replication:** k=1 (loop pass, decision 031)
-**Scope:** `git diff main...HEAD` on `docs/sub-agent-push-back`: research doc, `guides/README.md`, `guides/sub-agent-briefing.md`, commit message
+**Commit:** 6a59b57e
+**Replication:** k=3
+**Repository:** claude-workflows
+**Scope:** `git diff main...HEAD` on `docs/sub-agent-push-back` (the guide, its index line, the research doc, the pass 1 rubric, both commit messages)
 **Checked:** 2026-12-25
-**Total claims checked:** 21
-**Summary:** 15 verified, 3 mostly accurate, 0 stale, 3 incorrect, 0 unverifiable
+**Total claims checked:** 24
+**Summary:** 20 verified, 2 mostly accurate, 0 stale, 1 incorrect, 1 unverifiable
 
-`docs/reviews/hallucination-patterns.md` was read. No claim names a symbol or file that does not exist, so nothing qualifies for that log. Claims 9a and 15b resemble its "wrong tally in a commit message" entries, but this is an undercount from a manual search, not a fabrication.
-
-`RD` below means `docs/working/research-2026-12-25-subagent-briefs-push-back.md`. Execution logs are in my scratch directory because the checkout is read-only: `/tmp/claude-1000/s/314483783957/scratchpad/2026-12-25-subagent-briefs-push-back/fc1/`.
+Merged from the three replicate reports beside this file, most severe verdict first. Each section is carried from one replicate; the other replicates' scope lines are in its annotations.
 
 ---
 
-## Claim 1: The guide has a numbered element list, one worked example with "Why this works", five anti-patterns, a checklist whose closing sentence counts the elements, and a when-to-dispatch section; `guides/README.md` has one index line naming the elements
+## Claim 1: Rubric rows A1, A2, C1 to C4: each finding, and its status "Fixed"
 
-**Location:** `docs/working/research-2026-12-25-subagent-briefs-push-back.md:10-11`
-**Type:** Architectural
+**Location:** `docs/reviews/code-review-rubric-2026-12-25-subagent-briefs-push-back.md` (Must Address and Consider tables)
+**Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the guide's structure on main and at HEAD; does not establish anything about how the guide is used.
+**Scope:** Covers that each described defect was in 5fcfed94 and is changed in 6a59b57e; does not establish that the severities or tiers are right.
 **Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers each row against the tree at 5fcfed94 and at 6a59b57e, both evidence quotes and the override scan count; does not check the "Fact-check N" row numbers or the api-consistency source, which sit in reports I was told not to read." · r2: "Covers what each row says of 5fcfed94 and that 6a59b57e fixes it; does not establish that the "Fact-check 9a"-style source labels match the earlier report, which I was told not to read."
 
-On main the headings include `## The five elements of a well-formed prompt` (`:7`), `### 1. Omitted paths` through `### 5. Missing goal preamble` (`:44-80`) and `## When to dispatch sub-agents at all` (`:102`). The closing sentence was `If any of the first five are missing, expect proportionally worse output.` (`:100`). The index entry is the single line `guides/README.md:59`.
+I diffed the research doc between the two commits.
+- **A1:** "**15 files** hold" became "**16 files** hold", and a `guides/parallel-sessions.md` row was added.
+- **A2:** "most of the others cite" became "six of the others cite (code-review, ...)".
+- **C1:** "closed in December" became "closed build briefs dated December".
+- **C2:** "and which copy of a skill file a reviewer's brief names" was added.
+- **C3:** the draft's quotation regained "with your evidence".
+- **C4:** the "Goal-Alignment Note is still owed" sentence was added.
+
+**Evidence:** `docs/working/research-2026-12-25-subagent-briefs-push-back.md:14`, `:30`, `:36`, `:42`, `:46`, `:60`, `:105`
+
+---
+
+## Claim 2: Rubric: "Scan: pre-filter, 207 of 1189 rows"; the two Confirmed Good rows and their quotes; the skipped-critic signal
+
+**Location:** `docs/reviews/code-review-rubric-2026-12-25-subagent-briefs-push-back.md` (Considered Overrides, Confirmed Good, Skipped Core Critics)
+**Type:** Behavioral / Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the scan counts for pass 1's range, both quotes and the list of files outside `docs/`; does not establish "No prior overrides matched", because the 207 rows were not re-judged.
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers each row against the tree at 5fcfed94 and at 6a59b57e, both evidence quotes and the override scan count; does not check the "Fact-check N" row numbers or the api-consistency source, which sit in reports I was told not to read." · r2: "Covers both quotes at their cited lines and the list of non-`docs/` files; "say the same five things" holds for the kinds of instruction, but does not establish that the example repeats every trigger (it omits "criteria conflict")."
+
+- The scan re-run prints `207 of 1189 rows (...); range main...5fcfed94`. Over `main...HEAD` it is 208 rows, which matters only to a later pass. I ran the worktree's script, which does not differ from main's; the installed copy was not run.
+- Both quotes are at the cited lines: `guides/sub-agent-briefing.md:109` "If any of the first six are missing" and `:18` "do the sound part and name the rest".
+- Outside `docs/`, the diff holds only `guides/README.md` and `guides/sub-agent-briefing.md`.
+
+**Evidence:** `guides/sub-agent-briefing.md:18`, `guides/sub-agent-briefing.md:109`, E2 `greps.txt`
+
+---
+
+## Claim 3: "Scan: pre-filter, 207 of 1189 rows" and "No prior overrides matched this diff"
+
+**Location:** `docs/reviews/code-review-rubric-2026-12-25-subagent-briefs-push-back.md:42-44`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** Medium
+**Verification mode:** executed
+**Scope:** Covers the count at 5fcfed94 and the rows naming a changed guide or this branch; does not establish that all 207 candidate rows were judged irrelevant, since I did not read the rest.
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers each row against the tree at 5fcfed94 and at 6a59b57e, both evidence quotes and the override scan count; does not check the "Fact-check N" row numbers or the api-consistency source, which sit in reports I was told not to read." · r3: "Covers the scan counts for pass 1's range, both quotes and the list of files outside `docs/`; does not establish "No prior overrides matched", because the 207 rows were not re-judged."
+
+Output: "207 of 1189 rows ... range main...5fcfed94, 3 changed paths, 1 commits". The only row naming a changed guide (log line 92) concerns another branch's commit-message labels.
+
+Command: `python3 scripts/override-log-prefilter.py --range main...5fcfed94`; exit 0; 2026-12-25T22:05:32Z.
+
+**Evidence:** `SCRATCH/prefilter.txt`
+
+---
+
+## Claim 4: "Every agent followed its installed skill file. The shared review text went to each agent as one file to read"
+
+**Location:** `docs/reviews/code-review-rubric-2026-12-25-subagent-briefs-push-back.md:8`
+**Type:** Behavioral
+**Verdict:** Unverifiable
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers only that the repo holds no record of this; does not suggest the statement is false.
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=— · r2=Unverifiable · r3=Unverifiable
+**Replicate annotations:** r3: "Covers only that these cannot be checked from what this run may read; does not suggest that they are wrong."
+
+This describes how the earlier pass was run. Checking it needs that session's dispatch transcripts (paraphrased — no quote available because the claim is about events outside the repo).
+
+**Evidence:** `docs/reviews/code-review-rubric-2026-12-25-subagent-briefs-push-back.md:8`
+
+---
+
+## Claim 5: Research doc, "What exists": the guide's structure, the index line, where the draft is
+
+**Location:** `docs/working/research-2026-12-25-subagent-briefs-push-back.md:10-12`
+**Type:** Architectural / Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the structure and that the draft exists; does not judge the draft.
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers the structure listed; does not assess the content of the unchanged sections." · r2: "Covers the guide's structure, the single index line and the draft at aac00752; does not assess the draft's own claims."
+
+- The guide has one worked example with "Why this works:" (`:22`, `:40`), five anti-patterns (`:52` "### 1. Omitted paths" to `:88` "### 5. Missing goal preamble"), a checklist whose closing sentence counts (`:109`), and "## When to dispatch sub-agents at all" (`:111`).
+- `guides/README.md:59` is the only index line for it.
+- `git show aac00752:...` returns both files. The guide text is the first half of `brief-pushback.md`, and README items 5 and 7 are "Room to push back in briefs" and "The why in each brief".
 
 **Evidence:** `guides/sub-agent-briefing.md:7-119`, `guides/README.md:59`
 
 ---
 
-## Claim 2: The draft is `aac00752:…/brief-pushback.md` (first half) and items 5 and 7 of the `README.md` beside it
+## Claim 6: "This branch delivers the guide half ... sibling of `...loop-wrong-brief-stop.md`, which does the build-loop half"; the draft is at `aac00752:...`, first half, plus items 5 and 7
 
-**Location:** `docs/working/research-2026-12-25-subagent-briefs-push-back.md:12`
+**Location:** research doc:3, :12
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers that the files and items exist and concern this work; the wording quoted from the draft is Claim 8.
+**Scope:** Covers existence and content of the sibling brief and the draft; does not establish the sibling's progress.
 **Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers the guide's structure, the single index line and the draft at aac00752; does not assess the draft's own claims." · r3: "Covers the structure and that the draft exists; does not judge the draft."
 
-At that commit the draft opens `## For guides/sub-agent-briefing.md` and its second half is `## For the build-loop prompt`. The README has `## 5. Room to push back in briefs` and `## 7. The why in each brief` (quoted from `git show`, so there are no worktree line numbers).
+The draft's first section is headed "For `guides/sub-agent-briefing.md`". README items 5 and 7 are "Room to push back in briefs" and "The why in each brief". The sibling brief puts `guides/sub-agent-briefing.md` out of scope.
 
-**Evidence:** `aac00752:docs/working/drafts-2026-12-25-harness-comfort/brief-pushback.md`, `aac00752:docs/working/drafts-2026-12-25-harness-comfort/README.md`
+**Evidence:** `aac00752:docs/working/drafts-2026-12-25-harness-comfort/brief-pushback.md`, `docs/working/briefs/2026-12-25-loop-wrong-brief-stop.md`
 
 ---
 
-## Claim 3: The Goal-Alignment Note's `Answered: no`, `Escalate:` and `Questions I would have asked` bullets let an agent report a gap or ambiguity after doing the task; none says the task itself may be wrong
+## Claim 7: The Goal-Alignment Note's bullets "let an agent report a gap or an ambiguity after doing the task. None of them says that the task itself may be wrong."
 
-**Location:** `docs/working/research-2026-12-25-subagent-briefs-push-back.md:13`
+**Location:** research doc:13
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the note's six bullets and their rules (`:79-131`); does not establish that agents never use `Answered: no` or `Escalate` to report a bad brief in practice.
+**Scope:** Covers the six bullets and their rules in the pattern file; does not establish how agents use them in practice.
 **Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers the canonical note and its two optional-bullet sections; does not establish that an agent could not use `Escalate:` that way on its own initiative." · r3: "Covers the wording of all six bullets and their rules; does not establish that no agent ever reported a wrong brief through `Escalate:`, whose open wording would not forbid it."
 
-The note goes "at the end of its required output" (`patterns/orchestrated-review.md:81`). The bullets read `Answered: [yes / partial / no — one phrase on what was / wasn't addressed]` (`:88`), `Escalate: [what the orchestrator should action separately, or "nothing"]` (`:90`) and `Questions I would have asked: [1-3 short questions, only if scope was unclear…]` (`:91`). The two bullets RD does not name, `Out of scope` and `Decisions I made`, do not mention a wrong task either.
+The bullets include "Answered: [yes / partial / no — one phrase on what was / wasn't addressed]" and "Questions I would have asked: [1-3 short questions, only if scope was unclear...]" (`:88`, `:91`). The rules at `:99-129` concern under-specified prompts and choices between interpretations. None mentions a false premise or a wrong assignment.
 
-**Evidence:** `patterns/orchestrated-review.md:79-131`
+**Evidence:** `patterns/orchestrated-review.md:79-129`
 
 ---
 
-## Claim 4: "All 118 build briefs closed in December (`docs/working/briefs/closed/2026-12-*.md`) have a Goal or Motive heading"
+## Claim 8: "All 118 closed build briefs dated December ... have a Goal or Motive heading"
 
-**Location:** `docs/working/research-2026-12-25-subagent-briefs-push-back.md:14`
-**Type:** Configuration
-**Verdict:** Mostly accurate
+**Location:** research doc:14
+**Type:** Reference
+**Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the count, the grep's result and what the glob selects; does not establish that the content under each heading is a useful reason, nor the inference that any gap is in one-off prompts.
-**Legibility-target:** for-author
+**Scope:** Covers the count and the presence of a heading; does not establish that each heading's text gives a real reason.
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers the count and the presence of a heading; does not establish that each section states a useful reason, or that one-off prompts lack one." · r3: "Covers the count and that a heading is there; does not establish that each section states a real reason, nor the inference that any gap is in one-off prompts."
 
-The named grep lists no file, and the glob matches 118. All 118 have both headings.
+Command: `ls docs/working/briefs/closed/2026-12-*.md | wc -l; grep -LE '^## (Goal|Motive)' docs/working/briefs/closed/2026-12-*.md`, at 2026-12-25T22:04:33Z. It printed `118` and listed no file. The `grep` exit code was 1, with no file listed.
 
-The glob selects by the date in the file name, which is when the brief was written, not when it closed. Git history on main shows four briefs dated 2026-11-26 moved into `closed/` in December. They also have the headings, so the conclusion holds. Precise wording: "All 118 closed build briefs dated December".
-
-Command: `grep -LE '^## (Goal|Motive)' docs/working/briefs/closed/2026-12-*.md`; cwd: the worktree; exit 1 with no output (nothing listed); 2026-12-25T21:58:30Z.
-
-**Evidence:** `fc1/greps.txt`, `fc1/nov.txt`
+**Evidence:** `fcr1/grep.txt`
 
 ---
 
-## Claim 5: `subagent-context-delivery.bats` reads the guide (no "sub-agents cannot read the orchestrator's files" wording, no "cacheable"); `guide-index-sync.bats` needs the guide's link in `guides/README.md`
+## Claim 9: What the two named suites check
 
-**Location:** `docs/working/research-2026-12-25-subagent-briefs-push-back.md:18-19`
+**Location:** research doc:18-19
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers what the two suites assert about these two files, and that they pass at 5fcfed94; does not establish any other suite's result, or that either suite checks the new wording (neither does).
+**Scope:** Covers the assertions that read the guide and its index, and that both suites pass at this commit; does not cover the full test suite.
 **Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers the checks that read these guides and their passing at 6a59b57e; does not cover the full suite or the merge gate." · r3: "Covers what the suites assert about these two files, that both pass, and the size; does not establish that the merge gate accepts the branch (`--check` was not run)."
 
-The guide is in the suite's list, `guides/sub-agent-briefing.md` (`test/skills/subagent-context-delivery.bats:22`). The greps are `sub-?agents? cannot read|cannot read (your|the orchestrator.s) (files|filesystem)|…` and `cacheable`. The index suite tests `grep -q "($basename)" "$INDEX"`.
+- `subagent-context-delivery.bats` lists the guide in `FILES`. It refuses `sub-?agents? cannot read|cannot read (your|the orchestrator.s) (files|filesystem)|...` and `cacheable`.
+- `guide-index-sync.bats` requires `grep -q "($basename)" "$INDEX"` for each guide.
 
-Command: `timeout 100 bats test/skills/subagent-context-delivery.bats test/guide-index-sync.bats`; cwd: the worktree; exit 0, `1..10`, all ok; 2026-12-25T21:57:11Z.
+Command: `timeout 100 bats test/skills/subagent-context-delivery.bats test/guide-index-sync.bats`, exit 0, 2026-12-25T22:04:32Z, 10 of 10 ok.
 
-**Evidence:** `test/skills/subagent-context-delivery.bats:17-51`, `test/guide-index-sync.bats:14-45`, `fc1/bats.txt`
+**Evidence:** `test/skills/subagent-context-delivery.bats:17-51`, `test/guide-index-sync.bats:14-46`, `fcr1/bats.txt`
 
 ---
 
-## Claim 6: `loop_prompt` in `scripts/build-loop.sh` "already lists named reasons to stop"
+## Claim 10: The change stays within `Paths:`; the guide grows by at most about 25 lines; "Size: under 20 lines"
+
+**Location:** research doc:20, :73
+**Type:** Configuration
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers changed paths and line counts at 6a59b57e; does not run the merge gate.
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers the checks that read these guides and their passing at 6a59b57e; does not cover the full suite or the merge gate." · r3: "Covers what the suites assert about these two files, that both pass, and the size; does not establish that the merge gate accepts the branch (`--check` was not run)."
+
+`git diff --numstat main...HEAD` gives 12 added and 3 removed for the guide, and 1 and 1 for the index. The guide's net growth is 9 lines. The three `docs/reviews/` files are not on the `Paths:` line. The dev-cycle skill says that is intended: "never one under `docs/reviews/`: the brief's own reviews land unlisted" (`skills/dev-cycle/SKILL.md`, step 8). The brief's status line is still `open`, which its criterion 10 leaves to the merging change.
+
+**Evidence:** `docs/working/briefs/2026-12-25-subagent-briefs-push-back.md`, `skills/dev-cycle/SKILL.md:1155-1185`
+
+---
+
+## Claim 11: "The build-loop prompt (`loop_prompt` in `scripts/build-loop.sh`) already lists named reasons to stop."
 
 **Location:** `docs/working/research-2026-12-25-subagent-briefs-push-back.md:24`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the list of stop conditions only; does not establish that the loop prompt asks for evidence with a stop. It asks for a `REASON`, so "ask for evidence" is true of the guide's line and not of this prior art.
-**Legibility-target:** for-author
+**Scope:** Covers the list of stop reasons; does not say that the loop prompt asks for evidence (it asks for a short REASON), since that half of the sentence describes the guide's line.
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers the presence of a named list; does not establish that the list is exhaustive, since other passages of the prompt add stops (a missing workflow file, an unresolvable conflict, a wait over 30 minutes)." · r2: "Covers the named stop reasons; does not establish that the loop prompt asks for evidence (it asks for a short REASON), so "ask for evidence" describes the guide's line only."
 
-`scripts/build-loop.sh:2494` reads: `on a stop condition: adding a dependency, a symlink on a self-merge brief, an edit these rules forbid, or a --check refusal you cannot fix within Paths:.` It requires "REASON (1 to 120 printable ASCII characters…)". No evidence requirement appears in the function (paraphrased — no quote available because this is an absence, checked by reading `:2473-2499` in full).
+`scripts/build-loop.sh:2494`: "on a stop condition: adding a dependency, a symlink on a self-merge brief, an edit these rules forbid, or a --check refusal you cannot fix within Paths:". Other lines add an unreadable workflow (`:2480`), an unresolvable conflict (`:2495`) and a wait past 30 minutes (`:2496`). None is a false premise.
 
 **Evidence:** `scripts/build-loop.sh:2473-2499`
 
 ---
 
-## Claim 7a: FP-085 is "a clause about uniform prompts that was read as licence for thin ones"; the grep's other hits are FP-016, 031, 076, 091, 212, 213, 219, 226
+## Claim 12: The failure-pattern grep, its hits and their topics; what FP-085 says
 
 **Location:** `docs/working/research-2026-12-25-subagent-briefs-push-back.md:28-30`
-**Type:** Reference
+**Type:** Behavioral / Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the exact hit list and FP-085's meaning; does not establish that these search terms were the best ones.
+**Scope:** Covers the hit list and each hit's topic; does not establish that no entry outside this grep is relevant.
 **Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers the hit list and the one-line topics against each entry's symptom text; does not cover the commits or docs the entries reference." · r2: "Covers the hit list and the one-line topic given for each; does not establish that no other library entry is relevant."
 
-FP-085 is `symptom:k3-uniformity-clause-read-as-license-for-lean-briefs … ref:8f49ed6` (`docs/failure-patterns.md:228`). That commit's message says "the k=3 uniformity clause was read as license for lean generic replicate briefs". The grep returns exactly the nine entries RD names.
+The grep returns FP-016, 031, 076, 085, 091, 212, 213, 219 and 226: FP-085 plus exactly the eight listed.
 
-Command: `grep -inE 'sub-?agent|brief|premise|prompt|guides?/' docs/failure-patterns.md`; cwd: the worktree; exit 0; 2026-12-25T21:58:30Z. The log pipes it through a second grep that trims each line.
+FP-085 (`docs/failure-patterns.md:228`) reads "k3-uniformity-clause-read-as-license-for-lean-briefs". Its commit 8f49ed6 says the "uniformity clause was read as license for lean generic replicate briefs".
 
-**Evidence:** `docs/failure-patterns.md:228`, `fc1/greps.txt`
+| Topic in the doc | Entry and its symptom text |
+|---|---|
+| Test network calls | FP-016 "test-makes-live-llm-call" |
+| Download checks | FP-031 "sdk-download-unverified" |
+| Permissions | FP-076 "headless-read-confined-to-cwd", FP-219 "hang ... on a hook-ask nobody sees" |
+| Pricing notes | FP-091 "stale-pricing-note" |
+| Brief bookkeeping | FP-212 (which briefs are marked review), FP-213 ("git-mv-of-a-brief") |
+| Skill-file copy | FP-226 "briefed-their-reviewers-with-the-reviewed-worktrees-own-skill-files" |
 
----
-
-## Claim 7b: Those other hits "match on a word only and concern test network calls, download checks, permissions, pricing notes and brief bookkeeping"
-
-**Location:** `docs/working/research-2026-12-25-subagent-briefs-push-back.md:30`
-**Type:** Reference
-**Verdict:** Mostly accurate
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** Covers the one-line entries; the research docs behind them were not read.
-**Legibility-target:** for-author
-
-Seven of the eight fit a named category: 016 test network, 031 download, 076 and 219 permissions, 091 pricing, 212 and 213 brief handling.
-
-FP-226 fits none. It is about what sub-agent briefs contained: `build-loops-briefed-their-reviewers-with-the-reviewed-worktrees-own-skill-files` (`docs/failure-patterns.md:369`). It is not about pushing back, so leaving it aside is still consistent. Precise version: add "and which copy of a skill file a reviewer's brief names (FP-226)".
-
-**Evidence:** `docs/failure-patterns.md:159`, `:174`, `:219`, `:234`, `:355-356`, `:362`, `:369`
+**Evidence:** `docs/failure-patterns.md:159`, `:174`, `:219`, `:228`, `:234`, `:355-356`, `:362`, `:369`, E2 `greps.txt`
 
 ---
 
-## Claim 8: The draft said "say so and stop there"
+## Claim 13: Design choices: the draft's wording, the guide's wording and what the brief asks
 
-**Location:** `docs/working/research-2026-12-25-subagent-briefs-push-back.md:36`
+**Location:** `docs/working/research-2026-12-25-subagent-briefs-push-back.md:36-38`
 **Type:** Reference
-**Verdict:** Mostly accurate
+**Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the quotation; does not judge the choice between the two wordings.
-**Legibility-target:** for-author
+**Scope:** Covers the quoted draft and guide text and the substance of criterion 3; the two phrases attributed to the brief are condensed, not verbatim.
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers the quotation and the brief's request; does not judge the design choice." · r3: "Covers the checkable facts only; does not judge the rationale, the predictions or the rollback, which concerns a merge that does not exist yet."
 
-The draft reads "say so with your evidence and stop there". RD's quotation marks drop "with your evidence" with no ellipsis, which could suggest the draft did not ask for evidence. The commit message's shorter quote, "stop there", is exact.
+- Draft: "say so with your evidence and stop there".
+- Guide `:18`: "say so in place of the answer, with your evidence".
+- Brief, criterion 3: "check its evidence before sending the brief again, and not to send the same brief with firmer wording".
+- Guide `:20` has both outcomes in one sentence: "If the evidence holds, fix or drop the brief; if it doesn't, send it back with what you found."
 
-**Evidence:** `aac00752:docs/working/drafts-2026-12-25-harness-comfort/brief-pushback.md`
+**Evidence:** `guides/sub-agent-briefing.md:18-20`, `docs/working/briefs/2026-12-25-subagent-briefs-push-back.md`
 
 ---
 
-## Claim 9a: "**15 files** hold a prompt template, or a list of what each dispatched prompt must contain" (searched `skills/`, `workflows/`, `patterns/`, `guides/`, `scripts/`, `hooks/`, `global-instructions/`)
+## Claim 14: The "What it holds" column, for each of the 16 rows
+
+**Location:** `docs/working/research-2026-12-25-subagent-briefs-push-back.md:46-61`
+**Type:** Architectural
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers that each file holds what its row says; the "six of the others cite" clause in the first row is Claim 12.
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers all 16 rows, each opened at its dispatch passage and holding what its row says, and a separate keyword search of the seven directories; does not establish that no file with unusual wording was missed." · r2: "Covers all 16 rows against the relevant part of each file; does not establish that the list is complete (12b)."
+
+| File | Text found |
+|---|---|
+| `patterns/orchestrated-review.md` | "#### Goal preamble" (`:33`), "Goal-Alignment Note" (`:81-93`) |
+| `skills/code-review/SKILL.md` | fact-check dispatch steps; "For each critic agent, you MUST:" |
+| `skills/draft-review/SKILL.md` | "For each fact-check agent, you MUST:"; "For each critic agent instance, you MUST:" |
+| `skills/matrix-analysis/SKILL.md` | numbered prompt parts, "Score all items on the "<criterion>" criterion" (`:170-240`) |
+| `skills/constraints-builder/references/reader-brief.md` | "## The brief (send verbatim)" (`:62`) |
+| `skills/reader-testing/references/reader-brief.md` | "Send this to each reader subagent **verbatim**" (`:3`) |
+| `skills/reader-testing/references/grader-brief.md` | "Send this to one fresh subagent per round" (`:3`) |
+| `skills/reader-testing/references/verifier-brief.md` | "Send this to one fresh subagent per batch" (`:3`) |
+| `skills/dev-cycle/SKILL.md` | "Every subagent brief this cycle writes ... and every build brief (step 8) says so" (`:38-40`), and step 8's list of brief lines |
+| `workflows/codebase-onboarding.md` | "**Sub-agent briefing template.**" (`:82`) |
+| `workflows/task-decomposition.md` | "The canonical 3-line shape", then two examples |
+| `workflows/spike.md` | "prepend the [3-line preamble] ... to each dispatch" (`:142`) |
+| `workflows/parallel-worktrees.md` | "**Focused brief**: the item, its workflow, acceptance criteria, and any constraints" (`:34`) |
+| `guides/task-decomposition-examples.md` | three sub-agent briefings (`:31-38`) |
+| `guides/parallel-sessions.md` | "Each session gets a self-contained prompt ... Include:" plus an example (`:23-47`); "a guide for the human developer" (`:3`) |
+| `scripts/build-loop.sh` | `loop_prompt()` (`:2473`); the sibling brief's criterion 1 is "The prompt's stop conditions gain one" |
+
+**Evidence:** the files and lines in the table, `docs/working/briefs/2026-12-25-loop-wrong-brief-stop.md`
+
+---
+
+## Claim 15: "**16 files** hold a prompt template, or a list of what a prompt for another agent or session must contain"
 
 **Location:** `docs/working/research-2026-12-25-subagent-briefs-push-back.md:42`
 **Type:** Architectural
-**Verdict:** Incorrect
+**Verdict:** Mostly accurate
 **Confidence:** Medium
 **Verification mode:** static
-**Scope:** Covers completeness of the list under RD's own definition and search directories; does not establish that 16 is the final number, since borderline files depend on how the definition is read.
+**Scope:** Covers my own search of the seven named directories against the doc's stated definition; does not claim the unlisted file needs the line.
 **Legibility-target:** for-author
+**Replicate verdicts:** r1=Mostly accurate · r2=Mostly accurate · r3=Verified
+**Replicate annotations:** r1: "Covers all 16 rows, each opened at its dispatch passage and holding what its row says, and a separate keyword search of the seven directories; does not establish that no file with unusual wording was missed." · r3: "Covers the table's 16 rows and my own search of the seven named directories under the doc's definition; does not establish the count under a wider one (any file that mentions a dispatch), nor that the author "read the hits"."
 
-`guides/parallel-sessions.md` meets both halves of the definition, sits in a searched directory, and is in neither the table nor the "Left out of the count" paragraph. Its section `## Writing good task prompts` (`:23`) says:
+One file meets the definition's second half and is neither listed nor in the "Left out of the count" paragraph: `workflows/divergent-design.md`. Its matrix-calibration step says what the scoring sub-agents' prompts must hold (`:213`):
 
-> Each session gets a self-contained prompt. […] Include:
-> - What to implement (specific and concrete)
-> - Which workflow to follow […]
-> - What "done" looks like (acceptance criteria)
-> - Any constraints […]
+> "Pass each candidate's short name, its step-3 compatibility-matrix row, and its one-line description as the item context in the prompt ... so everything they score on must be in the prompt."
 
-A complete example prompt in a fenced block follows. The section then says "the same prompt can be a build brief" (`:49`), a kind of prompt RD counts for `skills/dev-cycle/SKILL.md`. (The list is abridged; the section continues to the "How many sessions" heading — read.)
+(excerpt is from one bullet; the section continues to `:218` — read)
 
-Confidence is Medium because a reader could limit "dispatched" to agent-launched sub-agents. RD does not state that limit.
+It is a borderline case. The step supplies inputs to `matrix-analysis`, whose own prompt list is counted, so a push-back line there would add nothing. The count is right if such inputs are excluded.
 
-Fix: add the row and make the count 16 (then "15 of the 16" at RD:103), or name the file as left out and say why.
+**Precise version:** keep 16 and add `workflows/divergent-design.md` to the "Left out" paragraph, "whose matrix step feeds `matrix-analysis`'s prompts". I found no other omission.
 
-Borderline files I would not count, listed so the author can decide:
-- `workflows/divergent-design.md:213-215` says what to pass in `matrix-analysis` prompts, but that skill holds the template.
-- `global-instructions/CLAUDE.md:57` says only "a focused brief" and points to `workflows/parallel-worktrees.md`.
-- `skills/constraints-builder/SKILL.md` and `skills/reader-testing/SKILL.md` point to brief files already listed.
-- `scripts/dd-cross-model-sweep.py` takes a prompt file as an argument and holds none.
-
-**Evidence:** `guides/parallel-sessions.md:23-49`, `workflows/divergent-design.md:207-218`, `global-instructions/CLAUDE.md:49-60`, `scripts/dd-cross-model-sweep.py:27-39`
+**Evidence:** `workflows/divergent-design.md:207-218`, `docs/working/research-2026-12-25-subagent-briefs-push-back.md:42`, `:65`
 
 ---
 
-## Claim 9b: Each of the 15 listed files holds what its row says
+## Claim 16: "None has such a line. None was changed."; `parallel-worktrees.md` is "the only one of these files that points to the guide"; "15 of the 16 template files not pointing to the guide"
 
-**Location:** `docs/working/research-2026-12-25-subagent-briefs-push-back.md:44-60`
+**Location:** `docs/working/research-2026-12-25-subagent-briefs-push-back.md:42`, `:58`, `:105`
 **Type:** Architectural
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the "What it holds" descriptions, except "most of the others cite" in the first row (Claim 9c) and the link statement in the `parallel-worktrees` row (Claim 9e); the two review skills and dev-cycle were read at their dispatch or brief-writing sections, not end to end.
+**Scope:** Covers the 16 files at HEAD; does not count nearby permissions such as "Insufficient information" in matrix-analysis or a build loop's blocked marker, which are not about a wrong brief.
 **Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers wording that lets a dispatched agent say its brief is wrong, and references to `sub-agent-briefing`, in the 16 files; does not cover prompts composed at run time." · r2: "Covers all 16 files by search; does not establish that all six cite both parts of the pattern (onboarding cites the Goal-Alignment Note but not the goal preamble)."
 
-- `skills/matrix-analysis/SKILL.md`: "For each criterion sub-agent, include in the prompt:"
-- `skills/code-review/SKILL.md:915`: "For each critic agent, you MUST:"
-- `skills/draft-review/SKILL.md:188`, `:257`: the fact-check and critic equivalents
-- `skills/constraints-builder/references/reader-brief.md`: "## The brief (send verbatim)"
-- `skills/reader-testing/references/reader-brief.md:3`: "Send this to each reader subagent **verbatim**"
-- `grader-brief.md` and `verifier-brief.md`: "Send this to one fresh subagent per round" and "…per batch"
-- `skills/dev-cycle/SKILL.md:38-40`: "Every subagent brief this cycle writes […] and every build brief (step 8) says so"; step 8 (`:1141`) lists a build brief's parts
-- `workflows/codebase-onboarding.md:82`: "**Sub-agent briefing template.**"
-- `workflows/task-decomposition.md:94-117`: the preamble with example dispatches
-- `workflows/spike.md:138-145`: preamble and note "to each dispatch"
-- `workflows/parallel-worktrees.md:34`: "**Focused brief**: the item, its workflow, acceptance criteria, and any constraints"
-- `guides/task-decomposition-examples.md:29-38`: three example prompts
-- `scripts/build-loop.sh:2473`: `loop_prompt()`. The sibling brief's criterion 1 covers its stop conditions.
+- A search of the 16 files for premise, push back, "looks wrong" and "wrong brief" hits only `skills/draft-review/SKILL.md:333-347`, which is about the premises of critics' arguments (paraphrased — no quote available because the claim covers absence).
+- `sub-agent-briefing` occurs in one of the 16: `workflows/parallel-worktrees.md:34`, "See `guides/sub-agent-briefing.md`". It is a code-span path, not a link, so "points to" is the right wording.
+- None of the 16 is in the branch's diff.
 
-**Evidence:** the locations above, `docs/working/briefs/2026-12-25-loop-wrong-brief-stop.md:17-19`
+**Evidence:** `workflows/parallel-worktrees.md:34`, `skills/draft-review/SKILL.md:333-347`
 
 ---
 
-## Claim 9c: `patterns/orchestrated-review.md` holds the preamble and note "that most of the others cite"
+## Claim 17: "The goal preamble and Goal-Alignment Note that six of the others cite (code-review, draft-review, matrix-analysis, onboarding, task decomposition, spike)"
 
-**Location:** `docs/working/research-2026-12-25-subagent-briefs-push-back.md:46`
-**Type:** Architectural
-**Verdict:** Incorrect
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers citations among the other 14 listed files; does not refute "one line here has the widest reach", which still holds within the list (six citing files, more than any other listed file has).
-**Legibility-target:** for-author
-
-Six of the other 14 cite it: `skills/code-review/SKILL.md`, `skills/draft-review/SKILL.md`, `skills/matrix-analysis/SKILL.md`, `workflows/codebase-onboarding.md`, `workflows/task-decomposition.md` and `workflows/spike.md`.
-
-The other eight have no occurrence of `orchestrated-review`, "goal preamble" or "Goal-Alignment": the constraints-builder reader brief, the three reader-testing briefs, `skills/dev-cycle/SKILL.md`, `workflows/parallel-worktrees.md`, `guides/task-decomposition-examples.md` and `scripts/build-loop.sh` (paraphrased — no quote available because these are per-file grep counts, zero for the eight).
-
-This matters because RD:103 names this pattern file as the place the line would belong. A line there would not reach those eight. Fix: "that six of the others cite".
-
-**Evidence:** `skills/code-review/SKILL.md`, `skills/draft-review/SKILL.md:189`, `skills/matrix-analysis/SKILL.md`, `workflows/codebase-onboarding.md:95`, `workflows/task-decomposition.md:96-99`, `workflows/spike.md:140-143`
-
----
-
-## Claim 9d: "None has such a line. None was changed."
-
-**Location:** `docs/working/research-2026-12-25-subagent-briefs-push-back.md:42`
-**Type:** Architectural
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** Covers the 15 listed files, by wording search plus reading their dispatch sections; an unusual phrasing in an unread part of the longest skills could be missed.
-**Legibility-target:** for-orchestrator-synthesis
-
-A search for "premise", "looks wrong", "is wrong", "push back", "doesn't fit", "wrong question" and similar found no permission for a dispatched agent to call its brief wrong (paraphrased — no quote available because this is an absence). The nearest hit is `workflows/spike.md:126`, "**Wrong question.** You discover the spike is answering a different question…". It addresses whoever runs the spike, not a dispatched sub-agent. The branch changes only RD, `guides/README.md` and `guides/sub-agent-briefing.md`.
-
-**Evidence:** `workflows/spike.md:122-126`, `git diff --name-only main...HEAD`
-
----
-
-## Claim 9e: `workflows/parallel-worktrees.md` is "the only one of these files that links the guide"; "14 of the 15 template files not linking the guide"
-
-**Location:** `docs/working/research-2026-12-25-subagent-briefs-push-back.md:58` (also `:103`)
+**Location:** research doc:46
 **Type:** Reference
-**Verdict:** Verified
+**Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the 15 listed files; the "14 of the 15" figure changes if Claim 9a's fix adds a file (`guides/parallel-sessions.md` does not link the guide either).
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers which of the other 15 files cite the pattern file and which part; does not cover citing files outside the table.
+**Legibility-target:** for-author
+**Replicate verdicts:** r1=Mostly accurate · r2=Verified · r3=Mostly accurate
+**Replicate annotations:** r2: "Covers all 16 files by search; does not establish that all six cite both parts of the pattern (onboarding cites the Goal-Alignment Note but not the goal preamble)." · r3: "Covers which of the 15 other files reference the pattern and which of its two parts; does not establish that agents dispatched from them see a line added to the pattern file."
 
-`workflows/parallel-worktrees.md:34`: "See `guides/sub-agent-briefing.md`." It names the path in backticks, not as a Markdown link. Outside `docs/`, the only other files naming the guide are `guides/README.md` and `test/skills/subagent-context-delivery.bats`.
+Exactly those six cite `patterns/orchestrated-review.md`, and the other nine do not. Five cite both the preamble and the note. `workflows/codebase-onboarding.md` cites the pattern in general and the note only: "`Goal-Alignment Note`: per the [orchestrated review pattern](...#goal-alignment-self-report)" (`:95`). Its template opens with an onboarding-intent paragraph instead of the goal preamble (`:84`). So a line added to the preamble section would not reach onboarding through its citation. The precise version is "six cite this file; all six the note, five the preamble too".
 
-**Evidence:** `workflows/parallel-worktrees.md:34`, `guides/README.md:59`, `test/skills/subagent-context-delivery.bats:22`
+**Evidence:** `workflows/codebase-onboarding.md:7`, `workflows/codebase-onboarding.md:82-95`, `workflows/spike.md:140-143`, `workflows/task-decomposition.md:96-99`, `skills/code-review/SKILL.md:300`, `skills/code-review/SKILL.md:550`, `skills/draft-review/SKILL.md:189`, `skills/draft-review/SKILL.md:208`, `skills/matrix-analysis/SKILL.md:166`, `skills/matrix-analysis/SKILL.md:232`
 
 ---
 
-## Claim 10: Left out: `lite-review.py` and `cross-model-review.py` ("a model with no tools and a fixed answer format"), the test runners under `test/skills/`, and `ai-personas-critique` ("whose preamble the same session fills in for itself")
+## Claim 18: "Left out of the count": lite-review.py, cross-model-review.py, the test runners, ai-personas-critique
 
-**Location:** `docs/working/research-2026-12-25-subagent-briefs-push-back.md:64`
+**Location:** `docs/working/research-2026-12-25-subagent-briefs-push-back.md:65`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the reasons given for the named exclusions; does not establish that the exclusion list is complete (Claim 9a).
+**Scope:** Covers no tools, the fixed answer format and the inline preamble; does not judge whether leaving them out is the right choice.
 **Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers the no-tools prompts and the inline personas; does not establish what a parent orchestrator sends when it dispatches the personas skill itself." · r2: "Covers the two scripts and the personas skill; the `test/skills/` runners were not opened, and the paragraph's completeness is 12b."
 
-- `scripts/lite-review.py:251` passes `"--tools", ""`, and its prompts say "Output format, exactly:".
-- `scripts/cross-model-review.py:12` says "the model gets NO tools". Its templates say "You cannot run commands or read files" (`:94`), and its judge prompt says "Answer with exactly YES or NO" (`:130`).
-- `skills/ai-personas-critique/SKILL.md`, Step 5: "Personas run inline in a single pass".
+- `scripts/lite-review.py:251` passes `"--tools", ""`, and its prompts say "Output format, exactly:" (`:116`, `:131`).
+- `scripts/cross-model-review.py:12` says "the model gets NO tools", and `:94` has the same format wording.
+- `skills/ai-personas-critique/SKILL.md`: "Personas run inline in a single pass", each opening "with the canonical goal preamble".
+- `test/skills/generate-reports.bash` is a runner there.
 
-**Evidence:** `scripts/lite-review.py:107-150`, `:242-260`, `scripts/cross-model-review.py:12`, `:94-130`, `skills/ai-personas-critique/SKILL.md:115-165`
+**Evidence:** `scripts/lite-review.py:110-140`, `scripts/lite-review.py:242-255`, `scripts/cross-model-review.py:12`, `scripts/cross-model-review.py:94`, `skills/ai-personas-critique/SKILL.md:117-135`
 
 ---
 
-## Claim 11: The guide grows by at most about 25 lines and the change stays within `Paths:`; "Size: under 20 lines"
+## Claim 19: Plan and dev-cycle details (no room in `Paths:` for a plan file; the guide's installed copy follows at the next install; the two transcript search strings)
 
-**Location:** `docs/working/research-2026-12-25-subagent-briefs-push-back.md:20`, `:72`
-**Type:** Configuration
+**Location:** research doc:73-78, :103
+**Type:** Configuration / Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the diff at 5fcfed94, with "size" read as the guide and index edits, not the 112-line research doc.
+**Scope:** Covers the `Paths:` line, the install source list and the match between search strings and guide text; does not run an install or a revert.
 **Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers the diff's size and paths and that the installer's source list includes `guides`; does not establish that an install or the revert command was run." · r3: "Covers the checkable facts only; does not judge the rationale, the predictions or the rollback, which concerns a merge that does not exist yet."
 
-`git diff --numstat` gives `12 3 guides/sub-agent-briefing.md` (net +9) and `1 1 guides/README.md`. That is 13 added and 4 removed lines, 17 in all. All three changed files are on the brief's `Paths:` line.
+- `Paths:` names the brief, the research doc, `guides/README.md` and the guide, and no plan file.
+- `CLAUDE_HOME_SRC=(global-instructions/CLAUDE.md skills workflows guides patterns hooks scripts)` (`devcontainer-config/install.sh:146`) includes `guides`.
+- "brief itself looks wrong" occurs in the paste line (`:18`), and "this brief looks wrong" in the worked example (`:38`).
 
-**Evidence:** `docs/working/briefs/2026-12-25-subagent-briefs-push-back.md:34`, `git diff --numstat main...HEAD`
+**Evidence:** `devcontainer-config/install.sh:146`, `guides/sub-agent-briefing.md:18`, `guides/sub-agent-briefing.md:38`
 
 ---
 
-## Claim 12: "Six elements of a well-formed sub-agent prompt (goal preamble, exact paths, specific questions, output shape, output destination, room to push back), one worked example, and an anti-pattern catalog"
+## Claim 20: The guide and index agree on six elements
 
-**Location:** `guides/README.md:59`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers names, order and count against the guide.
-**Legibility-target:** for-orchestrator-synthesis
-
-The guide's items 1 to 6 are bolded **Goal preamble**, **Exact paths**, **Specific questions**, **Output shape**, **Output destination** and **Room to push back** (`guides/sub-agent-briefing.md:11-16`), in that order.
-
-**Evidence:** `guides/README.md:59`, `guides/sub-agent-briefing.md:7-16`
-
----
-
-## Claim 13: Heading, list, checklist and closing sentence all say six
-
-**Location:** `guides/sub-agent-briefing.md:7`, `:101-109`
+**Location:** `guides/README.md:59`, `guides/sub-agent-briefing.md:7-16`, `guides/sub-agent-briefing.md:101-109`
 **Type:** Invariant
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the guide, its index line and a repo-wide search for "five/six elements" and "first five/six"; the only leftover "five" about this guide is the brief describing the pre-change state.
+**Scope:** Covers the heading, list, checklist, closing sentence and index line, plus a repo search for leftover "five"; does not cover the installed copy, which changes at the next install.
 **Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers the count, names and order in the index line, heading, numbered list, checklist and closing sentence; does not establish that prompts written elsewhere follow the six elements." · r2: "Covers the heading, list, checklist, closing sentence and index line, and the rest of the repo outside `docs/`, `runs/` and `archive/`; does not cover historical text in those three."
 
-The heading is `## The six elements of a well-formed prompt` (`:7`). The checklist's first six boxes are the six elements in order, and the optional do-not list is seventh (`:101-107`). Then: `If any of the first six are missing, expect proportionally worse output.` (`:109`). No other file outside `docs/`, `runs/` and `archive/` states a count for this guide (paraphrased — no quote available because this is an absence of grep hits).
+- "## The six elements" is followed by six items. The checklist has the same six in the same order, then "**Do-not list** (optional)", so "the first six" is right.
+- The index names the same six in order.
+- Outside `docs/`, no text still says this guide has five elements. In `docs/working/`, only the branch's own brief does, describing the state before the change.
 
-**Evidence:** `guides/sub-agent-briefing.md:7-16`, `:97-109`
+**Evidence:** `guides/sub-agent-briefing.md:7-16`, `guides/sub-agent-briefing.md:97-109`, `guides/README.md:59`
 
 ---
 
-## Claim 14: The paste line, the reader's paragraph, the worked example and the checklist agree, and the example's new paragraph is "tied to this brief's own premise"
+## Claim 21: The paste line, the reader's paragraph, the worked example and the checklist say the same thing, and the new paragraph fits its example
 
 **Location:** `guides/sub-agent-briefing.md:16-20`, `:38`, `:46`, `:106`
-**Type:** Behavioral
+**Type:** Invariant
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers consistency of the text; does not establish the behavioural statements ("it tends to force an answer that fits the question", "gets a more useful answer than the question alone"), which are advice that nothing in the repo measures.
+**Scope:** Covers consistency within the guide; does not establish the guide's behavioural predictions ("tends to force an answer that fits", a "more useful answer"), which are advice.
 **Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers consistency of the four passages and fit with the example's own goal; does not establish that agents act on the line." · r2: "Covers consistency between the passages; does not establish the predicted effect on agents (such as "tends to force an answer"), which is guidance rather than a repo fact, and the example omits the "criteria conflict" trigger."
 
-| Point | Paste line `:18` | Worked example `:38` |
-|---|---|---|
-| Where it goes | "in place of the answer" | "in place of the answers" |
-| Evidence | "with your evidence" | "with file:line evidence" |
-| Acceptable | "a complete and useful result" | "that is a complete result" |
-| Part wrong | "do the sound part and name the rest" | "answer the others and name it" |
-| Hard work | "doesn't make a brief wrong" | "doesn't make the brief wrong" |
+- The paste line and the example share all five points: what counts as wrong, evidence "in place of the answer(s)", a complete result, do the sound part and name the rest, and hard or tedious work doesn't count.
+- The example gives one tailored trigger ("each route does its own auth and there is no shared pipeline") where the paste line lists three. "For example" signals that.
+- The trigger fits the example's Goal line, "how the existing auth pipeline works" (`:24`), and the "Why this works" bullet describes it correctly.
+- The checklist repeats element 6's phrase.
+- The reader's paragraph covers what the caller does next and contradicts none of this.
 
-The example's premise is "how the existing auth pipeline works" (`:24`), and the new paragraph supposes "there is no shared pipeline to follow" (`:38`). The reader's paragraph starts from that evidence: "check its evidence before you send the brief again" (`:20`). The checklist line (`:106`) is shorter and does not mention evidence, but it does not conflict.
-
-**Evidence:** `guides/sub-agent-briefing.md:9-46`, `:97-109`
+**Evidence:** `guides/sub-agent-briefing.md:16-46`, `guides/sub-agent-briefing.md:106`
 
 ---
 
-## Claim 15a: The commit message, apart from its file count
+## Claim 22: Commit 5fcfed94: "The research doc lists the 15 files whose prompt templates would need the line"
 
-**Location:** commit `5fcfed94`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the sixth element, line to paste, reader paragraph, worked example, checklist, index line, "none is changed" and both Notes; the count is Claim 15b.
-**Legibility-target:** for-orchestrator-synthesis
-
-Each named edit is in the diff (`guides/sub-agent-briefing.md:16`, `:18`, `:20`, `:38`, `:106`; `guides/README.md:59`). The subject's "short prompts carry the reason" is `:11`, "Short one-off prompts need it too". The Notes match: the guide says "in place of the answer" and the draft said "stop there".
-
-**Evidence:** `guides/sub-agent-briefing.md:11-20`, `:38`, `:106`, `guides/README.md:59`
-
----
-
-## Claim 15b: "The research doc lists the 15 files whose prompt templates would need the line"
-
-**Location:** commit `5fcfed94`
+**Location:** commit 5fcfed94, message body
 **Type:** Reference
 **Verdict:** Incorrect
-**Confidence:** Medium
+**Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the count as a statement about the repo; that the doc lists 15 rows is true.
-**Legibility-target:** for-author
+**Scope:** Covers the number as a count of the repo's template files; does not affect the current research doc, which says 16.
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Incorrect · r2=Stale · r3=Incorrect
+**Replicate annotations:** r2: "Covers the number in the message against the doc then and now; does not call for a history rewrite." · r3: "Covers the number as a statement of how many files qualify; the doc in that commit did list 15, so only the total is wrong."
 
-"The 15 files" repeats Claim 9a's undercount, which omits `guides/parallel-sessions.md:23-49`. The phrase is also stronger than RD:62, which says "Not every one of these would gain from it."
+The doc at that commit did list 15, but `guides/parallel-sessions.md` also qualifies: "Each session gets a self-contained prompt. ... Include:" followed by a list and an example prompt. This is rubric row A1. Commit 6a59b57e corrects it: "it is 16 files, not the 15 that the first commit's message says". Nothing is left to fix short of rewriting history.
 
-The build loop may only add commits, so the message itself stays. Correcting the research doc, and giving the right count in the fix commit, is the available remedy.
+**Evidence:** `guides/parallel-sessions.md:27-50`, commit 6a59b57e
 
-**Evidence:** `guides/parallel-sessions.md:23-49`, `docs/working/research-2026-12-25-subagent-briefs-push-back.md:42-64`
+---
+
+## Claim 23: The rest of commit 5fcfed94's message
+
+**Location:** commit `5fcfed94`, message body
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the listed guide changes, "none is changed" and the wording note; does not cover the file count (17a).
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers the described edits, "none is changed", the draft wording, the correction to 16, "Six of them", the row list and "17 code lines"; "The guide itself had no findings" is checked against the rubric only, not the pass-1 reports." · r3: "Covers the sixth element, reader's paragraph, example, checklist, index line, "none is changed" and the two Notes; does not cover the count (18a)."
+
+The sixth element, paste line, reader's paragraph, worked example, checklist and index line are all in that commit's diff. The draft said "stop there" and the guide says "in place of the answer".
+
+**Evidence:** `guides/sub-agent-briefing.md:16-20`, `:38`, `:106`, `guides/README.md:59`
+
+---
+
+## Claim 24: 6a59b57e's message: no findings on the guide; 16 not 15; "Six of them, not most, cite the orchestrated-review pattern"; "rubric rows A1, A2 and C1 to C4"; "17 code lines"; critics skipped
+
+**Location:** commit `6a59b57e`, message body
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the message against the rubric and the diff; does not establish that pass 1 should have found nothing in the guide.
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers the described edits, "none is changed", the draft wording, the correction to 16, "Six of them", the row list and "17 code lines"; "The guide itself had no findings" is checked against the rubric only, not the pass-1 reports." · r2: "Covers the 15-to-16 correction, "Six of them, not most", the row list, the size and the skipped critics; "The guide itself had no findings" was checked against the rubric only."
+
+- Every rubric row is about the research doc. C4 concerns a possible later edit to the pattern file.
+- Six files cite the pattern. This wording is accurate without Claim 12's qualifier.
+- The guides' numstat is `1 1` and `12 3`, 17 lines in all.
+- The rubric's skipped table names the security and performance reviewers with "Prose guidance only".
+
+**Evidence:** `docs/reviews/code-review-rubric-2026-12-25-subagent-briefs-push-back.md`, E2 `greps.txt`
 
 ---
 
 ## Claims Requiring Attention
 
 ### Incorrect
-- **Claim 9a** (`docs/working/research-2026-12-25-subagent-briefs-push-back.md:42`): the list of 15 omits `guides/parallel-sessions.md`, which has both a list of what each prompt must include and an example prompt. Add it (16, and "15 of the 16" at `:103`) or name it as left out with the reason.
-- **Claim 9c** (`docs/working/research-2026-12-25-subagent-briefs-push-back.md:46`): six of the other 14 files cite `patterns/orchestrated-review.md`, not "most". Say "six of the others".
-- **Claim 15b** (commit `5fcfed94`): repeats the count of 15. Correct it in the doc and the fix commit.
+- **Claim 22** (commit 5fcfed94's message): 15 template files where there are 16. Commit 6a59b57e's message corrects it.
 
 ### Stale
-- None.
+None.
 
 ### Mostly Accurate
-- **Claim 4** (`docs/working/research-2026-12-25-subagent-briefs-push-back.md:14`): the glob selects briefs dated December, not closed in December. Four November-dated briefs also closed then, and they have the headings too.
-- **Claim 7b** (`docs/working/research-2026-12-25-subagent-briefs-push-back.md:30`): FP-226 fits none of the named categories; it is about which skill file a reviewer's brief names.
-- **Claim 8** (`docs/working/research-2026-12-25-subagent-briefs-push-back.md:36`): the quotation drops "with your evidence" from the draft's sentence.
+- **Claim 15** (research doc, "Which prompt templates would need the line"): `workflows/divergent-design.md` is neither counted nor named as left out.
+- **Claim 17** (same table, first row): `workflows/codebase-onboarding.md` cites only the Goal-Alignment Note.
 
 ### Unverifiable
-- None.
+- **Claim 4** (rubric): how pass 1's agents were briefed.
 
-## Goal-Alignment Note
-- Success criterion (restated verbatim): A code fact-check report in the format of the code-fact-check skill, returned as text in your final message.
-- Answered: yes — all nine items in `fc-brief.md` were checked.
-- Out of scope: guidance and predictions with nothing in the repo to check against (how agents behave without the line, which templates would gain most, what would show misuse). Suites other than the two named were not run. The rollback line's "follows at the next install" was not given a verdict.
-- Escalate: nothing. The guide and its index line have no findings; all three Incorrect verdicts concern the research doc and the commit message.
-- Decisions I made: counted `guides/parallel-sessions.md` as a miss because the doc's definition does not limit itself to agent-launched sub-agents; the alternative is to treat human-launched sessions as outside it, which the doc would then need to say.
-- Note on inputs: `shared-p1.md` and `fc-brief.md` did not exist when I first tried to read them and appeared shortly after. I read both before finishing, and the diff in `shared-p1.md` matches the branch.
+## Escalations
+
+None.
+
+## Verdict stability
+
+24 clusters; the reporting replicates agreed on 21 and differed on 3 (88% agreement):
+
+- Claim 15: r1=Mostly accurate · r2=Mostly accurate · r3=Verified
+- Claim 17: r1=Mostly accurate · r2=Verified · r3=Mostly accurate
+- Claim 22: r1=Incorrect · r2=Stale · r3=Incorrect

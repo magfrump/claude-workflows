@@ -1,7 +1,7 @@
 - **Goal**: The sub-agent briefing guide says that "this brief looks wrong, because..." is an acceptable result, gives a line to paste that says so, says what the reader of such a report does with it, and says that the reason for the work belongs in short prompts too.
 - **Problem framing**: A brief written with less knowledge than its reader will have gives that reader no permitted way to say the brief is wrong, so it tends to force an answer that fits. Considered and discarded: "sub-agents follow bad briefs because the briefs are not specific enough" (the guide's first five elements already cover specificity, and a very specific brief on a false premise is the worse case).
 - **Project state**: This branch delivers the guide half of the owner's push-back idea · sibling of `docs/working/briefs/2026-12-25-loop-wrong-brief-stop.md`, which does the build-loop half · not blocked (cite: docs/working/briefs/2026-12-25-subagent-briefs-push-back.md)
-- **Task status**: in-progress (implemented, in review)
+- **Task status**: complete (review clean on pass 2)
 
 # Research: room to push back in sub-agent briefs
 
@@ -43,7 +43,7 @@ The guide changes nothing by itself: an agent sees the line only if whoever writ
 
 | File | What it holds |
 |---|---|
-| `patterns/orchestrated-review.md` | The goal preamble and Goal-Alignment Note that six of the others cite (code-review, draft-review, matrix-analysis, onboarding, task decomposition, spike), so one line here has the widest reach |
+| `patterns/orchestrated-review.md` | The goal preamble and Goal-Alignment Note. Six of the others cite this file (code-review, draft-review, matrix-analysis, onboarding, task decomposition, spike; onboarding cites only the note), so one line here has the widest reach |
 | `skills/code-review/SKILL.md` | Fact-check and critic dispatch steps |
 | `skills/draft-review/SKILL.md` | Fact-check and critic dispatch steps |
 | `skills/matrix-analysis/SKILL.md` | One prompt per criterion |
@@ -62,7 +62,7 @@ The guide changes nothing by itself: an agent sees the line only if whoever writ
 
 Not every one of these would gain from it. A simulated reader's brief sets a role rather than asks a question, and a critic with a fixed diff has little premise to be wrong about. The likeliest gains are where the caller guesses at what is there: task decomposition, onboarding, spikes and parallel worktrees. [inferred]
 
-Left out of the count: `scripts/lite-review.py` and `scripts/cross-model-review.py`, whose prompts go to a model with no tools and a fixed answer format; the test runners under `test/skills/`; and `skills/ai-personas-critique/SKILL.md`, whose preamble the same session fills in for itself.
+Left out of the count: `scripts/lite-review.py` and `scripts/cross-model-review.py`, whose prompts go to a model with no tools and a fixed answer format; the test runners under `test/skills/`; `workflows/divergent-design.md`, whose matrix step only feeds the prompts of `skills/matrix-analysis/SKILL.md`, which is counted; and `skills/ai-personas-critique/SKILL.md`, whose preamble the same session fills in for itself.
 
 ## Plan
 
