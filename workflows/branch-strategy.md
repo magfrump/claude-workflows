@@ -325,10 +325,13 @@ npm run build && npm run lint   # plus the project's test command
 ```
 
 **7. Promote only through the approval gate.** Push the fresh branch as its **own ref** and open it
-for inspection. The conflict resolution is now a reviewable diff:
+as a draft PR for inspection. The conflict resolution is now a reviewable diff. In /away mode a
+session may push without asking only for a draft PR (Operating Modes), so without one, ask before
+this push; in /active mode, ask before either:
 
 ```bash
 git push -u origin dev-refresh-<YYYY-MM-DD>
+gh pr create --draft --base main --head dev-refresh-<YYYY-MM-DD>
 ```
 
 Do **not** force-push over the shared `dev` to swap it in. Replacing the team's integration branch
