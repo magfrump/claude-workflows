@@ -33,6 +33,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-531](#q-531--review-briefs-recount) | deferred | A month after the release, do review agents still get pointed at the reviewed branch's own skill files? | 2026-12-24 |
 | [Q-535](#q-535--scratch-pass-and-hook-removal-after-release) | deferred | Q-535: met — both halves, in the image 8e4c1ed1: (1) in a session marked as having fetched a page, the gu... | 2026-12-24 |
 | [Q-540](#q-540--installed-review-rules-after-release) | deferred | A month after the release, do build loops judge their work by the installed review rules, not by their own ... | 2026-12-24 |
+| [Q-546](#q-546--push-back-line-in-use) | deferred | A month after a release carries it, does any agent prompt use the new line that lets an agent say "this bri... | 2026-12-25 |
 | [Q-161](#q-161--revive-hermeticity-layer2-after-q125) | trigger | When Q-125's sandbox merges (bwrap in the cc-isolated image), decision 017's T2 fires: revive hermeticity l... | 2026-10-14 |
 | [Q-262](#q-262--merge-approval-revisit) | trigger | Q-262: met — merge entries exceeded 11 a week in 3 of the 4 weekly digests after 2026-11-06: 8 (2026-11-1... | 2026-11-06 |
 | [Q-264](#q-264--gloss-rule-falsifier) | trigger | Q-264: met — counted on 2026-11-11 at five entries opened since the install (Q-269 to Q-273): the falsifi... | 2026-11-06 |
@@ -518,6 +519,16 @@ Was it a mistake to shorten how the divergent-design workflow shows a decision (
 - **When it fires:** first try the build's own next step, a line in step 4 saying the block is always shown.
 - **Closes unmet:** after ten real decisions made by that workflow in build loops' research docs dated after the release (Q-528), read by the cycle, with none of these.
 - **Interim:** the short list stays.
+
+### Q-546 · push-back-line-in-use
+**Needs:** deferred · **Opened:** 2026-12-25 · **Status:** OPEN
+
+A month after a release carries it, does any agent prompt use the new line that lets an agent say "this brief looks wrong", and is it used well?
+
+- **Read:** `docs/working/research-2026-12-25-subagent-briefs-push-back.md`, "For the dev cycle" (what would show that the line is ignored or misused) and its list of the 16 files that hold a prompt template.
+- **Condition:** 30 days after an image whose `commit=` line is befa95ff or later first ran here. The cycle then searches this container's session transcripts for "brief itself looks wrong" and "this brief looks wrong", leaving out this repo's own reviews and the build that wrote the line.
+- **Met:** when the search has been run and read. No use: agent work to put the line in the templates, starting with `patterns/orchestrated-review.md`, or to remove it. One clear misuse: agent work on its wording.
+- **Interim:** nothing waits on it.
 
 ## Closed
 
