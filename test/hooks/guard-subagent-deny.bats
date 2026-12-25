@@ -5,7 +5,8 @@
 # denied with the way round, because its prompt can wait unseen (brief
 # 2026-12-23-loops-stuck-on-approval). A subagent's hook input carries agent_id.
 #
-# The guard's other rules are in guard-trusted-writes.bats.
+# The guard's other rules are in guard-trusted-writes.bats; what changes by permission
+# mode is in guard-ask-modes.bats.
 
 load ../lib/hermetic-env
 
@@ -34,7 +35,7 @@ teardown() {
 decide() {
   local rc=0
   jq -n -c --arg c "$1" --arg s "$2" --arg a "${3:-}" \
-    '{session_id:$s, tool_name:"Bash", tool_input:{command:$c}}
+    '{session_id:$s, permission_mode:"default", tool_name:"Bash", tool_input:{command:$c}}
      + (if $a == "" then {} else {agent_id:$a, agent_type:"general-purpose"} end)' \
     | python3 "$GUARD" > "$TEST_TMPDIR/out" 2>&1 || rc=$?
   if [ -s "$TEST_TMPDIR/out" ]; then
@@ -204,7 +205,7 @@ unspaced_writes() {
   local extra got
   for extra in '{"agent_type":"reviewer"}' '{"agent_id":""}' '{"agent_id":null}'; do
     got=$(jq -n -c --arg c "echo x > $SKILL" --argjson e "$extra" \
-      '{session_id:"tainted", tool_name:"Bash", tool_input:{command:$c}} + $e' \
+      '{session_id:"tainted", permission_mode:"default", tool_name:"Bash", tool_input:{command:$c}} + $e' \
       | python3 "$GUARD" | jq -r '.hookSpecificOutput.permissionDecision')
     [ "$got" = ask ] || { echo "$extra: $got"; return 1; }
   done
@@ -222,7 +223,7 @@ unspaced_writes() {
   local got tool
   file_tool() {
     jq -n -c --arg t "$1" --arg f "$2" \
-      '{session_id:"tainted", agent_id:"agent1", tool_name:$t, tool_input:{file_path:$f}}' \
+      '{session_id:"tainted", permission_mode:"default", agent_id:"agent1", tool_name:$t, tool_input:{file_path:$f}}' \
       | python3 "$GUARD"
   }
   for tool in Edit Write MultiEdit; do

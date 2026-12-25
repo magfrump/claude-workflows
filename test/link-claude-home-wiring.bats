@@ -278,10 +278,10 @@ EOF
 }
 
 @test "the deny rules the guard hook's HARD tier depends on are wired" {
-  # guard-trusted-writes.py DEFERS on HARD paths for Edit/Write (a hook "ask"
-  # would override permissions.deny — Claude Code issue #39344), so if these
-  # rules go missing the guard silently stops protecting those paths via the
-  # file tools and nothing else in the suite notices. Decision 023 amendment B.
+  # guard-trusted-writes.py DEFERS on HARD paths for Edit/Write and leaves the
+  # blocking to these rules, so if they go missing the guard silently stops
+  # protecting those paths via the file tools and nothing else in the suite
+  # notices. Decision 023 amendment B.
   # Absolute paths need a DOUBLE leading slash: in a permission rule /path is
   # relative to the settings file, so Edit(/abs) matched nothing (host test,
   # Q-049). $DEST is absolute, so /$DEST gives //abs.

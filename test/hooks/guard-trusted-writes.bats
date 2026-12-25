@@ -11,9 +11,10 @@
 #      2>/dev/null) are NOT writes and get no decision.
 #   3. A SOFT policy path is gated to "ask" only in a web-tainted session, or
 #      when the session's taint state cannot be read; untainted it is a silent
-#      defer.
-#   4. The file tools on a HARD path defer (never "ask" — an ask would override
-#      permissions.deny, Claude Code #39344). A path that is HARD only after
+#      defer. The payloads here name a mode that asks; the modes in which the
+#      guard denies instead are in guard-ask-modes.bats.
+#   4. The file tools on a HARD path defer (never "ask": the deny rule decides;
+#      #39344 did not reproduce on 2.1.347 or 2.1.358). A path that is HARD only after
 #      resolve() is named by no deny rule, so the hook denies it itself (N1).
 #   5. Malformed or non-object input is a silent exit 0, never a traceback.
 #      Input that is well formed but cannot be read (deep nesting, a closed
@@ -57,12 +58,12 @@ teardown() {
 
 bash_payload() {  # $1 = command, $2 = session id (default: clean)
   jq -n -c --arg c "$1" --arg s "${2:-clean}" \
-    '{"session_id":$s,"tool_name":"Bash","tool_input":{"command":$c}}'
+    '{"session_id":$s,"permission_mode":"default","tool_name":"Bash","tool_input":{"command":$c}}'
 }
 
 file_payload() {  # $1 = tool, $2 = file_path, $3 = session id (default: clean)
   jq -n -c --arg t "$1" --arg f "$2" --arg s "${3:-clean}" \
-    '{"session_id":$s,"tool_name":$t,"tool_input":{"file_path":$f}}'
+    '{"session_id":$s,"permission_mode":"default","tool_name":$t,"tool_input":{"file_path":$f}}'
 }
 
 # Run the guard on stdin $1; sets $status/$output.
@@ -1381,8 +1382,7 @@ decide() {
   [ "$bash_md" = "0 deny" ] || { echo "Bash ~/CLAUDE.md write: $bash_md"; return 1; }
   [ "$write_checkout" = "0 deny" ] || { echo "Write to a linked hook's checkout: $write_checkout"; return 1; }
   [ "$write_dotdot" = "0 deny" ] || { echo "Write by a .. spelling: $write_dotdot"; return 1; }
-  # The deny-rule-named spelling still defers to permissions.deny (an ask would
-  # override it, #39344).
+  # The deny-rule-named spelling still defers to permissions.deny, which decides it.
   lock_taint_dir
   guard "$(file_payload Write "$HOME/.claude/settings.json" sess1)"
   unlock_taint_dir

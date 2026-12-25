@@ -204,7 +204,9 @@ logged one JSON line per fetch in the session's marker,
 `${CC_WEB_TAINT_DIR:-/tmp/cc-web-taint}/<session_id>`; the guard's review prompt
 lists the last five and points at that file for the rest. The main thread is asked;
 a subagent's Bash command is refused instead, with a message that says how to go on,
-since a background agent's prompt can wait unseen; its Edit or Write still asks. Neither
+since a background agent's prompt can wait unseen; its Edit or Write still asks. In
+`bypassPermissions` mode, or one the guard does not know, both are refused instead of
+asked, because a question can be lost there. Neither
 is asked about an Edit or Write in the session's own scratch folders, unless the file
 is in a git worktree checked out there (conditions: the guard's header, "Scratch").
 The taint check is a *content-provenance* control

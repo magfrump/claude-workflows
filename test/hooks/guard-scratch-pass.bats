@@ -48,7 +48,7 @@ teardown() {
 decide() {
   local rc=0 out
   out=$(jq -n -c --arg t "$1" --arg f "$2" --arg s "${SESSION-$SID}" --arg a "${3:-}" \
-    '{session_id:$s, transcript_path:"/x/projects/-proj/\($s).jsonl", tool_name:$t,
+    '{session_id:$s, permission_mode:"default", transcript_path:"/x/projects/-proj/\($s).jsonl", tool_name:$t,
       tool_input:{file_path:$f}}
      + (if $a == "" then {} else {agent_id:$a, agent_type:"general-purpose"} end)' \
     | python3 "$GUARD" 2>&1) || rc=$?
@@ -270,7 +270,7 @@ SOFT_NAMES=(CLAUDE.md AGENTS.md rules/a.mdc skills/s/SKILL.md fixture/.claude/se
   for a in '' a123; do
     want=$([ -z "$a" ] && echo ask || echo deny)
     run jq -n -c --arg c "echo x > $SCRATCH/CLAUDE.local.md" --arg s "$SID" --arg a "$a" \
-      '{session_id:$s, tool_name:"Bash", tool_input:{command:$c}}
+      '{session_id:$s, permission_mode:"default", tool_name:"Bash", tool_input:{command:$c}}
        + (if $a == "" then {} else {agent_id:$a} end)'
     run python3 "$GUARD" <<<"$output"
     echo "agent '$a', want $want, got ($status): $output"

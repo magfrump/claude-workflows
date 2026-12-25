@@ -91,9 +91,10 @@ The deny rules are not optional. On its HARD tier (`~/.claude/settings*.json`,
 `~/.claude/hooks/**`, `~/.claude/CLAUDE.md`, `~/CLAUDE.md`), `guard-trusted-writes.py`
 defers for the file tools and leaves the blocking to these rules. It was built that way
 because Claude Code issue #39344 reported that a hook "ask" overrode `permissions.deny`.
-On Claude Code 2.1.347, in a headless run, a deny rule held against a hook "ask" for
+In headless runs on Claude Code 2.1.347 to 2.1.358, a deny rule held against a hook "ask" for
 Bash, Write and Edit
-(`docs/working/research-2026-12-15-permission-premises-retest.md`), but the guard still
+(`docs/working/research-2026-12-15-permission-premises-retest.md`,
+`docs/working/research-2026-12-24-guard-ask-by-mode.md` section 5), but the guard still
 defers. Wire the hook without these rules and that tier does nothing for Edit/Write
 (decision 023 amendment B). One spelling
 is not left to the rules: a path that reads as one of that tier and has a `..` segment in
@@ -171,10 +172,13 @@ Tainted session + write to a soft policy path -> permissionDecision "ask" (after
 block above, which taints the session `testsid`):
 
 ```sh
-printf '{"session_id":"testsid","tool_name":"Write","tool_input":{"file_path":"%s/.claude/skills/x/SKILL.md"}}' "$HOME" \
+printf '{"session_id":"testsid","permission_mode":"default","tool_name":"Write","tool_input":{"file_path":"%s/.claude/skills/x/SKILL.md"}}' "$HOME" \
   | python3 ~/.claude/hooks/guard-trusted-writes.py
 rm -f /tmp/cc-web-taint/testsid
 ```
+
+Without `permission_mode`, or with `bypassPermissions` there, the same call gives "deny"
+(see the gaps below).
 
 Config audit: a HIGH directive prints a SECURITY AUDIT block and exits 2. (The payload
 is split across two printf arguments so this guide doesn't flag itself.)
@@ -199,6 +203,11 @@ The hook test suites cover the same ground offline: `bats test/hooks/`.
 - In a tainted session a subagent's Bash command that would ask is denied, with the way
   round in the message, because a background agent's prompt can wait unseen. Its `Edit`
   or `Write` to a soft policy file still asks, and can still wait.
+- The guard asks only in the permission modes `default`, `acceptEdits`, `dontAsk`, `plan`
+  and `auto`. In any other mode, or when the hook's input names none, it refuses what it
+  would ask about, from the main conversation and from subagents: in `bypassPermissions`
+  Claude Code 2.1.358 writes some files although the hook asked. Whether the question
+  reaches you in `auto` and `plan` is not proven (the guard's header, "Modes").
 - `Edit` and `Write` in the session's own scratchpad, or in a background session's own
   `~/.claude/jobs/<id>/tmp/`, do not ask, whatever the file's name, unless it is in a git
   worktree checked out there. A link that leaves the folder, or a file the guard cannot
