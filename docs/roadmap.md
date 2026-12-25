@@ -53,7 +53,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 ## In flight
 
-- **Agent: sub-agent briefs leave room to push back** (filed 2026-12-25, step 5): `docs/working/briefs/2026-12-25-subagent-briefs-push-back.md`, self-merge. The briefing guide says that "this brief looks wrong" is an acceptable result.
+- **Agent: sub-agent briefs leave room to push back** (filed 2026-12-25, step 5): `docs/working/briefs/2026-12-25-subagent-briefs-push-back.md`, self-merge. The briefing guide says that "this brief looks wrong" is an acceptable result. 2026-12-25 (iteration 2026-12-25-2211 UTC): merged at befa95ff; it moves to Done in the next iteration.
 - **Agent: a build loop may stop on a wrong brief** (filed 2026-12-25, step 5): `docs/working/briefs/2026-12-25-loop-wrong-brief-stop.md`, review (gate code). The cycle checks the claim itself, so it adds no question for the owner.
 
 ## Next
