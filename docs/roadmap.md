@@ -47,11 +47,18 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   the owner's, so the brief leaves that text alone or files a question. First step: a brief, once Q-537 is answered (same
   files). It also adds the failure-pattern entry drafted in `docs/working/research-2026-12-23-review-briefs-installed-skills.md`.
   Costs: `docs/working/research-2026-12-24-loop-prompt-installed-rubric.md` (on its branch), "The router skills".
+- **Agent: the write guard refuses where its question is known to be lost** (filed 2026-12-24, step 7).
+  Motive: in `bypassPermissions` mode the guard asks and a file under `.claude/` is written anyway (Claude Code 2.1.358;
+  `docs/working/research-2026-12-24-guard-ask-by-mode.md`, repeated by the cycle), so the gate fails open there (constraint H2). No session
+  on record here uses that mode, so it is not urgent. The change: refuse, in place of asking, when the mode is missing or is
+  not `default`, `acceptEdits`, `dontAsk`, `plan` or `auto`. The same unit corrects the texts that say a hook's ask
+  overrides a deny rule (issue #39344), which is not true of 2.1.358. Criteria: sections 5 and 6 of that study. First
+  step: a brief, `Policy: review`. Held until the install in Q-528 is done (its probe restarts the container and would end
+  the build); it uses the answer to Q-538 (does the question reach the owner in `auto`?) if there is one by then.
 
 ## In flight
 
 - **Agent: the build loop's prompt and two workflows point at the installed review rules**: `docs/working/briefs/2026-12-24-loop-prompt-installed-rubric.md` (review: gate code and `workflows/`). A loop reads the rules that judge its work from a copy its branch cannot edit (constraint H1). From Next 3.
-- **Agent: in which modes does the write guard's ask hold?**: `docs/working/briefs/2026-12-24-guard-ask-by-mode.md` (self-merge, a study). Whether the guard should refuse instead of ask anywhere, and whether "a hook's ask overrides a deny" is still true. From Now.
 
 ## Next
 
@@ -527,6 +534,7 @@ Unranked. Each names the signal that motivates it.
 
 ## Done
 
+- **Agent: in which modes does the write guard's ask hold?**: merged f41a7d8f, self-merge (2026-12-24), brief `docs/working/briefs/closed/2026-12-24-guard-ask-by-mode.md`. The ask is lost in `bypassPermissions` mode for files Claude Code protects itself; `auto` is unproven (Q-538). The guard change it proposes is in Now.
 - **Agent: trim the display template in `workflows/divergent-design.md`**: merged 470a7441 on Q-532 [1] (2026-12-24), brief `docs/working/briefs/closed/2026-12-23-dd-trim-display-template.md`. Each surviving option is shown with its downside and test. Watch Q-536 looks for signs that it was a mistake.
 - **Agent: the write guard passes scratch files**: merged 27d3f489 on Q-533 [1] (2026-12-24), brief `docs/working/briefs/closed/2026-12-24-guard-pass-scratch-files.md`. Watch Q-535 checks it after the release. Its finding on `bypassPermissions` mode is In flight.
 - **Agent: remove the auto-approve hook**: merged 07b3aea5 on Q-534 [1] (2026-12-24), brief `docs/working/briefs/closed/2026-12-24-retire-auto-approve-hook.md`. Watch Q-098 and two Ideas about the hook closed with it; watch Q-535 checks it after the release.
