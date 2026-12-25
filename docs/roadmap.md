@@ -53,7 +53,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 ## In flight
 
-- **Agent: a build loop may stop on a wrong brief** (filed 2026-12-25, step 5): `docs/working/briefs/2026-12-25-loop-wrong-brief-stop.md`, review (gate code). The cycle checks the claim itself, so it adds no question for the owner.
+- **Agent: a build loop may stop on a wrong brief** (filed 2026-12-25, step 5): `docs/working/briefs/2026-12-25-loop-wrong-brief-stop.md`, review (gate code). The cycle checks the claim itself, so it adds no question for the owner. 2026-12-25 (iteration 2026-12-25-2328 UTC): built and reviewed; it waits on Q-547 (merge it?).
 
 ## Next
 

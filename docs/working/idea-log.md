@@ -641,3 +641,5 @@ Trigger: Now holds no item ready for a brief, it has changed since the last brai
 - Let a build loop stop because its brief rests on something false, and have the cycle check that itself (signal: the same suggestion; the prompt's stop conditions leave it out)
 - Free the worktrees that finished dev-cycle iterations of ended sessions left behind (signal: git refuses to delete the same merged branches in every full cycle, because a leftover worktree has them checked out)
 - One script for the cycle's start sequence, which stops at the first failure (signal: a memory note about a failed worktree add that fell through to the main checkout, marked "keep until a check exists" in the drafts of 2026-12-25)
+
+- End the build prompt's list of stop conditions with "or another stop this prompt names", since it leaves out a missing workflow file, a merge conflict and a long wait (signal: the wrong-brief build's notes for the cycle and the override log's row of 2026-12-24)
