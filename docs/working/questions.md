@@ -26,7 +26,7 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
-| [Q-528](#q-528--image-lag) | you: terminal | Install the release that carries the eight merges you approved today? | 2026-12-24 |
+| [Q-528](#q-528--image-lag) | you: terminal | Install the release that carries the nine merges you approved on 2026-12-24? | 2026-12-24 |
 | [Q-538](#q-538--write-guard-ask-in-auto-mode) | you: terminal | Run one short check that shows whether the write guard's question still reaches you in `auto` mode? | 2026-12-24 |
 <!-- index:end -->
 
@@ -95,17 +95,18 @@ Send back the last line it prints, `RESULT: ...`:
 ### Q-528 · image-lag
 **Needs:** you: terminal · **Opened:** 2026-12-24 · **Status:** OPEN
 
-Install the release that carries the eight merges you approved today?
+Install the release that carries the nine merges you approved on 2026-12-24?
 
 **If you say no:** sessions and the cycle keep running the image built on 2026-12-23. In it, scratch files still prompt after a web fetch, a cycle can go on running with half its instructions after a long conversation is summarized, and a review can follow the copy of its rules in the branch it reviews.
 
-**Ready to install.** The full check (every test and lint in the repo) passed on the state this entry installs, `07b3aea5`: 3,014 tests, no failure. It cannot build the image, so this install is the first test of that. You put it off on 2026-12-24, and nothing here is urgent. A build is running in the container now (the write guard's change), and the probe below would end it: ask the session, or look for a build on the roadmap's In flight list, before you run the probe.
+**Installs, with one check still running.** You put it off on 2026-12-24, and nothing here is urgent. The full check (every test and lint in the repo) passed on `07b3aea5`, all but the last merge below: 3,014 tests, no failure. It is running now on `528c71bc`, the state this entry installs; the day's record will give the result. It cannot build the image, so this install is the first test of that. Builds run in the container from time to time, and the probe below would end them: ask the session, or look at the roadmap's In flight list, before you run the probe.
 
-- C (the image): `09bb6e068d22370a1af5e0b41277464e21595304`; M (main): `07b3aea554c65353ca3dfc32eacc5afbf3699fda`
+- C (the image): `09bb6e068d22370a1af5e0b41277464e21595304`; M (main): `528c71bc9381b8551bef21535e9fcce8475812de`
 - **Merged without your review:**
   - `8020f767 Merge branch 'docs/write-guard-write-detection' (build-loop self-merge)`: a study, documents only. It advises against teaching the write guard new kinds of write.
-  - `f41a7d8f Merge branch 'docs/guard-ask-by-mode' (build-loop self-merge)`, merged after M: a study, documents only. It found that the write guard's question is lost in `bypassPermissions` mode for files under `.claude/`.
+  - `f41a7d8f Merge branch 'docs/guard-ask-by-mode' (build-loop self-merge)`: a study, documents only. It found that the write guard's question is lost in `bypassPermissions` mode for files under `.claude/`.
 - **What changes for you:**
+  - `528c71bc` (Q-539 [1]): a build reads the rules that judge its work from the installed copy, not from its own branch.
   - `27d3f489` (Q-533 [1]): after a web fetch, files in the session's own scratch folders no longer prompt.
   - `07b3aea5` (Q-534 [1]): the auto-approve hook goes. In `auto` mode nothing should change; in other modes some one-liners such as `cd DIR && git log` ask again. This install is also the first build of the image without `shfmt`, a tool only that hook used, and it is slower once.
   - `470a7441` (Q-532 [1]): when Claude compares options for you, each one shows its main downside and what would prove it wrong.
@@ -114,9 +115,9 @@ Install the release that carries the eight merges you approved today?
   - `2f5d571a` (Q-524 [1]): in a session that has fetched a web page, `>CLAUDE.md` with no space is treated like `> CLAUDE.md`: you are asked, and a background agent is refused.
   - `9482d577` (Q-526 [1]): every text a build's review loop reads about when to stop gives the same rule.
   - `20fe7a97` (Q-527 [1]): review agents follow the installed skill files, never the copy in the branch they review.
-- Routine: 26 cycle lands (records, roadmap, questions) and your commit of the answers file (810048f4).
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 09bb6e068d22..07b3aea554c65353ca3dfc32eacc5afbf3699fda`
-- Paths changed outside `docs/`: `CLAUDE.md`, `README.md`, `devcontainer-config/Dockerfile`, `devcontainer-config/cc-verify.sh`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `guides/devcontainer-setup.md`, `guides/sandbox-tool-map.md`, `hooks/auto-approve-allowed-commands.sh`, `hooks/guard-trusted-writes.py`, `hooks/live-verify-gate.sh`, `hooks/wiring.json`, `patterns/requesting-user-input.md`, `scripts/build-loop.sh`, `scripts/cc-mod-check.sh`, `scripts/lib/dev-cycle-read.sh`, `skills/code-review/SKILL.md`, `skills/code-review/references/chat-synthesis.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `skills/draft-review/SKILL.md`, `workflows/divergent-design.md`, `workflows/parallel-worktrees.md`; under `runs/`: 11 paths; under `test/`: 28 paths; under `docs/`: 111 paths.
+- Routine: 33 cycle lands (records, roadmap, questions) and your commit of the answers file (810048f4).
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 09bb6e068d22..528c71bc9381b8551bef21535e9fcce8475812de`
+- Paths changed outside `docs/`: `CLAUDE.md`, `README.md`, `devcontainer-config/Dockerfile`, `devcontainer-config/cc-verify.sh`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `guides/devcontainer-setup.md`, `guides/sandbox-tool-map.md`, `hooks/auto-approve-allowed-commands.sh`, `hooks/guard-trusted-writes.py`, `hooks/live-verify-gate.sh`, `hooks/wiring.json`, `patterns/requesting-user-input.md`, `scripts/build-loop.sh`, `scripts/cc-mod-check.sh`, `scripts/lib/dev-cycle-read.sh`, `skills/code-review/SKILL.md`, `skills/code-review/references/chat-synthesis.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `skills/draft-review/SKILL.md`, `workflows/divergent-design.md`, `workflows/parallel-worktrees.md`, `workflows/pr-prep.md`, `workflows/review-fix-loop.md`; under `runs/`: 11 paths; under `test/`: 28 paths; under `docs/`: 130 paths.
 
 **Also at this release:** these are the watches' own asks, not checked as the paste is.
 - Ask: this release changes `devcontainer-config/` and `hooks/`, so the install re-blesses: right after the install and before any probe or launch, send back three lines, the bless output's `Verified live:` and `Next:` lines and the `Blessed config` line of `cc-isolated --list`. To catch the first two, add ` 2>&1 | tee "$TMPDIR/install.log"` after the paste's closing quote, then run `grep -E 'Verified live:|^Next:' "$TMPDIR/install.log"` and `cc-isolated --list 2>&1 | grep -i 'blessed config'` (for watch Q-167, which waits to read the hints a fresh bless prints)
@@ -124,7 +125,7 @@ Install the release that carries the eight merges you approved today?
 - Ask: then start `cc-isolated` on this repository, exit the session without doing anything, and say whether the exit printed a line starting `WARNING:` (none is expected) (for watch Q-496, the host check of the script that scans a checkout when a session ends)
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/cc-mod-check.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "07b3aea554c65353ca3dfc32eacc5afbf3699fda:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 07b3aea554c65353ca3dfc32eacc5afbf3699fda: run the dev cycle for a new paste"; fi; done; case "$n" in 12) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 12 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/cc-mod-check.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "528c71bc9381b8551bef21535e9fcce8475812de:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 528c71bc9381b8551bef21535e9fcce8475812de: run the dev cycle for a new paste"; fi; done; case "$n" in 12) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 12 checks passed"; false;; esac'
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
