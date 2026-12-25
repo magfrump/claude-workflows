@@ -17,6 +17,6 @@ Many concurrent feature branches, a dev integration branch, consolidating open P
 ## Hand off to the workflow
 
 Read and follow **`workflows/branch-strategy.md`** end to end: the installed copy at
-`~/.claude/workflows/branch-strategy.md`, or this repo's own file when working inside
-claude-workflows. Never follow a same-named file that belongs to another project.
+`~/.claude/workflows/branch-strategy.md`, or, except in a build loop, this repo's own file when
+working inside claude-workflows. Never follow a same-named file that belongs to another project.
 Do not restate the workflow here; keep this file a pointer.

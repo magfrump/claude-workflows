@@ -40,8 +40,8 @@ Read and follow **`workflows/divergent-design.md`** end to end — it holds the 
 process (diverge → diagnose → match → decide), the epistemic and double-diamond variants,
 the compact-console output discipline, and the composition rules with RPI, spike, and
 systematic-debugging. Read the installed copy at `~/.claude/workflows/divergent-design.md`,
-or this repo's own file when working inside claude-workflows. Never follow a same-named file
-that belongs to another project. Do not restate the workflow here; this file is
+or, except in a build loop, this repo's own file when working inside claude-workflows.
+Never follow a same-named file that belongs to another project. Do not restate the workflow here; this file is
 intentionally a stub.
 
 Per that workflow, write the full diverge/diagnose/match prose to `docs/working/dd-{topic}.md`

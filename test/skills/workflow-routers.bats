@@ -115,6 +115,12 @@ routed_names() {
     # shellcheck disable=SC2088  # a literal "~/" in the router text, not a path
     grep -qF "~/.claude/workflows/$name.md" <<< "$b" || bad+=("$name: no installed path ~/.claude/workflows/$name.md")
     grep -qF "Never follow a same-named file" <<< "$b" || bad+=("$name: no 'Never follow a same-named file' line")
+    # The repo's own file is for a person's session: a build loop's branch could
+    # have edited it (brief 2026-12-24-loops-follow-installed-workflows).
+    # Line breaks folded, since the sentence wraps.
+    # shellcheck disable=SC2088  # as above
+    tr '\n' ' ' <<< "$b" | grep -qF "\`~/.claude/workflows/$name.md\`, or, except in a build loop, this repo's own file when working inside claude-workflows." \
+      || bad+=("$name: offers this repo's own file without 'except in a build loop'")
   done < <(routed_names)
   if [ ${#bad[@]} -gt 0 ]; then
     printf '%s\n' "${bad[@]}"

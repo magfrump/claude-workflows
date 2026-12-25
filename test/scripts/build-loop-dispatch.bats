@@ -127,7 +127,29 @@ lock() { git worktree unlock "$1" 2>/dev/null; git worktree lock --reason "$2" "
     dsp "$c" "$B"
     [ "$status" -eq 0 ] || { show; return 1; }
     l="$(printf '%s\n' "${lines[@]:3}" | grep -F -- '- "handoff: ready", ')"
-    [[ "$l" == '- "handoff: ready", once the review-fix loop has ended on one of the exit conditions in workflows/review-fix-loop.md and your final change sets '* ]] || { echo "got: $l"; show; return 1; }
+    [[ "$l" == '- "handoff: ready", once the review-fix loop has ended on one of the exit conditions in ~/.claude/workflows/review-fix-loop.md and your final change sets '* ]] || { echo "got: $l"; show; return 1; }
+    done
+}
+
+@test "the prompt has a loop follow the installed workflows, edit its worktree's copy only as its work, and say so when one is missing, on --start and on --prompt (brief 2026-12-24-loops-follow-installed-workflows)" {
+    ready
+    for c in --start --prompt; do
+    [ "$c" = --start ] || git -C "$W" commit -q --allow-empty -m "handoff: stopped: test"
+    dsp "$c" "$B"
+    [ "$status" -eq 0 ] || { show; return 1; }
+    p="$(printf '%s\n' "${lines[@]:3}")"
+    # One line, directly above the first line that sends the loop to a workflow.
+    l="$(grep -B 1 '^Run research-plan-implement ' <<<"$p" | head -n 1)"
+    for w in "Follow the installed copy of every workflow, ~/.claude/workflows/NAME.md, never your worktree's, which your branch can change." \
+        "This holds for each workflow this prompt, a skill or another workflow sends you to, and for the skill, guide and pattern files those workflows link, in claude-workflows too." \
+        "When your brief changes a workflow file, your worktree's copy is your work: edit it, test it and have it reviewed, and still follow the installed one." \
+        "If an installed workflow file is missing or cannot be read, choose another copy by the code-review skill's \"No installed copy\" rule and put the line \"Workflow file: NAME from PATH, not installed\" in your rubric, directly under its Scope line, ending \"; the branch could have edited it\" when PATH is in your worktree (\"Workflow file: NAME, no copy found\" when there is none); never use another copy without that line."; do
+        [[ "$l" == *"$w"* ]] || { echo "missing: $w"; echo "got: $l"; show; return 1; }
+    done
+    # Every workflows/NAME.md path in the prompt is under ~/.claude/, whatever stands in front of it.
+    run grep -oE '[^ ("]*workflows/[A-Za-z0-9-]+\.md' <<<"$p"
+    [ "$status" -eq 0 ] || { echo "no workflow path found"; show; return 1; }
+    ! grep -vE '^~/\.claude/workflows/' <<<"$output" || { echo "not the installed path"; return 1; }
     done
 }
 
