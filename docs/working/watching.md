@@ -437,6 +437,7 @@ Does the owner still get a merge entry for a branch that could have merged itsel
 - **2026-12-24 (iteration 2026-12-24-2227 UTC):** one entry read. Q-533 (scratch files pass the write guard): `forced` (`hooks/guard-trusted-writes.py`, which its brief asks for). Not met.
 - **2026-12-24 (iteration 2026-12-24-2352 UTC):** two entries read. Q-534 (the auto-approve hook's removal): `forced` (`hooks/wiring.json` and `docs/decisions/log.md`, both part of what its brief asks for). Q-537 (builds read the installed review rules): `forced` (`scripts/build-loop.sh` and `workflows/`, both asked for by its brief). Not met.
 - **2026-12-24 (iteration 2026-12-25-0454 UTC):** one entry read. Q-541 (builds follow the installed workflow files): `forced` (`scripts/build-loop.sh` and nine skills, all asked for by its brief). Not met.
+- **2026-12-24 (iteration 2026-12-25-0458 UTC):** one entry read. Q-542 (the write guard refuses by mode): `forced`, by one path: `docs/working/pre-mortem-2026-12-24-guard-refuse-by-mode.md`, which its brief asks for and a self-merge may not add. The hook itself is `free` in appendix B, so the brief's own reason, an enforcement hook, is one the rule does not accept. Not met, but only just. **Correction to the Q-533 line above:** it named `hooks/guard-trusted-writes.py` as the forcing path, and that file is `free`. The path was its pre-mortem, which its brief asked for, so `forced` stands.
 
 ### Q-519 · open-points-line-falsifier
 **Needs:** trigger · **Opened:** 2026-12-23 · **Status:** OPEN
@@ -457,6 +458,7 @@ Does the `**Open points:**` line on merge entries tell the owner the truth, and 
 - **2026-12-24 (iteration 2026-12-25-0322 UTC):** Q-537 is answered [1]: 9 of 10.
 - **2026-12-24 (iteration 2026-12-25-0325 UTC):** Q-539 asks Q-537's question again, because the cycle had filed it under the wrong name; it counts once with Q-537, so still 9 of 10.
 - **2026-12-24 (iteration 2026-12-25-0454 UTC):** Q-539 is answered [1], counted with Q-537. A tenth, Q-541, carries the line and is open.
+- **2026-12-24 (iteration 2026-12-25-0458 UTC):** Q-542 carries the line too and is open.
 
 ### Q-520 · subagent-refusal-after-release
 **Needs:** deferred · **Opened:** 2026-12-23 · **Status:** OPEN
@@ -523,6 +525,7 @@ In a container started from the next release, do scratch files pass the write gu
 - **Condition:** the image's `commit=` line is 07b3aea5 or later (release entry Q-528). The cycle checks it itself, in the sandbox.
 - **Met,** both: (1) fed a Write of `AGENTS.md` in a session's own scratch folder, with that session marked as web-tainted, the image's guard says nothing, and for the same name in another folder it asks; (2) `jq '[.hooks[][]?.hooks[]? | .command // "" | select(contains("auto-approve"))] | length'` on the user settings file prints 0, and `command -v shfmt` finds nothing. An entry that stayed: the guide's last bullet (`guides/bare-host-hook-wiring.md`) says why, and the owner deletes it by hand.
 - **Interim:** nothing waits on it.
+- **2026-12-24 (iteration 2026-12-25-0458 UTC):** the call this check feeds the guard has to name a permission mode, `"permission_mode":"default"`. Once Q-542 is merged and released, the guard refuses a call that names none, and that is not a fault. In that image, also expect "deny" with `bypassPermissions` and "ask" with `auto` for the file outside scratch.
 
 ### Q-536 · decision-block-after-trim
 **Needs:** trigger · **Opened:** 2026-12-24 · **Status:** OPEN
