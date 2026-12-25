@@ -144,11 +144,11 @@ lock() { git worktree unlock "$1" 2>/dev/null; git worktree lock --reason "$2" "
     # The rule is the line right under that list.
     l="$(grep -A 1 -F -- '- "handoff: stopped: REASON" (' <<<"$p" | tail -n 1)"
     for w in "Your brief is wrong only when its motive or goal rests on something you found to be false, so that meeting its criteria would not help." \
-        "Commit the evidence in your research doc first" \
+        "Commit the evidence in your research doc first" "the file and line, commit or existing test that shows it" \
         "then end with \"handoff: stopped: brief looks wrong: WHAT IS FALSE\"" \
         "The dev cycle checks that evidence itself" \
         "Work that is hard, long or tedious does not make a brief wrong, and neither does an idea better than the brief's." \
-        "When a criterion is wrong but the goal stands, meet the others and name it, with the evidence, in your ready marker's body."; do
+        "When a criterion is wrong but the goal stands, meet the others and name it, with the evidence, in your research doc and your ready marker's body."; do
         [[ "$l" == *"$w"* ]] || { echo "missing: $w"; echo "got: $l"; show; return 1; }
     done
     l="$(grep -F -- '- "handoff: ready", ' <<<"$p")"

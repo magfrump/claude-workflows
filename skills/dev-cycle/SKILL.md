@@ -959,32 +959,34 @@ new tip still gets its own merge entry.
   `--status` skips the brief, is recorded and read again next iteration; any other WHY (the body breaks the marker rules or is too
   large) is filed as `stopped`, the WHY its reason.
 - **stopped**, its REASON starting `brief looks wrong:`: the loop says that the brief's motive
-  or goal rests on something false. That is usually this cycle's own mistake, so settle it here:
-  no entry but in the last case below, and nothing on its branch is merged. Read the claim
-  (`--marker BRIEF`; a skip changes nothing here) and its evidence, the loop's research doc
-  (`git -C WT show TIP:docs/working/research-STEM.md`), then check each fact it rests on
+  or goal rests on something false. That is usually this cycle's own mistake, so settle it here,
+  and merge nothing on its branch. Read the claim (`--marker BRIEF`; a skip changes nothing
+  here) and its evidence, the loop's research doc at TIP (`docs/working/research-STEM.md`, sent
+  to a file and read to its end, as for **Open points** below), then check each fact it rests on
   yourself, against the default branch, never on the loop's word: is it false, and would
   meeting the criteria then not help? Hard, long or tedious work, or an idea better than the
-  brief's, is not a wrong brief. The `7.` line gives the claim, what the check found and which
-  of these followed:
+  brief's, is not a wrong brief. The `7.` line gives, in your own words, the claim, what the
+  check found and which of these followed, the first that fits:
   - **It does not hold**, which includes evidence missing from the research doc, evidence you
-    cannot check, and a doubt an owner answer already settles: the brief's text stays as it is.
-    Add `auto@TIP12=redispatch` to its `Applied:` line, and step 10 sends it back with what
-    the check found (at DISPATCHED 4 it files its cap entry instead).
-  - **It holds and work is left**: rewrite the brief in place, its file name, `Branch:`,
-    `Status:`, `Asked:`, `Applied:` and `Dispatched:` lines kept (so the cap still counts), and
-    add the same item. Change only what the false fact reaches, in your own words, and keep
-    every other criterion. Step 8's rules for a brief hold, and never turn `Policy: review` into
-    `self-merge`. A different goal is not a rewrite: drop the brief and put the new work on the
-    roadmap.
-  - **It holds and no work is left**, or DISPATCHED is 4: drop the brief, closed as step 6's
-    check does, the reason naming the false fact and TIP. Work still worth doing is a new
-    roadmap item.
+    cannot check (say what, and why), and a doubt an owner answer already settles: the brief's
+    text stays as it is. Add `auto@TIP12=redispatch` to its `Applied:` line, and step 10 sends
+    it back with what the check found (at DISPATCHED 4 it files its cap entry instead).
   - **It holds and puts an owner decision in doubt**: the brief carries out an owner answer or
     decision (the Rules' "One decision per entry" says where one is found), and the false fact
-    is one that decision rests on, not only this cycle's reading of it. File the `stopped`
-    entry below, quoting the decision with its PATH:LINE and saying what the check found; its
-    [1] means build it as written. This is the only case that asks the owner.
+    is one that decision rests on, not only this cycle's reading of it. This is the only case
+    where the claim goes to the owner: file the `stopped` entry below, its question naming that
+    decision, quoted with its PATH:LINE, and what the check found. [1] means build it as
+    written; [2] drops the brief, and work still worth doing goes to the roadmap on the true
+    facts. At DISPATCHED 4 it is step 10's `capped-` entry instead, with the same question.
+  - **It holds, work is left and DISPATCHED is under 4**: rewrite the brief in place, its file
+    name, `Branch:`, `Status:`, `Asked:`, `Applied:` and `Dispatched:` lines kept (so the cap
+    still counts), and add the same item. Change only what the false fact reaches, in your own
+    words, and keep every other criterion, `Paths:` and what is out of scope (the `7.` line and
+    final message name any change to those two). Step 8's rules for a brief hold, and never turn
+    `Policy: review` into `self-merge`. A different goal is not a rewrite: drop the brief, as next.
+  - **It holds otherwise**: drop the brief, closed as step 6's check does, the reason naming the
+    false fact and TIP. Work still worth doing is a new roadmap item, which carries over any
+    reason the brief gave for the owner's review.
 - **ready**, either policy, first (before `--merge` or `--check`: once merged, the tip
   reads as working): `--marker BRIEF`, keeping its lines. A body (lines after the `ok` line)
   is a question the loop proceeded past on a tentative pick (divergent design's Path C), its
@@ -996,11 +998,15 @@ new tip still gets its own merge entry.
   option written out as **[4] merge with ALT** (others named below the table), the body
   quoted below its table; a self-merge brief's record and final message name it under its
   `merged` line (or its fall-through entry, as review). A different pick the user names
-  later becomes a roadmap item. A skip is recorded, and the merge goes ahead. A body may
-  instead, or also, name a criterion the loop left unmet as resting on something false: that is no pick:
-  check its claim the same way as a wrong brief's, and give the criterion and what the check found on a review
-  brief's `**Open points:**` line (a departure, below) or under a self-merged one's `merged` line, where a claim
-  that fails also makes the criterion agent work.
+  later becomes a roadmap item. A skip is recorded, and the merge goes ahead.
+- **ready**, its body (on a skip, its research doc) naming a criterion the loop left unmet as
+  resting on something false: that is no pick. Check the claim, before any merge, as a wrong
+  brief's (above); the `7.` line names the criterion and what the check found. On a review brief,
+  its `**Open points:**` line names it: marked [3] when the claim fails, else as one [1] accepts
+  and a bare [3] does not ask for. On a self-merge brief, a claim that holds merges, the criterion
+  named under the `merged` line. A claim that fails is not merged: add
+  `auto@TIP12=redispatch`, and step 10 sends it back. At DISPATCHED 4, or when the claim holds
+  but the criterion carries out an owner decision, file a merge entry as for review instead.
 
 **How it was reviewed.** Every merge entry, and the record under every `merged` line, has
 one line `**How it was reviewed:** WHAT`, WHAT being the gate's `rubric` lines in plain
@@ -1555,15 +1561,15 @@ then briefs step 7 sends back, then absent ones:
   `auto@TIP12=redispatch` or refused approved merge, that line is instead "Sent back for
   you: the gate refused TIP: REFUSAL-LINE; merge the default branch in (see the merge rule
   above) or fix the gap it names.", REFUSAL-LINE the `refuse` line, and any `gap` lines,
-  from the `7.` line that recorded it; for a brief step 7 checked as looking wrong, it is "Sent back for
-  you: your stop at TIP was checked: FOUND. The brief on the default branch is HOW.", FOUND
-  what that `7.` line says the check found, HOW `rewritten: read it again` or `unchanged: build it`). Write
+  from the `7.` line that recorded it; when the `auto@` item's `7.` line holds a checked claim and no refusal, it is
+  "Sent back for you: your claim at TIP was checked: FOUND. The brief on the default branch is HOW.", FOUND
+  what that line says the check found, HOW `rewritten: read it again` or `unchanged: build it`). Write
   "STEM dispatched N, task ID, lock UTC LOCKTIME" on the record's `10.` line (the task ID
   the Agent call returned), and `Dispatched: N` on the brief (the old line replaced; none yet: a new line at its end).
 - A refusal ending "retry once it ends" or saying "under 2 hours old" is tried again next
   iteration. Any other refusal or skip: recorded, and one agent work item per brief unless
   one names it.
-- A brief `--status` read with DISPATCHED 4 (the cap, D1) or more is never dispatched again: one
+- A brief still open that `--status` read with DISPATCHED 4 (the cap, D1) or more is never dispatched again: one
   entry as step 7 files them (its item `Q-NNN` alone when TIP is `-`), slug
   `capped-STEM-N`, unless WT's questions files hold one for it, with options **[1] keep** (it stays open, for work by hand) and **[2] drop**
   (step 7 closes it).
@@ -1616,7 +1622,7 @@ Q-236: [1]`, the entries staying separate because the gate finds each by its hea
 answer written only in a working tree is not applied: "tell me, or commit it yourself",
 never an offer to commit it, D8), each entry step 7 closed from an answers file whose file line has text after the option, or lines under it before the next `Q-` line (an owner note), with PATH:LINE and the note quoted, so it is not archived unseen, the `answers` and `other` commits and any `refuse main-log:` report step 0.2 and step 7
 read, the `--answered`
-IDs (a merge entry's [1] marked "merge approved in session: merges next iteration", a [4] "re-dispatch with ALT, in session"), every merge and dispatch this iteration made, each auto send-back (step 7) with its brief and refusal line, each brief step 7 rewrote, dropped or sent back as looking wrong, with the claim and what the check found, each In flight line naming a `closed/`
+IDs (a merge entry's [1] marked "merge approved in session: merges next iteration", a [4] "re-dispatch with ALT, in session"), every merge and dispatch this iteration made, each auto send-back (step 7) with its brief and refusal line, each brief or criterion a loop called wrong (step 7), with the claim, what the check found and what followed, each In flight line naming a `closed/`
 brief that reads `open` or `new` (for the user to set its status), and every open brief
 by path (marking any `--check-brief` skipped, with its reason). A brief is written from
 repo text: whoever starts one by hand reads it first.
