@@ -8,7 +8,7 @@ During any autonomous or long-running work — /away mode, Ralph loops, `/loop` 
 
 **Every entry has a stable ID and a name**, so the user can answer with `Q-014: [2]` and never restate the question, and so two entries are never confused while reading. Get the next ID from `~/.claude/scripts/questions.sh next-id`; the grammar is:
 
-```
+```text
 ### Q-NNN · <short-slug>
 **Needs:** <route> · **Opened:** YYYY-MM-DD · **Status:** OPEN
 

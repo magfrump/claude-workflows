@@ -20,7 +20,7 @@ Take the **first** row that matches. If none does, use research-plan-implement (
 | 6 | A feature or bug fix that touches more than one file, has an unclear cause, or needs codebase understanding | `research-plan-implement.md` |
 | 7 | One task that spans several subsystems and splits into independent investigations | `task-decomposition.md` |
 | 8 | A feasibility question: "can this work?", unfamiliar library, proof of concept | `spike.md` |
-| 9 | Work is ready to land or to open as a PR | `pr-prep.md`; its review-fix loop (`review-fix-loop.md`) is required |
+| 9 | Work is ready to land or to open as a PR | `pr-prep.md`; its review-fix loop is required |
 | 10 | Planning, running or analyzing a usability test | `user-testing-workflow.md` |
 | 11 | High-throughput development on many branches with async review | `branch-strategy.md` |
 | 12 | A maintenance or planning pass: "run the dev cycle", "what should we work on next" | `dev-cycle` skill |
