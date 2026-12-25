@@ -26,7 +26,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-393](#q-393--gradle-fronting-host-probe) | deferred | Q-393: met — the five lines are on record in this entry, sent back 2026-12-15 (answers file under Q-458, ... | 2026-12-01 |
 | [Q-496](#q-496--git-exec-state-release-checks) | deferred | Make the two checks owed once an image holds the git exec-state check (merged at 6977b1a4 on Q-487 [1]: the... | 2026-12-22 |
 | [Q-497](#q-497--loop-spend-revisit-2026-12-27) | deferred | Ask the owner again how many build loops the cycle may start, and whether it asks first, once this week's e... | 2026-12-22 |
-| [Q-511](#q-511--mod-check-at-launch-host-run) | deferred | Has the mod check at launch passed on the owner's machine? It merged at df82044d with `Live-verified: no`, ... | 2026-12-23 |
+| [Q-511](#q-511--mod-check-at-launch-host-run) | deferred | Q-511: met — the owner's lines, sent back in session 2026-12-25 after the Q-528 install, show the pass: t... | 2026-12-23 |
 | [Q-520](#q-520--subagent-refusal-after-release) | deferred | After the release that holds 30f1c08c is installed: are background agents' shell commands refused instead o... | 2026-12-23 |
 | [Q-529](#q-529--guard-no-space-after-release) | deferred | Does the write guard in the installed image ask about `echo x >CLAUDE.md` (no space after the `>`) in a ses... | 2026-12-24 |
 | [Q-530](#q-530--dev-cycle-read-back-works) | deferred | Did the read-back rule work: after a summary cuts the dev-cycle skill, does the session read the missing pa... | 2026-12-24 |
@@ -366,18 +366,6 @@ Make the two checks owed once an image holds the git exec-state check (merged at
 - **Closes:** when both results are on record here.
 - **2026-12-23 (iteration 2026-12-24-0344 UTC), check 1 passes:** in the image `09bb6e06` both files print `root:root 555`. Check 2, the owner's look at a session's exit, is not on record: the release entry (Q-495) closed with no lines sent back, so this stays open.
 
-### Q-511 · mod-check-at-launch-host-run
-**Needs:** deferred · **Opened:** 2026-12-23 · **Status:** OPEN
-
-Has the mod check at launch passed on the owner's machine? It merged at df82044d with `Live-verified: no`, because a build loop has no Docker.
-
-- **Read:** `docs/working/research-2026-12-23-mod-check-at-launch.md` ("For the dev cycle", with the expected lines in full).
-- **Condition:** an image and launcher at or past df82044d are installed (release entry Q-495).
-- **At the next release:** after the three lines above, and before the launch asked for above, run `cc-isolated --probe-only ~/claude-workflows; echo "exit $?"` and send back its last five lines. Expected: a line ending `refused all four planted mods (N s)`, then `Boundary self-probe and mod check passed`, `Recorded config`, and `exit 0`. It recreates this repository's container, which ends any session running in it.
-- **Also read then:** the seconds in the check's own line. Five or more refutes the design's guess that it adds under 5 seconds to a launch.
-- **Interim:** nothing changes on the host until that release.
-- **Closes:** when the owner's lines show the pass. A `PROBE FAIL (mods)` line is a finding: file agent work with the lines quoted. A pass does not show how the real `devcontainer exec` hands back a failing status.
-
 ### Q-497 · loop-spend-revisit-2026-12-27
 **Needs:** deferred · **Opened:** 2026-12-22 · **Status:** OPEN
 
@@ -544,6 +532,29 @@ Was it a mistake to shorten how the divergent-design workflow shows a decision (
 - **Interim:** the short list stays.
 
 ## Closed
+
+### Q-511 · mod-check-at-launch-host-run
+**Needs:** deferred · **Opened:** 2026-12-23 · **Status:** ANSWERED
+Q-511: met — the owner's lines, sent back in session 2026-12-25 after the Q-528 install, show the pass: the mod check at launch refused all four planted mods and the probe exited 0
+
+Has the mod check at launch passed on the owner's machine? It merged at df82044d with `Live-verified: no`, because a build loop has no Docker.
+
+- **Read:** `docs/working/research-2026-12-23-mod-check-at-launch.md` ("For the dev cycle", with the expected lines in full).
+- **Condition:** an image and launcher at or past df82044d are installed (release entry Q-495).
+- **At the next release:** after the three lines above, and before the launch asked for above, run `cc-isolated --probe-only ~/claude-workflows; echo "exit $?"` and send back its last five lines. Expected: a line ending `refused all four planted mods (N s)`, then `Boundary self-probe and mod check passed`, `Recorded config`, and `exit 0`. It recreates this repository's container, which ends any session running in it.
+- **Also read then:** the seconds in the check's own line. Five or more refutes the design's guess that it adds under 5 seconds to a launch.
+- **Interim:** nothing changes on the host until that release.
+- **Closes:** when the owner's lines show the pass. A `PROBE FAIL (mods)` line is a finding: file agent work with the lines quoted. A pass does not show how the real `devcontainer exec` hands back a failing status.
+- **2026-12-25, the owner's lines, quoted from the session:**
+
+```
+cc-mod-check: claude 2.1.358 refused all four planted mods (0 s)
+Boundary self-probe and mod check passed (canary invisible · egress default-deny · workspace identity · volume not shared · image from central Dockerfile · config afac4810f0679a42 · firewall complete · mods refused).
+Recorded config afac4810f0679a42 as verified live in /home/magfrump/.config/claude-devcontainer/verified-live.sha256.
+exit 0
+```
+
+The check took 0 s, so the design's guess of under 5 seconds added to a launch holds in this run.
 
 ### Q-098 · global-allowlist-after-sandbox
 **Needs:** deferred · **Opened:** 2026-09-28 · **Status:** ANSWERED
