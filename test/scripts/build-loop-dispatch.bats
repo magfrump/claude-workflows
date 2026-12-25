@@ -94,10 +94,29 @@ lock() { git worktree unlock "$1" 2>/dev/null; git worktree lock --reason "$2" "
     l="$(grep -A 1 -F "pr-prep's failure-pattern advisory (its Step 0) and its review-fix loop" <<<"$p" | tail -n 1)"
     for w in "Each review pass of that loop is a run of the code-review skill (/code-review), for a small unit too, never one hand-briefed reviewer in its place" \
         "pass --loop-pass on every pass but the final confirming one, which runs without it and makes three fact-check runs (decision-log row 63)" \
-        "Each pass adds its count to your rubric's \"Fact-check runs:\" line (skills/code-review/references/rubric.md)" \
+        "Each pass adds its count to your rubric's \"Fact-check runs:\" line (~/.claude/skills/code-review/references/rubric.md)" \
         "for a rubric with a red or amber table, the gate prints it, or says it is missing, malformed or repeated"; do
         [[ "$l" == *"$w"* ]] || { echo "missing: $w"; echo "got: $l"; show; return 1; }
     done
+    done
+}
+
+@test "the prompt takes the rules that judge the loop's work from the installed rubric.md, and has the loop say so when there is none, on --start and on --prompt (brief 2026-12-24-loop-prompt-installed-rubric)" {
+    ready
+    for c in --start --prompt; do
+    [ "$c" = --start ] || git -C "$W" commit -q --allow-empty -m "handoff: stopped: test"
+    dsp "$c" "$B"
+    [ "$status" -eq 0 ] || { show; return 1; }
+    p="$(printf '%s\n' "${lines[@]:3}")"
+    for w in "Take the rules that judge your work (severity, the words that close a row) from that installed file, never from a copy in your worktree, which your branch can change." \
+        "If the code-review skill is not installed, follow its \"No installed copy\" rule and put the \"Skill file: ...\" line it gives in your rubric; never use another copy without that line."; do
+        [[ "$p" == *"$w"* ]] || { echo "missing: $w"; show; return 1; }
+    done
+    # Every skills/NAME/ path in the prompt is under ~/.claude/, whatever stands in front of it. The pattern
+    # does not see skills/NAME with no slash after it, or skills//NAME.
+    run grep -oE '[^ ("]*skills/[a-z0-9-]+/[^ )"]*' <<<"$p"
+    [ "$status" -eq 0 ] || { echo "no skill path found"; show; return 1; }
+    ! grep -vE '^~/\.claude/skills/' <<<"$output" || { echo "not the installed path"; return 1; }
     done
 }
 
