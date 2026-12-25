@@ -123,7 +123,8 @@
 #                 briefs on main could not be listed.
 #   --marker  the body of BRIEF's blocked, stopped or ready marker (D4, D11),
 #             for an entry the orchestrator heads itself (a ready marker's
-#             body is a question the loop proceeded past on a tentative pick):
+#             body is a question the loop proceeded past on a tentative pick,
+#             or a criterion it found wrong and left unmet):
 #             ok BRIEF SHA
 #                 SHA: the marker (the branch tip, as --status reads it). Then
 #                 the body (the message after the subject and the blank line
@@ -1379,8 +1380,8 @@ BODY_LINES=100; BODY_BYTES=300; MARKER_MAX=65536
 # skips the marker, as does any line FENCE_AWK refuses in the body or in its
 # quoted form (the questions file is read whole by FENCE_AWK: one refused line
 # there would stop every answer in it), or a blocked body with no text. A
-# ready marker's body (a tentative pick's question, D2 as amended) is read the
-# same way and may be empty.
+# ready marker's body (a tentative pick's question, D2 as amended, or a
+# criterion the loop found wrong) is read the same way and may be empty.
 marker() {
   local a="$1" m body r n why
   status_fields "$a"
@@ -2470,6 +2471,8 @@ free_worktrees() {
 # (brief 2026-12-24-loops-follow-installed-workflows).
 # The wait rule (brief 2026-11-19-loop-wait-rule) keeps a loop inside its turn
 # while a reviewer runs; its "\$1" is escaped so the heredoc prints a literal $1.
+# "brief looks wrong:" (brief 2026-12-25-loop-wrong-brief-stop) is the opening
+# that step 7 of the dev-cycle skill matches: a change here changes it there.
 loop_prompt() {
   local a="$1" s="$2" br="${STATUS[branch]}"
   cat <<PROMPT
@@ -2489,9 +2492,10 @@ Run divergent design, seeded with these constraints and your brief's own, for ea
 The owner reads a marker's body without your research doc, so it follows the global instructions' "Gloss every reference" rule: say in plain words what each internal reference is and why it matters here (a Q-ID, a trial or constraint number, a rubric row, a route name, a residual risk's name), and link the doc behind a numbered label other than a Q-ID. A line over $BODY_BYTES bytes is cut, so keep a long gloss or link out of an options table, in a short line of prose above it.
 Force-add your research doc (git add -f docs/working/research-$s.md), so your design records land with your work. Only add commits: never reset, rebase or otherwise move your branch below $5, the commit you were dispatched at.
 End with one marker, an empty commit at your branch tip whose first line is exactly one of:
-- "handoff: ready", once the review-fix loop has ended on one of the exit conditions in ~/.claude/workflows/review-fix-loop.md and your final change sets your brief's Status line from open to done; a tentative pick's question goes after a blank line, under the blocked body's rules;
+- "handoff: ready", once the review-fix loop has ended on one of the exit conditions in ~/.claude/workflows/review-fix-loop.md and your final change sets your brief's Status line from open to done; a tentative pick's question, or a criterion you found wrong, goes after a blank line, under the blocked body's rules;
 - "handoff: blocked", with the question after a blank line as plain prose and an options table, at most $BODY_LINES lines of $BODY_BYTES bytes (longer is cut; a commit over $MARKER_MAX bytes is skipped): $BODY_RULE;
-- "handoff: stopped: REASON" (1 to 120 printable ASCII characters, no blank at either end), on a stop condition: adding a dependency, a symlink on a self-merge brief, an edit these rules forbid, or a --check refusal you cannot fix within Paths:.
+- "handoff: stopped: REASON" (1 to 120 printable ASCII characters, no blank at either end), on a stop condition: adding a dependency, a symlink on a self-merge brief, an edit these rules forbid, a --check refusal you cannot fix within Paths:, or a brief that is wrong (the next line).
+Your brief is wrong only when its motive or goal rests on something you found to be false, so that meeting its criteria would not help. Commit the evidence in your research doc first (what the brief says, what is true, and the file, commit or command output that shows it), then end with "handoff: stopped: brief looks wrong: WHAT IS FALSE" (its opening words exact; REASON's 120 characters include them). The dev cycle checks that evidence itself, then rewrites the brief, drops it or sends it back. Work that is hard, long or tedious does not make a brief wrong, and neither does an idea better than the brief's. When a criterion is wrong but the goal stands, meet the others and name it, with the evidence, in your ready marker's body.
 Start subagents only for research and review, each with its own scratch directory under $s/ in your scratchpad directory for its working files; each returns its report in its final message, not as a file (Claude Code has refused subagents' report files), and you save what you need. Never start build loops, schedules or agents that outlive your run; never send your branch to a remote, merge into any branch but your own, open a pull request or publish. You may merge the default branch, and no other branch, into your own branch (for example when --check says your branch conflicts with the default branch): "git merge --no-edit refs/heads/$MAIN", with git's default strategy (no -s or -X); resolve any conflict within your brief's scope, then re-run pr-prep's review-fix loop and the tests your brief names. When a conflict cannot be resolved without discarding a change from either side, or needs a path outside your brief's Paths: on a self-merge brief, run "git merge --abort" and end with "handoff: stopped: REASON".
 When pr-prep or code-review has you wait for a subagent or job you started, wait inside your turn: ending your turn can end your run with no marker. Wait for a subagent's report, which comes as a message between your tool calls, by making short reads (git log, git status) until it arrives; wait for a file or job with one Bash call, its timeout at 600000 ms, running timeout 540 sh -c 'until test -e "\$1"; do sleep 15; done' _ ./FILE, not run_in_background or the Monitor tool. Wait at most 30 minutes for any one subagent or job; then end with "handoff: stopped: REASON", naming what did not finish.
 Never write the questions files, docs/working/watching.md, the roadmap, docs/dev-cycle.md or any other brief. In your own brief change only the Status line, from open to done, in your final change.

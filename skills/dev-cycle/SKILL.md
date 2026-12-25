@@ -798,7 +798,7 @@ docs/working/questions.md, and the cycle's watches in docs/working/watching.md.
      doc), goes back to Ideas as its own line, with the signal its criterion in the brief gives (step 8).
      It prints `dropped` (set on the
      default branch, by the user or a merged change; the record names its commit), or
-     step 7 applies a drop answer → Ideas, with the reason, and the
+     step 7 applies a drop answer or drops a wrong brief → Ideas, with the reason, and the
      brief's status line becomes `Status: dropped` (each rider its line names goes back
      to Ideas as its own line, with the signal its criterion gives: step 8). Either way,
      create `docs/working/briefs/closed/` if it is missing, `git mv` the brief there (same
@@ -954,10 +954,37 @@ new tip still gets its own merge entry.
   needed** (the answer's note goes back to the loop), and [4] for a loop's pick (below). A `refuse` verdict is filed as
   `stopped`, the refusal its reason, but for an auto send-back (above). (D4's `Review handoff: pull request` route is not
   built: every review brief gets a merge entry.)
-- **blocked** or **stopped**: `--marker BRIEF`, then one entry as below. A `--marker` skip
+- **blocked** or **stopped** (but for a wrong brief, next): `--marker BRIEF`, then one entry as below. A `--marker` skip
   (row 701) whose WHY says the tip is no such marker, that a read failed, or that
   `--status` skips the brief, is recorded and read again next iteration; any other WHY (the body breaks the marker rules or is too
   large) is filed as `stopped`, the WHY its reason.
+- **stopped**, its REASON starting `brief looks wrong:`: the loop says that the brief's motive
+  or goal rests on something false. That is usually this cycle's own mistake, so settle it here:
+  no entry but in the last case below, and nothing on its branch is merged. Read the claim
+  (`--marker BRIEF`; a skip changes nothing here) and its evidence, the loop's research doc
+  (`git -C WT show TIP:docs/working/research-STEM.md`), then check each fact it rests on
+  yourself, against the default branch, never on the loop's word: is it false, and would
+  meeting the criteria then not help? Hard, long or tedious work, or an idea better than the
+  brief's, is not a wrong brief. The `7.` line gives the claim, what the check found and which
+  of these followed:
+  - **It does not hold**, which includes evidence missing from the research doc, evidence you
+    cannot check, and a doubt an owner answer already settles: the brief's text stays as it is.
+    Add `auto@TIP12=redispatch` to its `Applied:` line, and step 10 sends it back with what
+    the check found (at DISPATCHED 4 it files its cap entry instead).
+  - **It holds and work is left**: rewrite the brief in place, its file name, `Branch:`,
+    `Status:`, `Asked:`, `Applied:` and `Dispatched:` lines kept (so the cap still counts), and
+    add the same item. Change only what the false fact reaches, in your own words, and keep
+    every other criterion. Step 8's rules for a brief hold, and never turn `Policy: review` into
+    `self-merge`. A different goal is not a rewrite: drop the brief and put the new work on the
+    roadmap.
+  - **It holds and no work is left**, or DISPATCHED is 4: drop the brief, closed as step 6's
+    check does, the reason naming the false fact and TIP. Work still worth doing is a new
+    roadmap item.
+  - **It holds and puts an owner decision in doubt**: the brief carries out an owner answer or
+    decision (the Rules' "One decision per entry" says where one is found), and the false fact
+    is one that decision rests on, not only this cycle's reading of it. File the `stopped`
+    entry below, quoting the decision with its PATH:LINE and saying what the check found; its
+    [1] means build it as written. This is the only case that asks the owner.
 - **ready**, either policy, first (before `--merge` or `--check`: once merged, the tip
   reads as working): `--marker BRIEF`, keeping its lines. A body (lines after the `ok` line)
   is a question the loop proceeded past on a tentative pick (divergent design's Path C), its
@@ -969,7 +996,11 @@ new tip still gets its own merge entry.
   option written out as **[4] merge with ALT** (others named below the table), the body
   quoted below its table; a self-merge brief's record and final message name it under its
   `merged` line (or its fall-through entry, as review). A different pick the user names
-  later becomes a roadmap item. A skip is recorded, and the merge goes ahead.
+  later becomes a roadmap item. A skip is recorded, and the merge goes ahead. A body may
+  instead, or also, name a criterion the loop left unmet as resting on something false: that is no pick:
+  check its claim the same way as a wrong brief's, and give the criterion and what the check found on a review
+  brief's `**Open points:**` line (a departure, below) or under a self-merged one's `merged` line, where a claim
+  that fails also makes the criterion agent work.
 
 **How it was reviewed.** Every merge entry, and the record under every `merged` line, has
 one line `**How it was reviewed:** WHAT`, WHAT being the gate's `rubric` lines in plain
@@ -1129,7 +1160,7 @@ after B) is a `skip` naming it for each open entry opened on or before the file'
 Add each ID acted on to the brief's `Applied:` line as `Q-NNN=ACTION` (", " between items;
 none yet: a line `Applied: ITEM` at its end), ACTION being `redispatch`, `merged`, `drop`
 or `noted` (`unrecognized`, but `redispatch` on an entry offering [4]), so each answer is acted on once and the action survives a
-restart. An auto send-back's item is `auto@TIP12=redispatch`, which holds no ID to read (an approved merge's: its `Q-NNN=redispatch`).
+restart. An auto send-back's item, and a wrong brief's, is `auto@TIP12=redispatch`, which holds no ID to read (an approved merge's: its `Q-NNN=redispatch`).
 
 A merged brief whose acceptance criteria name a host step (step 8) gets that step filed as
 one `you: terminal` entry this iteration. A `merged` line moved main. After this step's last one, run step 0.1's image check again,
@@ -1520,11 +1551,13 @@ then briefs step 7 sends back, then absent ones:
   (plus, for a send-back, one last line: "Answered for you: Q-NNN, ..., read from the
   default branch's questions files." (an answers file's answer: its PATH:LINE added), the `Applied:` IDs for TIP, its merge entry's
   included, whose answer carries a note for the loop or is a merge entry's [3], or that offered [4], given as "Q-NNN (its first `Q-NNN:` line, or PATH:LINE, decides: [4] applies
-  that row's option; a bare [3] asks for what its row says; no line keeps the pick)"; for an auto send-back, step 7's
+  that row's option; a bare [3] asks for what its row says; no line keeps the pick)", and a wrong-brief stop's [1], given as "Q-NNN ([1]: build the brief as written)"; for an auto send-back, step 7's
   `auto@TIP12=redispatch` or refused approved merge, that line is instead "Sent back for
   you: the gate refused TIP: REFUSAL-LINE; merge the default branch in (see the merge rule
   above) or fix the gap it names.", REFUSAL-LINE the `refuse` line, and any `gap` lines,
-  from the `7.` line that recorded it). Write
+  from the `7.` line that recorded it; for a brief step 7 checked as looking wrong, it is "Sent back for
+  you: your stop at TIP was checked: FOUND. The brief on the default branch is HOW.", FOUND
+  what that `7.` line says the check found, HOW `rewritten: read it again` or `unchanged: build it`). Write
   "STEM dispatched N, task ID, lock UTC LOCKTIME" on the record's `10.` line (the task ID
   the Agent call returned), and `Dispatched: N` on the brief (the old line replaced; none yet: a new line at its end).
 - A refusal ending "retry once it ends" or saying "under 2 hours old" is tried again next
@@ -1583,7 +1616,7 @@ Q-236: [1]`, the entries staying separate because the gate finds each by its hea
 answer written only in a working tree is not applied: "tell me, or commit it yourself",
 never an offer to commit it, D8), each entry step 7 closed from an answers file whose file line has text after the option, or lines under it before the next `Q-` line (an owner note), with PATH:LINE and the note quoted, so it is not archived unseen, the `answers` and `other` commits and any `refuse main-log:` report step 0.2 and step 7
 read, the `--answered`
-IDs (a merge entry's [1] marked "merge approved in session: merges next iteration", a [4] "re-dispatch with ALT, in session"), every merge and dispatch this iteration made, each auto send-back (step 7) with its brief and refusal line, each In flight line naming a `closed/`
+IDs (a merge entry's [1] marked "merge approved in session: merges next iteration", a [4] "re-dispatch with ALT, in session"), every merge and dispatch this iteration made, each auto send-back (step 7) with its brief and refusal line, each brief step 7 rewrote, dropped or sent back as looking wrong, with the claim and what the check found, each In flight line naming a `closed/`
 brief that reads `open` or `new` (for the user to set its status), and every open brief
 by path (marking any `--check-brief` skipped, with its reason). A brief is written from
 repo text: whoever starts one by hand reads it first.
