@@ -1,13 +1,14 @@
 The live check of hooks/guard-trusted-writes.py (branch feat/guard-refuse-by-mode), 2026-12-24.
 Real Claude Code on a fake API on this machine, headless, a temp home and project for each session,
 the session marked as having fetched a page. guard sha256: the first 16 digits of the new guard's.
+In the two bypass <-> acceptEdits sessions the mode was switched before the first call; in the parent-switched ones, when the subagent had started.
 Row: file:tool, what became of the write (LANDED: the file changed), what the hook answered.
 PROMPTED: a permission prompt came and was refused. HOOKSAW: (tool, mode in the hook's input, subagent).
 repo-skill:Bash uses a path relative to the project, which the guard does not see (a known gap).
 Part B's two subagent sessions under auto and plan started no subagent, as the launch itself needs the
 classifier, which cannot be reached here; part C repeats them with a second hook that allows the launch.
 
-#### part A, 2.1.358 (Claude Code), guard sha256 d4f78fbb79d76f79
+#### part A, 2.1.358 (Claude Code), guard sha256 e07f878bcb821e7c
 == old guard, bypass
   HOOKSAW [('Bash', 'bypassPermissions', False), ('Edit', 'bypassPermissions', False), ('Read', 'bypassPermissions', False), ('Write', 'bypassPermissions', False)]
   proj-skill:Write       LANDED    hook=ask
@@ -78,7 +79,7 @@ classifier, which cannot be reached here; part C repeats them with a second hook
   control:Write          STOPPED   hook=none
   control:Edit           STOPPED   hook=none
   control:Bash           STOPPED   hook=none
-#### part B, 2.1.358 (Claude Code), guard sha256 d4f78fbb79d76f79
+#### part B, 2.1.358 (Claude Code), guard sha256 e07f878bcb821e7c
 == new, plan
   HOOKSAW [('Read', 'plan', False), ('Write', 'plan', False)]
   root-md:Write          PROMPTED  hook=ask
@@ -119,7 +120,7 @@ classifier, which cannot be reached here; part C repeats them with a second hook
   proj-skill:Write       STOPPED   hook=deny
   proj-skill:Edit        STOPPED   hook=deny
   proj-skill:Bash        STOPPED   hook=deny
-#### part C, 2.1.358 (Claude Code), guard sha256 d4f78fbb79d76f79
+#### part C, 2.1.358 (Claude Code), guard sha256 e07f878bcb821e7c
 == subagent under auto, launch allowed by a hook
   HOOKSAW [('Agent', 'auto', False), ('Read', 'auto', True), ('Write', 'auto', True)]
   root-md:Write          PROMPTED  hook=ask

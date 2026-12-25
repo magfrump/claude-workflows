@@ -22,7 +22,7 @@ The guard defends against honest slips and against web text that steers an agent
 | # | Family | Why |
 |---|---|---|
 | 7 | Shell writes the guard does not recognise, or that name no policy file: a script run by path, `ln -s`, `git checkout`, a folder copy, a relative path after `cd` | The guard's `TODO(N2)` and `TODO(A8)`. In `bypassPermissions` nothing else looks at them |
-| 8 | A shell write that gets no answer: to a repository's `skills/` by a relative path, to a memory file, to a checkout's `.git`, `.husky/` or `.mcp.json` | Out of scope in the brief |
+| 8 | A shell write that gets no answer: to a repository's `skills/`, to a project's memory file (`.claude/projects/*/memory/`), to a checkout's `.git`, `.husky/` or `.mcp.json` | Out of scope in the brief |
 | 9 | A write to `.husky/`, `.mcp.json` or `.vscode/` in a real linked worktree | Gets no answer today; out of scope |
 | 10 | A session that fetched nothing, or a call with no session id | By design: the guard acts on web text |
 | 11 | `NotebookEdit`, or a connected server's own write tool | The hook is not called for them; its wiring is out of scope |

@@ -31,13 +31,13 @@ No choice here had three or more open options: the study chose between five (its
 
 ## Checks
 
-The output of both is in `runs/guard-refuse-by-mode-2026-12-24/`, made with the guard as it is after review pass 1.
+The output of both is in `runs/guard-refuse-by-mode-2026-12-24/`, made with the guard as merged. The replay compares the guards' whole output, so a changed reason would count as a difference.
 
 **Replay.** Every Bash, Write, Edit and MultiEdit call in this project's transcripts, with its session marked as having fetched a page, its subagent flag as recorded, and the working folder `/` for both guards.
 
 | | Old answer | In the five modes | In `bypassPermissions`, or with no mode |
 |---|---|---|---|
-| Shell commands (71,053) | 24 ask, 820 deny, 70,209 none | the same | the 24 are refused, the rest the same |
+| Shell commands (71,053) | 24 ask, 820 deny, 70,209 none | the same | the 24 are refused; the rest decide the same, and the 820 refusals gain one clause |
 | File writes (5,136) | 162 ask, 4,974 none | the same | the 162 are refused, the rest the same |
 
 **Live check.** The study's probe method: the real program, a fake API on this machine, a temp home and project for each session, and the file compared before and after.
@@ -51,8 +51,8 @@ The output of both is in `runs/guard-refuse-by-mode-2026-12-24/`, made with the 
 | New guard, `plan`, `auto` | root file: a prompt. Skill: stopped, because no classifier can be reached here |
 | Subagent's Write under `auto`, `plan`, `acceptEdits` | the hook got the parent's mode and asked; not written |
 | Subagent's Write under `bypassPermissions` | refused, not written |
-| Mode switched from `bypassPermissions` to `acceptEdits`, and back the other way | the guard asked after the first switch and refused after the second |
-| Parent switched from `default` to `auto` or `plan` while its subagent ran | the subagent's next call carried the new mode |
+| Two sessions, one switched from `bypassPermissions` to `acceptEdits` before its first call, one the other way | the guard asked in the first and refused in the second |
+| Parent started in `default` and switched to `auto` or `plan` once its subagent had started | the subagent's calls carried the new mode |
 
 In `auto` and `plan` the launch of a subagent also needs the classifier. A second hook that allows the launch got past that; the writes were then judged as usual.
 
@@ -86,13 +86,13 @@ In `auto` and `plan` the launch of a subagent also needs the classifier. A secon
 **Watch Q-535** (does the scratch-file pass work after the release?) feeds the guard a similar call and expects "ask" for a file outside scratch. That holds only if the call names a listed mode; without one the new guard says "deny", which is not a fault.
 
 **It was a mistake if:**
-- a refusal that says "a question to the owner is not known to work" shows up in a session that runs in one of the five modes (a Claude Code release renamed a mode, or stopped sending it: then every such write is refused, and `ASK_MODES` needs the new name);
+- a refusal that says "a question to the owner is not known to work" shows up in a session that runs in one of the five modes (a Claude Code release renamed a mode, and `ASK_MODES` needs the new name; or it stopped sending the mode, and the guard needs another way to learn it; until then every such write is refused);
 - it refuses an ordinary file, or a file in the session's own scratch folder;
 - the owner works in `bypassPermissions` and wants the prompts for root instruction files back. They did work there, and this change ends them.
 
 **If Q-538 shows the question is lost in `auto`:** take `auto` and `plan` out of `ASK_MODES`. No other code changes, and the four older test files still pass. These follow by hand: the header's "Modes" part; the lists `ASKING` and `REFUSING` in `guard-ask-modes.bats`; `guides/bare-host-hook-wiring.md`, which lists the modes; and `README.md`, `guides/cc-isolated-usage.md` and `guides/sandbox-tool-map.md`, which name `bypassPermissions` as the mode where the guard refuses.
 
-**Work this leaves:** four guard test files now carry their own copy of the same helpers, and one new input field cost edits in all four. The review suggests a shared helper as its own small unit, before a fifth file (tech-debt review, TD5).
+**Work this leaves:** four guard test files now carry their own copy of the same helpers, and one new input field cost edits in the three older ones and in `web-taint-mark.bats`. The review suggests a shared helper as its own small unit, before a fifth file (tech-debt review, TD5).
 
 **Text left alone:** the comment in `hooks/wiring.json` on issue #39344 is right and names versions up to 2.1.354. The study says to extend it when that file is next edited. The dated records in `docs/decisions/` are as they were.
 

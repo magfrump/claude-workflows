@@ -335,7 +335,8 @@ NO_ASK_END = (
     "leave the file as it is, go on with the rest, and name the change in your report. Don't "
     "make it with another tool or a script. The owner can make it by hand, or have it made "
     "in `default` or `acceptEdits` mode, where the guard can ask. If the session is in one of "
-    "those two already, the guard's list of modes (ASK_MODES) needs fixing, outside Claude.")
+    "those two already, the guard did not recognise it and needs fixing, outside Claude (its "
+    "ASK_MODES, or how it reads permission_mode).")
 
 # The deny for a Bash command that would ask, from a subagent or in a mode off
 # ASK_MODES. It has to be enough to go on from, since the agent acts on it alone. It
@@ -653,8 +654,9 @@ def classify_path(fp: str) -> str:
         return "hard-resolved"
     # SOFT. A project's own .claude/ (settings, hooks) lands here (Q-026), and so does
     # managed-settings.json: no deny rule names it, so deferring would leave it ungated.
-    # Case-folded on purpose: SOFT stops a write only in a tainted session, so
-    # over-matching costs at most an extra ask (a deny in a mode off ASK_MODES).
+    # Case-folded on purpose: SOFT stops a write only in a session that is tainted, or
+    # whose taint cannot be read, so over-matching costs at most an extra ask (a deny in
+    # a mode off ASK_MODES).
     # A candidate inside a verified linked worktree under `.claude/` is judged by its
     # path relative to that worktree (_is_soft_path); any candidate SOFT is SOFT.
     # A relative path is also judged in its absolute, unresolved form (anchored at the

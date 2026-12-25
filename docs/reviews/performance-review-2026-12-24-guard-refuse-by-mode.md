@@ -1,103 +1,80 @@
-# Performance Review — feat/guard-refuse-by-mode
+Commit: 2299e1f5
 
-Commit: 1f45a2ba
+# Performance Review — feat/guard-refuse-by-mode (pass 2, final confirming pass)
 
-**Scope:** `git diff main...HEAD` (the guard hook, its tests, the guides)
+**Scope:** `git diff main...HEAD` on the full branch (the guard hook, its tests, the guides)
 **Date:** 2026-12-24
-**Based on:** `docs/reviews/code-fact-check-report-2026-12-24-guard-refuse-by-mode.md`
+**Based on:** Stage 1 fact-check reports `hold/r1.md` and `hold/r2.md` of this commit; pass 1's `docs/reviews/performance-review-2026-12-24-guard-refuse-by-mode.md`, opened after I had read the guard code
 
-**Result:** no finding against the hook. One Informational finding on the new test file's run time, which need not block landing.
+**Result:** no findings. Pass 1's one item (the test grid) is fixed correctly and lost no cover of the rule as written.
 
 ### Data Flow and Hot Paths
 
-The guard starts as a new Python process before every Bash, Edit, Write and MultiEdit call, and blocks that call. That makes it a hot path, but each run handles one small JSON payload.
+The guard starts as a new Python process before every Bash, Edit, Write and MultiEdit call and blocks it, so it is a hot path. Each run handles one JSON payload.
 
-The change adds:
-- one dictionary read per call;
-- a membership test on a five-name tuple, reached only by a soft write in a marked (or unreadable) session, or by a hard Bash refusal;
-- text formatting on the refusal path only;
-- 3,458 characters of source, mostly comments and refusal text. A script run by path is compiled on every start, so this is the only cost every call pays.
+| Path | What the branch adds |
+|---|---|
+| Every call that parses | one dictionary read (`hooks/guard-trusted-writes.py:854`) and the compile of 3,925 more source characters |
+| Hard Bash refusal | one membership test on a five-name tuple and one short string (`:873-875`) |
+| Soft write, marked or unreadable session | the same membership test (`:368`) |
+| Refused soft write | text formatting, then exit (`:370-391`) |
 
-There is no new import, file read, regex, loop or subprocess in the guard diff.
+The guard diff adds no import, file read, regex, loop or subprocess. Nothing added grows with the command, the path or the session's length. `_clean(mode, 40)` walks the whole mode string before cutting it, but Claude Code sets that string, it is short, and this happens only on the refusal path.
 
-**Measurement.** `bench.py` ran old guard, old guard again (a control) and new guard, in shuffled order: 6 payloads × 30 rounds, 180 runs per guard. It read user + system CPU time from `wait4`.
+**Measurement.** A script run by path is compiled on every start, so compiling is the only added cost every call pays that is worth measuring. I compiled each source 300 times in shuffled order, with the old source twice as a control, and read process CPU time. Load average was about 47.
 
-| Guard | Median CPU ms | Mean | Min |
-|---|---|---|---|
-| old | 64.4 | 69.2 | 50.0 |
-| old (control) | 65.8 | 68.9 | 50.7 |
-| new | 65.6 | 68.9 | 47.8 |
+| Source | Characters | Min ms | 10th percentile ms | Median ms |
+|---|---|---|---|---|
+| old | 52,767 | 4.348 | 5.125 | 5.659 |
+| old (control) | 52,767 | 4.698 | 5.152 | 5.619 |
+| new | 56,692 | 4.609 | 5.404 | 5.918 |
 
-| Paired difference from old | Median ms | Mean ms | Standard error of the mean |
-|---|---|---|---|
-| control | +0.41 | -0.24 | 1.62 |
-| new | -0.09 | -0.27 | 1.87 |
+- **Added cost:** about 0.26 to 0.30 ms per call at the median. The two old medians differ by 0.04 ms.
+- **In proportion:** about 0.4% to 0.5% of pass 1's 64.4 ms median for a whole guard run. It agrees with pass 1's estimate of about 0.3 ms.
+- **Limit:** this measures the compile step alone. I did not repeat pass 1's whole-process comparison. The commits since then changed only refusal text, branch order on the refusal path, and comments, so its result still applies.
 
-- **Noise:** very high. The load average was about 81 on 16 cores, and the standard deviation per case was 8 to 29 ms. The new guard differs from the old by no more than the old differs from itself.
-- **What it can show:** this run would catch a slowdown of about 4 ms or more, not one below 1 ms.
-- **Compile alone:** median 6.17 ms old and 5.69 ms new; minimum 4.86 and 4.98 ms. In proportion to size (+6.5%), I estimate the real added cost at about 0.3 ms per call, roughly 0.5% of a run. That is an estimate, not a measured difference, and too small to file.
-- **By payload:** no case (ordinary Bash, ordinary Write, soft ask, the two `bypassPermissions` soft writes, hard Bash) stood out from the noise. The `old` guard asks where the `new` one refuses in the two `bypassPermissions` cases, so those compare different answers.
+This is too small to file. Most of the added text is comments and refusal wording that serve the reader.
 
 ### Findings
 
-#### 1. The new test file runs the guard for every mode × file pair, though the rule reads only the mode
+No findings.
 
-**Severity:** Informational
-**Location:** `test/hooks/guard-ask-modes.bats:90-94`, `:100-104`, `:109-111`
-**Move:** Count the hidden multiplications
-**Classification:** Micro (fixed per-process cost × a fixed count) / Cold path (test suite, not the hook)
-**Confidence:** High on the cost; Medium on whether trimming is worth it
-**Baseline:** 36.1 s CPU (30.2 user + 5.9 system) for one serial `bats` run of the file, measured 2026-12-24 at a load average of about 74
-**Legibility-target:** for-author
+**Check of pass 1's item (test grid, Informational).** The fix at `test/hooks/guard-ask-modes.bats:88-114` is right.
 
-**Evidence:**
-```bash
-for m in "${REFUSING[@]}"; do
-  for f in "${SOFT[@]}"; do expect '0 deny' "$m" marked Write "$f"; done
-  for t in Edit MultiEdit; do expect '0 deny' "$m" marked "$t" "${SOFT[0]}"; done
-```
-(excerpt ends :102; the test continues to :105, read)
-
-By my count from the loops, the file starts the guard about 216 times, each with one or more `jq` processes. Tests 1, 2 and 3 account for 120 of those (55, 50 and 15). `soft_gate` decides on `mode in ASK_MODES`, which does not depend on the file, so most pairs repeat the same proof.
-
-| File | Serial wall | CPU, serial | CPU, `--jobs 8` | Wall, `--jobs 8` |
-|---|---|---|---|---|
-| `guard-ask-modes.bats` (new, 11 tests) | 53.1 s | 36.1 s | 37.7 s | 11.0 s |
-| `guard-subagent-deny.bats` (11 tests) | 30.7 s | 23.4 s | not run | not run |
-| `guard-trusted-writes.bats` (127 tests) | not run | not run | 102.6 s | 34.3 s |
-
-Three limits keep this Informational:
-- The suite runs whole files side by side, and its slowest file bounds the wall time (`scripts/run-tests.sh:109-114`). The new file costs about a third of the CPU of `guard-trusted-writes.bats`, so it is unlikely to set that bound. I did not run the full suite.
-- The file is tagged `fast`, which `scripts/run-tests.sh:27` describes as "<1s each". Eight of its eleven tests took longer (up to 13.0 s) on this loaded machine. `guard-subagent-deny.bats`, which predates the branch, also has tests over 1 s (up to 13.2 s), so this follows existing practice.
-- The full grid does guard against a later rule that depends on the folder.
-
-**Recommendation:** Optional. Cross all modes with one file and one command, and cross all files, tools and commands with one mode (`default` for asks, `bypassPermissions` for refusals). Tests 1 to 3 drop from 120 guard runs to about 40, some 37% of the file's runs, and every mode, file and tool is still covered. Leave tests 6 and 7 as they are. If you want the full grid as protection against a folder-based rule, keeping it is reasonable.
+- **Cost:** by my count from the loops, tests 1 to 3 now start the guard 21, 15 and 8 times (44), against 55, 50 and 15 (120) before. By pass 1's count of about 216, the whole file drops to about 140. I counted these and did not time the file again.
+- **Cover kept:** every mode still meets one file and one command. Every soft file and command still meets one asking mode and one refusing mode.
+- **Why that is enough:** the decision is `can_ask = mode in ASK_MODES` (`hooks/guard-trusted-writes.py:368`; `soft_gate` read whole, `:359-400`), which does not read the file or the command.
+- **What was given up:** the full grid would also have caught a later rule that depends on both the mode and the folder. Pass 1 named that trade as acceptable, and the guard has no such rule.
+- **MultiEdit in an asking mode:** r2 Claim 19 notes this file does not send it. The old grid did not send it either, so the trim did not lose it, and `guard-subagent-deny.bats` covers it.
 
 ### Endorsements (evidence-gated)
 
-- The mode is one value read from the parsed payload, and the check is a membership test on a five-item tuple. `[read: hooks/guard-trusted-writes.py:330, :366, :849]`
-- `soft_gate` returns for an unmarked session before it formats any refusal text. `[read: hooks/guard-trusted-writes.py:304-325, :357-366]`
-- The refusal branch calls `emit`, which exits, before the ask that calls `fetch_summary`. A refused write therefore skips the read of up to 64 KB of the fetch log that the ask makes. `[read: hooks/guard-trusted-writes.py:241-246, :265-302, :357-397]`
+- The mode adds one dictionary read to each call that parses, and is otherwise used only in the hard-Bash refusal and in `soft_gate`. `[read: hooks/guard-trusted-writes.py:832-947, :359-400]`
+- `soft_gate` returns for an unmarked session before it tests the mode or formats refusal text. `[read: hooks/guard-trusted-writes.py:308-326, :365-368]`
+- A refused soft write exits through `emit` before the ask that calls `fetch_summary`, so it skips that function's read of up to 64 KB of the fetch log. `[read: hooks/guard-trusted-writes.py:247-252, :273-306, :369-400]`
+- Answers in the five listed modes are byte-identical to the old guard on the payloads tried, so the ask path gained no output. `[fact-check: r2 claim 18 — Verified]`
 
 ### Summary Table
 
 | # | Finding | Severity | Location | Confidence |
 |---|---------|----------|----------|------------|
-| 1 | Test file runs every mode × file pair | Informational | `test/hooks/guard-ask-modes.bats:90` | High (cost), Medium (worth trimming) |
+| — | No findings | — | — | — |
 
 ### Overall Assessment
 
-The hook change shows no measurable cost: any slowdown is below what this loaded machine can resolve, and the code adds nothing that grows with input. Nearly all of the 50 to 65 ms per call was there before the branch. The only cost worth naming is the test file's, which is fixable in place and optional. A quieter machine could narrow the per-call figure below 1 ms, but nothing in the diff makes that necessary before landing.
+The change adds a fixed cost of about 0.3 ms to a process that takes about 64 ms, and that cost does not grow with input. Nothing needs fixing or profiling before landing. If hook start-up time ever becomes a concern, the target is what every run already did before this branch.
+
+**Legibility-target:** for-orchestrator-synthesis (whole report; there are no findings to tag one by one)
 
 ## Goal-Alignment Note
 
-**Success criterion:** a review structured per the performance-reviewer skill, returned in full.
+**Success criterion:** a review structured per the performance-reviewer skill, returned in full in the final message, for the goal of landing a small, correct change to the write guard.
 
 **Answered:**
-- Per-call CPU, old guard against new, over 180 runs each, with a control and the noise stated.
-- The new test file's run time, serial and with `--jobs 8`, beside two existing guard test files.
-- All eleven tests passed in both of my runs.
+- What the branch adds on each path of the guard, from reading `soft_gate`, `main` and the functions they call on the soft path.
+- The added per-call compile cost, measured with a control.
+- Whether pass 1's fix is right and kept its cover: yes.
 
-**Out of scope:** correctness, security and wording. I did not redo the fact-check, run the full suite, or measure on a quiet machine.
+**Out of scope:** correctness, security and wording. I did not run any test file (r1 and r2 both report all 11 new cases passing), repeat the whole-process benchmark, or measure on a quiet machine.
 
-**Escalate:** nothing. I changed nothing in the worktree, and a process check afterwards found none of my probes running. The scripts and two small temp folders are in `/tmp/claude-1000/s/408617057420/scratchpad/2026-12-24-guard-refuse-by-mode/perf-p1/`. My first `bench.py` run stopped at once on a relative path to the old guard; the figures come from the corrected run.
+**Escalate:** nothing. I changed nothing in the worktree, and none of my processes is still running.

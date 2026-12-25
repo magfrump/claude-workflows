@@ -89,13 +89,13 @@ SOFT_BASH=('echo x >> .claude/skills/s/SKILL.md' 'echo x > .claude/agents/a.md' 
 # every file, tool and command through one mode of each kind.
 @test "ask modes: in each listed mode a soft write in a marked session asks" {
   soft_files
-  local m f c
+  local m f t c
   for m in "${ASKING[@]}"; do
     expect '0 ask' "$m" marked Write "${SOFT[0]}"
     expect '0 ask' "$m" marked Bash "${SOFT_BASH[0]}"
   done
   for f in "${SOFT[@]}"; do expect '0 ask' default marked Write "$f"; done
-  expect '0 ask' default marked Edit "${SOFT[0]}"
+  for t in Edit MultiEdit; do expect '0 ask' default marked "$t" "${SOFT[0]}"; done
   for c in "${SOFT_BASH[@]}"; do expect '0 ask' default marked Bash "$c"; done
 }
 
@@ -174,7 +174,7 @@ no_false_way_out() {
   no_false_way_out
   expect '0 deny' - marked Write "$PROJ/CLAUDE.md"
   says 'With no permission mode named in this call'
-  says "the guard's list of modes (ASK_MODES) needs fixing, outside Claude"
+  says 'the guard did not recognise it and needs fixing, outside Claude'
   no_false_way_out
 }
 

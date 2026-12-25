@@ -1,103 +1,97 @@
-# API Consistency Review: feat/guard-refuse-by-mode
+Commit: 2299e1f5
 
-Commit: 1f45a2ba
+# API Consistency Review: feat/guard-refuse-by-mode (confirming pass)
 
-**Scope:** `git diff main...HEAD`: the contract of `hooks/guard-trusted-writes.py` (input fields, decisions, reason texts, `ASK_MODES`) and the guides that document it
+**Scope:** `git diff main...HEAD`, full branch: the contract of `hooks/guard-trusted-writes.py` (input fields, decisions, reason texts, `ASK_MODES`) and the guides that document it
 **Date:** 2026-12-24
-**Based on:** `docs/reviews/code-fact-check-report-2026-12-24-guard-refuse-by-mode.md` (verdicts used, not re-filed). This review is by reading; I ran no probe of my own.
+**Based on:** the two Stage 1 fact-check reports of this commit (`hold/r1.md`, `hold/r2.md`). Their verdicts are used, not re-filed. I reviewed by reading and ran no probe of the guard.
 
 ### Baseline Conventions
 
-- **Output:** JSON only for `ask` or `deny`, through `emit()`; "no opinion" is exit 0 with no output. An uncaught error gives a deny.
-- **Input fields:** read by Claude Code's own snake_case names with `data.get(...)`. A missing `agent_id` means "ask".
-- **Refusal texts:** say why, say nothing ran or can be edited, then give a way on that works for that cause. `_deny_uncaught` picks its remedy by cause, and says when a retry will not help.
-- **Outside text in a reason** goes through `_clean()` with a length cap.
-- **Module constants** are UPPER_SNAKE; some helpers carry a leading underscore.
-- **Docs:** the header holds the full rule. `guides/bare-host-hook-wiring.md` lists the gaps, and the shorter guides and README summarise.
+- **Decisions:** JSON through `emit()`, only for `ask` or `deny`. "No opinion" is exit 0 with no output. An uncaught error denies.
+- **Input fields:** Claude Code's own snake_case names, read with `data.get(...)`.
+- **Refusal texts:** say why, say that nothing ran or changed, then give a way on. `_deny_uncaught` fits its remedy to the cause and sends guard faults "outside Claude".
+- **Outside text in a reason:** passes through `_clean()` with a length cap where it is a log target, an error or, now, the mode. File names are the known exception (override-log row 1255).
+- **Constants:** UPPER_SNAKE. Private tuning values carry a leading underscore.
+- **Docs:** the header holds the full rule, and `guides/bare-host-hook-wiring.md` lists accepted gaps. README, `cc-isolated-usage.md` and `sandbox-tool-map.md` summarise.
 
 ### Name-Pattern Audit
 
 | New name | Category | Closest existing | Precedent path | Verdict |
 |---|---|---|---|---|
-| `permission_mode` | input field read | `session_id`, `tool_name`, `agent_id` | `hooks/guard-trusted-writes.py:846-890` | Consistent: Claude Code's own field name, read the same way |
-| `ASK_MODES` | constant | `TAINT_DIR`, `GLOBAL_DIRS`, `SOFT_FRAG` | `hooks/guard-trusted-writes.py:244`, `:422`, `:807` | Consistent; it says which side of the rule it lists |
-| `NO_ASK_END` | constant (text) | `SUBAGENT_BASH` (now `BASH_DENY`) | `hooks/guard-trusted-writes.py` on main | Consistent |
-| `BASH_DENY` | constant (text), renamed | `SUBAGENT_BASH` | same | Consistent; the leftover old name in the header is fact-check Claim 21 |
-| `mode`, `bash`, `subagent` | internal parameters of `soft_gate` | `sid`, `what`, `review`, `subagent_bash` | `hooks/guard-trusted-writes.py:357` | Consistent; both call sites in `main` updated |
+| `permission_mode` | input field read | `session_id`, `tool_name`, `agent_id` | `hooks/guard-trusted-writes.py:832-895` | Consistent. It is Claude Code's own name. No other hook here reads it, so no sibling reading can disagree |
+| `ASK_MODES` | constant | `TAINT_DIR`, `GLOBAL_DIRS`, `SOFT_FRAG` | `hooks/guard-trusted-writes.py:245`, `:425`, `:810` | Consistent. The name says which side of the rule it lists |
+| `NO_ASK_END` | constant (text) | `SUBAGENT_BASH` | the same file on main | Consistent |
+| `BASH_DENY` | constant (text), renamed from `SUBAGENT_BASH` | `SUBAGENT_BASH` | the same file on main | Consistent. No old name is left in live code (fact-check r2, Claim 16) |
+| `mode`, `bash`, `subagent` | parameters of `soft_gate` | `sid`, `what`, `review` | `hooks/guard-trusted-writes.py:359` | Consistent. Internal, and both callers are updated |
 
 ### Findings
 
-#### 1. When the call names no mode, the refusal points to a way on that may not work
-
-**Severity:** Minor
-**Location:** `hooks/guard-trusted-writes.py:333-336`, used with the cause built in `soft_gate` (`:357-397`)
-**Move:** 4 (error consistency)
-**Confidence:** High that the text is the same for both causes; Medium on impact, since Claude Code sends the field today
-**Legibility-target:** for-author
-
-Evidence:
-```python
-"make it with another tool or a script. The owner can make it by hand, or have it made "
-"in `default` or `acceptEdits` mode, where the guard can ask.")
-```
-and
-```python
-"With no permission mode named in this call"
-```
-
-Every refusal off the list ends with the same advice. For `bypassPermissions` it is right. When the field is missing, the session may already be in `default`, and the call did not say so. If a release stops sending the field, switching modes changes nothing and the owner gets the same refusal again. The same holds if a release renames `default`. The branch's own research doc names both cases as signs of a mistake, with `ASK_MODES` as the fix.
-
-The hook's older convention is to fit the remedy to the cause. `_deny_uncaught` says "if every call is refused this way, the guard itself needs fixing, outside Claude". The new text gives the owner no such hint.
-
-**Recommendation:** Add one sentence to `NO_ASK_END`, so it covers both the missing and the renamed case: "If this comes up in one of those two modes, the guard's list of modes (`ASK_MODES`) needs fixing, outside Claude." The five listed modes do not use this text, so their answers stay the same to the byte.
-
-#### 2. The three short descriptions leave out the "no mode named" case
+#### 1. "both are refused" in the cc-isolated guide can be read as "Edit and Write"
 
 **Severity:** Informational
-**Location:** `README.md:160`, `guides/cc-isolated-usage.md:207-209`, `guides/sandbox-tool-map.md:45`
-**Move:** 3 (documentation of the contract) and 8 (absent field)
-**Confidence:** High
+**Location:** `guides/cc-isolated-usage.md:207-209`
+**Move:** 3 (documentation of the contract)
+**Confidence:** Medium
 **Legibility-target:** for-author
 
 Evidence:
-- `README.md:160`: "in `bypassPermissions` or an unknown permission mode"
-- `guides/cc-isolated-usage.md:208`: "`bypassPermissions` mode, or one the guard does not know"
-- `guides/sandbox-tool-map.md:45`: "(or a mode the guard does not know)"
-- Against `guides/bare-host-hook-wiring.md:207`: "In any other mode, or when the hook's input names none, it refuses"
+> `its Edit or Write still asks. In`
+> `` `bypassPermissions` mode, or one the guard does not know or is not told, both are refused instead of ``
+> `asked, because a question can be lost there. Neither`
 
-The header and the bare-host guide state the full rule. The other three can be read as covering a missing mode, but do not say so. The impact is small: only someone feeding the guard a hand-made payload meets this case, and the guide for that job has it right.
+"Both" is meant as the main thread and a subagent. The nearest pair before it is "its Edit or Write", a subagent's two file tools. Read that way, the sentence says nothing about the main thread, which is the case this branch changes most. The "Neither" that follows used to sit right after the main thread/subagent contrast, and now depends on the same unclear pair. The bare-host guide names the callers outright: "from the main conversation and from subagents" (its gaps bullet, from `:209`).
 
-**Recommendation:** Optional. If these lines are edited for the fact-check's fixes anyway, write "or one the guard does not know or is not told". Otherwise leave them.
+**Recommendation:** Write "In `bypassPermissions` mode, or one the guard does not know or is not told, the main thread and subagents are both refused instead of asked, because a question can be lost there."
+
+#### 2. The new tool-map row leaves out the scratch-folder exception
+
+**Severity:** Informational
+**Location:** `guides/sandbox-tool-map.md:45`
+**Move:** 3 (documentation of the contract) and 7 (asymmetry between sibling docs)
+**Confidence:** High that it is missing; Low on impact
+**Legibility-target:** for-author
+
+Evidence:
+> `Edit or Write on an instruction file, or on a skill, memory, command, agent or project settings file`
+
+with the way on given as:
+> `Leave the file, go on, and name the change in your report.`
+
+The guard passes an Edit or Write in the session's own scratch folders in every mode (`if tier == "soft" and not _in_own_scratch(fp, data):`, `hooks/guard-trusted-writes.py:942`). README, `cc-isolated-usage.md` and the bare-host guide all state that exception; this row does not. An agent that needs a fixture `CLAUDE.md` in its scratchpad would read the row as "give up". The error is on the safe side.
+
+**Recommendation:** Optional. Add "(outside the session's own scratch folders)" after "Edit or Write". It fits in the same edit as the fact-check's fix to this row's "Bash on the same files" (r1, Claim 16).
+
+### Pass 1 items, checked and not filed again
+
+- **Finding 1** (no hint when the listed mode's name is wrong): the added sentence in `NO_ASK_END` is right for a renamed mode and follows the "outside Claude" wording of `_deny_uncaught`. It is only partly right when the field is missing altogether, which fact-check r1 (Claim 9) records. It still sends the owner to the right part of the guard, so I do not call the fix wrong.
+- **Finding 2** (no-mode case missing from three summaries): fixed in all three with one shared phrase, "does not know or is not told".
 
 ### What Looks Good
 
-- **Decisions and output shape are consistent.** The new refusals use the same `emit("deny", …)` envelope, and "no opinion" stays silent.
-- **Backward compatible where it matters.** The five listed modes answer as before to the byte (fact-check Claim 23). A payload without the field changes from ask to deny. That is intended, documented in the bare-host guide, and the guard tests that expect an ask now name a mode.
-- **Absent field:** missing, null, empty and non-string values all get one answer, deny. This differs from a missing `agent_id`, which means "ask", but both choices are commented and this one follows H2.
-- **Refusal wording matches its older sibling:** "refused and nothing ran" / "refused and nothing changed", "Don't retry it", "leave the file as it is, go on with the rest, and name the change in your report". The unreadable-mark sentence is shared by all of them.
-- **The shared Bash text keeps each reader's advice true.** Off the list it no longer sends the write to Edit or Write.
-- **Outside text is cleaned.** The mode's name goes through `_clean(mode, 40)`, like the fetch targets and error text.
-- **The guide's example** now names a mode and still shows "ask".
-- **Issue #39344 wording** agrees across the header, code comments, tests and the bare-host guide.
-- **Pagination, HTTP status, idempotency and versioning moves:** not applicable. The hook has no version scheme, and none is needed here.
+- **Input fields: consistent.** One new field, read like the others. Missing, null, empty and non-string values all get the same refusal.
+- **Decisions: consistent.** No new decision type and the same envelope. Answers in the five listed modes match main to the byte on both fact-checkers' own payloads.
+- **Compatibility:** a payload with no mode changes from ask to deny. That is intended, documented in the bare-host guide, and reflected in the older tests' payloads.
+- **Reason texts: consistent.** The new refusals reuse the older one's order and phrases ("so the command is refused and nothing ran", "Don't retry it", "name the change in your report"). The unreadable-mark sentence is shared. The two modes named as the way on are both in `ASK_MODES`, and a comment ties the two places together.
+- **Hard Bash refusal: consistent.** Its added clause appears only off the list, and it uses the same "leave the file as it is and name the change in your report" advice.
+- **Header and bare-host guide: consistent** with each other and with the constant. The five modes are listed the same way, and both say `auto` and `plan` are not proven.
+- **Sibling hook:** `web-taint-mark.py` already says such writes "will ask for review or be refused", which stays true.
+- **Not applicable:** pagination, HTTP status, idempotency and versioning. The hook has no version scheme.
 
 ### Summary Table
 
 | # | Finding | Severity | Location | Confidence |
 |---|---|---|---|---|
-| 1 | Refusal for a missing or renamed mode points to a way on that may not work | Minor | `hooks/guard-trusted-writes.py:333-336` | High (text), Medium (impact) |
-| 2 | Three short descriptions omit the "no mode named" case | Informational | `README.md:160`, `guides/cc-isolated-usage.md:207-209`, `guides/sandbox-tool-map.md:45` | High |
+| 1 | "both are refused" has an unclear antecedent | Informational | `guides/cc-isolated-usage.md:207-209` | Medium |
+| 2 | Tool-map row omits the scratch-folder exception | Informational | `guides/sandbox-tool-map.md:45` | High (text), Low (impact) |
 
 ### Overall Assessment
 
-The change is consistent with the hook's contract and with the repo's guides. It adds one input field, read as the others are, and no new decision type. It reuses the older refusal's structure. Nothing is Breaking or Inconsistent. Finding 1 is worth a one-sentence fix, because that refusal is the only signal the owner would get if a Claude Code release changed the field. Finding 2 is optional.
+The change is consistent with the hook's contract, its older texts and the repo's guides. Nothing is Breaking, Inconsistent or Minor. Both findings are optional one-phrase edits to guide prose, and neither touches the hook. The pass 1 fixes hold.
 
 ## Goal-Alignment Note
 
-**Success criterion:** a review structured per the api-consistency-reviewer skill, returned in full.
-
-**Answered:** input fields, decisions, reason texts, the modes constant and the guides, each judged against the hook's older texts and sibling docs. Declined rows for this file in `docs/reviews/override-log.md` were checked and none is filed again.
-
-**Out of scope:** the fact-check's own items (Claims 13b, 15b, 18a, 19, 21, 22a, 26 and the rest) stand as reported there. Q-538, the matcher and `hooks/wiring.json` were not judged.
-
-**Escalate:** no blocker. One note for the tech-debt critic or the orchestrator: override-log row 1218 (2026-12-23, `soft_gate`'s `subagent_bash` flag) was deferred until "a second caller needs the refusal", with the advice to "pass the refusal's text in place of the flag". This diff arguably meets that trigger and replaces the one flag with two (`bash`, `subagent`). It is internal structure, not public surface, so I did not file it. The row should get a fresh disposition.
+- **Success criterion:** a review structured per the api-consistency-reviewer skill, returned in full, for the goal of landing a small, correct change to the write guard.
+- **Answered:** the input fields, decisions, reason texts, modes constant and guides, each judged against the hook's older texts, the other hooks and the sibling guides. Pass 1's two fixes were checked. I searched the override log for rows on this file and filed none of the declined findings again.
+- **Out of scope:** the fact-checks' own items, Q-538, the matcher and `hooks/wiring.json`, and internal structure (tech debt).
+- **Escalate:** nothing blocks the merge from this critic. I changed nothing in the worktree and started no background process.

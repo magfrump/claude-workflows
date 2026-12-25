@@ -1,5 +1,7 @@
 Recorded calls of this project's transcripts through main's guard and the new one, 2026-12-24.
-Every session counted as marked, cwd / for both. Counts only.
+Every session counted as marked, cwd / for both. Counts only;
+"same" and "diff" compare the whole output, reason included. The last part is 660 hand-made payloads
+(all four tools, main and subagent, marked, unmarked, unreadable mark, no session id) in each listed mode.
 
 calls:
      71053  Bash
@@ -31,3 +33,5 @@ off:
         24  (None, 'Bash', 'main', 'ask', 'deny')
         19  ('bypassPermissions', 'file', 'main', 'ask', 'deny')
         19  (None, 'file', 'main', 'ask', 'deny')
+own payloads, listed modes:
+  payloads 660 same {'ask': 1335, 'none': 1640, 'deny': 325} different 0
