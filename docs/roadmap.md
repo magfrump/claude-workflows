@@ -39,19 +39,11 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   what remains here is the first live `--probe` run.
   2026-11-18: the run-or-refuse question now waits on watch Q-301 (`docs/working/watching.md`), not Q-278.
   2026-12-14: Q-267's sandbox was rolled back (7caea26d, decision-log row 88), so the live `--probe` run waits on watches Q-301 and Q-161 (bwrap's return). Held.
-- **Agent: a build follows the installed workflow files, not its branch's** (filed 2026-12-24, step 7).
-  Motive: nine router skills (the short skills that send a session to a workflow) say to use "this repo's own file" in
-  claude-workflows, and the build prompt's `handoff: ready` line names `workflows/review-fix-loop.md` by a relative path.
-  So a branch can change the steps and end rules of its own review; 9 of 125 build merges in 30 days changed one of the
-  two files, by the build's count. For builds constraint H1 already decides it. For a person's own session the choice is
-  the owner's, so the brief leaves that text alone or files a question. First step: a brief, once Q-537 is answered (same
-  files). It also adds the failure-pattern entry drafted in `docs/working/research-2026-12-23-review-briefs-installed-skills.md`.
-  Costs: `docs/working/research-2026-12-24-loop-prompt-installed-rubric.md` (on its branch), "The router skills".
 
 ## In flight
 
+- **Agent: a build follows the installed workflow files, not its branch's**: `docs/working/briefs/2026-12-24-loops-follow-installed-workflows.md` (review: gate code and skills). A branch can no longer change the steps and end rules of its own review (constraint H1). A person's own session keeps its choice. From Now.
 - **Agent: the write guard refuses where its question is known to be lost**: `docs/working/briefs/2026-12-24-guard-refuse-by-mode.md` (review: an enforcement hook). In `bypassPermissions` mode the guard asks and the file is written anyway, so it should refuse there and in any mode it does not know. Not urgent: no session on record here uses that mode. From Now.
-- **Agent: the build loop's prompt and two workflows point at the installed review rules**: `docs/working/briefs/2026-12-24-loop-prompt-installed-rubric.md` (review: gate code and `workflows/`). A loop reads the rules that judge its work from a copy its branch cannot edit (constraint H1). From Next 3.
 
 ## Next
 
@@ -527,6 +519,7 @@ Unranked. Each names the signal that motivates it.
 
 ## Done
 
+- **Agent: the build loop's prompt and two workflows point at the installed review rules**: merged 528c71bc on Q-539 [1] (2026-12-24), brief `docs/working/briefs/closed/2026-12-24-loop-prompt-installed-rubric.md`. A build reads the rules that judge its work from a copy its branch cannot edit. Watch Q-540 checks it a month after the release.
 - **Agent: in which modes does the write guard's ask hold?**: merged f41a7d8f, self-merge (2026-12-24), brief `docs/working/briefs/closed/2026-12-24-guard-ask-by-mode.md`. The ask is lost in `bypassPermissions` mode for files Claude Code protects itself; `auto` is unproven (Q-538). The guard change it proposes is in Now.
 - **Agent: trim the display template in `workflows/divergent-design.md`**: merged 470a7441 on Q-532 [1] (2026-12-24), brief `docs/working/briefs/closed/2026-12-23-dd-trim-display-template.md`. Each surviving option is shown with its downside and test. Watch Q-536 looks for signs that it was a mistake.
 - **Agent: the write guard passes scratch files**: merged 27d3f489 on Q-533 [1] (2026-12-24), brief `docs/working/briefs/closed/2026-12-24-guard-pass-scratch-files.md`. Watch Q-535 checks it after the release. Its finding on `bypassPermissions` mode is In flight.

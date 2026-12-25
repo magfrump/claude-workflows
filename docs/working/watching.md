@@ -32,6 +32,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-530](#q-530--dev-cycle-read-back-works) | deferred | Did the read-back rule work: after a summary cuts the dev-cycle skill, does the session read the missing pa... | 2026-12-24 |
 | [Q-531](#q-531--review-briefs-recount) | deferred | A month after the release, do review agents still get pointed at the reviewed branch's own skill files? | 2026-12-24 |
 | [Q-535](#q-535--scratch-pass-and-hook-removal-after-release) | deferred | In a container started from the next release, do scratch files pass the write guard, and is the auto-approv... | 2026-12-24 |
+| [Q-540](#q-540--installed-review-rules-after-release) | deferred | A month after the release, do build loops judge their work by the installed review rules, not by their own ... | 2026-12-24 |
 | [Q-161](#q-161--revive-hermeticity-layer2-after-q125) | trigger | When Q-125's sandbox merges (bwrap in the cc-isolated image), decision 017's T2 fires: revive hermeticity l... | 2026-10-14 |
 | [Q-262](#q-262--merge-approval-revisit) | trigger | Q-262: met — merge entries exceeded 11 a week in 3 of the 4 weekly digests after 2026-11-06: 8 (2026-11-1... | 2026-11-06 |
 | [Q-264](#q-264--gloss-rule-falsifier) | trigger | Q-264: met — counted on 2026-11-11 at five entries opened since the install (Q-269 to Q-273): the falsifi... | 2026-11-06 |
@@ -451,6 +452,7 @@ Does the `**Open points:**` line on merge entries tell the owner the truth, and 
 - **2026-12-24 (iteration 2026-12-24-2227 UTC):** a seventh entry, Q-533, carries the line and is open. Still 5 of 10 answered.
 - **2026-12-24 (iteration 2026-12-24-2352 UTC):** Q-532, Q-533 and Q-534 are answered, each [1]: 8 of 10. A ninth, Q-537, carries the line and is open.
 - **2026-12-24 (iteration 2026-12-25-0322 UTC):** Q-537 is answered [1]: 9 of 10.
+- **2026-12-24 (iteration 2026-12-25-0325 UTC):** Q-539 asks Q-537's question again, because the cycle had filed it under the wrong name; it counts once with Q-537, so still 9 of 10.
 
 ### Q-520 · subagent-refusal-after-release
 **Needs:** deferred · **Opened:** 2026-12-23 · **Status:** OPEN
@@ -496,6 +498,16 @@ A month after the release, do review agents still get pointed at the reviewed br
 - **Condition:** 30 days after an image whose `commit=` line is 20fe7a97 or later is installed (release entry Q-528). Run the script in the container. Before the change: 1,586 installed, 126 worktree, 6 other.
 - **Met:** no transcript that started after the release and had loaded `code-review` names a worktree's copy, unless its rubric has a `Skill file:` line.
 - **Wrong:** one that does: agent work, naming the transcript.
+- **Interim:** nothing waits on it.
+
+### Q-540 · installed-review-rules-after-release
+**Needs:** deferred · **Opened:** 2026-12-24 · **Status:** OPEN
+
+A month after the release, do build loops judge their work by the installed review rules, not by their own branch's copy?
+
+- **Read:** "For the dev cycle" in `docs/working/research-2026-12-24-loop-prompt-installed-rubric.md`, which holds the script and how to read its counts.
+- **Condition:** 30 days after an image whose `commit=` line is 528c71bc or later first ran here (release entry Q-528). The cycle runs the script itself, in the container.
+- **Met** when the script has been run and read. Before the change: rules file 76 from a checkout and 65 installed; drift check 60 and 11.
 - **Interim:** nothing waits on it.
 
 ### Q-535 · scratch-pass-and-hook-removal-after-release
