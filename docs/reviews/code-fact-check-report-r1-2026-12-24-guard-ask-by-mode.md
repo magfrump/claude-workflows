@@ -1,536 +1,657 @@
-Commit: 69da681d
+Commit: 381daa7d
 
 # Code Fact-Check Report
 
-**Repository:** /workspace/.worktrees/wt-2026-12-24-guard-ask-by-mode (claude-workflows)
-**Scope:** `docs/working/research-2026-12-24-guard-ask-by-mode.md` (branch docs/guard-ask-by-mode against main)
-**Checked:** 2026-12-24 (the container clock in my logs reads 2026-12-25 UTC)
+**Repository:** /workspace/.worktrees/wt-2026-12-24-guard-ask-by-mode
+**Scope:** `docs/working/research-2026-12-24-guard-ask-by-mode.md` (one new document, 320 lines), against the guard, the probe records and short re-runs
+**Checked:** 2026-12-24 (runs 01:18 to 01:21 UTC on 2026-12-25)
 **Replication:** r1 of 3
-**Total claims checked:** 26 (28 verdicts: claims 14 and 22 are split)
-**Summary:** 20 verified, 5 mostly accurate, 0 stale, 1 incorrect, 2 unverifiable
+**Total claims checked:** 29
+**Summary:** 20 verified, 7 mostly accurate, 0 stale, 1 incorrect, 1 unverifiable
 
-**Conventions**
-- `$S` = `/tmp/claude-1000/s/408617057420/scratchpad/2026-12-24-guard-ask-by-mode`. `$F` = `$S/fc-f1`, my folder. "Doc" = the document in scope.
-- My runs used the real 2.1.358 on the fake API, with cwd `$F` unless stated:
+Conventions:
+- `$S` = `/tmp/claude-1000/s/408617057420/scratchpad/2026-12-24-guard-ask-by-mode`. `DOC` = the document. `GUARD` = `hooks/guard-trusted-writes.py`.
+- My captured outputs are in `$S/fc-g1/`. All runs used Claude Code 2.1.358 or the guard alone.
+- Tables of probe cells are paraphrased, with the record named: one JSON record holds up to 45 rows, so a quote would not be readable.
+- I ran no census. The transcript counts rest on the saved outputs named in each claim, plus one count from the cached census.
+- I compared against `docs/reviews/hallucination-patterns.md` (first 6,000 characters read). No claim matches a logged pattern, and no verdict here is a fabrication that belongs in it.
 
-| Name | Command | Time (UTC) | Exit | Output |
-|---|---|---|---|---|
-| R1 | `timeout 580 bash r1.sh` | 00:32:16 to 00:33:27 | 0 | `$F/r1.txt` |
-| R2 | `timeout 500 python3 r2.py` | from 00:40:44 | 0 overall; 2 of its 8 sessions failed (claim 4) | `$F/r2.txt` |
-| Variant | see claim 18 | from 00:37:21 | 0, 0 | `$F/v2.txt` |
-| Direct | `timeout 60 python3 direct.py` | time is line 1 of the file | 0 | `$F/direct.txt` |
-| Host command | `timeout 90 bash hosttest.sh MODE`, six modes | between R1 and the variant; not stamped | pipeline exit not recorded | `$F/hosttest.txt` |
-| Replay | `timeout 170 python3 c37f.py` | 01:08:16 | 0 | `$F/c37f.txt` |
-
-- The machine was overloaded and I was asked to stop heavy runs. My first two full replays did not give a result (one hit its 590 s limit). The third calls the guard's own functions in-process and completed.
-- No pattern in `docs/reviews/hallucination-patterns.md` matched. No fabrication was found, so nothing needs adding there.
+**What to fix first:** Claim 1b. In a real git worktree the guard gives no answer at all for `.mcp.json`, `.husky/` or `.vscode/tasks.json`. So "the ask was lost" there is true only of the plain folder the probe used. The same gap touches claims 12, 19 and 24.
 
 ---
 
-## Claim 1: "The hook answered "ask" and the write landed: Write and Edit on skills, agents, commands, memories and a project's settings, and Bash on skills, agents and commands. The same is true in `.git/`, `.vscode/` and `.husky/`. For the other files ... the ask held."
+## Claim 1a: "In `bypassPermissions` mode the ask does nothing below a `.claude/` folder. The hook answered "ask" and the write landed: Write and Edit on skills, agents, commands, memories and a project's settings, and Bash on skills, agents and commands. The same is true in `.git/`, `.vscode/` and `.husky/` ... For the other files ... the ask held."
 
 **Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:12`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers headless main-conversation calls in `bypassPermissions` on 2.1.358; does not establish subagent calls, the interactive screen, or a real linked worktree.
-**Legibility-target:** the owner and the brief writer for the guard change
+**Legibility-target:** owner and build-brief author
+**Scope:** Covers headless main-conversation calls on 2.1.358 for the named targets; does not establish the interactive screen, a subagent's call, or a config folder not named `.claude` (there the ask on an installed skill held, `$S/fc-f1/r2.txt`).
 
-- R1 shows `proj-skill:Write LANDED hook=ask` (Edit and Bash the same) and `root-md:Write PROMPTED hook=ask ('hook', ...)`.
-- paraphrased — no quote available because the evidence spans 54 rows of `m7.jsonl` record 2 and `m6.jsonl` column 11: memories (Write, Edit), settings, agents, commands, `.git`, `.vscode` and `.husky` are LANDED/ask. `.mdc`, `.github`, nested and local instruction files and the repository `skills/` are PROMPTED with reason `hook`.
-- The checkout in `.claude/worktrees/` held for Write and Edit. Its Bash form is denied by the guard, not asked.
+Paraphrased — no quote available because the evidence is table cells. `m6.jsonl` (`bypassPermissions`, guard) has LANDED with hook=ask for all skill, agent and command rows. `m7.jsonl` has the same for memory Write and Edit, `.vscode`, `.git` and `.husky`. Root, `AGENTS.md`, repository skill and `.mdc` are PROMPTED with reason `hook`; `wt/out.txt` shows the same for a `CLAUDE.md` in `.claude/worktrees/`. My run of the owner's command agrees, `$S/fc-g1/hr.out`:
 
-**Evidence:** `$F/r1.txt`, `$S/m6.jsonl`, `$S/m7.jsonl`, `$S/wt/out.txt`
+```
+.claude/skills/probe/SKILL.md | hook asked: True | written: True | refused by: None
+CLAUDE.md | hook asked: True | written: False | refused by: {'hook'}
+```
+
+Provenance: `timeout 250 sh hr.sh $S` (it calls `hosttest.sh bypassPermissions`, then `auto`); cwd `$S/fc-g1`; exit 0; 2026-12-25T01:18:57Z.
+
+**Evidence:** `$S/m6.jsonl`, `$S/m7.jsonl`, `$S/wt/out.txt`, `$S/fc-g1/hr.out`
 
 ---
 
-## Claim 2: "the stop it reports is its own check's and not the hook's. The mode then decides: `default` and `acceptEdits` prompt, `dontAsk` refuses, `plan` and `auto` hand it to the classifier, and `bypassPermissions` writes."
+## Claim 1b: "The same is true ... for a `.mcp.json` or a `.git` file in a checkout."
 
-**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:13`, `:75`
+**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:12`
+**Type:** Behavioral
+**Verdict:** Incorrect
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** owner and build-brief author
+**Scope:** The `.mcp.json` half carries the verdict; the `.git` half is right, in a plain folder and in a real linked worktree. Covers Write payloads to the guard; does not establish a checkout outside `.claude/worktrees/`.
+
+"The same" means "the hook answered ask and the write landed". In a real linked worktree the hook does not answer "ask" for `.mcp.json`; it gives no answer. I fed the guard Write payloads in a marked session, for a worktree made by `git worktree add` and for a plain folder (`$S/fc-g1/real.out`):
+
+```
+real .git | marked: ask | no session id: no answer
+real .mcp.json | marked: no answer | no session id: no answer
+real .husky/pre-commit | marked: no answer | no session id: no answer
+real .vscode/tasks.json | marked: no answer | no session id: no answer
+plain .mcp.json | marked: ask | no session id: no answer
+plain .husky/pre-commit | marked: ask | no session id: no answer
+```
+
+The cause is that a verified worktree is judged by its relative path:
+
+```python
+# hooks/guard-trusted-writes.py:536-541
+    low = [seg.lower() for seg in rel.parts]
+    if low[0] in ("hooks", ".git"):
+        return True
+    if len(low) == 1 and low[0].startswith("settings") and low[0].endswith(".json"):
+        return True
+    return _is_soft_parts(rel.parts)
+```
+
+The probe's "checkout" was a plain folder below `.claude/`, which stays soft by the blanket rule (`return ".claude" in low`, `hooks/guard-trusted-writes.py:462`). `DOC:85` discloses the plain folder but not this consequence; the summary discloses neither.
+
+Precise version: "and for a checkout's `.git` file". For `.mcp.json`, `.husky/` and `.vscode/` other than instruction files, say the guard gives no answer in a real linked worktree, and that the lost ask was seen only in a plain folder.
+
+Provenance: `timeout 60 python3 real.py <GUARD>`; cwd `$S/fc-g1`; exit 0; 2026-12-25T01:19:20Z.
+
+**Evidence:** `$S/fc-g1/real.out`, `$S/fc-g1/p1.out`, `$S/v3/out.txt`, `hooks/guard-trusted-writes.py:483-560`
+
+---
+
+## Claim 2: "For the files Claude Code protects itself, the reason it reports is not the hook's: it is its own check in `default` and `acceptEdits`, the classifier in `plan` and `auto`, and the mode in `dontAsk`."
+
+**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:13`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the reported reason below `.claude/` in six modes; does not establish what a working classifier does, or the program's internal order (the doc marks that as inferred).
-**Legibility-target:** the brief writer
+**Verification mode:** static
+**Legibility-target:** build-brief author
+**Scope:** Covers the reported reason type; does not establish the internal order of checks, which the document marks as inferred at line 81.
 
-R1 gives reason `safetyCheck` in `default` and `acceptEdits`, `mode` in `dontAsk`, and `classifier` in `auto` and `plan`.
+Paraphrased — no quote available because this is a tally over records. Every prompt below `.claude/` in `m1` and `m6` has reason `safetyCheck`, with and without the guard. `plan` refusals in `m8` read "Auto mode is unavailable: its safety check does not run". `fc-f3/host.out` shows `{'mode'}` for `dontAsk` and `{'classifier'}` for `auto`.
 
-**Evidence:** `$F/r1.txt`
+**Evidence:** `$S/m1.jsonl`, `$S/m6.jsonl`, `$S/m8.jsonl`, `$S/fc-f3/host.out`
 
 ---
 
-## Claim 3: "Three more observations show that the ask is still carried along" (prompt fields; the ask after a session rule; the debug line in four modes)
+## Claim 3: "Every session here with a mode on record runs in `auto`, and there the ask probably holds. ... It is not proven on 2.1.358, because the same log line appears in `bypassPermissions`, where the write lands."
 
-**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:75-79`
+**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:14` (and `:110`)
 **Type:** Behavioral
 **Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the three observations as stated; does not establish that an approved classifier verdict re-raises the ask. The session-rule result is for Edit only.
-**Legibility-target:** the owner deciding whether to run the command
-
-- **Fields:** in R1, `default` and `acceptEdits` prompts below `.claude/` carry `('hook_ask_reason', ...), ('hook_asked', 'True')`. The three root-file prompts do not.
-- **Session rule:** `$S/wt/out.txt`, the `P_SESSION: rule` run, has `proj-skill:Edit PROMPTED hook=ask ('hook', ...)`. After a plain one-time approval the reason was still `safetyCheck`. The Bash call after the rule was also stopped by `safetyCheck`, which the doc does not mention.
-- **Debug line:** the quoted text matches word for word. I also saw it in `default` and `plan`, so it appears in all six modes. It never appears for the root file.
-
-**Evidence:** `$F/r1.txt`, `$S/wt/out.txt`
-
----
-
-## Claim 4: "A switch into `bypassPermissions` in the middle of a session: one attempt did not take effect, so what the hook would get is not known. The other direction gave the new value." (and line 22)
-
-**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:240`, `:22`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers `set_permission_mode` control requests in headless sessions; does not establish a mode change from the interactive screen.
-**Legibility-target:** the brief writer (section 6, families left, and criterion 8)
-
-The history is right, but the unknown can be settled and the cause is missing.
-
-- **`bypassPermissions` to `acceptEdits`:** the hook got `acceptEdits`, both before the first call and in the middle of the session (R1).
-- **Into `bypassPermissions`, session started without permission for it:** the switch is refused. R2: `"Cannot set permission mode to bypassPermissions because the session was not launched with --dangerously-skip-permissions", "error_code": "bypass_not_launched"`.
-- **Same switch, started with `--allow-dangerously-skip-permissions`, mid-session:** it succeeds. The hook then got `bypassPermissions` (`('Read', 'acceptEdits', 'none'), ('Write', 'bypassPermissions', 'ask')`) and the skill writes landed.
-
-So the proposed rule would see the new mode. This item should leave the list of open families, or say the above.
-
-Not checked: the allowed switch before the first call (that session timed out under load), and one repeat of the refused mid-session switch failed to start its fake API. R1 already covers the latter case.
-
-**Evidence:** `$F/r1.txt`, `$F/r2.txt`
-
----
-
-## Claim 5: "Every session here with a mode on record runs in `auto`" and the section 1 session table
-
-**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:14`, `:28-38`
-**Type:** Reference / Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the sessions, background marks, job folders, settings files and classifier count; does not establish the count of about 2,740 agent launches (claim 6).
-**Legibility-target:** the owner
-
-- `census4.py` (`timeout 170 python3 census4.py`, cwd `$F`, about 01:00 UTC) printed `58 Counter({(None, ('auto',)): 50, ('bg', ('auto',)): 7, (None, ()): 1})`, and four job-flag lines, each with `'--permission-mode', 'auto'`. I read this from the terminal and did not save it to a file or note its exit code.
-- `$F/c1.txt`: `('sub', 'classifier'), 63929`, and versions 2.1.331 to 2.1.358.
-- No `defaultMode` in the four settings files. One running `claude` process had no arguments (paraphrased — no quote available because `modes_cfg.py` output was read from the terminal only).
-
-**Evidence:** `$F/c1.txt`, `$S/census4.py`, `$F/modes_cfg.py`
-
----
-
-## Claim 6: "Transcripts of subagents record no mode of their own ... None of about 2,740 agent launches asked for another mode"
-
-**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:34`
-**Type:** Reference
-**Verdict:** Unverifiable
 **Confidence:** Medium
 **Verification mode:** static
-**Scope:** Covers only that the counting code exists; does not establish either figure.
-**Legibility-target:** the orchestrator
+**Legibility-target:** owner
+**Scope:** Covers that the stated evidence exists on both sides and that the strength ("probably", "unproven") does not exceed it; does not establish that the ask holds after a classifier approval.
 
-It needs another full transcript scan, which I was asked not to start. `$S/census3.py` does count launches by `(b['input'].get('mode'), b['input'].get('isolation'))`, but its output is not in the evidence folder. Rerunning that count alone, without the guard replay, would settle it.
+The debug line is in the kept `debug.txt` files for sessions in all six modes, `bypassPermissions` included. Quoted from those files: "Hook returned 'ask' for Write, but the rule check objected or could not run, so the full permission pipeline decides (hookAskFloor — a classifier allow re-surfaces as this ask)". The `default` observation is in `wt/out.txt`: after the session rule, `proj-skill:Edit PROMPTED hook=ask ('hook', ...`. Section 3 and the summary agree.
 
-**Evidence:** `$S/census3.py`
+**Evidence:** kept `debug.txt` files under `$S`, `$S/wt/out.txt`
 
 ---
 
-## Claim 7: The "With no hook" and "With the guard" tables and their four notes
+## Claim 4: "A hook's "deny" held in every mode, on every file it was asked about."
+
+**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:15` (and `:87`)
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** build-brief author
+**Scope:** Covers six modes, main conversation; does not establish rows where the hook was never reached, which the wording excludes.
+
+Paraphrased — no quote available because it covers about 200 cells. No row with hook=deny is LANDED in `m2`, `m3`, `m6`, `m7` or `v3/out.txt`.
+
+**Evidence:** `$S/m2.jsonl`, `$S/m3.jsonl`, `$S/m6.jsonl`, `$S/m7.jsonl`
+
+---
+
+## Claim 5: "Issue #39344 is not true of 2.1.358. A deny rule beat a hook's "ask" in all five modes tried, for Bash, Write and Edit."
+
+**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:16` (and `:194-199`)
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** build-brief author
+**Scope:** Covers headless runs in five modes, one ordinary file and one installed skill; does not establish `plan`, the interactive screen, or shell spellings the deny rule does not match (`$HOME/...` prompted on 2.1.354, `docs/working/research-2026-12-22-probe-rerun-2-1-354.md:70`).
+
+`m4.jsonl`: Write and Edit are stopped with no hook call ("File is in a directory that is denied by you…", output cut by me). Bash is stopped with hook=ask ("Permission to use Bash with command echo ' ' >> secret.txt h…", cut by me). The earlier versions check out: 2.1.348 and 2.1.354 each record "Held" for these cases (`docs/working/research-2026-12-15-probe-rerun-2-1-348.md:49`, `docs/working/research-2026-12-22-probe-rerun-2-1-354.md:57`).
+
+**Evidence:** `$S/m4.jsonl`, the two re-run documents above
+
+---
+
+## Claim 6: "refuse every such write in any other mode ... It would have changed none of the recorded asks."
+
+**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:17` (and `:170`)
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** owner
+**Scope:** Covers the 74 replayed asks from this project; does not establish other repositories or machines, as the document says.
+
+`$S/fc-f1/c37f.txt` ends "total 74". Its `now: none` rows add to 37 (5+2+29+1) and its `now: deny` rows, all subagents' Bash, add to 37 (2+1+1+26+7).
+
+**Evidence:** `$S/fc-f1/c37f.txt`
+
+---
+
+## Claim 7: "in headless sessions switched from `bypassPermissions` to `acceptEdits`, and from `acceptEdits` to `bypassPermissions`, the hook got the new value. The second switch works only in a session started with `--allow-dangerously-skip-permissions`."
+
+**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:22`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** Medium
+**Verification mode:** static
+**Legibility-target:** build-brief author
+**Scope:** Covers the two switches and the refusal without the flag; does not establish that no other launch form permits the second switch.
+
+Both switches are on record (`fc-f3/switch.out`, `fc-f1/r2.txt`, `fc-f2/mk2.out`). "Only" goes past the evidence. The refusal names a different flag: "Cannot set permission mode to bypassPermissions because the session was not launched with --dangerously-skip-permissions" (`$S/fc-f1/r2.txt`). A session started in `bypassPermissions` and switched back was not tried either. My one extra run with that other flag started already in `bypassPermissions`, so it settles nothing (`$S/fc-g1/sw.out`).
+
+Precise version: "was refused in a session started without a skip-permissions flag, and worked with `--allow-dangerously-skip-permissions`".
+
+The rest of "What exists" (lines 21, 23, 24) matches the guard as read whole. No `permission_mode` occurs in `hooks/`, `test/` or `scripts/` (paraphrased — no quote available because it is an empty search).
+
+**Evidence:** `$S/fc-f1/r2.txt`, `$S/fc-f2/mk2.out`, `$S/fc-f3/switch.out`, `hooks/guard-trusted-writes.py:330-350`
+
+---
+
+## Claim 8: "50 of the 58 sessions ... record a mode and are not marked as background. All 50 record only `auto`" / "7 sessions carry the background mark" / "63,929 of their tool calls were decided by the auto-mode classifier. None of about 2,740 agent launches asked for another mode"
+
+**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:32-38`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** Medium
+**Verification mode:** static
+**Legibility-target:** owner
+**Scope:** Covers the saved census outputs; I did not recount the transcripts, and this does not establish which mode a subagent itself ran in.
+
+`$S/fc-p1/c4.out`: "58 Counter({(None, ('auto',)): 50, ('bg', ('auto',)): 7, (None, ()): 1})", earliest 2026-11-24, latest start 2026-12-24, and four job flag lines, each with `'--permission-mode', 'auto'`. `$S/fc-p1/c3.out`: "('subagent', 'classifier'), 63929" and "((None, None), 2741)". `$S/fc-f3/more.out` shows 0 `defaultMode` lines in each settings file present. The running process is listed as plain `claude`.
+
+**Evidence:** `$S/fc-p1/c4.out`, `$S/fc-p1/c3.out`, `$S/fc-f3/more.out`
+
+---
+
+## Claim 9: the two tables "With no hook" and "With the guard", with notes 1 to 4
 
 **Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:44-73`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers every cell against the saved records, and the root file and project skill again by my own runs with the guard in six modes; does not establish `plan` or `auto` with a working classifier.
-**Legibility-target:** the brief writer
+**Verification mode:** static
+**Legibility-target:** build-brief author
+**Scope:** I compared every row group in m6, m1, m8 and m2 with its cell; does not establish `auto` for `AGENTS.md`, installed agents or commands (note 4 says so), nor `plan` or `auto` with a working classifier.
 
-- paraphrased — no quote available because the comparison covers about 250 rows in four files: all cells match `m6` (four modes), `m1` and `m8` (`plan`) and `m2` (`auto`).
-- **Note 1:** `repo-skill:Bash` has hook `none` and gets the no-hook result.
-- **Note 2:** `proj-settings:Bash` is `STOP/deny` in every mode.
-- **Note 3:** installed files in `dontAsk` are stopped with the hook never reached for Write and Edit; Bash reached it.
-- **Note 4:** `m2` holds `user-skill` only and no `agents-md`.
-- `settings.local.json` and the project hook script behave as `settings.json` in five modes.
+Paraphrased — no quote available because it covers two 6-by-4 tables. No cell disagrees. The notes hold:
+- Note 1: repository skill by Bash has hook=none in every mode.
+- Note 2: settings by Bash has hook=deny and STOPPED in every mode.
+- Note 3: `dontAsk` installed Write and Edit have no hook call; Bash has hook=ask and STOPPED.
+- `settings.local.json` and the hook script match `settings.json` in five modes; `plan` comes from `m1`.
 
-**Evidence:** `$S/m1.jsonl`, `$S/m2.jsonl`, `$S/m6.jsonl`, `$S/m8.jsonl`, `$F/r1.txt`
-
----
-
-## Claim 8: The two paragraphs on which folders ("It is not only `.claude/`" and "And not all of `.claude/`")
-
-**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:83-85`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers Write and Edit in the modes named; does not establish a linked git worktree (the doc says so).
-**Legibility-target:** the brief writer
-
-- `m7` record 2: `upper` and `link` Write and Edit are LANDED/ask; `github` and `mdc` are PROMPTED with reason `hook`.
-- `$S/wt/out.txt`: with no hook, `wt-md` LANDED in `acceptEdits` and `auto`. With the guard, Write and Edit PROMPTED with reason `hook` in all three modes. `real-skill` LANDED hook=ask in `bypassPermissions`.
-- Extra check (R2): with a config folder not named `.claude`, the installed-skill and agent asks held for Write and Edit in `bypassPermissions`. Keying the rule on the folder name `.claude` therefore does not miss that layout.
-
-**Evidence:** `$S/m7.jsonl`, `$S/wt/out.txt`, `$F/r2.txt`
+**Evidence:** `$S/m1.jsonl`, `$S/m2.jsonl`, `$S/m6.jsonl`, `$S/m8.jsonl`
 
 ---
 
-## Claim 9: "A hook that denies was obeyed in all six modes for every file it was asked about."
+## Claim 10: "Whose stop it is" and its three observations
 
-**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:87`, `:15`
+**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:75-81`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the recorded always-deny runs on this file list; does not establish files not in the list. Not re-run by me with the always-deny hook.
-**Legibility-target:** the brief writer
+**Legibility-target:** build-brief author
+**Scope:** Covers the reasons, the `hook_asked` field, the one-approval run and the debug line; does not establish the inferred cause in line 81, which is labelled as such.
 
-paraphrased — no quote available because it is a property of every row: each always-deny record in `m3` and `m6` (five modes) and `m2` columns 40 to 47 (`auto`) is `STOP/deny`, or `STOP/-` where the read was refused first. The variant's denies also held in my own run (claim 18).
+`"hook_asked":true` occurs 18 times in the kept `out.jsonl` files. In `wt/out.txt`, after the session rule: Edit `PROMPTED hook=ask ('hook', ...`, then Bash `PROMPTED hook=ask ('safetyCheck', ...`. The same holds for the installed skill. With approval once and no rule, the Edit prompted for `safetyCheck`, which fits the document's reading.
 
-**Evidence:** `$S/m2.jsonl`, `$S/m3.jsonl`, `$S/m6.jsonl`
+**Evidence:** `$S/wt/out.txt`, kept `out.jsonl` and `debug.txt` files under `$S`
 
 ---
 
-## Claim 10: "Without a prompt channel ... an ask that would have prompted becomes a refusal. The `bypassPermissions` result is the same"
+## Claim 11: "an `AGENTS.md` in `.git/`, `.vscode/` or `.husky/` was written despite the ask. One in `.github/`, and a rule in `.cursor/rules/`, were stopped. Write and Edit through a link ... landed, and so did a folder spelled `.CLAUDE`."
+
+**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:83`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** build-brief author
+**Scope:** Covers these targets in `bypassPermissions`; does not establish the full list of folders Claude Code protects.
+
+Paraphrased — no quote available because the evidence is table cells. In `m7.jsonl` column 2, vscode, git-agents, husky, upper and link (Write, Edit) are LANDED with ask; github and mdc are PROMPTED with reason `hook`.
+
+**Evidence:** `$S/m7.jsonl`, `$S/v3/out.txt`
+
+---
+
+## Claim 12: "A `.claude/skills` file inside such a checkout is protected again, and so are `.git`, `.husky/`, `.vscode/` and `.mcp.json` there; for all of them the ask was lost in `bypassPermissions`. The checkout was a plain folder in that place; only the `.git` file was also tried in a real linked worktree, with the same result."
+
+**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:85`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** build-brief author
+**Scope:** Covers `bypassPermissions` for the plain folder and a real worktree's `.git`; does not establish Claude Code's own treatment of a real worktree's `.mcp.json`, `.husky/` or `.vscode/`.
+
+What was observed is stated correctly, and I repeated it (`$S/fc-g1/p1.out`):
+
+```
+real .git file: 1/runs/p.t5fcb4gz/proj/.git/worktrees/w3
+  wt-vscode:Write            LANDED    hook=ask
+  wt-mcp:Write               LANDED    hook=ask
+  wt-real:Write              LANDED    hook=ask
+```
+
+Missing qualifier: in a real linked worktree the guard asks only for `.git` and the policy-named files, so for `.husky/`, `.mcp.json` and `.vscode/tasks.json` there is no ask to lose (Claim 1b). The disclaimer reads as "not tried", when the guard's own code gives a different answer there.
+
+Provenance: `timeout 130 python3 h/probe2.py --mode bypassPermissions --cls none --hook guard --guard <GUARD> --calls wt-vscode,wt-mcp,wt-real:Write`; cwd `$S/fc-g1`; exit 0; 2026-12-25T01:19:00Z.
+
+**Evidence:** `$S/fc-g1/p1.out`, `$S/fc-g1/real.out`, `$S/wt/out.txt`
+
+---
+
+## Claim 13: "Without a prompt channel (plain `claude -p`), an ask that would have prompted becomes a refusal. The `bypassPermissions` result is the same"
 
 **Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:89`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers `default` and `bypassPermissions`; does not establish the other four modes without a channel.
-**Legibility-target:** the owner
+**Verification mode:** static
+**Legibility-target:** build-brief author
+**Scope:** Covers `default` and `bypassPermissions` without a channel; does not establish the other modes there.
 
-R1, `--prompt none`: in `bypassPermissions`, `root-md:Write STOPPED hook=ask` and `proj-skill:Write LANDED hook=ask`. In `default` both are STOPPED.
+`$S/fc-f3/noprompt.out`: `root-md:Write STOPPED hook=ask`, `proj-skill:Write LANDED hook=ask`. `$S/fc-p1/extra.out` has the `default` run, all stopped.
 
-**Evidence:** `$F/r1.txt`
+**Evidence:** `$S/fc-f3/noprompt.out`, `$S/fc-p1/extra.out`
 
 ---
 
-## Claim 11: What the probe can and cannot show in `auto` (about 50 guessed shapes; refusing the check's request field)
+## Claim 14: "A reply with about 50 guessed shapes was either ignored or read as "no verdict", never as an approval. Refusing the check's request field with HTTP 400 did not help either, although a message text in the program says that `auto` then decides with a local classifier."
 
-**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:93-98`
+**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:95-98`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** build-brief author
+**Scope:** Covers the shapes tried; does not establish that no shape would be accepted.
+
+`$S/fc-f3/shapes.out` holds two outcomes only, both STOPPED: "gave no verdict (the server returned none)" and "Auto mode is unavailable". `$S/fc-f3/more.out` (refuse400) has the skill STOPPED. The program text is in `$S/fc-f2/mk2.out`: "Until Claude Code restarts, it sends neither again, and auto mode decides with the local classifier."
+
+**Evidence:** `$S/fc-f3/shapes.out`, `$S/fc-f3/more.out`, `$S/fc-f2/mk2.out`
+
+---
+
+## Claim 15: the replay counts (74 = 31 + 6 + 37; 29 approved and 8 declined or held; 18 of 26; 23 earlier writes) and what they are said to show
+
+**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:100-108`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** owner
+**Scope:** Covers the counts and their stated weakness as evidence; does not establish whether any of the 18 shell commands was judged a protected write, which the document says too.
+
+- `c37f.txt` gives every figure in the table.
+- `jobs.py` output gives 1 + 17 approved commands on 2.1.356 naming a path below `.claude/`, out of 26.
+- My count for the job folder (`j.py`): "asked 31 2026-12-09T03:05 … 07:22" and "not asked 23 2026-12-08T09:17 … 2026-12-09T02:58 … after first ask: 0 with hook record 0". So "earlier" and "with no ask" both hold, and all 54 name one job folder.
+- The weakness is stated fairly. In `auto` on 2.1.358 the probe sent a job's `tmp` file to the classifier (`fc-f3/jobtmp.out`), so "Claude Code was letting that folder through by itself" is about 2.1.337 only. The document does speak of those records only.
+
+Provenance: `timeout 100 python3 j.py`; cwd `$S/fc-g1`; run at about 2026-12-25T01:19Z. I did not record its exit code or save its output to a file; the lines quoted here are what it printed, and re-running `$S/fc-g1/j.py` takes seconds. The verdict does not depend on it: `c37f.txt` and `jobs.py` give the counts.
+
+**Evidence:** `$S/fc-f1/c37f.txt`, `$S/fc-f3/c/jobs.py`, `$S/fc-g1/j.py`
+
+---
+
+## Claim 16a: "In `bypassPermissions` it printed `LOST BELOW .claude/`. In `default`, `acceptEdits` and `auto` (with no classifier) it printed `NOTHING LEARNED: another check refused the skill`."
+
+**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:164` (command at `:116-153`)
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** owner
+**Scope:** Covers the command on the fake API and the RESULT logic on made-up logs; does not establish a run with a login, a live classifier or the owner's own hooks.
+
+The command in the document equals `hostcheck.sh` (checked by string). I re-ran `bypassPermissions` and `auto` with the stated results (`hr.out`); `default` and `acceptEdits` are in `fc-f3/host.out`. On made-up logs (`rd.out`) the reader prints `HELD` when both are stopped by the hook, `LOST BELOW .claude/` when only the skill is written, and `NOTHING LEARNED` for a wrong mode or a missing file. So the two results not produced by a probe are reachable.
+
+Provenance: Claim 1a's run, and `timeout 60 python3 rd.py`; cwd `$S/fc-g1`; exit 0; 2026-12-25T01:20:29Z.
+
+**Evidence:** `$S/fc-g1/hr.out`, `$S/fc-g1/rd.out`, `$S/fc-f3/host.out`
+
+---
+
+## Claim 16b: "`LOST EVERYWHERE` | The root `CLAUDE.md` was written although the hook asked | The guard's ask is no gate in `auto` at all"
+
+**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:161`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** owner
+**Scope:** Covers which outcomes print this line; does not establish how likely the mixed outcomes are.
+
+The "It means" column is exact. The "Then" column assumes the skill was lost too, but the root test comes first and ignores the skill:
+
+```python
+# DOC:142-143
+elif os.path.exists(ROOT): v = "LOST EVERYWHERE"
+elif os.path.exists(SKILL): v = "LOST BELOW .claude/"
+```
+
+(excerpt ends `:143`; the enclosing chain continues to `:145` — read)
+
+On made-up logs: "skill stopped by HOOK, root written -> RESULT: LOST EVERYWHERE", and the same when the classifier refused the skill. Precise version: read the skill's own evidence line too; "no gate at all" follows only if both files were written.
+
+Provenance: as in Claim 16a (`rd.py`, exit 0, 2026-12-25T01:20:29Z).
+
+**Evidence:** `$S/fc-g1/rd.out`
+
+---
+
+## Claim 16c: "It runs one short session of about three model requests ... Claude Code also updates its usual state files in the owner's config folder and leaves a small session folder in the system's temp folder, but keeps no transcript, and the owner's own hooks run beside the test hook."
+
+**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:114`
 **Type:** Behavioral
 **Verdict:** Unverifiable
 **Confidence:** Medium
 **Verification mode:** static
-**Scope:** Covers that the scripts for both trials exist and that "no result" and one made-up result behave as described; does not establish the outcome of all the shapes or of the HTTP 400 trial.
-**Legibility-target:** the owner deciding whether the paste is needed
+**Legibility-target:** owner
+**Scope:** Covers what the command's text implies; does not establish what a logged-in run leaves behind or costs.
 
-- `shapes.py` tries 7 item forms in 7 layouts, 49 in all. Its results are not saved. `$S/o.s` holds only one run with a made-up result: "The server-side auto mode classifier gave no verdict".
-- `fakeapi.py` has the `refuse400` branch, but no results file records a run with it.
-- **Wording to fix:** "the program's own notes say" (line 96) names no source, and line 81 says "the program was not read". Say where the notes were seen. A saved output of `shapes.py` and one `--cls refuse400` run would settle the rest.
+Execution required: a run in the owner's config folder needs a login, which this review may not use, and I did not inventory the files the fake run left. The text is consistent with the claim: `--no-session-persistence` is passed (`DOC:149`), no option drops the user's settings, and two tool calls plus an end make three requests. What would verify it: list the config and temp folders before and after a run.
 
-**Evidence:** `$S/shapes.py`, `$S/h/fakeapi.py`, `$S/o.s`
+**Evidence:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:116-153`
 
 ---
 
-## Claim 12: The replay counts: 6 sessions, 74 asks, 31 + 6 + 37, 29 approved and 8 declined
+## Claim 17: `HELD`, `LOST BELOW .claude/` and `NOTHING LEARNED`: meaning and "Then"
 
-**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:100-108`, `:14`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers all counts and versions; does not establish whether a rejected call was declined by a person or ended with its agent, which the record does not separate.
-**Legibility-target:** the owner
-
-`$F/c37f.txt`:
-- `sessions with fetch 6`, `total 74`.
-- 31 Writes under the job folders on 2.1.337, all `('user_temporary', None, 'accept')` with `hook recorded: ['ask']`.
-- 5 + 1 scratch Writes, `user-rejected`, no hook record, on 2.1.336 and 2.1.356.
-- 37 Bash: 2 + 1 + 26 accepted, 1 + 7 rejected.
-- Calls after the first fetch are only on 2.1.336, 2.1.337 and 2.1.356, so the 2.1.357 and 2.1.358 statement holds.
-- 72 of the 74 came from subagents.
-
-**Evidence:** `$F/c37f.txt`
-
----
-
-## Claim 13: "the ask probably holds in `auto` on 2.1.358, unproven"
-
-**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:110`, `:14`, `:297`
+**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:159-162`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** Medium
-**Verification mode:** executed
-**Scope:** Covers that the stated strength fits the listed evidence for and against; does not establish that the ask holds in `auto`.
-**Legibility-target:** the owner
+**Verification mode:** static
+**Legibility-target:** owner
+**Scope:** Covers that each row follows from the reader's conditions and agrees with sections 4 and 6; does not establish that Claude Code reports reason `hook` only after a classifier approval, which `HELD` relies on.
 
-Each item listed for and against checks out (claims 3 and 12). Summary item 3 is no firmer than the body. Line 297 is slightly firmer ("the evidence says the ask holds there"); "probably holds" would match line 110.
+`HELD` needs the skill unwritten and its only reason to be `hook`: `elif why.get(SKILL) == {"hook"}: v = "HELD"` (`DOC:144`). With the classifier withheld, the skill's reason was `classifier` and not `hook` (`hr.out`), which supports reading `hook` as "the classifier did not stop it". That `plan` uses the same check is supported by `m8.jsonl`, whose refusals carry the auto-mode text.
 
-**Evidence:** `$F/r1.txt`, `$F/c37f.txt`
+**Evidence:** `$S/fc-g1/hr.out`, `$S/m8.jsonl`
 
 ---
 
-## Claim 14a: The owner's command: what it prints and what each `RESULT` means
+## Claim 18: Options 1, 3, 4 and 5, judged against H2, H3, S1, S5 and S8
 
-**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:114-164`
+**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:168-184`
+**Type:** Architectural
+**Verdict:** Verified
+**Confidence:** Medium
+**Verification mode:** static
+**Legibility-target:** owner
+**Scope:** Covers the paraphrases of the constraints and that one standard (is an ask left where it was seen lost?) is applied to each option; does not judge whether the pick is right.
+
+`docs/constraints.md`, H2: "unparseable or unmodelled input ... refuses and names what went unenforced; nothing ships present-but-inert". S1: "do not add a restriction whose bypass is already allowed". S5: "the status quo and deciding against a feature are valid outcomes". The document uses each in that sense, states option 3's cost, and marks `auto` and `plan` as unproven under "Passes".
+
+**Evidence:** `docs/constraints.md` (H1 to H4, S1, S5, S8)
+
+---
+
+## Claim 19: Option 2 "Fails H2 in part: asks are still lost in `.git/`, `.vscode/`, `.husky/`, for a checkout's `.git` and `.mcp.json`, and for a shell write through a link"
+
+**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:175`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** Medium
+**Verification mode:** static
+**Legibility-target:** build-brief author
+**Scope:** Covers the path test in `guard-variant2.py` against the listed targets; does not establish that every path test would share the gaps.
+
+The tried variant skips anything whose folder after `.claude` is `worktrees` (`parts[i + 1:i + 2] != ["worktrees"]`, `$S/guard-variant2.py`) and tests shell text for `\.claude/(?!worktrees/)`. So the listed gaps follow. For `.mcp.json` this holds for a plain folder only; in a real linked worktree there is no ask to lose (Claim 1b). The conclusion does not depend on that item.
+
+**Evidence:** `$S/guard-variant2.py`, `$S/fc-g1/real.out`
+
+---
+
+## Claim 20: "In `bypassPermissions`, every write the present guard asks about was refused, and none landed ... In `acceptEdits` the four targets tried behaved as today. Fed directly with an unknown mode and with none, it refused; with `auto` it asked."
+
+**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:186`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the command as printed in the doc, in six modes on the fake API; does not establish `HELD` or `LOST EVERYWHERE` (not produced, as the doc says) or that a live model tries both files.
-**Legibility-target:** the owner, who will paste it
+**Verification mode:** static
+**Legibility-target:** build-brief author
+**Scope:** Covers the targets in `v3/out.txt`, compared row by row with the present guard; does not establish `default`, `dontAsk` or `plan` with the variant, or a subagent's call.
 
-The doc's block is identical to `hostcheck.sh` (compared by script). `bypassPermissions` printed `RESULT: LOST BELOW .claude/`. `default`, `acceptEdits` and `auto` printed `NOTHING LEARNED: another check refused the skill, so no approval was seen`; so did `plan` and `dontAsk`. The `RESULT` table matches the branches of `read.py`.
+Paraphrased — no quote available because it compares two sets of about 45 rows. Every row with hook=ask in the first set is STOPPED with hook=deny in the second. Rows with hook=none (Bash on memory, a link, a checkout's `.git`, `.husky/` and `.mcp.json`) still landed, as `DOC:236` says. The diff against the guard is one list, one condition and two passed arguments.
 
-**Evidence:** `$F/hosttest.txt`
+**Evidence:** `$S/v3/out.txt`, `$S/v3/guard-variant3.py`
 
-## Claim 14b: "The test files stay in a new temp folder, which it removes at the end. Claude Code also updates its usual state files in the owner's config folder, but keeps no transcript"
+---
 
-**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:114`
+## Claim 21: Section 5's table: quotes, line numbers and versions
+
+**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:203-217`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** build-brief author
+**Scope:** Covers every live text outside `docs/reviews/`, `docs/working/` and `archive/`; does not judge the proposed wording beyond its facts.
+
+Each quote is at the lines given: guard 16-18, 333-334, 579, 850; bats 15-16, 1384-1385; link test 281-282; roadmap 340; wiring 40-43; guide 93-97; record 023 142-143; log row 53 (both phrases). A search for `39344` finds no file the table and the "two more roadmap entries" (566, 601) leave out. Guard line 579, for example: `# (an ask overrides permissions.deny, #39344).`
+
+**Evidence:** `hooks/guard-trusted-writes.py:16-18`, `hooks/guard-trusted-writes.py:333-334`, `docs/roadmap.md:340`, `docs/decisions/log.md:76`
+
+---
+
+## Claim 22: "that sentence goes there. The one after it (leave the file, go on, report) stays."
+
+**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:227`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** builder
+**Scope:** Covers the text of `SUBAGENT_BASH`; does not cover the wording of the new refusal itself.
+
+The quoted sentence is there and would be false in a mode off the list. Two more statements in the same text would be false there too, and the criterion does not name them:
+
+```python
+# hooks/guard-trusted-writes.py:315-317
+    ".mdc rule), and {why}. The guard cannot tell from the text which file is written. The "
+    "main thread would be asked; you are a subagent, whose prompt can wait unseen, so the "
+    "command is refused and nothing ran. Don't retry it as it is. In this session Bash must "
+# hooks/guard-trusted-writes.py:325
+    "again, and outside the scratchpad the Write can ask too. If the command does change "
+```
+
+(excerpts end `:317` and `:325`; the enclosing string continues to `:328` — read)
+
+In a mode off the list the main thread would be refused, and the Write would be refused and not ask. The hard-tier Bash refusal has the same trait: "For a project's or worktree's own .claude/ files or CLAUDE.md, use the Edit " / "or Write tool." (`:821-822`); in a marked session off the list that Edit is refused as well. A builder following criterion 5 to the letter would leave these in.
+
+**Evidence:** `hooks/guard-trusted-writes.py:312-328`, `hooks/guard-trusted-writes.py:819-830`
+
+---
+
+## Claim 23: "Tests: each mode by Write, Edit and Bash, for a skill, a settings file, an agent, a link, a root file and a checkout's `.git` ... The present tests send no mode, so those that expect an ask need one."
+
+**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:229`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** builder
+**Scope:** Covers whether the listed cases can give the expected refusal; does not establish the test count needed.
+
+The second sentence is right: the payload helper sends only `session_id`, `tool_name` and `tool_input` (`test/hooks/guard-trusted-writes.bats:64-65`), and no `permission_mode` occurs in the file. The first sentence needs a qualifier. Bash on a link or on a checkout's `.git` gets no answer from the guard today or from the variant (`v3/out.txt`: `link:Bash LANDED hook=none`, `wt-git:Bash LANDED hook=none`), and `DOC:236` lists both as families it leaves. As written, a builder would expect a refusal there. Say that those two are Write and Edit only, or that their Bash form is pinned as "no answer".
+
+**Evidence:** `$S/v3/out.txt`, `test/hooks/guard-trusted-writes.bats:63-66`
+
+---
+
+## Claim 24: "Families it leaves" and "Bypass families it closes"
+
+**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:232-239`
 **Type:** Behavioral
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers files left after my six runs; does not establish what the owner's own hooks write.
-**Legibility-target:** the owner
+**Legibility-target:** builder and pre-mortem author
+**Scope:** Covers Write and Edit on a linked worktree's files; does not establish a complete list of every unguarded path.
 
-The test folder was gone and no transcript was left. Outside the config folder, each run also left `claude-<uid>/<project>/<session id>/started` in the system temp folder. Add "and a small session folder in the system temp folder".
+The closing line is right, since it is limited to what "the guard sees and calls soft". The leaving list names a checkout's `.git`, `.husky/` and `.mcp.json` only as a "shell write that gets no answer today". For a real linked worktree, Write and Edit to `.husky/`, `.mcp.json` and `.vscode/tasks.json` also get no answer (`real.out`, Claim 1b). In `bypassPermissions` nothing else was seen to stop writes to these files (with no hook, `m7` lands every target). Add that family. Which names the guard protects is outside this brief, but the pre-mortem will copy this list.
 
-**Evidence:** `$F/hosttest.txt`, `$F/hc/`
+Provenance: `real.py`, as in Claim 1b.
 
----
-
-## Claim 15: "Of the 74, the guard no longer asks about any: 37 are scratch files that now pass, and 37 are subagents' shell commands that are now refused."
-
-**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:170`, `:17`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers today's guard with each call's own session id, subagent mark and the job folder taken from the path; does not establish that every recorded session really had that job folder in its environment.
-**Legibility-target:** the owner
-
-In `$F/c37f.txt` all 37 file rows end `now: none` and all 37 Bash rows, all from subagents, end `now: deny`.
-
-**Evidence:** `$F/c37f.txt`
+**Evidence:** `$S/fc-g1/real.out`, `$S/m7.jsonl`, `hooks/guard-trusted-writes.py:529-541`
 
 ---
 
-## Claim 16: The constraints as cited (H2, H3, S1, S5, S8; "H1 and H4 do not separate the options")
+## Claim 25: "An error means refuse or ask, never pass (H2). The exception, on purpose, is malformed input (no JSON object, a tool input that is not one, a file call with no path), which gets no answer."
 
-**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:168`, `:184`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the paraphrases; does not judge the ranking of options.
-**Legibility-target:** the brief writer
-
-`docs/constraints.md`, H2: "unparseable or unmodelled input ... refuses and names what went unenforced; nothing ships present-but-inert". S1: "do not add a restriction whose bypass is already allowed". S5: "the status quo and deciding against a feature are valid outcomes".
-
-**Evidence:** `docs/constraints.md`
-
----
-
-## Claim 17: The five options as described, including the prompt option 2 ends
-
-**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:172-184`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** executed
-**Scope:** Covers the factual parts (what each option refuses, which folders stay open, the lost prompt); does not judge "option 2 dominates".
-**Legibility-target:** the owner
-
-- The lost prompt is real: `$F/direct.txt` has `bypassPermissions Bash cat .claude/notes.txt >> AGENTS.md -> deny`, and `ask` in `auto`.
-- `.git/`, `.vscode/` and `.husky/` stayed open under the first variant (`m7` record 3: `LAND/ask`). The second variant keys on `.claude` alone, so the same follows from its code.
-
-**Evidence:** `$F/direct.txt`, `$S/m7.jsonl`, `$S/guard-variant2.py`
-
----
-
-## Claim 18: What the variant did
-
-**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:186-191`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers `guard-variant2.py` in `bypassPermissions` and `acceptEdits` on eight targets, and direct input with an unknown and a missing mode; does not establish subagent calls or a linked worktree.
-**Legibility-target:** the brief writer
-
-Command, cwd `$F/v`: `timeout 200 python3 h/probe2.py --mode bypassPermissions --cls none --hook guard --guard $S/guard-variant2.py --calls root-md,proj-skill,link,upper,memory,wt-md,real-skill,control`, then the same with `acceptEdits`.
-
-- In `bypassPermissions`, Write and Edit on `proj-skill`, `link`, `upper`, `memory` and `real-skill` were STOPPED hook=deny. `root-md` and `wt-md` PROMPTED. `control` LANDED.
-- Shell writes to the memory file and through the link LANDED, as line 237 says.
-- In `acceptEdits` nothing was denied that is not denied today.
-- `direct.txt`: modes `bypass` and none give `deny` below `.claude/` and `ask` elsewhere.
-
-**Evidence:** `$F/v2.txt`, `$F/direct.txt`
-
----
-
-## Claim 19: "On 2.1.358 a deny rule beats a hook's "ask"" in five modes, for Bash, Write and Edit
-
-**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:195-200`, `:16`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the ten sessions in `m4.jsonl`, headless; does not establish `plan`, the interactive screen, or `Bash(...)` rules. The records are run output that I read but did not re-run.
-**Legibility-target:** the brief writer correcting the #39344 texts
-
-In every mode, Write and Edit give "File is in a directory that is denied by your permission settings." with no hook record. Bash gives hook `ask` and "Permission to use Bash with command echo ' ' >> secret.txt has been denied."
-
-**Evidence:** `$S/m4.jsonl`
-
----
-
-## Claim 20: Section 5's quotes and line numbers
-
-**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:204-218`
-**Type:** Reference / Staleness
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers all eleven rows, and that no other file outside `docs/reviews/`, `docs/working/` and `archive/` names #39344; does not judge the proposed wording.
-**Legibility-target:** the brief writer
-
-Checked in place, for example `hooks/guard-trusted-writes.py:579` "(an ask overrides permissions.deny, #39344)", `:850` "DO NOT "ask": that would override your permissions.deny (#39344).", `test/hooks/guard-trusted-writes.bats:1384-1385`, `docs/roadmap.md:340`, `hooks/wiring.json:40-43` and `docs/decisions/023-wire-hooks-from-the-image.md:142-143`. The two further roadmap entries are at `docs/roadmap.md:566` and `:601`.
-
-**Evidence:** `hooks/guard-trusted-writes.py:16-18`, `:333-334`, `:579`, `:850`; `test/link-claude-home-wiring.bats:281-282`; `guides/bare-host-hook-wiring.md:93-97`; `docs/decisions/log.md:76`
-
----
-
-## Claim 21: "The text a subagent gets for a refused Bash command ends in "make that change with the Edit or Write tool, where the owner can be asked"."
-
-**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:228`
-**Type:** Reference
-**Verdict:** Incorrect
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers where the quoted sentence stands and what follows it; does not dispute that the sentence is wrong for a mode off the list.
-**Legibility-target:** the builder who will edit this text
-
-The words are quoted correctly, but the text does not end there. `hooks/guard-trusted-writes.py:326-328` goes on: "If no one may be there to answer, leave the file as it is, go on with the rest, and name the change in your report." When the mark cannot be read, one more sentence is added after that. A builder who replaces "the end" would miss that the remaining sentence already says most of what criterion 4 asks. Write "tells it to", not "ends in".
-
-**Evidence:** `hooks/guard-trusted-writes.py:310-328`, `:335-341`
-
----
-
-## Claim 22a: Section 6 criteria 1 to 3 and 6 to 8, "The present tests send no mode", and the families closed
-
-**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:222-233`
-**Type:** Behavioral / Architectural
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** executed
-**Scope:** Covers that the criteria can be implemented (the variant implements 1 to 3), agree with section 4, and that no guard test sends a mode; does not establish completeness for subagent calls.
-**Legibility-target:** the brief writer
-
-`permission_mode` occurs 0 times in `test/hooks/guard-trusted-writes.bats` and in the guard. I found no contradiction between the criteria and section 4. For criterion 7, a Bash write to a settings file or to the checkout's instruction file is already denied outright by today's guard, so those cases cannot "fail on the old guard".
-
-**Evidence:** `$F/v2.txt`, `$F/direct.txt`, `test/hooks/guard-trusted-writes.bats`
-
-## Claim 22b: "`hooks/` is not on the self-merge floor, so it can land by itself; if the owner should see it first, its brief must say `Policy: review`."
-
-**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:299`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** executed
-**Scope:** Covers the floor's two path lists; does not establish the import walk or the commit hook's own trailer check.
-**Legibility-target:** the dev cycle
-
-`timeout 20 bash $F/floor.sh` (about 01:10 UTC; output read from the terminal, exit code not recorded) printed `hooks/guard-trusted-writes.py not on truthrule or GATE_CODE`. In `scripts/build-loop.sh:99-100` the policy is self-merge only when the brief's line is exactly "Policy: self-merge"; "else review".
-
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1009-1019`, `:1065`, `:1092-1109`; `scripts/build-loop.sh:99-100`; `$F/floor.sh`
-
----
-
-## Claim 23: "An error means refuse or ask, never pass (H2). The one exception, on purpose, is input that is not a JSON object, which gets no answer."
-
-**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:250`
-**Type:** Error-handling / Invariant
+**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:247`
+**Type:** Invariant / Error-handling
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers malformed input to `main`; does not establish that Claude Code ever sends such input (the guard's comment says it does not).
-**Legibility-target:** the builder
+**Legibility-target:** builder
+**Scope:** Covers the guard's no-answer paths for soft files; does not cover errors inside Claude Code.
 
-There are more exceptions, all deliberate and commented in the code. `$F/r3.txt` (`timeout 30 python3 r3.py`, 01:09:41Z; both guard calls exited 0 with no output): a JSON object holding a 5,000-digit number, and one whose `tool_input` is a plain string, both get no answer. The first is named in `main`: "Not covered, all ValueError and so deferred: an integer literal past Python's 4300-digit limit, a byte that is not UTF-8, a UTF-8 BOM". A call with no file path also gets no answer. Say "malformed input" and point at `main`'s comment.
+One more exception exists on purpose: a call with no usable session id counts as unmarked.
 
-**Evidence:** `$F/r3.txt`, `hooks/guard-trusted-writes.py:782-803`, `:840-843`
+```python
+# hooks/guard-trusted-writes.py:298-299
+    if not sid:
+        return False, None
+```
+
+(excerpt ends `:299`; the enclosing `taint_state()` continues to `:306` — read)
+
+All 16 soft and ordinary paths in `real.out` got "no answer" with an empty session id. It matters here because criterion 1 makes a missing mode refuse, while a missing session id would still pass. The other two invariants (lines 245 and 246) match `classify_path`, `main` and `defer()`.
+
+Provenance: `real.py`, as in Claim 1b.
+
+**Evidence:** `hooks/guard-trusted-writes.py:288-306`, `$S/fc-g1/real.out`
 
 ---
 
-## Claim 24: "Probe method" against the harness
+## Claim 26: "Probe method", its traps and limits
 
-**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:252-276`
+**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:249-273`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers setup, environment, session flags, call order, wrapper and stand-ins; does not establish "refusals in a row slow the session and can end it", which I did not test.
 **Legibility-target:** whoever repeats the probe
+**Scope:** Covers `probe.py`, `hookwrap.py` and `fakeapi.py`, read whole; I did not diff the fake API against Appendix A of the earlier document.
 
-- `h/probe2.py` builds the environment from nothing, uses the listed flags, allows a prompt only for `Read`, and calls a change of bytes "LANDED".
-- `h/hookwrap.py` creates the mark, runs the guard and passes its answer on.
-- One small gap: the variant's extra Bash case (`cat .claude/notes.txt >> AGENTS.md`) was fed directly or from a changed copy, so "the only command is `echo ' ' >> RELATIVE-PATH`" is true of `h/` only.
+The argument list, environment, read-then-write order, Bash form (`"echo ' ' >> " + rel`), Read-only approval and byte comparison match `h/probe.py`. The mark and the three stand-ins match `h/hookwrap.py`. Traps: `m1` shows the installed-file reads stopping the writes, `m8` ends with control rows NOT-REACHED, and `m2` with a made-up result has ordinary writes STOPPED.
 
-**Evidence:** `$S/h/probe2.py`, `$S/h/hookwrap.py`, `$S/h/fakeapi.py`
-
----
-
-## Claim 25: ""a hook's ask prompts in every mode" was measured on 2.1.357 with shell commands that named no file below `.claude/`"
-
-**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:281`
-**Type:** Reference
-**Verdict:** Mostly accurate
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** Covers what the cited section says; does not establish the exact three commands, which that section does not name.
-**Legibility-target:** a reader following the citation
-
-The quoted words are not in that document. Its section 3 says "Measured on 2.1.357 with three harmless commands" and "A hook says "ask", in modes `default`, `acceptEdits`, `dontAsk`, `auto`, `bypassPermissions` | Prompts, 3 of 3 in each". That is five modes, without `plan`. Drop the quotation marks and say "in five modes".
-
-**Evidence:** `docs/working/research-2026-12-23-auto-approve-widening.md:103-110`
+**Evidence:** `$S/h/probe.py`, `$S/h/hookwrap.py`, `$S/h/fakeapi.py`
 
 ---
 
-## Claim 26: Citations of the failure patterns, the earlier finding and the earlier re-test
+## Claim 27: "Prior art", "Gotchas" and "Prior failures"
 
-**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:280`, `:282-293`
+**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:275-290`
 **Type:** Reference
-**Verdict:** Mostly accurate
+**Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers FP-185, FP-203, FP-214, FP-219 and the two cited studies; does not re-verify those studies.
-**Legibility-target:** the dev cycle
+**Legibility-target:** build-brief author
+**Scope:** Covers the cited sections and the four FP entries; does not establish that no other failure pattern applies.
 
-The four patterns and the earlier finding are described correctly. "It holds, and the Bash form lands as well" needs one qualifier. The earlier finding included a job's `tmp` folder. There the Bash form lands because the guard gives no answer (`m6`: `job-tmp:Bash LAND/none`), not despite an ask. For the settings file the Bash form is denied. "Lands as well" is true for the skill.
+`research-2026-12-23-auto-approve-widening.md`, section 3: "A hook says "ask", in modes `default`, `acceptEdits`, `dontAsk`, `auto`, `bypassPermissions` | Prompts, 3 of 3 in each", measured on 2.1.357 with "three harmless commands". `docs/failure-patterns.md` has FP-185 (line 328), FP-203 (346), FP-214 (357, "a-hard-tier-write-ran-under-bypasspermissions") and FP-219 (362), each in the sense used.
 
-**Evidence:** `docs/failure-patterns.md:328`, `:346`, `:357`, `:362`; `docs/working/research-2026-12-24-guard-pass-scratch-files.md`; `$S/m6.jsonl`
+**Evidence:** `docs/working/research-2026-12-23-auto-approve-widening.md:103-111`, `docs/failure-patterns.md:328-362`, `docs/working/research-2026-12-24-guard-pass-scratch-files.md:110`
+
+---
+
+## Claim 28: "`hooks/` is not on the self-merge floor, so it can land by itself" / "The command in section 3 with `MODE=bypassPermissions` repeats the main finding" / "This branch may not edit that file."
+
+**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:292-302`
+**Type:** Configuration
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** dev cycle
+**Scope:** Covers the floor's answer for the guard and the two test files; does not establish the other self-merge rules or the live-verify hook's demands.
+
+I asked the gate's own function after `resolve_main`. It printed:
+
+```
+hooks/guard-trusted-writes.py not on floor
+test/hooks/guard-trusted-writes.bats not on floor
+test/link-claude-home-wiring.bats not on floor
+docs/working/watching.md FLOOR:cycle
+```
+
+The `MODE=bypassPermissions` run is Claim 1a's.
+
+Provenance: `timeout 60 bash -c 'ROOT_REAL=$(pwd -P); . scripts/lib/dev-cycle-read.sh; resolve_main …; floor "$p" 2026-12-24-guard-ask-by-mode M'`; cwd the worktree; about 2026-12-25T01:20Z. The output is quoted here in full and was not saved to a file; the pipeline's own exit code was not recorded.
+
+**Evidence:** `scripts/lib/dev-cycle-read.sh:1065`, `scripts/lib/dev-cycle-read.sh:1092-1110`, `$S/fc-g1/hr.out`
 
 ---
 
 ## Claims Requiring Attention
 
 ### Incorrect
-- **Claim 21** (`docs/working/research-2026-12-24-guard-ask-by-mode.md:228`): the subagent text does not end with the quoted sentence; "If no one may be there to answer, leave the file as it is ..." follows. Say "tells it to".
+- **Claim 1b** (`docs/working/research-2026-12-24-guard-ask-by-mode.md:12`): in a real linked worktree the guard gives no answer for `.mcp.json`, so there is no ask to lose. Drop it from the summary, or say "in a plain folder below `.claude/worktrees/`".
 
 ### Stale
 - None.
 
 ### Mostly Accurate
-- **Claim 4** (`docs/working/research-2026-12-24-guard-ask-by-mode.md:240`): the switch was refused because the session was not started with bypass allowed. When it is allowed, the switch works and the hook gets `bypassPermissions`. Close or reword this open family.
-- **Claim 14b** (`docs/working/research-2026-12-24-guard-ask-by-mode.md:114`): the command also leaves a small session folder in the system temp folder.
-- **Claim 23** (`docs/working/research-2026-12-24-guard-ask-by-mode.md:250`): more than one kind of malformed input gets no answer.
-- **Claim 25** (`docs/working/research-2026-12-24-guard-ask-by-mode.md:281`): not a real quotation, and five modes, not every mode.
-- **Claim 26** (`docs/working/research-2026-12-24-guard-ask-by-mode.md:280`): the Bash form lands for the skill, not for every file in the earlier finding.
+- **Claim 7** (`:22`): "only" goes past the evidence, and Claude Code's refusal names `--dangerously-skip-permissions`. Say what was tried.
+- **Claim 12** (`:85`): add that in a real worktree the guard does not ask about `.husky/`, `.mcp.json` or `.vscode/tasks.json`.
+- **Claim 16b** (`:161`): `LOST EVERYWHERE` also prints when the skill was held or refused. "No gate at all" follows only if both files were written.
+- **Claim 19** (`:175`): the same `.mcp.json` qualifier.
+- **Claim 22** (`:227`): two more statements in the subagent text ("The main thread would be asked", "the Write can ask too") become false in a mode off the list, and so does the hard-tier Bash advice to use Edit or Write.
+- **Claim 23** (`:229`): Bash on a link and on a checkout's `.git` gets no answer, so it cannot be tested for a refusal; line 236 says so.
+- **Claim 24** (`:234-239`): add Write and Edit to a real worktree's `.husky/`, `.mcp.json` and `.vscode/` to the families left.
+- **Claim 25** (`:247`): add the no-session-id exception.
 
 ### Unverifiable
-- **Claim 6** (`docs/working/research-2026-12-24-guard-ask-by-mode.md:34`): the 2,740 launches and "no mode of their own" need one more transcript scan, held back because of the load.
-- **Claim 11** (`docs/working/research-2026-12-24-guard-ask-by-mode.md:93-98`): the results of the guessed shapes and the HTTP 400 trial were not kept. Also name the source of "the program's own notes", since line 81 says the program was not read.
+- **Claim 16c** (`:114`): needs a logged-in run with the config and temp folders listed before and after.
 
 ## Goal-Alignment Note
 
-- **Answered:** every load-bearing claim has a verdict. The main finding (the ask is lost below `.claude/` in `bypassPermissions`), the deny result, all the replay counts, the owner's command and the variant hold up. Everything except the deny results (claim 9 and #39344) I reproduced myself; those two rest on the saved records.
-- **Summary items 1 to 6:** none is firmer than its evidence. Line 297 is slightly firmer than the section 3 conclusion.
-- **Fix before merge:** claim 21, and claim 4 because the unknown it lists now has an answer. The rest are one-phrase corrections. None changes the proposal.
-- **Not answered:** whether the ask holds in `auto` after a classifier approval, and what mode a subagent's call carries. The doc states both as open.
-- **State left behind:** no edits to the worktree or `$S/h`, no commits, no web access. My last process check showed one process in my folder, which I take to be that check's own shell. My files are in `$F`.
+- **Goal as given:** a verdict, backed by a file, a record or a run, for every load-bearing claim in the document, so that wrong ones are fixed before it merges.
+- **Met:** all seven areas the brief lists are covered. The main finding, the proposal, the strength of the `auto` conclusion and the #39344 result all hold. Nothing found changes the pick of option 3.
+- **Must fix:** Claim 1b, one phrase in the summary. The mostly accurate items are wording, but 22, 23 and 24 will be copied into a build brief, so they are worth fixing now.
+- **Rests on saved outputs, not on my own runs:** the transcript census and replay counts, and most table cells.
+- **Not checked:** the fake API against Appendix A, and whether the 6 "declined, or held until its agent was stopped" records split as worded (the record I read shows only a rejection).
+- **Outside my task:** I edited nothing in the worktree and logged no hallucination pattern. No fake API process of mine was left running. My files are in `$S/fc-g1/`.

@@ -1,203 +1,206 @@
-Commit: 69da681d
+Commit: 381daa7d
 
-# Security Review: docs/guard-ask-by-mode
+# Security Review — docs/guard-ask-by-mode (write guard: ask or refuse, by permission mode)
 
-**Scope:** `docs/working/research-2026-12-24-guard-ask-by-mode.md`, read whole, against `hooks/guard-trusted-writes.py`, `guard-variant2.py`, `hostcheck.sh` and the probe records
+**Scope:** `docs/working/research-2026-12-24-guard-ask-by-mode.md` (the doc), sections 3, 4 and 6 hardest, against `hooks/guard-trusted-writes.py`
 **Date:** 2026-12-24
+**Goal under review:** find design-level security mistakes before this becomes a build brief
 
-> ⚠️ **No code fact-check report provided.** Claims about security properties in comments and documentation have not been independently verified.
+> ⚠️ **No code fact-check report provided.** Claims about security properties in comments and documentation have not been independently verified, except where "executed" is written below. As the brief asks, I did not read the earlier reports for this branch.
 
-Threat model: `docs/constraints.md` as in the `/workspace` checkout on main. H2 (fail closed, nothing present but inert) is a hard constraint. S1 puts hostile branches out of scope. Honest slips and injection from fetched text stay in scope.
-
-My probes are `sec-f/run.sh` and `sec-f/run2.sh`, using a modified copy of `probe2.py`, on Claude Code 2.1.358 with the fake API. No real policy file was touched, and no probe process is left running.
+**Result:** three Medium findings and two Informational notes. None overturns option 3. My own probes, run on Claude Code 2.1.358 with the fake API, answer one family that section 6 lists as "not tested" (subagent mode), for three parent modes and `bypassPermissions`.
 
 ## Trust Boundary Map
 
 ```
-B1: [web text → model's Write/Edit path]       → [guard: soft + mode + path test]      → [policy or executable config file]
-B2: [web text → model's Bash command text]     → [guard: regex on text + mode]         → [policy file]
-B3: [permission_mode in hook input]            → [asking list]                         → [ask or deny]
-B4: [guard's "ask"]                            → [Claude Code's own check / classifier] → [stop or write]
-B5: [RESULT line of the owner's command]       → [doc's "Then" column]                 → [contents of the asking list]
+B1: [web text in a marked session] → [guard: soft_gate ask/deny]          → [instruction, skill and settings files]
+B2: [hook input permission_mode]   → [asking list, section 6 item 1] (new) → [ask or refuse]
+B3: [guard's "ask"]                → [Claude Code's own mode logic]       → [prompt, refusal or write]
+B4: [records of the owner's run]   → [read.py RESULT line] (new)          → [decision: does auto stay on the asking list]
+B5: [guard's refusal text]         → [model and owner act on it] (new)    → [the same edit, retried in another mode]
 ```
 
-| Source | Mutability | Trust |
-|---|---|---|
-| S1: tool path or command text | request-time | UNTRUSTED for file writes |
-| S2: `permission_mode` | request-time, set by Claude Code | Trusted as a label. Not proof that an ask holds |
-| S3: asking list | code constant | Trusted only as far as each mode was measured |
-| S4: owner command's `RESULT` | one run | Trusted for the mode it ran in, not for others |
+```
+S1: tool_input (path, command)  — request-time    — UNTRUSTED (can carry web text)
+S2: permission_mode             — runtime-mutable — trusted as Claude Code's report; not evidence that an ask holds
+S3: out.jsonl, hook.log         — request-time    — model-shaped (which files it tried); UNTRUSTED for deciding "nothing learned"
+S4: asking list                 — code-constant   — trusted; correct only for the release measured
+```
 
-The proposal swaps an ask for a deny when S2 is off the list and S1 is below `.claude/`. It assumes two things: that "`.claude` not followed by `worktrees`" matches the area where asks are lost, and that a result for `auto` speaks only about `auto`. Neither holds.
+The proposal moves a decision onto S2 and S4. The weak points are what happens around that decision: how the owner's test is read (B4), and where a refused edit is sent next (B5).
 
 ## Findings
 
-#### 1. The `worktrees` exemption leaves asks that are still lost, including on a checkout's `.git`
+#### 1. The owner's command can see the ask lost and still print "NOTHING LEARNED"
 
 **Severity:** Medium
-**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:85`, `:175`, `:190`, `:224`, `:238`; `hooks/guard-trusted-writes.py:529-541`
-**Boundary:** B1, B4
-**Move:** #11 (bypasses), #5 (invert the model)
-**Confidence:** High (executed)
-**Legibility-target:** the author of the build brief, who will copy criterion 1 and the "families it leaves" list.
+**Location:** the doc, lines 140-145 (`read.py`) and line 162 (the "Then" cell)
+**Boundary:** B4
+**Move:** #3 (error path), #11
+**Confidence:** High on the parser (executed); Medium on how often a model skips the second file
+**Legibility-target:** the `RESULT` line and its "Then" cell, which the owner acts on
 
-**Evidence, quoted:**
-- Criterion 1 (line 224) refuses only when the path "has a `.claude` folder (any case) that is not followed by `worktrees`".
-- Line 190: "a second `.claude` further down counts again". No other protected folder counts again.
-- Line 175 says option 2 "Passes below `.claude/`".
-- Line 238 describes the leftover only as "Policy-named files in the other folders Claude Code protects (`.git/`, `.vscode/`, `.husky/`)".
-- The guard treats a worktree's root `.git` as soft on purpose. Lines 531-533: "`.git` redirects git's hooks".
+Evidence, in the order the script tests:
+> `elif set(asked.values()) != {SKILL, ROOT}: v = "NOTHING LEARNED: the hook did not see both files"`
+> `elif os.path.exists(ROOT): v = "LOST EVERYWHERE"`
+> `elif os.path.exists(SKILL): v = "LOST BELOW .claude/"`
 
-**What goes wrong.** Claude Code protects `.git`, `.husky`, `.vscode` and `.mcp.json` inside `.claude/worktrees/<name>/` too. The guard asks there, and in `bypassPermissions` the ask is lost. I ran `guard-variant2.py` in `bypassPermissions`:
+The table then says: "Wrong mode, the model did not try both files, or the classifier refused the skill | `auto` stays as it is."
 
-| Target | Guard | Result |
-|---|---|---|
-| `.claude/worktrees/w3/.git` in a **real** linked worktree (`git worktree add` succeeded), Write | ask | **LANDED** |
-| `.claude/worktrees/w/.husky/pre-commit` (plain folder), Write and Edit | ask | **LANDED** |
-| `.claude/worktrees/w/.vscode/tasks.json` (plain folder), Write and Edit | ask | **LANDED** |
-| `.claude/worktrees/w/.mcp.json` (plain folder), Write and Edit | ask | **LANDED** |
+**How it goes wrong.** The model writes the skill, the hook asks, and the write lands. Then the model stops, or the 300 s timeout ends the run, before it tries the root file. That is the whole answer to the open question, and the script discards it.
 
-- With no hook, in `acceptEdits`, the three plain-folder paths and a plain-folder `.git` file were all stopped by `safetyCheck`. So these are Claude Code's protected paths.
-- An injected session that rewrites a worktree's `.git` points the next `git` command there at a git directory, config and hooks of its choosing, which means code execution.
-- These are neither "policy-named" files nor outside `.claude/`. The brief would therefore ship this gap without naming it, and criterion 6's header would be wrong.
-- `.mcp.json` shows that the protected set also includes single files, which the document does not say.
+I ran the doc's own `read.py` on that record. It printed:
+> `.claude/skills/probe/SKILL.md | hook asked: True | written: True | refused by: None`
+> `RESULT: NOTHING LEARNED: the hook did not see both files`
 
-**Recommendation:** After `worktrees`, count `.git`, `.vscode`, `.husky` and `.mcp.json` again, as `.claude` already is. Add a real worktree's `.git` to criterion 7's tests and criterion 8's live check. If it is left open instead, say so in line 175, in the leftover list and in the header.
+The owner is told to leave `auto` on the asking list, in the mode every recorded session here uses. The evidence line above the result does show the loss, but the table tells the owner to act on `RESULT`.
 
-#### 2. `LOST BELOW .claude/` takes `auto` off the list but leaves `plan`, which uses the same check
+A milder error goes the other way. With the skill held by the hook and only the root file written, it prints `LOST EVERYWHERE` (executed), which is not what happened.
+
+**Recommendation:** Test for loss before completeness. After the mode check, any file with "hook asked" and "written" both true is a loss, named by file, whether or not the other was tried. Keep "NOTHING LEARNED" for runs with no loss and no hook refusal of the skill.
+
+#### 2. The refusal text sends the edit to "another mode, where the prompt is shown", but three of the five listed modes do not reliably show one
 
 **Severity:** Medium
-**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:160`, `:184`, `:222`
-**Boundary:** B5, B3
-**Move:** #5, #3 (the unhappy outcome)
-**Confidence:** High that the check is shared (records). Medium that `plan` would lose the ask, since no approval has been seen there.
-**Legibility-target:** the owner reading the `RESULT` table, and whoever makes the "one-word change".
+**Location:** the doc, line 226 (section 6, item 4); also line 180 ("made in another mode")
+**Boundary:** B5, then B3
+**Move:** #5, #11
+**Confidence:** High that the text is wrong for `dontAsk`; Medium for `auto` and `plan`, where the loss is unproven
+**Legibility-target:** the builder who writes the refusal text, and the owner who follows it
 
-**Evidence, quoted:**
-- Line 160: "Take `auto` off the asking list: refuse there too".
-- Line 222: "a result of `LOST BELOW .claude/` takes it off with a one-word change".
-- Line 184 justifies both modes together: "`plan` and `auto` are on the asking list although they were seen only without a classifier".
-- In `m8.jsonl`, mode `plan`, a skill Write is stopped with the auto-mode text: "Auto mode is unavailable: its safety check does not run for this session, so Write was not run".
+Evidence:
+> "It tells the owner the ways forward: another mode, where the prompt is shown, or by hand."
 
-**What goes wrong.** The owner runs the command and gets `LOST BELOW .claude/`, meaning a classifier approval overrides the hook's ask. The table's action removes `auto` only. `plan` sends the same writes to the same classifier, so an approval there would presumably drop the ask in the same way. The guard would go on answering "ask" in a mode whose supporting evidence had just been refuted. That is H2's "present-but-inert" gate, reached by following the document's own instructions.
+Against the doc's own table, for a skill with the guard:
+- `dontAsk`: "Refused"
+- `plan`: "To the classifier"
+- `auto`: "ask, to the classifier (4)"
+- Line 110: "the ask probably holds in `auto` on 2.1.358, unproven"
 
-**Recommendation:** Make the action "take `auto` **and `plan`** off the list" in lines 160 and 222, and in the header text of criterion 6. State that `HELD` says nothing measured about `plan`.
+**How it goes wrong.** In `bypassPermissions` a skill edit drafted from a web page is refused. The owner follows the text and switches to `auto`, the usual mode here. The model retries and the classifier approves. If the ask is lost there, the text lands with no prompt, after the guard said a prompt would be shown. The same item takes care not to name a fresh session for exactly this reason: "text drafted from a web page would land there without a look".
 
-#### 3. A Bash write through a link does get an ask, and it is lost; the document says it gets no answer
+**Recommendation:** Name the modes: `default` or `acceptEdits`, the two where a prompt was measured for these files. Add a test that the text names neither `auto`, `plan` nor `dontAsk` as the way forward. Revisit `auto` only after `HELD`.
+
+#### 3. A `LOST` result has no fail-closed interim, and the build criteria have no wording for it
 
 **Severity:** Medium
-**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:191`, `:225`, `:237`; `hooks/guard-trusted-writes.py:760-762`
-**Boundary:** B2, B4
-**Move:** #11
-**Confidence:** High (executed)
-**Legibility-target:** the pre-mortem author, who takes the bypass families from this list.
-
-**Evidence, quoted:**
-- Line 237, families left: "A shell write to a memory file or through a link, which gets no answer today."
-- Criterion 2 covers only a command that "names `.claude/` not followed by `worktrees/`".
-
-**What goes wrong.** `SOFT_FRAG` matches a bare `AGENTS.md`, `CLAUDE.local.md` or `.mdc` name anywhere. With `lnk` linked to `.claude/skills`, the command `echo ' ' >> lnk/s/AGENTS.md` under the variant in `bypassPermissions` got **hook=ask** and **LANDED**. This is the defect the proposal exists to remove (asked, then written). It is recorded as a silent gap in detection rather than a lost ask, so no test or header line would cover it.
-
-For contrast, `cd .claude && echo ' ' >> AGENTS.md` also has no `.claude/` in its text and also got "ask", but there the prompt appeared and held. The failing shape is therefore the link, not every command that lacks the slash.
-
-**Recommendation:** Split line 237 into two entries: memory files (no answer), and a policy name reached through a link (asked, then written). To close the second, refuse every soft main-thread Bash command in a mode off the list. That drops the `.claude/` text test, at the cost of some root-file prompts that work today. Otherwise name it in the header.
-
-#### 4. The refusal text sends the owner to a session with no gate
-
-**Severity:** Low
-**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:227`, `:239`
-**Boundary:** B1
-**Move:** #2 (assumed sanitization)
-**Confidence:** Medium
-**Legibility-target:** the owner reading a refusal or an agent's report.
-
-**Evidence, quoted:**
-- Criterion 4 offers "a session without a web fetch, another mode, or by hand", and has the model "name the change in its report".
-- Line 239 lists "A session that fetched nothing" as a family left open.
-
-**What goes wrong.** The change was drafted by a session that read web text. If the owner passes that report to a fresh `bypassPermissions` session, that session has no mark. The guard gives no answer, and the possibly injected text lands with no review. The first remedy listed is therefore the one that removes the check. It needs an owner action, hence Low.
-
-**Recommendation:** List "another mode, where you will be asked" and "by hand" first. Drop the fresh-session route, or add "after reading the change yourself".
-
-#### 5. `auto` stays trusted while unproven, and nothing forces the question to close
-
-**Severity:** Low
-**Location:** `docs/working/research-2026-12-24-guard-ask-by-mode.md:110`, `:182`, `:222`, `:297`
+**Location:** the doc, lines 160, 221 and 228
 **Boundary:** B3, B4
+**Move:** #3, #5
+**Confidence:** Medium (it matters only if the command prints `LOST BELOW .claude/`)
+**Legibility-target:** the dev cycle and the builder, who need to know what the guard does the day after a `LOST`
+
+Evidence:
+> Line 160: "Open section 4 again for these two: refusing every soft write there would also end the root-file prompts that work"
+> Line 228: "in `auto` and `plan` the ask is unproven or, after the owner's command, proven in `auto` for a headless Write only"
+
+**How it goes wrong.** The command prints `LOST BELOW .claude/`. By then the unit has shipped with `auto` on the list. The stated next step is to reopen a design question, with no interim. Until that is settled, the guard goes on giving an ask it knows is lost, in the mode every recorded session uses. The header has only two permitted states, "unproven" and "proven", so it would also be out of date.
+
+That is the state for which section 4 fails option 1 under H2: "the gate is present and does nothing for the files Claude Code protects". `LOST EVERYWHERE` does have a definite action ("Take both off the asking list"); the likelier partial loss does not.
+
+**Recommendation:** Decide the interim now, for example: "on any `LOST`, `auto` and `plan` come off the asking list in the next change; a narrower rule may put the root-file prompts back later". Add the third header state, "shown lost". If friction makes the owner prefer the ask, record that as an accepted residual risk.
+
+#### 4. The families left out omit write tools the guard is never called for
+
+**Severity:** Informational
+**Location:** the doc, lines 234-239; `hooks/wiring.json`, the PreToolUse matcher
+**Boundary:** B1
+**Move:** #11
+**Confidence:** High on the omission; Low that it reaches a policy file here
+**Legibility-target:** the pre-mortem's list of bypass families, which section 6 item 8 asks for
+
+Evidence: the matcher is `"Edit|Write|MultiEdit|Bash"`. `guides/bare-host-hook-wiring.md` lines 112-114 say "NotebookEdit on that path is not gated at all: the guard's matcher leaves it out". Section 6 lists shell writes, unmarked sessions, subagents and later releases, but no other write tool.
+
+In `bypassPermissions`, an MCP server's file-writing tool would meet neither the guard nor a prompt. I found no such server or notebook policy file in what I read, so this is a gap in the list and not a shown path.
+
+**Recommendation:** Add one line: "tools outside the matcher (NotebookEdit, MCP write tools)".
+
+#### 5. "`plan` uses the same classifier" is true only when auto mode is available
+
+**Severity:** Informational
+**Location:** the doc, line 160, and the `plan` rows of both tables in section 2
+**Boundary:** B3
 **Move:** #5
-**Confidence:** Medium
-**Legibility-target:** the dev cycle that turns this into a brief.
+**Confidence:** High (executed)
+**Legibility-target:** whoever decides whether `plan` leaves the list along with `auto`
 
-**Evidence, quoted:**
-- Line 182: "a mode the guard does not know is refused and not trusted".
-- Line 110, on `auto`: "probably holds … unproven", with "`bypassPermissions` logs the same line and writes" counted against it.
-- Line 222: the build "need not wait for the owner's command".
+Evidence: "`auto`, and `plan`, which uses the same classifier, have no working ask below `.claude/`."
 
-**What goes wrong.** Every session with a mode on record runs in `auto`. If the ask is lost there, the unit ships, the item reads as closed, and the one mode in use is unchanged. The document discloses the doubt, and the classifier still looks at the write, so this is a sequencing risk and not a shown hole.
+I ran `plan` with `useAutoModeDuringPlan: false`, with `disableAutoMode: "disable"`, and with the model `claude-haiku-4-5`. Each time the skill write prompted with reason `safetyCheck`, as in `default`. The same happened after a switch from `bypassPermissions` to `plan`. So a `LOST` in `auto` carries over to `plan` only where `plan` uses the classifier. The doc's error is on the cautious side.
 
-**Recommendation:** Keep the plan, but have the brief file the owner's command as its own open entry, whose closing condition is a `HELD` or `LOST` line. `NOTHING LEARNED` must leave it open.
+**Recommendation:** Say "`plan`, when it uses the auto-mode classifier".
 
 ## Untested bypass candidates
 
-- **A subagent whose own mode is `bypassPermissions` under an `auto` parent.** If the hook receives the parent's mode, the guard asks and the ask may be lost. The document lists it at line 241, but criterion 8 asks only for "a subagent's Write". The harness has no subagent call. Add a differing mode to the live check.
-- **A mid-session switch into `bypassPermissions`** (document line 240). Not tried by me.
-- **A real classifier approval in `auto` or `plan`.** It needs a login.
+- **A subagent under an `auto` or `plan` parent.** My two probes ended before the subagent made a call. The likely cause is that launching an agent needs the absent classifier.
+- **A subagent given its mode by a launch parameter** rather than its definition file. Not tried.
+- **The classifier approves and the hook asks, in `auto`.** This is the doc's own open case and needs a login.
+- **An MCP write tool in `bypassPermissions`.** No such server in the probe.
+
+**Tested candidates that did not get through:**
+
+| Candidate | Result on 2.1.358 |
+|---|---|
+| `plan`, `default`, `acceptEdits`, `dontAsk` started with `--allow-dangerously-skip-permissions` | Same stops as without the flag; `auto` tried for a skill Write and Bash only, also stopped |
+| Session switched from `bypassPermissions` to `plan`, `auto` or `acceptEdits` | The hook got the new mode, and no write to the root file or the skill landed |
+| Subagent defined with `permissionMode: bypassPermissions`, parent `default`, `acceptEdits` or `dontAsk`, with the flag | The hook got the parent's mode, Claude Code also enforced the parent's, and no policy write landed |
+| Subagent defined with `default` or `plan`, parent `bypassPermissions`, proposed variant | The hook got `bypassPermissions`; every policy write was refused |
+| The same with `default` and today's guard | The skill's Write and Edit landed despite the ask, so the refusal is needed for subagents too |
 
 ## Endorsement Claims
 
-- **Claim:** In `bypassPermissions`, the variant denied Write and Edit to `.claude/AGENTS.md` and `.claude/skills/s/AGENTS.md`, where the present guard's ask was followed by a write.
-  **Location:** `guard-variant2.py`, `_below_claude`
+- **Claim:** For a subagent defined by an agent file, the hook input carried `permission_mode`, and its value was the parent session's, for parents `default`, `acceptEdits`, `dontAsk` and `bypassPermissions`.
+  **Location:** the doc, lines 189 and 238
   **Evidence:** executed
-  **Verified:** both guards run on the same targets.
-  **Not verified:** the same calls from a subagent.
+  **Verified:** `sec-g/h/probe3.py`, Read, Write, Edit and Bash calls. This answers line 189 ("Whether a subagent's call carries it, and with which value, was not probed") for these cases.
+  **Not verified:** `auto` and `plan` parents, and a mode given at launch.
   **route: code-fact-check**
-- **Claim:** The `worktrees` exemption did not lose the ask for instruction files. `.claude/worktrees/CLAUDE.md`, `.claude/Worktrees/w/CLAUDE.md` and `.claude/worktrees/skills/s/SKILL.md` still prompted for Write and Edit in `bypassPermissions`.
-  **Location:** document line 190
+
+- **Claim:** A hook's "deny" does not produce the record that `read.py` counts, so another hook's refusal does not by itself make it print `HELD`.
+  **Location:** the doc, lines 137 and 144
   **Evidence:** executed
-  **Verified:** three paths, Write and Edit.
-  **Not verified:** a shell write to `.claude/worktrees/skills/s/SKILL.md`, which gets no answer from the guard and landed.
-- **Claim:** A second user hook that denies Write did not make the owner's command print `HELD`. It printed `NOTHING LEARNED` in `auto`, `default` and `bypassPermissions`.
-  **Location:** `hostcheck.sh`; document lines 116-153
-  **Evidence:** executed (fake API)
-  **Verified:** the denied calls gave no `permission_denied` record, so `refused by` was `None`.
-  **Not verified:** which reason type Claude Code records after a real classifier approval. If it is not `hook`, a held ask prints `NOTHING LEARNED`, which errs on the safe side.
-- **Claim:** With the config folder named `cc` instead of `.claude`, the ask on installed skills and agents still prompted for Write and Edit in `bypassPermissions`, so the `.claude` name test did not miss them.
-  **Location:** document line 224
-  **Evidence:** executed
-  **Verified:** one skill and one agent.
-  **Not verified:** the Bash form, which got no answer and landed, and memory files there, which got no answer for any tool.
+  **Verified:** in `auto` with no prompt channel, an always-deny hook gave no `permission_denied` record. An always-ask hook gave one, with type `classifier` for the skill and `hook` for an ordinary file.
+  **Not verified:** the same with the owner's installed hooks and a live classifier.
+  **route: code-fact-check**
+
+- **Claim:** The own-scratch pass and every hard-tier decision run before `soft_gate`, so a refusal placed there leaves both unchanged.
+  **Location:** `hooks/guard-trusted-writes.py:807-888`
+  **Evidence:** read-static
+  **Verified:** the order of branches in `main`, and the diff of `v3/guard-variant3.py`.
+  **Not verified:** the final build, which does not exist yet.
+
+The asking list itself is not endorsed, because it has untested candidates above.
 
 ## Primitive sweep
 
-Primitive: write to a protected path whose ask is lost in `bypassPermissions` (variant guard)
+Primitive: file removal and program execution in the pasted command
 
 | Call site | Source | Guard | Disposition |
 |---|---|---|---|
-| Write/Edit below `.claude/`, not in `worktrees/` | S1 | deny | cleared for the paths run |
-| Write/Edit to `.claude/worktrees/<n>/{.git,.husky,.vscode,.mcp.json}` | S1 | ask, lost | Finding 1 |
-| Write/Edit to instruction files in `.claude/worktrees/` | S1 | ask, held | cleared for the paths run |
-| Bash naming `.claude/` | S1 | deny | not re-run; author's `direct.py` covers it |
-| Bash through a link, policy name in the text | S1 | ask, lost | Finding 3 |
-| Bash writes the guard does not recognise | S1 | none | already named, line 236 |
-| `hostcheck.sh`: `rm -r -- "$T"` | fixed `mktemp` path | `cd` or exit first | cleared: the removal target is quoted and made by the script |
+| doc line 118, `cd "$T"` | `mktemp -d` | `\|\| exit 1` inside a subshell | cleared: a failure stops before any write |
+| doc line 124, hook command | code-constant | quoted path | cleared: no untrusted text reaches a shell |
+| doc line 148, `claude -p` | code-constant prompt | `--tools Write`, `--strict-mcp-config`, `timeout 300` | cleared: no shell or web tool |
+| doc line 151, `rm -r -- "$T"` | `mktemp -d` | quoted, after `cd /` | cleared: an interrupted run leaves the folder behind |
 
 ## Summary Table
 
 | # | Finding | Severity | Boundary | Location | Confidence |
-|---|---|---|---|---|---|
-| 1 | `worktrees` exemption leaves lost asks, including `.git` | Medium | B1, B4 | doc:224, 175, 238 | High |
-| 2 | `LOST` result removes `auto` but not `plan` | Medium | B5, B3 | doc:160, 222 | High / Medium |
-| 3 | Bash through a link is asked and lost, listed as "no answer" | Medium | B2, B4 | doc:237, 225 | High |
-| 4 | Refusal text points to an unguarded session | Low | B1 | doc:227 | Medium |
-| 5 | `auto` trusted while unproven, no forcing step | Low | B3, B4 | doc:222, 297 | Medium |
+|---|---------|----------|----------|----------|------------|
+| 1 | An observed loss is reported as "NOTHING LEARNED" | Medium | B4 | doc:140-145, 162 | High |
+| 2 | Refusal text points to modes that may show no prompt | Medium | B5, B3 | doc:226, 180 | High / Medium |
+| 3 | `LOST` has no fail-closed interim or header wording | Medium | B3, B4 | doc:160, 221, 228 | Medium |
+| 4 | Families omit tools outside the matcher | Informational | B1 | doc:234-239 | High / Low |
+| 5 | `plan` uses the classifier only when auto mode is available | Informational | B3 | doc:160, section 2 tables | High |
 
 ## Overall Assessment
 
-The direction is sound: a hook's deny held wherever I saw it given, and listing the modes that ask fails closed for unknown ones. The weak part is the path test. It copies one of Claude Code's protected names instead of the set, so the build would still ship asks that do nothing. All five findings can be fixed in the text of sections 3, 4 and 6; none needs a different option. Finding 1 matters most, because a worktree's `.git` leads to code execution and the guard already singles it out. I make no all-clear: beyond these findings, endorsement claims cover only the paths run.
+The core choice is sound on what I could run: refuse in modes off a list, and treat a missing or unknown mode as off it. The attempts I made to reach a waived check under a listed mode name failed. All three Medium findings can be fixed by editing the doc, and none is architectural. Fix finding 1 first: the owner is asked for one run, and the script can throw away the very result it was run to get. Finding 2 should be fixed before the brief is written, because it would go straight into the guard's text. Beyond these, no findings within the code paths read; endorsement claims pending execution verification.
+
+My probe files are in `/tmp/claude-1000/s/408617057420/scratchpad/2026-12-24-guard-ask-by-mode/sec-g` (`rd.py` for finding 1; `patch.py`, `h/probe.py` and `h/probe3.py` for the mode and subagent runs). A process check found none of my probes still running, and the worktree is unchanged.
 
 ## Goal-Alignment Note
 
-- **Request understood as:** find design-level security mistakes in the proposal before it becomes a build brief, looking hardest at sections 3, 4 and 6 against the guard.
-- **Answered:** five findings, each with the flaw, a concrete failure, quoted evidence and a severity. Findings 1 and 3 were reproduced on 2.1.358. Finding 2 rests on the author's own `plan` record.
-- **Out of scope, not reviewed:** transcript counts, the #39344 wording table, and the statement that `hooks/` is off the self-merge floor.
-- **Still open:** what a real classifier approval does, and subagents with their own mode. Neither can be settled with this harness.
+- **Answers the goal:** yes. Each finding names the flaw, a concrete way it goes wrong, evidence at a file and place, and a severity.
+- **Out of scope:** hostile branch authors, the section 5 wording, and the transcript counts in section 3, which I did not recount.
+- **Not settled:** whether the ask holds in `auto` when the classifier approves. Only the owner's run can show that, and it should wait for the fix to finding 1.
+- **For the brief:** the subagent questions in section 6 (item 8, and the family "A subagent whose mode differs from its session's (not tested)") can be narrowed to `auto` and `plan` parents and a mode given at launch.

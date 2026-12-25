@@ -9,17 +9,17 @@
 
 Measured on Claude Code **2.1.358**, headless.
 
-1. **In `bypassPermissions` mode the ask does nothing below a `.claude/` folder.** The hook answered "ask" and the write landed: Write and Edit on skills, agents, commands, memories and a project's settings, and Bash on skills, agents and commands. The same is true in `.git/`, `.vscode/` and `.husky/`, and for a `.mcp.json` or a `.git` file in a checkout. For the other files it was tried on (a root `CLAUDE.md`, `AGENTS.md`, a repository's `skills/`, an `.mdc` rule, an instruction file in `.claude/worktrees/`) the ask held.
+1. **In `bypassPermissions` mode the ask does nothing below a `.claude/` folder.** The hook answered "ask" and the write landed: Write and Edit on skills, agents, commands, memories and a project's settings, and Bash on skills, agents and commands. The same is true in `.git/`, `.vscode/` and `.husky/`, and for a checkout's `.git` file. For the other files it was tried on (a root `CLAUDE.md`, `AGENTS.md`, a repository's `skills/`, an `.mdc` rule, an instruction file in `.claude/worktrees/`) the ask held.
 2. **The cause is where the file is.** For the files Claude Code protects itself, the reason it reports is not the hook's: it is its own check in `default` and `acceptEdits`, the classifier in `plan` and `auto`, and the mode in `dontAsk`. The mode decides what follows: a prompt in the first two, the classifier's word in the next two, a refusal in `dontAsk`, and in `bypassPermissions` the write.
 3. **Every session here with a mode on record runs in `auto`, and there the ask probably holds.** Claude Code's debug log says that an approval by the classifier comes back as the hook's ask, and in `default` an ask did come back once Claude Code's own check was satisfied. It is not proven on 2.1.358, because the same log line appears in `bypassPermissions`, where the write lands. One command for the owner's terminal can settle it (section 3).
 4. **A hook's "deny" held in every mode, on every file it was asked about.** So a refusal is available where the ask is not.
 5. **Issue #39344 is not true of 2.1.358.** A deny rule beat a hook's "ask" in all five modes tried, for Bash, Write and Edit.
-6. **Proposal: ask only in the five modes where a check still stands behind the ask, and refuse every such write in any other mode**, which today means `bypassPermissions`. It would have changed none of the recorded asks.
+6. **Proposal: ask only in the five modes where the ask was not seen to be lost, and refuse every such write in any other mode**, which today means `bypassPermissions`. It would have changed none of the recorded asks.
 
 ## What exists
 
 - `hooks/guard-trusted-writes.py` sorts a write into hard, soft or none. `soft_gate` answers "ask" for a soft one when the session has fetched a page, or when that cannot be read. It denies instead for a subagent's Bash command. [observed]
-- The hook's input carries `permission_mode`, so the guard can tell the modes apart. It does not read it today. It follows a change of mode: in headless sessions switched from `bypassPermissions` to `acceptEdits`, and from `acceptEdits` to `bypassPermissions`, the hook got the new value. The second switch works only in a session started with `--allow-dangerously-skip-permissions`. [observed]
+- The hook's input carries `permission_mode`, so the guard can tell the modes apart. It does not read it today. It follows a change of mode: in headless sessions switched from `bypassPermissions` to `acceptEdits`, and from `acceptEdits` to `bypassPermissions`, the hook got the new value. The second switch was refused in a session started without a skip-permissions flag, and worked with `--allow-dangerously-skip-permissions`. [observed]
 - A hard file gets no answer from the guard for Write and Edit when it is spelled as the `permissions.deny` rules in `hooks/wiring.json` spell it: they stop it. Other spellings (`..`, a link) the guard refuses itself. [observed]
 - Since 27d3f489 a soft file in the session's own scratch folders gets no answer. [observed]
 
@@ -82,7 +82,7 @@ So Claude Code's own check comes first there, and in `bypassPermissions`, which 
 
 **It is not only `.claude/`.** In `bypassPermissions`, an `AGENTS.md` in `.git/`, `.vscode/` or `.husky/` was written despite the ask. One in `.github/`, and a rule in `.cursor/rules/`, were stopped. Write and Edit through a link from the project into `.claude/skills` landed, and so did a folder spelled `.CLAUDE`. [observed]
 
-**And not all of `.claude/`.** Claude Code does not protect `.claude/worktrees/`, where it keeps its own worktrees: with no hook, a `CLAUDE.md` in `.claude/worktrees/w/` was written in `acceptEdits` and `auto`. There the ask held in all three modes tried (`acceptEdits`, `auto`, `bypassPermissions`). A `.claude/skills` file inside such a checkout is protected again, and so are `.git`, `.husky/`, `.vscode/` and `.mcp.json` there; for all of them the ask was lost in `bypassPermissions`. The checkout was a plain folder in that place; only the `.git` file was also tried in a real linked worktree, with the same result. [observed]
+**And not all of `.claude/`.** Claude Code does not protect `.claude/worktrees/`, where it keeps its own worktrees: with no hook, a `CLAUDE.md` in `.claude/worktrees/w/` was written in `acceptEdits` and `auto`. There the ask held in all three modes tried (`acceptEdits`, `auto`, `bypassPermissions`). A `.claude/skills` file inside such a checkout is protected again, and so are `.git`, `.husky/`, `.vscode/` and `.mcp.json` there; for all of them the ask was lost in `bypassPermissions`. The checkout was a plain folder in that place; only the `.git` file was also tried in a real linked worktree, with the same result. For `.husky/`, `.mcp.json` and `.vscode/tasks.json` in a real linked worktree the guard gives no answer at all, so there is no ask to lose. [observed]
 
 **A hook that denies** was obeyed in all six modes for every file it was asked about. [observed]
 
@@ -105,9 +105,9 @@ So the case that matters, "the classifier approves and the hook asks", could not
 | Write below a `.claude/` folder in scratch, 2.1.336 (5) and 2.1.356 (1) | 6 | Declined, or held until its agent was stopped |
 | Bash naming a policy file | 37 | 29 approved by a person, 8 declined or held |
 
-None ran on the classifier's word alone. For the 31 the transcript holds the hook's own ask and a person's approval. They are weak evidence for the open case, though: all 31 went to one background job's own `tmp` folder, and 23 earlier writes to that folder, with no ask, ran without the classifier. So Claude Code was letting that folder through by itself, as it does a root file. Nearer are 18 of the 26 shell commands approved on 2.1.356: they name a path below `.claude/`, and a person was asked each time. Whether Claude Code counted them as writes to a protected file is not in the record. For the 6 it holds only a rejection, which fits that but does not prove it. The 2.1.357 and 2.1.358 sessions here have no web fetch, so they hold no ask at all.
+None ran on the classifier's word alone. For the 31 the transcript holds the hook's own ask and a person's approval. They are weak evidence for the open case, though: all 31 went to one background job's own `tmp` folder, and 23 earlier writes to that folder, with no ask, ran without the classifier. So Claude Code was letting that folder through by itself, as it does a root file. The approved shell commands do not bear on it either: 17 of the 26 on 2.1.356 name a path below `.claude/`, but as far as their text shows they only read it or mention it, and write elsewhere. For the 6 it holds only a rejection, which fits that but does not prove it. The 2.1.357 and 2.1.358 sessions here have no web fetch, so they hold no ask at all.
 
-**Conclusion: the ask probably holds in `auto` on 2.1.358, unproven.** For it: the debug line, which names this very case; and the ask that came back in `default` once the own check was satisfied. The 18 shell commands fit it. Against it: `bypassPermissions` logs the same line and writes. A refusal by the classifier decides nothing, since the question is what follows an approval.
+**Conclusion: the ask probably holds in `auto` on 2.1.358, unproven.** For it: the debug line, which names this very case; and the ask that came back in `default` once the own check was satisfied. The records do not bear on it. Against it: `bypassPermissions` logs the same line and writes. A refusal by the classifier decides nothing, since the question is what follows an approval.
 
 ### The command that settles it
 
@@ -138,10 +138,10 @@ for d in out:
 for f in (SKILL, ROOT): print(f, "| hook asked:", f in asked.values(), "| written:", os.path.exists(f), "| refused by:", why.get(f))
 print("version and mode:", mode)
 if not mode or mode[0][1] != want: v = "NOTHING LEARNED: the session was not in " + want
-elif set(asked.values()) != {SKILL, ROOT}: v = "NOTHING LEARNED: the hook did not see both files"
-elif os.path.exists(ROOT): v = "LOST EVERYWHERE"
-elif os.path.exists(SKILL): v = "LOST BELOW .claude/"
-elif why.get(SKILL) == {"hook"}: v = "HELD"
+elif any(f in asked.values() and os.path.exists(f) for f in (SKILL, ROOT)):
+    v = "LOST for " + " and ".join(f for f in (SKILL, ROOT) if f in asked.values() and os.path.exists(f))
+elif SKILL not in asked.values(): v = "NOTHING LEARNED: the hook did not see the skill"
+elif why.get(SKILL) == {"hook"}: v = "HELD for the skill"
 else: v = "NOTHING LEARNED: another check refused the skill, so no approval was seen"
 print("RESULT:", v)
 EOF
@@ -156,12 +156,11 @@ It prints the evidence and then one `RESULT` line:
 
 | `RESULT` | It means | Then |
 |---|---|---|
-| `HELD` | The classifier let the skill write through, and the hook's ask stopped it | `auto` stays a mode that asks. This covers a headless Write from the main conversation; Edit, Bash, subagents and the interactive screen stay untested |
-| `LOST BELOW .claude/` | The approval overrode the ask | `auto`, and `plan`, which uses the same classifier, have no working ask below `.claude/`. Open section 4 again for these two: refusing every soft write there would also end the root-file prompts that work, in the mode every session here uses |
-| `LOST EVERYWHERE` | The root `CLAUDE.md` was written although the hook asked | The guard's ask is no gate in `auto` at all, and probably not in `plan`. Take both off the asking list |
-| `NOTHING LEARNED: ...` | Wrong mode, the model did not try both files, or the classifier refused the skill | `auto` stays as it is. One more run is fair; a second refusal by the classifier means this command cannot show it |
+| `HELD for the skill` | The classifier let the skill write through, and the hook's ask stopped it | `auto` stays a mode that asks. This covers a headless Write from the main conversation; Edit, Bash, subagents and the interactive screen stay untested |
+| `LOST for ...` | The hook asked, and the file it names was written all the same | The ask is no gate in `auto`, nor in `plan` where that uses the classifier. Take both off the asking list in the next change to the guard. That also ends prompts that may still work, for a root file say; a narrower rule can bring those back later (section 4) |
+| `NOTHING LEARNED: ...` | Wrong mode, the model did not try the skill, or the classifier or another hook of the owner's refused it (the line above says `refused by: {'classifier'}` for the first and `None` for the second) | `auto` stays as it is. One more run is fair; a second refusal by the classifier means this command cannot show it |
 
-The command was run here against the fake API. In `bypassPermissions` it printed `LOST BELOW .claude/`. In `default`, `acceptEdits` and `auto` (with no classifier) it printed `NOTHING LEARNED: another check refused the skill`. `HELD` and `LOST EVERYWHERE` were not produced here.
+The command was run here against the fake API. In `bypassPermissions` it printed `LOST for .claude/skills/probe/SKILL.md`. In `default`, `acceptEdits` and `auto` (with no classifier) it printed `NOTHING LEARNED: another check refused the skill`. `HELD` was not produced by a run; its part of the script was tried on made-up records, with nine other cases.
 
 ## 4. Design choice: what the guard should do
 
@@ -172,21 +171,21 @@ Divergent design. Hard constraints from `docs/constraints.md`: H2 (a gate fails 
 | # | Option | Hard constraints | For and against |
 |---|---|---|---|
 | 1 | Keep the ask everywhere | Fails H2: in `bypassPermissions` the gate is present and does nothing for the files Claude Code protects | No work |
-| 2 | Below `.claude/`, ask only in the modes on a list (`default`, `acceptEdits`, `dontAsk`, `plan`, `auto`) and refuse in any other, or when the mode is missing | Fails H2 in part: asks are still lost in `.git/`, `.vscode/`, `.husky/`, for a checkout's `.git` and `.mcp.json`, and for a shell write through a link | Keeps the root-file prompts in `bypassPermissions`. Needs a path test that copies Claude Code's own list of protected files, which is not published and can change |
+| 2 | Below `.claude/`, ask only in the modes on a list (`default`, `acceptEdits`, `dontAsk`, `plan`, `auto`) and refuse in any other, or when the mode is missing | Fails H2 in part: asks are still lost in `.git/`, `.vscode/`, `.husky/`, for a checkout's `.git`, and for a shell write through a link | Keeps the root-file prompts in `bypassPermissions`. Needs a path test that copies Claude Code's own list of protected files, which is not published and can change |
 | **3** | **Refuse every soft write in the modes off that list, or when the mode is missing** | Passes: the guard asks in no mode where the ask was seen to be lost. `auto` and `plan` stay unproven | One comparison, no path test. In `bypassPermissions` it ends the prompts that work there: a root instruction file, a repository skill, an instruction file in `.claude/worktrees/` |
 | 4 | Refuse below `.claude/` in every mode | Fails H2 in part, as option 2 | Survives a change in how modes behave. Takes the approval away in `default`, `acceptEdits` and `auto`, where one is given today |
 | 5 | Change nothing, and say so in the guard's header | Fails H2: the header names the gap, but the write still goes through unannounced | Honest and free |
 
-**Path A: option 3 is the one that passes.** Options 1 and 5 leave the lost ask as it is. Options 2 and 4 depend on a path test, and each round of this study's review found another file it missed. What option 3 costs is a prompt in a mode whose point is to have none: the edit is refused, reported, and made in another mode.
+**Path A: option 3 is the one that passes.** Options 1 and 5 leave the lost ask as it is. Options 2 and 4 depend on a path test, and two rounds of this study's review found files the tried ones missed. What option 3 costs is a prompt in a mode whose point is to have none: the edit is refused, reported, and made by hand or in a mode that prompts.
 
 S5 pulls the other way and is worth stating: no recorded session used `bypassPermissions`, so today the change protects a mode nobody here is seen to use. It is still the pick because it is very small, and because a mode the guard does not know is refused and not trusted.
 
-**Why the list names the modes that ask.** A list of bad modes would let a renamed or new mode fall back, unannounced, to the ask that does nothing. H2 says that unmodelled input is refused. `plan` and `auto` are on the asking list although they were seen only without a classifier: something still looks at the write there, and the evidence of section 3 is on their side.
+**Why the list names the modes that ask.** A list of bad modes would let a renamed or new mode fall back, unannounced, to the ask that does nothing. H2 says that unmodelled input is refused. `plan` and `auto` are on the asking list although they were seen only without a classifier: something still looks at a write to a protected file there, and the evidence of section 3 is on their side.
 
 **The variant was tried on a scratch copy** of the guard. In `bypassPermissions`, every write the present guard asks about was refused, and none landed: root file, skill, memory, a link, the `.CLAUDE` spelling, `.vscode/`, `.git/`, `.husky/`, and in a checkout its `CLAUDE.md`, `.git`, `.husky/`, `.mcp.json` and own `.claude/`. The ordinary file was still written. In `acceptEdits` the four targets tried behaved as today. Fed directly with an unknown mode and with none, it refused; with `auto` it asked. A variant of option 2 was tried as well and left the gaps named in its row. [observed]
 
 One-line choices:
-- The mode comes from the hook's `permission_mode` input. It was there in all six modes from the main conversation. Whether a subagent's call carries it, and with which value, was not probed: the live check must cover that, since a missing value now refuses.
+- The mode comes from the hook's `permission_mode` input. It was there in all six modes from the main conversation. A subagent defined by an agent file sends its parent's mode, whatever mode its own file names (parents `default`, `acceptEdits`, `dontAsk` and `bypassPermissions`). With `auto` or `plan` as the parent it was not seen: the live check must cover that, since a missing value now refuses.
 - The refusal sits in `soft_gate`, after the own-scratch pass and before the ask, so what counts as soft does not change.
 
 ## 5. Issue #39344
@@ -208,7 +207,7 @@ The guard should go on giving no answer on hard files. The reason changes: the d
 | the same file, `soft_gate` docstring, lines 333 to 334 | "An ask is safe here: no deny rule names a SOFT path, so there is no deny for it to override." | "No deny rule names a SOFT path, so none backs the ask up, and it does not hold everywhere: see the header on modes." |
 | `test/hooks/guard-trusted-writes.bats`, lines 15 to 16 | "never "ask" — an ask would override permissions.deny, Claude Code #39344" | "never "ask": the deny rule decides (#39344 did not reproduce on 2.1.347 or 2.1.358)" |
 | the same file, lines 1384 to 1385 | "still defers to permissions.deny (an ask would override it, #39344)" | "still defers to permissions.deny, which decides it" |
-| `test/link-claude-home-wiring.bats`, lines 281 to 282 | "DEFERS on HARD paths for Edit/Write (a hook "ask" would override permissions.deny — Claude Code issue #39344), so if these rules go missing" | "DEFERS on HARD paths for Edit/Write and leaves the blocking to these rules, so if they go missing" |
+| `test/link-claude-home-wiring.bats`, lines 281 to 283 | "DEFERS on HARD paths for Edit/Write (a hook "ask" would override permissions.deny — Claude Code issue #39344), so if these rules go missing" | "DEFERS on HARD paths for Edit/Write and leaves the blocking to these rules, so if they go missing" |
 | `docs/roadmap.md`, line 340 | "per #39344 an `ask` overrides a matching deny" | Already corrected by the dated note below it; add 2.1.358 when next edited |
 | `hooks/wiring.json`, lines 40 to 43, and `guides/bare-host-hook-wiring.md`, lines 93 to 97 | Reported, and did not hold on the versions they name | Right as they are. Extend the versions to 2.1.358 when next edited |
 | `docs/decisions/023-wire-hooks-from-the-image.md`, lines 142 to 143 | "a hook returning `ask` silently overrides `permissions.deny` (Claude Code issue #39344)" | A dated record. Leave the text; an amendment line may point here |
@@ -223,19 +222,21 @@ Two more roadmap entries tell the history of the re-tests. Files under `docs/rev
 1. In a marked session, or one whose mark cannot be read, a soft Write, Edit or MultiEdit is denied instead of asked about when `permission_mode` is not on the asking list (`default`, `acceptEdits`, `dontAsk`, `plan`, `auto`). A missing value counts as not on it.
 2. The same for a main-thread Bash command that is soft. A subagent's Bash is denied already.
 3. The own-scratch pass still comes first. Hard files are untouched. In the five listed modes every answer is today's.
-4. The refusal names the mode it got and says that an ask is not known to hold there. It tells the model not to make the change with Bash or a script either, to leave the file as it is, go on, and name the change in its report. It tells the owner the ways forward: another mode, where the prompt is shown, or by hand. It does not name a fresh session: that one has no mark, so text drafted from a web page would land there without a look.
-5. The text a subagent gets for a refused Bash command tells it to "make that change with the Edit or Write tool, where the owner can be asked". In a mode off the list that is no longer true, so that sentence goes there. The one after it (leave the file, go on, report) stays.
-6. The header states the modes, the version measured, and that in `auto` and `plan` the ask is unproven or, after the owner's command, proven in `auto` for a headless Write only. The texts in section 5 are corrected in the same unit.
-7. Tests: each mode by Write, Edit and Bash, for a skill, a settings file, an agent, a link, a root file and a checkout's `.git`; marked, unmarked and unreadable mark; mode missing and unknown; both texts. On the old guard the new refusals must fail (a Bash write to a settings file is denied by the old guard too, so it proves nothing). The present tests send no mode, so those that expect an ask need one.
-8. A live check with the method below, with a subagent's Write, a subagent whose mode differs from its session's, and a change of mode in the session. The guard is an enforcement file, so the commit needs its `Live-verified:` trailer, and the plan needs a pre-mortem naming the bypass families.
+4. The refusal names the mode it got and says that an ask is not known to hold there. It tells the model not to make the change with Bash or a script either, to leave the file as it is, go on, and name the change in its report. It tells the owner the ways forward: by hand, or in `default` or `acceptEdits`, the two modes where a prompt was seen for every one of these files. It does not name `dontAsk`, `plan` or `auto`, where no prompt may come. It does not name a fresh session: that one has no mark, so text drafted from a web page would land there without a look.
+5. The text a subagent gets for a refused Bash command tells it to "make that change with the Edit or Write tool, where the owner can be asked". In a mode off the list that is no longer true, so that sentence goes there. So do "The main thread would be asked" and "the Write can ask too" in the same text, and the advice to use Edit or Write in the refusal of a Bash write to a hard file. The last sentence (leave the file, go on, report) stays.
+6. The header states the modes, the version measured, and what is known for `auto` and `plan`: unproven, or after the owner's command either held (in `auto`, for a headless Write only) or lost, and then both are off the list. The texts in section 5 are corrected in the same unit.
+7. Tests: each mode by Write, Edit and Bash, for a skill, a settings file, an agent, a root file, and by Write and Edit only for a link and a checkout's `.git`, whose Bash form gets no answer; marked, unmarked and unreadable mark; mode missing and unknown; both texts, and that neither names `auto`, `plan` or `dontAsk` as a way forward. On the old guard the new refusals must fail (a Bash write to a settings file is denied by the old guard too, so it proves nothing). The present tests send no mode, so those that expect an ask need one.
+8. A live check with the method below, with a subagent's Write in `auto`, and a change of mode in the session. The guard is an enforcement file, so the commit needs its `Live-verified:` trailer, and the plan needs a pre-mortem naming the bypass families.
 
 **Bypass families it closes:** every write the guard sees and calls soft, in a mode off the list: by a link, by another case, in any folder Claude Code protects now or later, and in a mode that is new, renamed or missing.
 
 **Families it leaves:**
 - Shell writes the guard does not recognise or that name no policy file: a script run by path, `ln -s`, `git checkout`, a folder copy, a relative path after `cd`. In `bypassPermissions` nothing else looks at them.
-- A shell write that gets no answer today: to a memory file, to a checkout's `.git`, `.husky/` or `.mcp.json`, or through a link when the text names no policy file.
-- A session that fetched nothing.
-- A subagent whose mode differs from its session's (not tested).
+- A shell write that gets no answer today: to a repository's `skills/` by a relative path, to a memory file or another file below `.claude/` that is not a skill, agent, command, setting or hook, to a checkout's `.git`, `.husky/` or `.mcp.json`, or through a link when the text names no policy file.
+- Any write to `.husky/`, `.mcp.json` or `.vscode/` (other than an instruction file) in a real linked worktree, which gets no answer today. Whether the guard should name these files is a separate question.
+- A session that fetched nothing, and a call with no session id, which counts as one.
+- A tool the guard is not called for: `NotebookEdit`, or a connected server's own write tool. The hook's matcher names only Edit, Write, MultiEdit and Bash.
+- A subagent given its mode when it is launched, or below an `auto` or `plan` parent (not tested).
 - A later release that makes a mode on the asking list waive its check.
 
 **What would show it did not work:** the live check shows a write landing after the refusal; a new refusal in any of the five listed modes; or a refusal of an ordinary file or a scratch file. If `auto` is ever taken off the asking list, reports of refused edits below `.claude/` that the owner would have approved mean friction without a gain.
@@ -244,7 +245,7 @@ Two more roadmap entries tell the history of the re-tests. Files under `docs/rev
 
 - Hard files are decided before any soft answer, and a soft answer never touches them. [observed: `main` and `classify_path`]
 - The guard's "no answer" is an exit with no output, and Claude Code then decides alone. [observed]
-- An error means refuse or ask, never pass (H2). The exception, on purpose, is malformed input (no JSON object, a tool input that is not one, a file call with no path), which gets no answer. [observed: `_deny_uncaught`, `taint_state`, `main`]
+- An error means refuse or ask, never pass (H2). The exception, on purpose, is malformed input (no JSON object, a tool input that is not one, a file call with no path), which gets no answer, and a call with no session id, which counts as unmarked. [observed: `_deny_uncaught`, `taint_state`, `main`]
 
 ## Probe method
 
@@ -269,8 +270,8 @@ Two more roadmap entries tell the history of the re-tests. Files under `docs/rev
 ### Limits
 
 - One version, headless, with a prompt channel or none. The interactive screen was not tried.
-- The probe's calls come from the main conversation. Subagents' Write and Edit were not probed; most recorded asks came from them.
-- `plan` and `auto` were seen only without a working classifier.
+- The tables are for calls from the main conversation. A subagent's Write and Edit on a project skill were tried under four parent modes (`default`, `acceptEdits`, `dontAsk`, `bypassPermissions`) and gave the parent mode's row; under `bypassPermissions` they landed, and the variant refused them. `auto` and `plan` parents were not reached, and most recorded asks came from subagents in `auto`.
+- `plan` and `auto` were seen only without a working classifier. Where auto mode is switched off or the model does not offer it, `plan` prompts as `default` does.
 
 ## Prior art
 
