@@ -1,11 +1,11 @@
-Commit: bda68c9f
-Fact-check runs: 1
+Commit: 69da681d
+Fact-check runs: 1, 3
 
 # Code Review Rubric
 
 **Scope:** docs/guard-ask-by-mode, `main...HEAD` (one research doc) | **Reviewed:** 2026-12-24 | **Status: 🟡 CONDITIONAL PASS** — fixes made, confirming pass outstanding
 
-"The doc" is `docs/working/research-2026-12-24-guard-ask-by-mode.md`. FC is the fact-check report, SEC the security review, both beside this file.
+"The doc" is `docs/working/research-2026-12-24-guard-ask-by-mode.md`. FC and SEC are the fact-check and security review of pass 1 (at bda68c9f; those files are in 1734661f). F2 and S2 are the same for pass 2 (at 69da681d; F2 is the three `code-fact-check-report-r<N>` files).
 
 ---
 
@@ -30,6 +30,14 @@ None.
 | A9 | "Takes away no prompt that works today" | Fact-check | Incorrect | FC 23 | for-author | — | Fixed | One case left, stated in the option row and criterion 2 |
 | A10 | `hooks/` outside the floor means self-merge, not owner review | Fact-check | Incorrect | FC 31 | for-author | — | Fixed | — |
 | A11 | Mostly accurate claims: 3, 4, 5, 10, 12, 13, 15, 22, 25b, 28, 29, and wording of 7 and 25a | Fact-check | Mostly accurate | FC | for-author | — | Fixed | Each qualifier added |
+| A12 | The `.claude/worktrees/` exemption leaves lost asks: a checkout's `.git`, `.husky/`, `.vscode/`, `.mcp.json` | Security | Medium | S2 1 | for-author | — | Fixed | Reproduced; the pick changed to option 3, which has no path test |
+| A13 | `LOST BELOW .claude/` took `auto` off the list but left `plan`, which uses the same classifier | Security | Medium | S2 2 | for-author | — | Fixed | Both named in the outcome table |
+| A14 | A shell write through a link is asked and lost, listed as "no answer" | Security | Medium | S2 3 | for-author | — | Fixed | Closed by option 3; tried (`link-agents:Bash` denied) |
+| A15 | The 31 recorded approvals are weak evidence for `auto` | Fact-check | Mostly accurate | F2 r3 claim 3 | for-author | — | Fixed | Recounted first-hand; the conclusion no longer rests on them |
+| A16 | A switch into `bypassPermissions` can be measured: the hook gets the new mode | Fact-check | Mostly accurate | F2 r1, r2, r3 | for-author | — | Fixed | Moved from the open families to "What exists" |
+| A17 | The subagent text does not "end in" the quoted sentence | Fact-check | Incorrect | F2 r1 claim 21 | for-author | — | Fixed | Criterion 5 |
+| A18 | Smaller corrections: reason in `dontAsk`, debug line in six modes, tested versions named, session folder in the temp folder, malformed input, a quotation that was none | Fact-check | Mostly accurate | F2 r1, r2, r3 | for-author | — | Fixed | — |
+| A19 | Agent launches, "none on the classifier's word alone" and the fetch count were unverifiable for one or two runs | Fact-check | Unverifiable | F2 r1, r2, r3 | for-author | — | Fixed | Each is verified by another run of the same pass (launches: r2 claim 8; fetches and totals: r1 claim 12) |
 
 ---
 
@@ -39,6 +47,8 @@ None.
 |---|---|---|---|---|---|---|
 | C1 | Outcome table did not check the printed mode | SEC 6 | Low | for-author | — | Fixed |
 | C2 | `permission_mode` follows a mode change | SEC 8 | Informational | for-author | — | Fixed |
+| C3 | The refusal text sent the owner to an unmarked session | S2 4 | Low | for-author | — | Fixed |
+| C4 | Nothing kept the `auto` question open after the build | S2 5 | Low | for-author | — | Fixed |
 
 ---
 
