@@ -394,6 +394,7 @@ Does the dev cycle now start builds before its health check ends?
 - **Also look at:** red checks with no change to blame. Two in the ten (3 in 48 before) is a reason to see what else was running, not a verdict.
 - **Interim:** until that release the cycle waits for the check, as before. A pass shows that the order works, not that 200 minutes were saved.
 - **2026-12-23 (iteration 2026-12-24-0344 UTC):** the count starts: the image `09bb6e06` carries dba29313. Read the first of the ten from this iteration's `10.` line.
+- **2026-12-25 (iteration 2026-12-25-2146 UTC), one of the ten:** first dispatch at 21:52:20 UTC, check ended at 22:04:54 UTC (16 minutes 39 seconds long, on a machine at a load average of about 87): 12.5 minutes before it ended, and about 6 minutes after the iteration began. This line reads only this iteration; earlier ones in the sample are still to be read from their records.
 
 ### Q-498 · asks-load-after-second-rerun
 **Needs:** trigger · **Opened:** 2026-12-22 · **Status:** OPEN
