@@ -1,429 +1,480 @@
 # Code Fact-Check Report
 
-**Commit:** 40bc942a
+**Commit:** 8e7c2f85
 
-**Repository:** /workspace/.worktrees/wt-2026-12-25-loop-wrong-brief-stop (branch feat/loop-wrong-brief-stop, HEAD 40bc942a, merge base bdae9d73)
-**Scope:** `git diff main...HEAD -- . ':!docs/reviews'`, each claim read against the code or skill text that uses it
+**Repository:** /workspace/.worktrees/wt-2026-12-25-loop-wrong-brief-stop
+**Scope:** `git diff main...HEAD -- . ':!docs/reviews'` (HEAD 8e7c2f85, merge base bdae9d73)
 **Checked:** 2026-12-25
-**Total claims checked:** 21 (Claim 8 is split into 8a and 8b)
-**Summary:** 14 verified, 6 mostly accurate, 0 stale, 1 incorrect, 0 unverifiable
+**Total claims checked:** 24
+**Summary:** 18 verified, 5 mostly accurate, 0 stale, 0 incorrect, 1 unverifiable
 
-Provenance for every `executed` claim (cwd for both: `/tmp/claude-1000/s/314483783957/scratchpad/2026-12-25-loop-wrong-brief-stop`):
-- **PROBE**: `timeout 300 bash fcx-probe.sh`, 2026-12-25T22:26:07Z, exit 0. It drives the branch's `scripts/build-loop.sh` in a throwaway repo. Output: `.../2026-12-25-loop-wrong-brief-stop/fcx-probe.log` (sections A to F).
-- **TESTS**: `timeout 580 bash fcx-run.sh`, 2026-12-25T22:26:17Z, exit 0. It runs the two new bats cases on HEAD, then with the merge base's `build-loop.sh` and `SKILL.md` swapped in. Output: `.../2026-12-25-loop-wrong-brief-stop/fcx-run.log`; per-case logs are in `fcx.liFChb/`.
+No claim matches an entry in `docs/reviews/hallucination-patterns.md`. I opened no report or rubric of this brief. In `docs/reviews/` I read only that log and `override-log.md`.
 
-No logged hallucination pattern matches a claim here. No report under `docs/reviews/` for this brief was read.
+**Execution provenance (all `executed` claims).** Scratch root `FCX` = `/tmp/claude-1000/s/314483783957/scratchpad/2026-12-25-loop-wrong-brief-stop/fcx.ErwWWG`. `FCX/new` is `git archive HEAD`. `FCX/old` is the same tree with main's `scripts/build-loop.sh` and `skills/dev-cycle/SKILL.md`.
+
+| Run | Command (cwd) | UTC start | Exit | Log |
+|---|---|---|---|---|
+| R1 | `bats -f '2026-12-25-loop-wrong-brief-stop' test/scripts/build-loop-dispatch.bats` (FCX/old) | 22:37:45 | 1 | `FCX/logs/old-dispatch.log` |
+| R2 | same filter, `build-loop-orchestrator.bats` (FCX/old) | 22:37:46 | 1 | `FCX/logs/old-orchestrator.log` |
+| R3 | same as R1 (FCX/new) | 22:37:47 | 0 | `FCX/logs/new-dispatch.log` |
+| R4 | same as R2 (FCX/new) | 22:37:48 | 0 | `FCX/logs/new-orchestrator.log` |
+| R5 | `bats --show-output-of-passing-tests test/scripts/build-loop-fcprobe.bats` (FCX/new; my probe, cases A–H) | 22:38:20 | 0 | `FCX/logs/probe.log` |
+| R6 | `bats --jobs 6` on both whole suites (FCX/new) | in log | 0, 98 ok, no `not ok` | `FCX/logs/full.log` |
+
+R5's cases print the gate's output rather than assert it; the verdicts below rest on the printed lines. Every run was under `timeout`, and no probe process was left.
 
 ---
 
-## Claim 1: "`stopped` gains a stop condition … REASON opens `brief looks wrong:` … A `ready` body may also name one criterion"; "the orchestrator … files the entry only when the evidence puts an owner decision in doubt"
+## Claim 1: "`stopped` gains a stop condition … Its REASON opens `brief looks wrong:`, and the evidence is in the loop's research doc. A `ready` body may also name one criterion found wrong and left unmet."
 
-**Location:** `docs/working/plan-build-loop-handoff.md:58`, `docs/working/plan-build-loop-handoff.md:67`
+**Location:** `docs/working/plan-build-loop-handoff.md:58`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the two amended lines against the prompt and step 7; does not establish that D4 is complete: the `ready` + `self-merge` line there does not mention the new "a claim that fails is not merged", and the cap entry for a failed claim is not mentioned.
-**Legibility-target:** maintainers reading the design record
+**Scope:** Covers agreement with the prompt text; does not establish that a loop obeys it.
+**Legibility-target:** maintainers reading the handoff design
 
-The prompt gives the opening: `then end with "handoff: stopped: brief looks wrong: WHAT IS FALSE"` (`scripts/build-loop.sh:2498`). Step 7 limits the entry: "This is the only case where the claim goes to the owner" (`skills/dev-cycle/SKILL.md:976-977`).
+The prompt says "Commit the evidence in your research doc first … then end with \"handoff: stopped: brief looks wrong: WHAT IS FALSE\"". Its ready bullet says "a tentative pick's question, or a criterion you found wrong, goes after a blank line" (both `scripts/build-loop.sh`, `loop_prompt`; excerpt, function read to its end).
 
-**Evidence:** `scripts/build-loop.sh:2495-2498`, `skills/dev-cycle/SKILL.md:961-991`
+**Evidence:** `scripts/build-loop.sh:2476-2503`
 
 ---
 
-## Claim 2: "What exists": the prompt's four conditions plus three elsewhere, `marker_kind`, steps 7 and 10 before the change, and where else stop conditions are listed
+## Claim 2: "the orchestrator checks the evidence and rewrites, drops or sends back the brief itself; it files the entry only when the evidence puts an owner decision in doubt"
 
-**Location:** `docs/working/research-2026-12-25-loop-wrong-brief-stop.md:12-18`
-**Type:** Behavioral / Reference
+**Location:** `docs/working/plan-build-loop-handoff.md:67`
+**Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers all seven [observed] bullets against the merge base; does not establish that other prose under `docs/` never describes these stops.
-**Legibility-target:** maintainers and the dev cycle
+**Scope:** Covers the `stopped-` entry. Does not cover step 10's `capped-` entry, which a failed claim still reaches at DISPATCHED 4.
+**Legibility-target:** maintainers reading the handoff design
 
-- Base prompt: "adding a dependency, a symlink on a self-merge brief, an edit these rules forbid, or a --check refusal you cannot fix within Paths:."
-- The missing-workflow, merge-conflict and long-wait lines each also end with `"handoff: stopped: REASON"` (base `build-loop.sh:2480`, `:2495`, `:2496`).
-- `marker_kind` tests `'[!-~]([ -~]{0,118}[!-~])?'` (`scripts/build-loop.sh:1303`), which is 1 to 120 characters. `--status` appends `${reason:+ $reason}` last (`:1358`).
-- A search of `guides/`, `workflows/` and `docs/dev-cycle.md` for "stop condition" and "handoff: stopped" returned nothing. "stopped" appears only in other senses, or for refusals filed as stopped (paraphrased — no quote available because the claim covers absence of matches).
+The skill says: "This is the only case where the claim goes to the owner: file the `stopped` entry below" (`skills/dev-cycle/SKILL.md:976-977`; excerpt, step 7 read whole).
 
-**Evidence:** `scripts/build-loop.sh:1279-1305`, `scripts/build-loop.sh:1318-1360`, `docs/dev-cycle.md:27-42`
+**Evidence:** `skills/dev-cycle/SKILL.md:961-991`
 
 ---
 
-## Claim 3: Invariants: "`--check` and `--merge` accept any tip ahead of main, and never read which marker it is"; "the N rules deny any change to it but Status open to done"; cap of 4
+## Claim 3: "What exists" on the reader, the four listed stop conditions, today's `stopped` route and the auto send-back [observed]
 
-**Location:** `docs/working/research-2026-12-25-loop-wrong-brief-stop.md:22-26`
+**Location:** `docs/working/research-2026-12-25-loop-wrong-brief-stop.md:12-17`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the text and code on main; does not cover the sixth bullet (Claim 4).
+**Legibility-target:** the owner and reviewers of the design record
+
+- Main's prompt lists four conditions: "adding a dependency, a symlink on a self-merge brief, an edit these rules forbid, or a --check refusal you cannot fix within Paths:." (R1 output).
+- `marker_kind` accepts `[!-~]([ -~]{0,118}[!-~])?` (`scripts/build-loop.sh`, `marker_kind`; excerpt, function read whole).
+- R5 case H: a 120-character REASON opening `brief looks wrong: ` reads `stopped` and prints last. At 121 characters `--status` prints a skip.
+
+**Evidence:** `scripts/build-loop.sh:1279-1308`, `skills/dev-cycle/SKILL.md:884-902`, `FCX/logs/old-dispatch.log`, `FCX/logs/probe.log`
+
+---
+
+## Claim 4: "The other places that describe the stop conditions: D3 and D4 of `docs/working/plan-build-loop-handoff.md` … `guides/`, `workflows/` and `docs/dev-cycle.md` list none"
+
+**Location:** `docs/working/research-2026-12-25-loop-wrong-brief-stop.md:18`
+**Type:** Reference
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers a grep of guides, workflows, `docs/dev-cycle.md`, skills, hooks and the plan; does not cover older research docs.
+**Legibility-target:** maintainers updating every description of a stop
+
+The guides, workflows and `docs/dev-cycle.md` half holds (paraphrased — no quote available because the claim covers absence: every "stopped" hit there concerns another subject or the cycle's filing). The plan has one more place. Its prompt-contents list says a conflict the loop cannot resolve "is `git merge --abort` and a `stopped` marker" (`docs/working/plan-build-loop-handoff.md:246`). That is a different stop condition, so nothing there is made false by this branch. Precise version: "D3, D4 and the prompt's contents list".
+
+**Evidence:** `docs/working/plan-build-loop-handoff.md:55-67`, `docs/working/plan-build-loop-handoff.md:246`
+
+---
+
+## Claim 5: "`--check` and `--merge` accept any tip ahead of main, and never read which marker it is"; only the `ready` bullets and an approved entry call `--merge`
+
+**Location:** `docs/working/research-2026-12-25-loop-wrong-brief-stop.md:22`
 **Type:** Invariant
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers a well-formed `stopped` tip, the N-rule text and the cap; does not establish "any tip" literally, since `status_fields` skips a tip whose `handoff:` subject is malformed.
-**Legibility-target:** reviewers of the "a stop never merges" argument
+**Scope:** Covers marker kind only; the state, conflict, path and gap refusals still apply.
+**Legibility-target:** security reviewers of the merge gate
 
-- PROBE E: both `--check` (`ok …`) and `--merge` (`merged …`) accepted a self-merge brief whose tip was `handoff: stopped: brief looks wrong: q`. So "merge nothing on its branch" rests on the skill text alone, as the doc says.
-- N rule: `DENY="this brief: only its first Status: line outside a fence may change, from open to done"` (`scripts/build-loop.sh`, `nrules`, read whole).
-- `DISPATCH_CAP=4` (`:2207`). PROBE B: "it was dispatched 4 times, and the cap is 4".
+In `check_line`, the only read of the loop state is `if [[ "${STATUS[loop]}" == absent ]]` (excerpt; function read whole). In R5 case A, `--check` prints `ok` on a `handoff: stopped: brief looks wrong: …` tip. In case G, `--merge` from a gate checkout prints `merged` for one. The skill's "merge nothing on its branch" is therefore the only thing that holds this, as the document says.
 
-**Evidence:** `scripts/build-loop.sh:1632-1657`, `scripts/build-loop.sh:1895-1972`, `scripts/build-loop.sh:2207`, `scripts/build-loop.sh:2265`, `fcx-probe.log`
+**Evidence:** `scripts/build-loop.sh:1895-1910`, `skills/dev-cycle/SKILL.md:961-963`, `FCX/logs/probe.log`
 
 ---
 
-## Claim 4: Probe table: rewrite in place, rewrite on a done branch, drop, drop plus new brief, old branch reused
+## Claim 6: remaining invariants and gotchas (own brief edits denied; cap 4; the slim-instructions branch's lines; FP-212 and FP-213; a bare [1] says nothing to the loop on main)
 
-**Location:** `docs/working/research-2026-12-25-loop-wrong-brief-stop.md:47-51`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers all five rows re-run on HEAD's script (row 2 by the same three-way merge as row 1 plus an `auto@` on a done branch, not as one combined run); does not establish a rewrite that touches lines next to `Status:`, which could conflict with the loop's edit.
-**Legibility-target:** the dev cycle, which performs these edits
-
-- PROBE A: `--cycle-diff` gave `ok`. `--prompt --steal` took the just-ended lock at once and gave `dispatched 2`. The finished tip's `--check` gave `ok`.
-- PROBE D: `auto@` on a branch already reading done gave `ok`, was re-dispatched, and merged afterwards.
-- PROBE B and F: drop and move gave `ok` and `--status` read `dropped`. The worktree reads `hold … its branch has not merged`.
-- PROBE F: the new brief reads `absent - - 0`. A brief naming the old branch reads the old tip and marker with count 0.
-
-**Evidence:** `fcx-probe.log` sections A, B, D, F
-
----
-
-## Claim 5: "`cycle_rules` judges only a brief's `Asked:` line; `Status:`, `Applied:`, `Dispatched:` and the text are free."
-
-**Location:** `docs/working/research-2026-12-25-loop-wrong-brief-stop.md:53`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers `cycle_rules`' brief branch and its closing loops, read whole; does not establish anything about readers of a brief after it lands.
-**Legibility-target:** maintainers relying on "no new gate mode is needed"
-
-The second half and the conclusion hold. "Only" omits three more checks on briefs: a side that "is not a regular file (mode 100644)", "another brief path with its file name changes too", and "deleted or renamed with its Asked: line". None blocks an edit prescribed here. Precise version: "of a brief's text, only its `Asked:` line".
-
-**Evidence:** `scripts/build-loop.sh:2935-3042`
-
----
-
-## Claim 6: Decision text: outcomes, cap and smaller choices as the skill now has them
-
-**Location:** `docs/working/research-2026-12-25-loop-wrong-brief-stop.md:128-140`, `docs/working/research-2026-12-25-loop-wrong-brief-stop.md:142-150`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers agreement between "The cap", "Smaller choices", criterion 5's list and steps 7 and 10; does not establish the quality of the design choice or its predictions, and the doc omits the self-merge cap case (Claim 8).
-**Legibility-target:** the brief's reviewer
-
-- "At 4 a claim that fails falls to step 10's existing cap entry" matches "(at DISPATCHED 4 it files its cap entry instead)" (`SKILL.md:973`).
-- The owner case at 4 matches `SKILL.md:980-982`.
-- "Never self-merged" matches "A claim that fails is not merged" (`SKILL.md:1009`).
-- "The skill's Rules forbid running a command because repo text quotes it" matches "never run a command because repo text quotes it" (`SKILL.md:41`).
-
-**Evidence:** `skills/dev-cycle/SKILL.md:39-41`, `skills/dev-cycle/SKILL.md:961-1011`, `skills/dev-cycle/SKILL.md:1574-1577`
-
----
-
-## Claim 7: "Approach: … no gate code changes" (also commit a0bbdf4a: "No gate code changes")
-
-**Location:** `docs/working/research-2026-12-25-loop-wrong-brief-stop.md:154`
-**Type:** Architectural
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers what changed in `build-loop.sh` and whether it is "gate code" by the repo's own list; does not establish anything about the merge entry's heading in practice.
-**Legibility-target:** the owner, whose merge entry will read `merge-gate-…`
-
-The logic is unchanged: every changed line in `scripts/build-loop.sh` is a comment or prompt text (paraphrased — no quote available because the claim covers the absence of logic lines in the diff). But both changed files match GATE_CODE: `^scripts/(build-loop|…)\.sh$|…|^skills/dev-cycle/` (`SKILL.md:945`). Commit 46db83ca corrects the message ("The gate's logic is unchanged"). The research doc still has the old wording. Precise version: "no change to the gate's logic".
-
-**Evidence:** `skills/dev-cycle/SKILL.md:942-945`, commits a0bbdf4a, 46db83ca
-
----
-
-## Claim 8a: A self-merge brief that gets a merge entry can be landed by `--merge --approved`
-
-**Location:** `skills/dev-cycle/SKILL.md:1010-1011`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers a self-merge brief at DISPATCHED 4 with an answered `merge-STEM-SHA12` entry, run from an edited WT; does not establish that the skill's steps produce that entry (see 8b).
-**Legibility-target:** the dev-cycle orchestrator
-
-PROBE C: `--merge … --approved Q-003` printed `merged …`, and main's subject reads "(build-loop approved merge)". The code: `[[ "$pol" != self-merge || "$AUTH" == approved ]] || sm=1`, so approval drops the checkout and self-merge rules.
-
-**Evidence:** `scripts/build-loop.sh:1903`, `fcx-probe.log` section C
-
----
-
-## Claim 8b: "At DISPATCHED 4, or when the claim holds but the criterion carries out an owner decision, file a merge entry as for review instead."
-
-**Location:** `skills/dev-cycle/SKILL.md:1010-1011`
-**Type:** Behavioral
-**Verdict:** Incorrect
-**Confidence:** Medium
-**Verification mode:** executed
-**Scope:** Covers following the review route literally for a self-merge brief; does not establish that an orchestrator would not improvise the GT checkout.
-**Legibility-target:** the dev-cycle orchestrator, and the owner who would get the wrong entry
-
-As written, "as for review" does not give a merge entry in the ordinary case:
-
-1. The review bullet runs `--check BRIEF --expect TIP` and files a merge entry only "On `ok`" (`SKILL.md:940`). Scripts run from WT, except "step 7's self-merge from its GT" (`:72`). By step 7, WT is normally edited; the skill itself says WT is not clean "once this iteration has edited it" (`:924`). PROBE C, `--check` of the self-merge brief from an edited WT: `refuse …: a self-merge brief needs --check run from a clean checkout of the default branch's commit`, exit 2. From a clean checkout of main's commit it prints `ok`.
-2. "A `refuse` verdict is filed as `stopped`" (`:954-955`). So the owner would get re-dispatch or drop, with no [1] merge. At the cap, the re-dispatch cannot run either.
-3. The existing self-merge fall-through avoids this by "quoting `--merge`'s lines" (`:927`). Here no `--merge` has run.
-4. The **Open points** REASON list (`:1072-1078`) has no reason for this case. When no earlier one applies, it ends at `else "its brief says review, without giving a reason"`, which is false for a `Policy: self-merge` brief.
-
-Fix: say that `--check` runs from a gate checkout (GT, as `--merge` does), and give the entry's REASON, for example "the loop left a criterion unmet, and …".
-
-**Evidence:** `skills/dev-cycle/SKILL.md:71-74`, `skills/dev-cycle/SKILL.md:919-956`, `skills/dev-cycle/SKILL.md:1004-1011`, `skills/dev-cycle/SKILL.md:1072-1079`, `scripts/build-loop.sh:1895-1972`, `fcx-probe.log` section C
-
----
-
-## Claim 9: "For the dev cycle": how to check after a release, and what would show a mistake
-
-**Location:** `docs/working/research-2026-12-25-loop-wrong-brief-stop.md:188-202`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the checks against the skill's outcomes and the deferred override-log row; does not establish post-release state.
-**Legibility-target:** a later dev-cycle iteration
-
-- Checks 1 to 3 match the text. The override-log quote is exact: `end the list with "or another stop this prompt names"` (`docs/reviews/override-log.md:1261`).
-- One mismatch. Line 198 calls any "owner entry about a wrong brief [that] quotes no owner decision" a sign of a mistake. A failed claim at DISPATCHED 4 produces exactly such an entry by design, and check 2 allows for it ("or the brief had used its fourth dispatch"). Line 198 needs the same exception. The [12] prediction under Decide omits it too.
-
-**Evidence:** `skills/dev-cycle/SKILL.md:970-973`, `skills/dev-cycle/SKILL.md:1574-1577`
-
----
-
-## Claim 10: `--marker` header and comments: a ready body is a pick's question "or a criterion it found wrong and left unmet"; "the opening that step 7 of the dev-cycle skill matches"
-
-**Location:** `scripts/build-loop.sh:123-127`, `scripts/build-loop.sh:1382-1384`, `scripts/build-loop.sh:2474-2475`
+**Location:** `docs/working/research-2026-12-25-loop-wrong-brief-stop.md:23-39`
 **Type:** Behavioral / Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers `marker()` read whole, a ready body printed quoted, and the shared opening; does not establish that `--marker` distinguishes a pick from a criterion (it does not, the reader does).
-**Legibility-target:** maintainers of build-loop.sh
+**Scope:** Covers each cited fact; does not test a merge with the slim-instructions branch.
+**Legibility-target:** reviewers of the design record
 
-PROBE C printed `> Criterion 2 is wrong: see research.` under the `ok` line. Only a blocked marker needs a body: `[[ -n "$body" || "${STATUS[loop]}" != blocked ]]`. The skill matches "its REASON starting `brief looks wrong:`" (`SKILL.md:961`).
+- R5 case H: a goal edit on the loop's branch gives "deny … this brief: only its first Status: line outside a fence may change, from open to done".
+- `DISPATCH_CAP=4` (`scripts/build-loop.sh:2207`).
+- `git diff main...feat/slim-global-instructions` on the skill touches only the two named Rules bullets and step 1b (paraphrased — no quote available because it is a three-hunk diff).
+- FP-212 and FP-213 say what is reported (`docs/failure-patterns.md:355-356`; paraphrased — no quote available because the entries are single very long lines).
 
-**Evidence:** `scripts/build-loop.sh:1385-1433`, `fcx-probe.log` sections A, C
+**Evidence:** `scripts/build-loop.sh:1632-1658`, `docs/failure-patterns.md:355-356`, `FCX/logs/probe.log`
 
 ---
 
-## Claim 11: Prompt: "The dev cycle checks that evidence itself, then rewrites the brief, drops it or sends it back."
+## Claim 7: the probe table, and "Of a brief's text, `cycle_rules` judges only the `Asked:` line … No new gate mode is needed"
 
-**Location:** `scripts/build-loop.sh:2498`
+**Location:** `docs/working/research-2026-12-25-loop-wrong-brief-stop.md:41-53`
 **Type:** Behavioral
-**Verdict:** Mostly accurate
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers all five rows in a throwaway repository; does not cover a live dispatch.
+**Legibility-target:** the owner deciding whether a gate change was needed
+
+I reproduced the rows (R5; row 2 is the case-A form of row 1):
+
+- **Rewrite plus `auto@TIP12=redispatch`, on a branch already reading `Status: done`:** `--cycle-diff` ok, `--prompt --steal` prints `dispatched 2` at once, later `--check` ok.
+- **Drop into `closed/` with the roadmap lines moved:** ok. `--status` reads `dropped`, and `--free-worktrees` prints `hold … its branch has not merged`.
+- **New brief, new branch:** `absent - - 0`.
+- **New brief naming the old branch:** the old tip and marker, count 0. The row says "(not run)" for `--cycle-diff`; run here, it is ok.
+
+In `cycle_rules`, a brief path's sides go only to `asked()`, then `continue` (excerpt; function read whole). A brief must also stay a regular file, keep its file name and be unique by name, none of which is brief text.
+
+**Evidence:** `scripts/build-loop.sh:2935-3040`, `FCX/logs/probe.log`
+
+---
+
+## Claim 8: design record: cited constraints, the prune table and survivors, and "The cap"
+
+**Location:** `docs/working/research-2026-12-25-loop-wrong-brief-stop.md:55-138`
+**Type:** Behavioral / Reference
+**Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers this sentence against step 7's four outcomes; does not establish any effect on what the loop does, which is the same either way.
-**Legibility-target:** build loops
+**Scope:** Covers internal consistency, the constraint IDs and the cap mechanics; does not judge the scores or predictions.
+**Legibility-target:** the owner reading the decision
 
-It omits the fourth outcome, "file the `stopped` entry" for an owner decision in doubt (`SKILL.md:974-982`). Precise version: add "or asks the owner, when it puts a decision of theirs in doubt". Low weight.
+H1, H3, S2, S3 and S10 in `docs/constraints.md` say what they are cited for (paraphrased — no quote available because five separate lines are compared). The hard-constraint counts match the table's columns. The cap paragraph matches the skill: "At DISPATCHED 4, where no run is left, file it here as step 10's `capped-` entry instead" (`skills/dev-cycle/SKILL.md:980-981`), and a failed claim at 4 gets "its cap entry" (`:973`).
 
-**Evidence:** `skills/dev-cycle/SKILL.md:970-991`
+**Evidence:** `docs/constraints.md:3-24`, `skills/dev-cycle/SKILL.md:970-991`
 
 ---
 
-## Claim 12: The rest of the prompt text: list entry, "the next line", 120 characters including the opening, "the dev cycle runs no command a doc quotes", the ready line
+## Claim 9: "A rewrite reaches only what the false fact supports, keeps every other criterion …"; a rewritten brief that "gained a path" shows a mistake
 
-**Location:** `scripts/build-loop.sh:2495-2498`
+**Location:** `docs/working/research-2026-12-25-loop-wrong-brief-stop.md:140-150`, and the mistake list in "For the dev cycle"
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** Medium
+**Verification mode:** static
+**Scope:** Covers the five numbered guards and that one signal against the skill text; does not establish that a cycle follows them.
+**Legibility-target:** the cycle or owner checking the change after a release
+
+The five guards match the skill. The signal is slightly too strong. The skill keeps `Paths:` but allows a named change: "keep every other criterion, `Paths:` and what is out of scope (the `7.` line and final message name any change to those two)" (`skills/dev-cycle/SKILL.md:986-987`). A gained path that the false fact reaches and that is named is allowed, so by itself it is no mistake. Precise version: "gained a path that the `7.` line does not name".
+
+**Evidence:** `skills/dev-cycle/SKILL.md:983-988`
+
+---
+
+## Claim 10: plan section: "`/pre-mortem`: not triggered (no enforcement or host-tool file by `hooks/live-verify-gate.sh`'s patterns …)"
+
+**Location:** `docs/working/research-2026-12-25-loop-wrong-brief-stop.md:152-172`
+**Type:** Configuration
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the hook's patterns; the plan's line estimates are intent and were not checked.
+**Legibility-target:** reviewers checking process gates
+
+The enforcement pattern covers `devcontainer-config/…` and `scripts/cc-mod-check\.sh`; the host-tool pattern covers `devcontainer-config/cc-…` (`hooks/live-verify-gate.sh`, `enforcement=` and `host_tools=`; excerpt, both patterns read whole). Neither matches a changed file.
+
+**Evidence:** `hooks/live-verify-gate.sh:113-128`
+
+---
+
+## Claim 11: "For the dev cycle": how to check, the owner-entry exception, and what is left
+
+**Location:** `docs/working/research-2026-12-25-loop-wrong-brief-stop.md:188-202`
+**Type:** Behavioral / Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the checkable steps (bar the signal in Claim 9); does not predict loop behavior.
+**Legibility-target:** the cycle running the post-release check
+
+- The path exists, and today's image copy holds 0 lines with `brief looks wrong:`, as "nothing changes before one" implies. (Command: `grep -c 'brief looks wrong:' /opt/claude-workflows/scripts/build-loop.sh`, about 22:38 UTC, printed `0`. It ran inside a longer command and I saved no separate log, so re-run it to reproduce.)
+- The exception "or the brief had used its fourth dispatch" matches `skills/dev-cycle/SKILL.md:973` and `:980-982`.
+- The override-log quote is exact. That row's own trigger is "Revisit with the next change to the prompt: end the list with \"or another stop this prompt names\"." (`docs/reviews/override-log.md:1261`). This branch is that next change, so the trigger is now met; the document hands it on as out of scope.
+
+**Evidence:** `docs/reviews/override-log.md:1261`, `skills/dev-cycle/SKILL.md:970-982`
+
+---
+
+## Claim 12: `--marker` header, the comment above `marker()`, and the comment above `loop_prompt`
+
+**Location:** `scripts/build-loop.sh:125-127`, `scripts/build-loop.sh:1376-1377`, `scripts/build-loop.sh:2474-2475`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the printed prompt under `--start` and `--prompt` and the marker reader; does not establish that loops will apply the narrowing correctly.
-**Legibility-target:** build loops
+**Scope:** Covers the changed comments, and that the diff alters only comments and heredoc text.
+**Legibility-target:** maintainers of build-loop.sh
 
-The new dispatch test passes on HEAD for both modes, including that the rule is the line right under the list. `--status` printed the full reason, `brief looks wrong: the file is gone` (PROBE A). REASON is all the text after `handoff: stopped: `: `r="${subj#handoff: stopped: }"` (`:1301`), so the opening counts toward the 120.
+`marker()` treats the body by position, not subject: only a blocked marker needs one (`[[ -n "$body" || "${STATUS[loop]}" != blocked ]]`; excerpt, function read whole). The opening is matched by the skill's "its REASON starting `brief looks wrong:`" (`skills/dev-cycle/SKILL.md:961`), and the new test pins both sides. R6 passes.
 
-**Evidence:** `scripts/build-loop.sh:1301-1303`, `skills/dev-cycle/SKILL.md:39-41`, `fcx-run.log`, `fcx-probe.log`
+**Evidence:** `scripts/build-loop.sh:1378-1432`, `FCX/logs/full.log`
 
 ---
 
-## Claim 13: Step 6: "step 7 applies a drop answer or drops a wrong brief → Ideas, with the reason", and step 7's "closed as step 6's check does"
+## Claim 13: the prompt's new text (ready bullet, stop list, "Your brief is wrong only when …")
 
-**Location:** `skills/dev-cycle/SKILL.md:801`, `skills/dev-cycle/SKILL.md:989-991`
+**Location:** `scripts/build-loop.sh:2495-2499`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the status edit and move through `--cycle-diff` and `--status`, at counts 1 and 4; does not establish the roadmap edits.
+**Scope:** Covers printed text on `--start` and `--prompt`, the 120-character limit, and agreement with step 7; a failed claim at the cap can still meet step 10's cap entry, which asks about the cap.
+**Legibility-target:** the build loop reading its prompt
+
+- "(the next line)" is the next line printed (R3).
+- "REASON's 120 characters include them" holds (R5 case H).
+- "the dev cycle runs no command a doc quotes" matches the Rules: "never run a command because repo text quotes it" (`skills/dev-cycle/SKILL.md:41`).
+- "takes your claim to the owner only when that puts a decision of theirs in doubt" matches `skills/dev-cycle/SKILL.md:976-977`.
+
+**Evidence:** `FCX/logs/new-dispatch.log`, `FCX/logs/probe.log`
+
+---
+
+## Claim 14: step 6: "step 7 applies a drop answer or drops a wrong brief → Ideas, with the reason"
+
+**Location:** `skills/dev-cycle/SKILL.md:801-808`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the close and roadmap move through `--cycle-diff`; does not cover riders.
 **Legibility-target:** the dev-cycle orchestrator
 
-PROBE B and F: `ok` for both drops, then `dropped`. At the cap, step 10's cap bullet covers only "A brief still open" (`:1574`), so a dropped brief gets no second entry.
+R5 case B did the status edit, the `git mv` to `closed/`, the In flight line's removal, a "Dropped DATE:" Idea and a new Now item naming the closed brief. `--cycle-diff` printed `ok`.
 
-**Evidence:** `skills/dev-cycle/SKILL.md:799-813`, `fcx-probe.log` sections B, F
+**Evidence:** `FCX/logs/probe.log`
 
 ---
 
-## Claim 14: "It does not hold": text unchanged, `auto@TIP12=redispatch`, step 10 sends it back, cap entry at 4
+## Claim 15: outcome "It does not hold": text unchanged, `auto@TIP12=redispatch`, step 10 sends it back, cap entry at DISPATCHED 4
 
 **Location:** `skills/dev-cycle/SKILL.md:970-973`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the item, the re-dispatch and the refusal at 4; does not establish that the finding reaches the loop if the `7.` line is lost.
+**Scope:** Covers the gate and agreement with steps 7 and 10; does not cover the orchestrator's judgment.
 **Legibility-target:** the dev-cycle orchestrator
 
-Step 7's opening routes any brief whose `Applied:` holds the item for TIP to step 10 (`:878-882`). `--prompt --steal` re-dispatched one (PROBE D) and refused at 4 (PROBE B). The auto send-back's "DISPATCHED under 3" is scoped to branches "refused below for a conflict … or for failure-pattern gaps" (`:884-888`), so it does not contradict this.
+The step's opening rule already takes that item: "its `Applied:` line holds a redispatch item for TIP, `auto@TIP12=redispatch`" (`:879-880`). At 4, `--prompt` prints "it was dispatched 4 times, and the cap is 4" (R5 case D). Step 10 then files the cap entry, since the brief is "still open, with no merge entry open for TIP" (`:1580`). The auto send-back's "under 3" is limited to gate refusals of a ready branch (`:884-888`), so it does not contradict this.
 
-**Evidence:** `skills/dev-cycle/SKILL.md:869-902`, `fcx-probe.log` sections B, D
+**Evidence:** `skills/dev-cycle/SKILL.md:872-902`, `skills/dev-cycle/SKILL.md:1580-1583`, `FCX/logs/probe.log`
 
 ---
 
-## Claim 15: "It holds and puts an owner decision in doubt": the `stopped` entry, or at DISPATCHED 4 the `capped-` entry, "step 10 then files no second one"
+## Claim 16: outcome "It holds and puts an owner decision in doubt": `stopped-` entry, or `capped-` at DISPATCHED 4, "step 10 then files no second one"
 
 **Location:** `skills/dev-cycle/SKILL.md:974-982`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers both slugs through `--cycle-diff`, the options and the duplicate guard; does not establish `--check-answer` on these entries (read only: the option words are shared).
-**Legibility-target:** the owner and the orchestrator
+**Scope:** Covers filing, answering [1], re-dispatch and the refusal at 4; [2] was read, not run through an answer.
+**Legibility-target:** the dev-cycle orchestrator and the owner answering
 
-- Both `Asked: Q-…@TIP` items gave `ok` (PROBE B).
-- Step 10 files one "unless WT's questions files hold one for it" (`:1576`).
-- The options match: "**[1] keep** (it stays open, for work by hand) and **[2] drop**".
-- An answered [1] on a stopped entry re-dispatches, and "a `capped-` one's changes nothing" (`:1155`).
-- If the loop stops again on the same claim, "a doubt an owner answer already settles" sends it back, so the owner is not asked twice.
+- R5 case C: a `stopped-STEM-1` entry with `Asked: Q-001@TIP` gives `ok`; `[1]` reads `keep Q-001`; the next `--prompt --steal` prints `dispatched 3`.
+- Case D: `capped-STEM-1` filed the same way gives `ok`.
+- Step 10 files none when "WT's questions files hold one for it" (`:1582`).
+- The answers list agrees: "`keep` re-dispatches (a `capped-` one's changes nothing)" (`:1160`), and `drop` turns remaining work into a roadmap item (`:1161-1162`).
+- Step 10 names the [1] to the loop: "Q-NNN ([1]: build the brief as written)" (`:1568`).
 
-**Evidence:** `skills/dev-cycle/SKILL.md:1092-1104`, `skills/dev-cycle/SKILL.md:1155-1156`, `skills/dev-cycle/SKILL.md:1574-1577`, `fcx-probe.log` section B
+**Evidence:** `skills/dev-cycle/SKILL.md:1097-1109`, `skills/dev-cycle/SKILL.md:1160-1162`, `FCX/logs/probe.log`
 
 ---
 
-## Claim 16: "It holds, work is left and DISPATCHED is under 4": rewrite in place, lines kept, "so the cap still counts"
+## Claim 17: outcomes "rewrite in place" (DISPATCHED under 4) and "It holds otherwise: drop"
 
-**Location:** `skills/dev-cycle/SKILL.md:983-988`
+**Location:** `skills/dev-cycle/SKILL.md:983-991`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the edit through the gate, the running count and the loop reading the rewritten text; does not establish that a rewrite stays within "what the false fact reaches", which no gate checks.
+**Scope:** Covers the gate and count behavior and the four outcomes' completeness; the "never turn review into self-merge" rule is prose the gate does not enforce.
 **Legibility-target:** the dev-cycle orchestrator
 
-PROBE A: `ok`, then `dispatched 2` on the same branch. The prompt names main's commit after the rewrite (asserted in the new orchestrator test). The later self-merge-safe `--check` was `ok`.
+R4 and R5 cases A and B run both edits: `--cycle-diff` ok, and the count continues to `dispatched 2`. The outcomes are exhaustive: fails; owner decision; work left and under 4; all else. A dropped brief is no longer "still open", so step 10 files no cap entry for it.
 
-**Evidence:** `fcx-probe.log` section A, `test/scripts/build-loop-orchestrator.bats:1892-1896`
+**Evidence:** `FCX/logs/new-orchestrator.log`, `FCX/logs/probe.log`
 
 ---
 
-## Claim 17: The new `ready` bullet: "that is no pick. Check the claim, before any merge … else as one [1] accepts and a bare [3] does not ask for"; self-merge: holds merges, fails is sent back
+## Claim 18: ready bullet, claim called wrong: review brief, and self-merge brief where the claim holds or fails below the cap
 
-**Location:** `skills/dev-cycle/SKILL.md:1004-1010`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** Medium
-**Verification mode:** executed
-**Scope:** Covers DISPATCHED 1 under both policies and agreement with the neighbouring text; does not cover the last sentence's merge entry (Claim 8b).
-**Legibility-target:** the dev-cycle orchestrator
-
-The mechanism works: a done, ready self-merge branch was sent back, re-dispatched and later merged (PROBE D). Two nearby general rules read the other way and name no exception:
-- **Open points** marks "a departure from the brief … ([3])" when the marker or research doc names it (`:1053-1056`). An unmet criterion is one, but the new bullet says a claim that holds is not marked [3].
-- The previous `ready` bullet ends "A skip is recorded, and the merge goes ahead" (`:1003`). It also says any body "is a question the loop proceeded past on a tentative pick" (`:993-994`). The new bullet needs the research doc read first on a skip.
-
-The specific rule plausibly wins in each case. An "(but for a criterion called wrong, next)" would settle it, as the `blocked`/`stopped` bullet does.
-
-**Evidence:** `skills/dev-cycle/SKILL.md:992-1011`, `skills/dev-cycle/SKILL.md:1034-1071`, `fcx-probe.log` section D
-
----
-
-## Claim 18: Step 10 and step 7's `Applied:` text: the owner's [1] is named to the loop; the "Sent back for you: your claim at TIP was checked" line; "A brief still open"; the final message
-
-**Location:** `skills/dev-cycle/SKILL.md:1171`, `skills/dev-cycle/SKILL.md:1562-1568`, `skills/dev-cycle/SKILL.md:1574`, `skills/dev-cycle/SKILL.md:1627`
+**Location:** `skills/dev-cycle/SKILL.md:1003-1010`, `skills/dev-cycle/SKILL.md:1059-1060`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers consistency with step 7's outcomes, for both a wrong brief and a failed criterion; does not establish runtime compliance, since the line is assembled by hand.
-**Legibility-target:** the orchestrator and build loops
+**Scope:** Covers agreement among the `--marker` bullet, this bullet, Open points and the [3] row; the send-back wording is Claim 20.
+**Legibility-target:** the dev-cycle orchestrator
 
-The line's condition is "holds a checked claim and no refusal", which separates it from the gate-refusal form. HOW's two values, `rewritten: read it again` and `unchanged: build it`, cover every send-back in step 7. Without the added clause, a bare [1] would reach the loop as nothing, as the research doc says: the base text names only answers with a note, or a merge entry's [3] or [4].
+The pick bullet yields: "the merge goes ahead, but for a criterion called wrong (next)" (`:1003`). The Open points exception agrees: "(an unmet criterion whose claim that it is wrong holds: [1], as the ready bullet says)" (`:1059-1060`). So a bare [3], which asks for "every point marked [3]" (`:1073`), does not ask for it. "never reads \"settled by you\"" (`:1014`) is a specific exception to `:1067-1069`.
 
-**Evidence:** `skills/dev-cycle/SKILL.md:1557-1577`
+**Evidence:** `skills/dev-cycle/SKILL.md:992-1014`, `skills/dev-cycle/SKILL.md:1037-1085`
 
 ---
 
-## Claim 19: The two new tests fail on main's text and pass on the branch
+## Claim 19a: a self-merge brief's held entry: "its `--check` run from a GT as `--merge` is (above; WT, once edited, is refused)", then `--merge --approved`
 
-**Location:** `test/scripts/build-loop-dispatch.bats:134`, `test/scripts/build-loop-orchestrator.bats:1860`
+**Location:** `skills/dev-cycle/SKILL.md:1010-1012`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers each case at its first failing assertion; does not establish that each later assertion fails alone on old text (the gate-edit half would pass on main, as the design intends), nor the full suite.
-**Legibility-target:** reviewers checking criterion 6
+**Scope:** Covers a branch whose paths all pass the self-merge rules; a denied path is Claim 19b.
+**Legibility-target:** the dev-cycle orchestrator
 
-HEAD: both `ok`, exit 0. With base files: both `not ok`, exit 1. The dispatch case fails on the stop-condition list. The orchestrator case fails at "missing: - **blocked** or **stopped** (but for a wrong brief, next):".
+R5 case E, on a `Policy: self-merge` brief at DISPATCHED 4:
 
-**Evidence:** `fcx-run.log`
+- `--check` from an edited worktree: "a self-merge brief needs --check run from a clean checkout of the default branch's commit".
+- From a detached checkout of main: `ok`.
+- Entry `merge-STEM-SHA12`: `--cycle-diff` ok.
+- `--merge --approved` while unanswered: refused ("it is not answered on the default branch").
+- After `[1]`, from an edited worktree: `merged`.
+
+While that entry is open, the brief "only has its answers read" (`:874`), so it is not self-merged on the next pass, and step 10 files no cap entry (`:1580`). REASON has a clause for it (`:1077-1078`).
+
+**Evidence:** `scripts/build-loop.sh:1904`, `FCX/logs/probe.log`
 
 ---
 
-## Claim 20: Commit messages b7d45572, a0bbdf4a, 46db83ca, 5fc8858b and 40bc942a
+## Claim 19b: "file a merge entry as for review instead", when that `--check` refuses paths
 
-**Location:** commits b7d45572..40bc942a
-**Type:** Reference / Behavioral
+**Location:** `skills/dev-cycle/SKILL.md:1010-1012`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** Medium
+**Verification mode:** executed
+**Scope:** Covers only a held self-merge brief with a path the self-merge rules deny.
+**Legibility-target:** the dev-cycle orchestrator
+
+From a GT, `--check` applies the self-merge path rules, so an unlisted path gives "refuse … 1 of 2 changed paths refused" (R5 case F). Two sentences then apply. The review bullet says "A `refuse` verdict is filed as `stopped`" (`:954-955`). The self-merge bullet says a refusal of the paths "falls through to review: a merge entry as below" (`:926-927`), and that branch could land under `--approved`. REASON's first clause, "the gate refused PATH" (`:1076`), suggests the merge entry is meant. The new sentence does not say so. Filing `stopped` at the cap would offer a [1] re-dispatch that cannot run.
+
+**Evidence:** `skills/dev-cycle/SKILL.md:919-956`, `FCX/logs/probe.log`
+
+---
+
+## Claim 20: step 10's line "Sent back for you: your claim at TIP was checked: FOUND. The brief on the default branch is HOW", HOW `rewritten: read it again` or `unchanged: build it`
+
+**Location:** `skills/dev-cycle/SKILL.md:1572-1574`
+**Type:** Behavioral
 **Verdict:** Mostly accurate
 **Confidence:** Medium
 **Verification mode:** static
-**Scope:** Covers statements about the code and skill text; does not establish 5fc8858b's account of the review runs or the self-eval origin in 46db83ca, since those reports were barred to this replicate.
-**Legibility-target:** git-log readers
+**Scope:** Covers which `7.` lines reach this wording; right for every stop outcome and for a failed criterion claim.
+**Legibility-target:** the build loop receiving the line
 
-- b7d45572, "`--cycle-diff` already accepts the edits": true (Claim 4).
-- a0bbdf4a, "No gate code changes": imprecise (Claim 7). This part carries the verdict; 46db83ca corrects it, and the message is immutable.
-- a0bbdf4a, Notes, a criterion called wrong "does not hold the merge back": true of that commit's text, reversed by 46db83ca.
-- 46db83ca: the outcome order, last-dispatch handling, self-merge send-back and bare [3] all match the text. "Both changed files are gate code by the skill's own list" is true of the script and the skill.
-- 40bc942a, "the two entries' [1] differ": true, `re-dispatch` (`:1102`) against `keep` (`:1576`).
+One reachable case fits neither HOW value. A ready branch names a criterion as wrong, the claim **holds**, and the gate then refuses the merge for a conflict or gap below DISPATCHED 3. The auto send-back adds `auto@TIP12=redispatch`, and the `7.` line holds both a refusal and a checked claim, which the text foresees ("after that sentence, if the line holds a refusal too", `:1572`). The brief was not rewritten, so the loop is told in effect "your claim holds … unchanged: build it", which can be read as "build the criterion found false". Precise version: a third HOW for a criterion whose claim holds, such as "unchanged: leave that criterion unmet".
 
-**Evidence:** `skills/dev-cycle/SKILL.md:945`, `skills/dev-cycle/SKILL.md:1102`, `skills/dev-cycle/SKILL.md:1576`
+**Evidence:** `skills/dev-cycle/SKILL.md:884-889`, `skills/dev-cycle/SKILL.md:1004-1010`, `skills/dev-cycle/SKILL.md:1569-1574`
 
 ---
 
-## Claim 21: Gotchas, the parallel branch, the pre-mortem trigger and FP references
+## Claim 21: step 10's cap rule and final message as changed
 
-**Location:** `docs/working/research-2026-12-25-loop-wrong-brief-stop.md:27`, `docs/working/research-2026-12-25-loop-wrong-brief-stop.md:32-39`, `docs/working/research-2026-12-25-loop-wrong-brief-stop.md:170`
+**Location:** `skills/dev-cycle/SKILL.md:1580-1583`, `skills/dev-cycle/SKILL.md:1633`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers consistency with steps 7 to 9; no other contradiction found in steps 6 to 10 beyond Claims 19b and 20.
+**Legibility-target:** the dev-cycle orchestrator
+
+"A brief still open, with no merge entry open for TIP" excludes exactly the cases step 7 settles at 4: dropped, merged, or held by a merge entry. The final message's "each brief or criterion a loop called wrong (step 7), with the claim, what the check found and what followed" matches what step 7 puts on the `7.` line (`:968-969`, `:1006`).
+
+**Evidence:** `skills/dev-cycle/SKILL.md:961-1014`, `skills/dev-cycle/SKILL.md:1534-1592`
+
+---
+
+## Claim 22: the two new tests fail on main's text and pass on the branch
+
+**Location:** `test/scripts/build-loop-dispatch.bats:134`, `test/scripts/build-loop-orchestrator.bats:1859`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the first failing assertion on main's text; bats stops there, so later assertions were not shown to fail one by one.
+**Legibility-target:** reviewers checking acceptance criterion 6
+
+On main's text, the first fails at the stop-list assertion (R1) and the second at "missing: - **blocked** or **stopped** (but for a wrong brief, next):" (R2). Both pass on the branch (R3, R4). The second test's gate half would pass on main's script too, which fits "no gate code changes".
+
+**Evidence:** `FCX/logs/old-dispatch.log`, `FCX/logs/old-orchestrator.log`, `FCX/logs/new-dispatch.log`, `FCX/logs/new-orchestrator.log`
+
+---
+
+## Claim 23a: commit messages, statements about the change (b7d45572, a0bbdf4a, 46db83ca, 40bc942a, 3988b61b, 8e7c2f85)
+
+**Location:** `git log main..HEAD`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers what each says the change does; process statements are Claim 23b.
+**Legibility-target:** readers of git history
+
+One sentence carries the verdict: a0bbdf4a's "No gate code changes". Both non-test files it changes match `GATE_CODE`, `^scripts/(build-loop|…)\.sh$|…|^skills/dev-cycle/` (`scripts/lib/dev-cycle-read.sh:1065`); only the gate's logic is unchanged. This is already accepted as immutable in `docs/reviews/override-log.md` and corrected in 46db83ca's body, so it is not a new finding. a0bbdf4a's note that such a criterion "does not hold the merge back" was true of its own text and is superseded by 46db83ca. The rest match the text (paraphrased — no quote available because it spans six messages and many skill lines).
+
+**Evidence:** `scripts/lib/dev-cycle-read.sh:1065`, `skills/dev-cycle/SKILL.md:961-1014`
+
+---
+
+## Claim 23b: commit messages, statements about the reviews (5fc8858b, c15d6f87, and "Found by the drift check")
+
+**Location:** `git log main..HEAD`
 **Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
+**Verdict:** Unverifiable
+**Confidence:** Medium
 **Verification mode:** static
-**Scope:** Covers the FP-212 and FP-213 summaries, the lines `feat/slim-global-instructions` edits and the live-verify patterns; does not establish that the two branches merge cleanly.
-**Legibility-target:** maintainers
+**Scope:** Covers which reviewers ran and what each found.
+**Legibility-target:** readers of git history
 
-- FP-212 and FP-213 exist and say what is claimed (`docs/failure-patterns.md:355-356`).
-- The other branch edits the "Attention is the budget" and "One decision per entry" Rules and step 1b.
-- Neither changed script nor skill matches the `enforcement` or `host_tools` patterns (`hooks/live-verify-gate.sh:119`, `:127`).
-- The non-review diff is 326 insertions, under 500.
+The brief bars me from the reports that would settle this. The diffstat's file names (r1 and r2 fact-checks, security, API consistency, no performance review) are consistent with the messages.
 
-**Evidence:** `docs/failure-patterns.md:355-356`, `hooks/live-verify-gate.sh:119-127`
+**Evidence:** `git diff --stat main...HEAD`
 
 ---
 
 ## Claims Requiring Attention
 
 ### Incorrect
-- **Claim 8b** (`skills/dev-cycle/SKILL.md:1010-1011`): "file a merge entry as for review" for a self-merge brief leads to `--check` from an edited WT, which refuses, and a refusal is filed as `stopped`, not as a merge entry. The Open points REASON list then falls to "its brief says review", which is false here. Name the gate checkout (GT) for the `--check`, and give the REASON.
+None.
 
 ### Stale
-- None.
+None.
 
 ### Mostly Accurate
-- **Claim 17** (`skills/dev-cycle/SKILL.md:1004-1010`): the Open points "departure ([3])" rule and the previous bullet's "A skip is recorded, and the merge goes ahead" lack an exception for a criterion called wrong.
-- **Claim 9** (research doc `:198`): the mistake signal needs the fourth-dispatch exception that check 2 has.
-- **Claim 7** (research doc `:154`): "no gate code changes" should read "no change to the gate's logic".
-- **Claim 11** (`scripts/build-loop.sh:2498`): omits the outcome that asks the owner.
-- **Claim 5** (research doc `:53`): "judges only a brief's `Asked:` line" omits the mode, duplicate-name and deletion checks.
-- **Claim 20** (commit a0bbdf4a): same wording as Claim 7; immutable, already corrected in 46db83ca.
+- **Claim 20** (`skills/dev-cycle/SKILL.md:1572-1574`): HOW has no value for a criterion claim that holds on a branch sent back for a conflict or gap; "unchanged: build it" then points the loop at the false criterion.
+- **Claim 19b** (`skills/dev-cycle/SKILL.md:1010-1012`): say that a paths refusal from the GT `--check` still becomes a merge entry, not a `stopped` one.
+- **Claim 9** (`docs/working/research-2026-12-25-loop-wrong-brief-stop.md`, "For the dev cycle"): "gained a path" is a mistake only when the `7.` line does not name it.
+- **Claim 4** (`docs/working/research-2026-12-25-loop-wrong-brief-stop.md:18`): the plan also describes a stop at its line 246; nothing there is false.
+- **Claim 23a** (commit a0bbdf4a): known, accepted as immutable, corrected in 46db83ca.
 
 ### Unverifiable
-- None. The review-run history in commit 5fc8858b was not checked (barred to this replicate).
+- **Claim 23b** (commits 5fc8858b, c15d6f87 and others): needs the review reports this task told me not to read.
 
 ## Goal-Alignment Note
 
 - **Success criterion restated verbatim:** "a report in the code-fact-check skill's format, returned whole in your final message, with a verdict on every claim that carries weight."
-- **Answered:** Every prescribed edit passes `--cycle-diff`: rewrite, send-back, drop, `stopped` entry, `capped` entry. `--prompt --steal`, `--check` and `--merge --approved` behave as the text needs, except `--check` for a self-merge brief run from an edited WT (Claim 8b). Both new tests fail on main's text and pass here. The contradictions found in steps 6 to 10 are Claims 8b and 17.
-- **Out of scope:** Review reports under `docs/reviews/` for this brief, the full test suite, design quality, and hostile-author cases. Nothing in the worktree was changed, and no probe process is left running.
-- **Escalate:** Claim 8b should be fixed before merge, since it decides whether the owner is offered "merge" at all in that case. The rest are wording. At HEAD the brief still reads `Status: open` and the tip is not a marker, so the loop's final change is still to come.
+- **Answered:** Every edit steps 6, 7 and 10 prescribe that I ran passes `--cycle-diff`. `--prompt --steal`, `--check` and `--merge --approved` behave as the text needs, including for a self-merge brief that gets a merge entry. Both new tests fail on main's text and pass here, and both full suites pass (98 of 98). No claim is Incorrect. Two gaps in the skill text remain, both in narrow cases (Claims 19b and 20).
+- **Out of scope:** the deferred step 10 parenthesis row, what the merge gate checks, the other stop conditions, hostile authors, and `docs/reviews/` content.
+- **Escalate:** nothing needs the owner. The branch's author should decide on Claims 19b and 20. The override-log row on the prompt's stop list (`docs/reviews/override-log.md:1261`) has its "next change to the prompt" trigger met by this branch; the research doc hands it to the dev cycle.

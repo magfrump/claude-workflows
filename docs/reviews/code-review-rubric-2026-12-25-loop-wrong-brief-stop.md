@@ -1,10 +1,11 @@
-Commit: 40bc942a
-Fact-check runs: 1, 2
+Commit: 8e7c2f85
+Loop closed at 8e7c2f85
+Fact-check runs: 1, 2, 3
 
 # Code Review Rubric
 
 **Scope:** feat/loop-wrong-brief-stop against main | **Reviewed:** 2026-12-25 | **Status: ✅ PASSES REVIEW** — no red item; every amber fixed or noted
-Fix-commit drift check: a0bbdf4a..5fc8858b, one finding (the owner case at the last dispatch did not match step 10's cap entry), fixed in 40bc942a; 40bc942a..c15d6f87, two findings (one clause of the prompt, a doubled `Commit:` line in a report), fixed
+Fix-commit drift check: a0bbdf4a..5fc8858b, one finding (the owner case at the last dispatch did not match step 10's cap entry), fixed in 40bc942a; 40bc942a..c15d6f87, two findings (one clause of the prompt, a doubled `Commit:` line in a report), fixed; 8e7c2f85..e6e7c5fe, none
 
 ---
 
@@ -32,6 +33,10 @@ None.
 | A12 | "The merge goes ahead" on a skip, and the "departure ([3])" rule, had no exception for a criterion called wrong. | Behaviour | Mostly accurate | code-fact-check pass 2, r1 17, r2 11 | for-author | — | Fixed (3988b61b) | — |
 | A13 | The prompt and the research doc left out an outcome, a cap exception and three gate checks. | Docs | Mostly accurate | code-fact-check pass 2, r1 5, 7, 9, 11, r2 6 | for-author | — | Fixed (3988b61b) | — |
 | A14 | The owner's [2] promises a roadmap item that no answer step creates. | API Consistency | Inconsistent | api-consistency-reviewer pass 2 F1 | for-author | — | Fixed (3988b61b) | — |
+| A15 | A ready branch whose criterion claim holds, sent back for a conflict or a gap, is told "unchanged: build it" (`skills/dev-cycle/SKILL.md`, step 10). | Behaviour | Mostly accurate | code-fact-check pass 3 (claim 22) | for-author | — | Fixed (e6e7c5fe) | A third wording leaves the criterion unmet. |
+| A16 | When a held self-merge brief's `--check` refuses paths, two rules give two different entries. | Behaviour | Mostly accurate | code-fact-check pass 3 (claim 21) | for-author | — | Fixed (e6e7c5fe) | It is still the merge entry. |
+| A17 | The research doc left out the merge-entry case, one more place that names a stop, and a condition on "gained a path". | Docs | Mostly accurate | code-fact-check pass 3 (claims 4, 9, 10) | for-author | — | Fixed (e6e7c5fe and the commit that closes this loop) | — |
+| A18 | Commit 3988b61b's subject says "four smaller gaps"; its diff closes more. | Docs | Mostly accurate | code-fact-check pass 3 (claim 25) | for-author | — | Accepted-immutable | Commit 3988b61b (message subject). |
 
 ---
 
@@ -53,6 +58,8 @@ None.
 | C12 | A merge entry need not say that the unmet criterion was the owner's decision. | security-reviewer pass 2, 3 | Low | for-author | — | Fixed |
 | C13 | A ready brief at DISPATCHED 4 matched both the merge entry and the cap entry. | api-consistency-reviewer pass 2 F2 | Minor | for-author | — | Fixed |
 | C14 | A refusal on the same tip hid a failed claim from the loop. | api-consistency-reviewer pass 2 F3 | Informational | for-author | — | Fixed |
+| C15 | A merge entry answered in session but not yet applied would get a cap entry as well. | code-fact-check pass 3 (claim 23), scope note | Advisory | for-author | — | Fixed |
+| C16 | A merge entry's [1] could be read, at the next tip, as settling the doubt against the loop. | api-consistency-reviewer pass 3 F1 | Minor | for-author | — | Fixed |
 
 ---
 
@@ -69,7 +76,13 @@ Scan: pre-filter, 422 of 1189 rows
 
 ## ✅ Confirmed Good
 
-Loop pass: none claimed until the confirming pass.
+| Item | Verdict | Evidence | Source | Legibility-target |
+|---|---|---|---|---|
+| The wrong-brief stop's text tells the cycle to merge nothing. | ✅ Confirmed | `skills/dev-cycle/SKILL.md:963` — "and merge nothing on its branch"; covers the text of the bullet and its four outcomes, not a gate | code-fact-check (submitted claim 27) | for-orchestrator-synthesis |
+| By the skill's text, a self-merge brief's criterion claim that fails or cannot be checked is sent back, or gets a merge entry at the last dispatch. | ✅ Confirmed | `skills/dev-cycle/SKILL.md:1010` — "A claim that fails is not merged: add"; covers the written route only | code-fact-check (submitted claim 28) | for-orchestrator-synthesis |
+| A test pins the order of the outcomes, the owner's case first of those that hold. | ✅ Confirmed | `test/scripts/build-loop-orchestrator.bats:1878` — "the outcomes are out of order"; executed, and it fails when the order is changed | code-fact-check (submitted claim 29) | for-orchestrator-synthesis |
+| The prescribed rewrite and drop pass `--cycle-diff`, and the count runs on. | ✅ Confirmed | `test/scripts/build-loop-orchestrator.bats` — "dispatched 2"; executed by all three runs in throwaway repositories | code-fact-check (claims 7, 18) | for-orchestrator-synthesis |
+| Both new tests fail on main's text. | ✅ Confirmed | executed by all three runs: `missing: - **blocked** or **stopped** (but for a wrong brief, next):` | code-fact-check (claim 24) | for-orchestrator-synthesis |
 
 ---
 
@@ -95,6 +108,7 @@ All findings' evidence resolved.
 | 2 | `skills/dev-cycle/SKILL.md:999-1003` | A6, A10, C6 | distinct defects: what a failed claim does, what a bare [3] asks for, and whose decision it is |
 | 3 | `skills/dev-cycle/SKILL.md:1548-1569` | A7, C3, C4 | distinct defects: which line, whose words, and which briefs |
 | 4 | `skills/dev-cycle/SKILL.md:1004-1011` | A11, A12, C12 | distinct defects: where the check runs, which rule wins, and what the entry says |
+| 5 | `skills/dev-cycle/SKILL.md:1568-1583` | A15, C15, C16 | distinct defects: what the loop is told, and which briefs get a cap entry |
 
 ---
 

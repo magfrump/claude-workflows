@@ -15,7 +15,7 @@ Tags: [observed] was read or run here; [inferred] follows from it.
 - Step 7 already has a way to send a branch back without an owner entry, the auto send-back: the item `auto@TIP12=redispatch` on the brief's `Applied:` line. Any brief with that item for its tip goes to step 10; its tip is judged once, then re-dispatched up to the cap. Today only a merge conflict or a failure-pattern gap earns one. [observed]
 - Step 7 reads any body on a `ready` marker as a tentative pick's question. A criterion named there as wrong would be misread as a pick. [observed]
 - Step 10 adds one last line to a send-back's prompt, saying why it came back. [observed]
-- The other places that describe the stop conditions: D3 and D4 of `docs/working/plan-build-loop-handoff.md`, the design the skill cites. The header of `scripts/build-loop.sh` lists none, but its `--marker` text says a ready marker's body is a tentative pick's question. `guides/`, `workflows/` and `docs/dev-cycle.md` list none (searched for "stop condition", "handoff: stopped" and "stopped"). [observed]
+- The other places that describe the stop conditions: D3 and D4 of `docs/working/plan-build-loop-handoff.md`, the design the skill cites. Its list of the prompt's contents names one more, the merge conflict, which this change leaves true. The header of `scripts/build-loop.sh` lists none, but its `--marker` text says a ready marker's body is a tentative pick's question. `guides/`, `workflows/` and `docs/dev-cycle.md` list none (searched for "stop condition", "handoff: stopped" and "stopped"). [observed]
 
 ## Invariants
 
