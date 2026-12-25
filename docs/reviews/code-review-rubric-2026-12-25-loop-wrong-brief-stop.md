@@ -1,10 +1,10 @@
-Commit: a0bbdf4a
-Fact-check runs: 1
+Commit: 40bc942a
+Fact-check runs: 1, 2
 
 # Code Review Rubric
 
 **Scope:** feat/loop-wrong-brief-stop against main | **Reviewed:** 2026-12-25 | **Status: ✅ PASSES REVIEW** — no red item; every amber fixed or noted
-Fix-commit drift check: a0bbdf4a..5fc8858b, one finding (the owner case at the last dispatch did not match step 10's cap entry), fixed
+Fix-commit drift check: a0bbdf4a..5fc8858b, one finding (the owner case at the last dispatch did not match step 10's cap entry), fixed in 40bc942a
 
 ---
 
@@ -28,6 +28,10 @@ None.
 | A8 | The owner entry has no answer for "you are right, change the work". | API Consistency | Inconsistent | api-consistency-reviewer F2; self-eval 3 | for-author | — | Fixed (46db83ca) | [2] says the work left goes to the roadmap on the true facts, and the question names the decision. |
 | A9 | At DISPATCHED 4 with work left, rewrite and drop both match. | API Consistency | Inconsistent | api-consistency-reviewer F3 | for-author | — | Fixed (46db83ca) | The rewrite needs DISPATCHED under 4. |
 | A10 | A bare [3] asks for a criterion the check found wrong. | API Consistency | Inconsistent | api-consistency-reviewer F4; self-eval 5 | for-author | — | Fixed (46db83ca) | Marked [3] only when the claim fails. |
+| A11 | A self-merge brief's held entry cannot be filed: its `--check` refuses from an edited worktree, and its reason line would say "its brief says review" (`skills/dev-cycle/SKILL.md`, step 7). | Behaviour | Incorrect (medium confidence) | code-fact-check pass 2, r1 8b, r2 13a and 13b | for-author | — | Fixed (3988b61b) | The check runs from a gate checkout; the reason list has the case. |
+| A12 | "The merge goes ahead" on a skip, and the "departure ([3])" rule, had no exception for a criterion called wrong. | Behaviour | Mostly accurate | code-fact-check pass 2, r1 17, r2 11 | for-author | — | Fixed (3988b61b) | — |
+| A13 | The prompt and the research doc left out an outcome, a cap exception and three gate checks. | Docs | Mostly accurate | code-fact-check pass 2, r1 5, 7, 9, 11, r2 6 | for-author | — | Fixed (3988b61b) | — |
+| A14 | The owner's [2] promises a roadmap item that no answer step creates. | API Consistency | Inconsistent | api-consistency-reviewer pass 2 F1 | for-author | — | Fixed (3988b61b) | — |
 
 ---
 
@@ -44,6 +48,11 @@ None.
 | C7 | Evidence given as command output cannot be checked under the skill's Rules. | self-eval 2 | Advisory | for-author | — | Fixed |
 | C8 | A shortened read of the research doc looks like missing evidence. | self-eval 6 | Advisory | for-author | — | Fixed |
 | C9 | Step 10's `ok BRIEF BRANCH DIR` bullet holds several last-line wordings in one nested parenthesis. | self-eval 7 | Advisory | for-author | — | Deferred |
+| C10 | An owner answer that the claim doubts could be read as settling the doubt. | security-reviewer pass 2, 1 | Low | for-author | — | Fixed |
+| C11 | Work dropped at the last dispatch can start again with a count of 0. | security-reviewer pass 2, 2 | Low | for-author | — | Fixed |
+| C12 | A merge entry need not say that the unmet criterion was the owner's decision. | security-reviewer pass 2, 3 | Low | for-author | — | Fixed |
+| C13 | A ready brief at DISPATCHED 4 matched both the merge entry and the cap entry. | api-consistency-reviewer pass 2 F2 | Minor | for-author | — | Fixed |
+| C14 | A refusal on the same tip hid a failed claim from the loop. | api-consistency-reviewer pass 2 F3 | Informational | for-author | — | Fixed |
 
 ---
 
@@ -85,6 +94,7 @@ All findings' evidence resolved.
 | 1 | `skills/dev-cycle/SKILL.md:961-987` | A2, A3, A8, A9, C1, C2, C5 | distinct defects: A2 already states the missing order and its fix; the rest each name another condition |
 | 2 | `skills/dev-cycle/SKILL.md:999-1003` | A6, A10, C6 | distinct defects: what a failed claim does, what a bare [3] asks for, and whose decision it is |
 | 3 | `skills/dev-cycle/SKILL.md:1548-1569` | A7, C3, C4 | distinct defects: which line, whose words, and which briefs |
+| 4 | `skills/dev-cycle/SKILL.md:1004-1011` | A11, A12, C12 | distinct defects: where the check runs, which rule wins, and what the entry says |
 
 ---
 

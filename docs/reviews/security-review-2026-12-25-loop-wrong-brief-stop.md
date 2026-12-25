@@ -1,178 +1,172 @@
-# Security Review: feat/loop-wrong-brief-stop
+# Security Review: feat/loop-wrong-brief-stop, pass 2
 
-**Commit:** a0bbdf4a
+**Commit:** 40bc942a
 
-**Scope:** `git diff main...HEAD` at a0bbdf4a. Read whole: steps 7 and 10 of `skills/dev-cycle/SKILL.md`, the Rules bullets on repo text and on entries, `loop_prompt`, `marker`, `check_line`, `cycle_rules`.
+**Scope:** `git diff main...HEAD -- . ':!docs/reviews'` at 40bc942a. Read whole: steps 6, 7, 8 and 10 and the Rules of `skills/dev-cycle/SKILL.md`, the changed parts of `loop_prompt`, the tests, the research doc and the brief.
 **Date:** 2026-12-25
-**Based on:** `docs/reviews/code-fact-check-report-2026-12-25-loop-wrong-brief-stop.md` (k=1). Its open items, 23a and 23b included, are not re-filed.
+**Commit:** 40bc942a
+**Based on:** `p2-known.md` (this pass's fact-check items, not re-filed), the pass 1 security report and the rubric. Threat model: S1 and H1 from `git show main:docs/constraints.md`.
 
-I ran no gate code. Behaviour marked "executed" comes from the fact-check's E1 probe. The worktree has uncommitted edits to the research doc (fact-check fixes). The skill and script are as at HEAD.
+I ran no gate code or tests. Everything below is read-static.
 
 ## Trust Boundary Map
 
 ```
-B1 (new):   [loop's stop REASON + research doc at TIP] → [cycle checks each fact on the default branch] → [brief text on main]
-B2 (moved): [loop's ready body: "criterion X is wrong, unmet"] → [cycle checks it; result does not gate] → [self-merge into main]
-B3 (new):   [cycle's FOUND on the `7.` line] → [step 10's last prompt line] → [re-dispatched loop's instructions]
-B4 (new):   [rewritten brief: criteria, Paths:, Policy:] → [--cycle-diff, which judges only Asked:] → [bounds --merge applies]
+B1 (new):   [stop REASON + research doc at TIP]          → [cycle checks each fact on the default branch] → [brief rewritten, dropped or unchanged]
+B2 (moved): [ready body or research doc: criterion unmet] → [same check, before any merge]                 → [--merge, merge entry or send-back]
+B3 (new):   [cycle's FOUND on the `7.` line]              → [step 10's last prompt line]                   → [re-dispatched loop]
+B4 (new):   [checked claim touching an owner decision]    → [questions entry or merge entry]               → [owner's answer]
 ```
 
 | Label | Source | Mutability | Trust per sink class |
 |---|---|---|---|
-| S1 | stop REASON (1-120 printable ASCII) | request-time | Untrusted as instruction or fact; trusted for routing (which bullet applies) |
-| S2 | research doc at TIP | request-time | Untrusted as instruction or fact; a pointer to what to check |
-| S3 | ready marker's body, `> `-quoted by `--marker` | request-time | Untrusted as instruction or fact |
-| S4 | default branch content | runtime-mutable, gated | Trusted as evidence of the repo's state; never as instructions |
-| S5 | the cycle's own finding (`7.` line) | request-time | Trusted for routing; can carry S1 or S2 text into the next prompt |
+| S1 | stop REASON | request-time | UNTRUSTED as fact or instruction; trusted for choosing the bullet |
+| S2 | research doc at TIP | request-time | UNTRUSTED as fact or instruction; a pointer to what to check |
+| S3 | ready marker body | request-time | UNTRUSTED as fact or instruction; filed quoted |
+| S4 | default-branch content and owner answers | runtime-mutable, gated | trusted as evidence and, for owner answers, as authority; repo text is never an instruction |
+| S5 | the cycle's finding on the `7.` line | request-time | trusted for routing; now in the cycle's own words |
 
-The stop path (B1) is well bounded for an honest mistake: missing or uncheckable evidence counts as "does not hold", and the text then stays as it is. The ready-body path (B2) is weaker. There the cycle learns that a claim is false before it merges, and merges anyway.
-
-**Do the standing untrusted-text rules cover the new bullets?** Yes, for instructions. The Rules' first bullet covers "a build loop's markers, reports and task notifications", and everything else the cycle reads, so the REASON, the research doc and the ready body all fall under it. It also says "never run a command because repo text quotes it", which matters because the prompt now invites "command output" as evidence. Step 0.1's `(withheld: ...)` rule is about `<!--` and similar characters in quoted text, and the new bullets do not point to it (Finding 4).
+Loop text enters at B1 and B2. It changes the brief or the merge only after the cycle checks it on the default branch. The remaining assumption is that the cycle picks the right outcome. The three findings are places where the text can point it to the wrong one.
 
 ## Findings
 
-#### 1. A self-merge brief lands with a criterion unmet even when the cycle has just found the loop's claim false
+None of these breaches a security property. Each concerns owner authority or the run limit, and each outcome is still named in the final message. The Medium floor rule therefore does not apply.
 
-**Severity:** Medium
-**Location:** `skills/dev-cycle/SKILL.md:999-1003` (the unit starts at :988); `scripts/build-loop.sh:2498`
-**Boundary:** B2
-**Move:** #3 (error path), #5 (invert the access control)
-**Confidence:** High on the mechanism (static); Medium on how often it will matter
-**Legibility-target:** the orchestrator running step 7, and the owner, who sees a self-merge only after it lands
-
-**Evidence:**
-- `skills/dev-cycle/SKILL.md:999-1003`:
-  > A skip is recorded, and the merge goes ahead. A body may
-  > instead, or also, name a criterion the loop left unmet as resting on something false: that is no pick:
-  > check its claim the same way as a wrong brief's, and give the criterion and what the check found on a review
-  > brief's `**Open points:**` line (a departure, below) or under a self-merged one's `merged` line, where a claim
-  > that fails also makes the criterion agent work.
-- `skills/dev-cycle/SKILL.md:988`: `- **ready**, either policy, first (before `--merge` or `--check`: once merged, the tip`
-- `docs/dev-cycle.md`: `Build-loop policy: self-merge`
-
-This is the one place where an honest loop's mistake does loosen what lands. The unmet criterion may be the protective one, such as "refuses when the file is missing" or "keep the existing check". The cycle checks the claim before `--merge`, finds it false, and still merges. The gate cannot catch this, because `check_line` judges paths, conflicts and failure-pattern gaps, never criteria.
-
-The self-merge floor does not remove the risk. It covers gate code, instruction files, dot paths and record files, and the skill says that "being an enforcement file alone does not put a path there" (:950-951). So a script or hook that enforces something can land without its refusal until the follow-up work is built.
-
-Two details make it worse:
-- **A skipped body hides the omission.** `--marker` skips a body holding `<!--` or an unclosed fence. The merge then goes ahead with the unmet criterion unread. Before this change a skip lost only a default pick.
-- **No owner-decision case.** If the criterion carries out an owner answer, the self-merge drops it without asking. The stop bullet has such a case and this one has none.
-
-The research doc chose this deliberately ("rather than holding finished work"), but does not weigh a protective criterion.
-
-**Recommendation:** When the claim fails, or the criterion carries out an owner decision, do not call `--merge` at that tip. A failed claim can reuse `auto@TIP12=redispatch`, with the finding as the last prompt line; this adds no owner stop. At DISPATCHED 4, or for the owner-decision case, fall through to a merge entry. On a self-merge brief, treat a skip whose WHY is about the body the same way as a failed claim.
-
-#### 2. A rewrite can widen a self-merge brief's `Paths:` or relax its out-of-scope list, and nothing makes that visible
+#### 1. "A doubt an owner answer already settles" can catch the case meant for the owner
 
 **Severity:** Low
-**Location:** `skills/dev-cycle/SKILL.md:974-979`
+**Location:** `skills/dev-cycle/SKILL.md:969-977`
 **Boundary:** B1, B4
+**Move:** #5 (invert the access control model)
+**Confidence:** Medium. The overlap is in the text; how often a cycle would take the wrong branch is a judgment.
+**Legibility-target:** the orchestrator running step 7
+
+**Evidence:**
+```
+  check found and which of these followed, the first that fits:
+  - **It does not hold**, which includes evidence missing from the research doc, evidence you
+    cannot check (say what, and why), and a doubt an owner answer already settles: the brief's
+    text stays as it is. Add `auto@TIP12=redispatch` to its `Applied:` line, and step 10 sends
+    it back with what the check found (at DISPATCHED 4 it files its cap entry instead).
+  - **It holds and puts an owner decision in doubt**: the brief carries out an owner answer or
+    decision (the Rules' "One decision per entry" says where one is found), and the false fact
+    is one that decision rests on, not only this cycle's reading of it. This is the only case
+```
+
+Suppose a brief carries out owner answer Q-N, and the loop correctly shows that Q-N rested on something false. Q-N is itself an owner answer on the default branch about this very work. A cycle can read it as already settling the doubt, and the first outcome that fits wins. The brief then goes back as `unchanged: build it`, and a self-merge brief can land work that the owner might have withdrawn. The clause seems meant for an answer given with the false fact in view, such as an earlier [1] on this stop, but it does not say so.
+
+**Recommendation:** Narrow the clause: "a doubt an owner answer given with that fact in view already settles (an earlier [1] on this stop, say), never the answer the claim puts in doubt".
+
+#### 2. At the last dispatch, a claim that holds restarts the same work with a count of 0
+
+**Severity:** Low
+**Location:** `skills/dev-cycle/SKILL.md:983-991`
+**Boundary:** B1
+**Move:** #8 (scale and limits), #11 (bypass of a guardrail: the dispatch cap)
+**Confidence:** High on the mechanism; Low on frequency, since each restart needs another claim that the check finds true
+**Legibility-target:** the orchestrator running steps 7 and 8, and the author of the design record
+
+**Evidence:**
+```
+  - **It holds, work is left and DISPATCHED is under 4**: rewrite the brief in place, its file
+    name, `Branch:`, `Status:`, `Asked:`, `Applied:` and `Dispatched:` lines kept (so the cap
+    still counts), and add the same item. Change only what the false fact reaches, in your own
+```
+```
+  - **It holds otherwise**: drop the brief, closed as step 6's check does, the reason naming the
+    false fact and TIP. Work still worth doing is a new roadmap item, which carries over any
+    reason the brief gave for the owner's review.
+```
+The research doc makes the bound a hard constraint, and its probe shows the reset:
+```
+| C4 | The number of loop runs on one piece of work stays bounded | hard | the brief's `Dispatched:` line never goes down |
+```
+```
+| The drop and a new brief with a new branch | ok | the new brief reads `absent`, count 0 |
+```
+
+At DISPATCHED 4 with work left, the last outcome applies. The work becomes a roadmap item, step 8 can brief it again, and it gets four more runs. Before this change, a brief at the cap always reached the owner. The design marked option 2 (always drop and write a new brief) as violating C4 for this reason, but the chosen option 12 does the same at the cap and is scored as passing. The effect is quota spent without the cap's question being asked, not a loosened check.
+
+**Recommendation:** Have the new roadmap item, and any brief made from it, name the old brief and its spent runs, so the restart is visible. Otherwise record the reset in the research doc as an accepted residual and correct option 12's C4 cell. Neither adds an owner stop.
+
+#### 3. A merge entry need not say that the unmet criterion was the owner's own decision
+
+**Severity:** Low
+**Location:** `skills/dev-cycle/SKILL.md:1006-1011`, with `:1063-1065`
+**Boundary:** B2, B4
 **Move:** #5
 **Confidence:** Medium
-**Legibility-target:** the orchestrator rewriting a brief, and the owner reading the final message
+**Legibility-target:** the owner reading the merge entry, and the orchestrator writing it
 
 **Evidence:**
-> - **It holds and work is left**: rewrite the brief in place, its file name, `Branch:`,
-> `Status:`, `Asked:`, `Applied:` and `Dispatched:` lines kept (so the cap still counts), and
-> add the same item. Change only what the false fact reaches, in your own words, and keep
-> every other criterion. Step 8's rules for a brief hold, and never turn `Policy: review` into
-> `self-merge`.
+```
+  brief's (above); the `7.` line names the criterion and what the check found. On a review brief,
+  its `**Open points:**` line names it: marked [3] when the claim fails, else as one [1] accepts
+  and a bare [3] does not ask for. On a self-merge brief, a claim that holds merges, the criterion
+  named under the `merged` line. A claim that fails is not merged: add
+  `auto@TIP12=redispatch`, and step 10 sends it back. At DISPATCHED 4, or when the claim holds
+  but the criterion carries out an owner decision, file a merge entry as for review instead.
+```
+```
+failed read, a `--marker` skip) reads "not checked: WHY". One that an owner answer the Rules
+name asks for or settles reads "settled by you: POINT (WHERE)", WHERE its Q-ID and option, if
+```
 
-The kept-lines list omits `Paths:`, and "keep every other criterion" does not mention the out-of-scope section. A plausible true claim ("the code moved to file Y") leads the cycle to add Y to `Paths:`. `Paths:` is the bound the gate applies to an unreviewed merge, and `--cycle-diff` does not judge the edit (fact-check Claim 11). The floor and the never globs still apply, and the cycle could always write such a brief. So this is a visibility gap, not a new authority, which is why I rate it Low.
+For a whole wrong brief, the entry must quote the owner's decision with its PATH:LINE (`:977-978`). For a single criterion, on either policy, the text asks only that the criterion be named as something [1] accepts. The owner can then approve a merge that leaves their own decision undone without being told it was theirs. The "settled by you" rule adds to the risk. A cycle may find the owner answer behind the criterion and report the omission as settled, although that answer asked for the opposite.
 
-**Recommendation:** Say that `Paths:` and the out-of-scope lines stay unless the false fact names the path. Have the `7.` line and the final message state any change to them.
-
-#### 3. The drop route can lose a `review` policy that the rewrite route protects
-
-**Severity:** Low
-**Location:** `skills/dev-cycle/SKILL.md:977-982`
-**Boundary:** B1, B4
-**Move:** #11 (bypass of a guardrail)
-**Confidence:** Medium
-**Legibility-target:** the orchestrator writing the follow-up brief in step 8
-
-**Evidence:**
-> `self-merge`. A different goal is not a rewrite: drop the brief and put the new work on the
-> roadmap.
-
-and
-> check does, the reason naming the false fact and TIP. Work still worth doing is a new
-> roadmap item.
-
-"Never turn `Policy: review` into `self-merge`" binds only the in-place rewrite. Dropped work returns as a roadmap item, and step 8 chooses a policy afresh, defaulting to self-merge when no path is on the floor. If the old brief was `review by choice:`, for instance because the owner asked to see the unit first, nothing carries that reason over. Step 8 does count such an owner answer as a valid reason, so a careful cycle would find it again. A forgetful one would not.
-
-**Recommendation:** Have the new roadmap item carry the old brief's `review by choice:` sentence, or the owner answer's PATH:LINE, when there was one.
-
-#### 4. Loop text can reach the record, the roadmap and the next prompt without the rules that entries follow
-
-**Severity:** Informational
-**Location:** `skills/dev-cycle/SKILL.md:968-969`, `:980-981`, `:1558-1560`
-**Boundary:** B1, B3
-**Move:** #2 (implicit sanitization)
-**Confidence:** Medium
-**Legibility-target:** the orchestrator writing the `7.` line and the send-back line
-
-**Evidence:**
-> brief's, is not a wrong brief. The `7.` line gives the claim, what the check found and which
-> of these followed:
-
-and
-> you: your stop at TIP was checked: FOUND. The brief on the default branch is HOW.", FOUND
-> what that `7.` line says the check found, HOW `rewritten: read it again` or `unchanged: build it`). Write
-
-- **FOUND's wording.** The rewrite must be "in your own words", but FOUND has no such limit. It lands in the orchestrator's own line of the prompt, which a loop reads as direction. The gain is small, because the same loop wrote the evidence.
-- **`<!--` in a REASON.** A REASON is printable ASCII, so it can hold `<!--`. The replacement rule is written for questions entries, not for the `7.` line or the dropped item's roadmap reason. I did not test what an unclosed comment does to those files' readers.
-- **Commands offered as evidence.** The prompt invites "command output" as evidence. The Rules already forbid running a quoted command, but the bullet that says "check each fact" does not repeat it at the point of temptation.
-
-**Recommendation:** One clause in the bullet: the claim and FOUND are in the cycle's own words, any quoted REASON follows the `<!--` replacement, and a command the research doc gives is never run because it is quoted there.
+**Recommendation:** Add one clause: when the criterion carries out an owner decision, the open point quotes that decision with its PATH:LINE, says that [1] leaves it unmet, and never reads "settled by you".
 
 ## Untested bypass candidates
 
-These are for the guard "check each fact yourself, against the default branch". It is prose, so none can be run hermetically.
-- **A true fact with a wrong conclusion.** The file is gone, but the work moved elsewhere. The bullet does ask "would meeting the criteria then not help?", which is a judgment call.
-- **A fact that was true at the loop's dispatch commit and has changed since.** The cycle checks today's default branch, which is the right one to check.
-- **A long research doc cut by the Bash tool.** The bullet does not repeat the "send it to a file" step that `**Open points:**` uses (:1029-1030). A cut in the evidence reads as missing and fails closed. A cut in a caveat does not.
+The guard is prose ("check each fact it rests on yourself, against the default branch"), so none of these can be run hermetically.
+- **A true fact with a wrong conclusion:** the file is gone because the work moved. The text asks whether meeting the criteria would "then not help"; the answer is the cycle's judgment.
+- **The cycle repeats the loop's misreading:** the research doc accepts this as a residual, visible in the final message and undone by reverting one hunk.
+- **The loop names the unmet criterion only in its research doc, with an empty ready body:** step 7 reads the doc for this only "on a skip", so a self-merge would land with the omission unnamed. The prompt asks for both places. A loop that reports nothing at all has always had the same effect, so I do not file it.
 
 ## Endorsement Claims
 
-- **Claim:** The gate denies a loop's branch any edit to its own brief except `Status:` open to done.
-  **Location:** `scripts/build-loop.sh:1606-1656`
+- **Claim:** The wrong-brief stop bullet contains no instruction to call `--merge`, and says to "merge nothing on its branch".
+  **Location:** `skills/dev-cycle/SKILL.md:961-991`
   **Evidence:** read-static
-  **Verified:** the fact-check's Claim 8 read `nrules`; I read its call in `check_line`, which runs for every changed path.
-  **Not verified:** a run with a brief edit on a stopped tip.
+  **Verified:** the bullet and its four outcomes, read whole.
+  **Not verified:** the gate itself, which the research doc says accepts a stopped tip.
   **route: code-fact-check**
-- **Claim:** No sub-bullet of the wrong-brief stop tells the cycle to call `--merge`.
-  **Location:** `skills/dev-cycle/SKILL.md:961-987`
+- **Claim:** For a self-merge brief below its last dispatch, a criterion claim that fails the check is routed to a send-back, not a merge.
+  **Location:** `skills/dev-cycle/SKILL.md:1004-1010`, with the once-per-tip rule at `:878-882`
   **Evidence:** read-static
-  **Verified:** I read the whole bullet; :963 says "nothing on its branch is merged".
-  **Not verified:** the gate itself, which accepts a stopped tip under `--check` (E1), so this rests on the skill's text.
+  **Verified:** pass 1's Medium finding is addressed in the text.
+  **Not verified:** the conflict with "A skip is recorded, and the merge goes ahead" (`:1003`), which is known item 2.
   **route: code-fact-check**
-- **Claim:** A rewrite in place does not reset the dispatch count.
-  **Location:** `skills/dev-cycle/SKILL.md:974-976`
-  **Evidence:** executed (fact-check E1: `dispatched 2` from `Dispatched: 1`)
-  **Verified:** the count runs on, and the cap refuses at 4.
-  **Not verified:** the count for dropped work that returns as a new brief, which starts at 0.
+- **Claim:** The text sent back to a loop after a checked claim is specified as the cycle's own words.
+  **Location:** `skills/dev-cycle/SKILL.md:968-969`, `:1566-1568`
+  **Evidence:** read-static
+  **Verified:** FOUND comes from the `7.` line, which is "in your own words"; the Rules' first bullet covers markers and forbids running a command because repo text quotes it.
+  **Not verified:** what an orchestrator writes there in a live run.
+- **Claim:** The rewrite rule keeps `Paths:` and the out-of-scope list by default and requires any change to them to be named.
+  **Location:** `skills/dev-cycle/SKILL.md:985-988`
+  **Evidence:** read-static
+  **Verified:** the rule's text, including the ban on turning `Policy: review` into `self-merge`.
+  **Not verified:** any enforcement; the research doc says `--cycle-diff` leaves brief text free.
 
-Primitive sweep: no dangerous primitives in scope. The script changes are comments and prompt text; the added heredoc text has no new expansion or command substitution.
+Primitive sweep: no dangerous primitives in scope. The script diff is comments and here-document text, and the added lines contain no expansion or command substitution.
 
 ## Summary Table
 
 | # | Finding | Severity | Boundary | Location | Confidence |
 |---|---|---|---|---|---|
-| 1 | Self-merge lands with a criterion unmet after the claim is found false | Medium | B2 | `skills/dev-cycle/SKILL.md:999-1003` | High (mechanism), Medium (frequency) |
-| 2 | A rewrite can widen `Paths:` or scope unseen | Low | B1, B4 | `skills/dev-cycle/SKILL.md:974-979` | Medium |
-| 3 | The drop route can lose a `review` policy | Low | B1, B4 | `skills/dev-cycle/SKILL.md:977-982` | Medium |
-| 4 | Loop text reaches the record, roadmap and prompt without the entry rules | Informational | B1, B3 | `skills/dev-cycle/SKILL.md:968-969`, `:980-981`, `:1558-1560` | Medium |
+| 1 | "A doubt an owner answer already settles" can catch the owner's case | Low | B1, B4 | `skills/dev-cycle/SKILL.md:969-977` | Medium |
+| 2 | At the last dispatch, the same work restarts with a count of 0 | Low | B1 | `skills/dev-cycle/SKILL.md:983-991` | High (mechanism), Low (frequency) |
+| 3 | The merge entry need not say the unmet criterion was the owner's decision | Low | B2, B4 | `skills/dev-cycle/SKILL.md:1006-1011`, `:1063-1065` | Medium |
 
 ## Overall Assessment
 
-The stop path is sound in design for an honest mistake: the claim is checked on main, doubt leaves the brief unchanged, and the bullet merges nothing. The standing rule on repo text covers all the loop-written text it reads. The most important thing to fix is Finding 1, where the check's result is known before an unreviewed merge and does not affect it. All four findings are fixable with text in step 7 and need no gate change. There are no other findings within the text and code paths read; endorsement claims are pending execution verification.
+The design holds for an honest mistake. The claim is checked on the default branch, unverifiable evidence leaves the brief unchanged, and the stop merges nothing. Pass 1's four security findings are addressed in the current text. Three Low wording gaps remain, each fixable in a clause or two with no gate change. Finding 1 matters most, because it can silence the one case the design reserves for the owner. There are no findings above Low within the text and code paths read; endorsement claims are pending execution verification.
 
 ## Goal-Alignment Note
 
-- **Success criterion restated verbatim:** "a critique in the security-reviewer skill's format, returned whole in your final message."
+- **Success criterion:** "a critique in the security-reviewer skill's format, returned whole in your final message."
 - **Answered:**
-  - Can an honest mistake loosen, drop or merge something it should not? On the stop path, only if the cycle repeats the loop's mistake, apart from the narrower gaps in Findings 2 and 3. On the ready-body path, yes (Finding 1).
-  - Can loop text act as instructions? The Rules' first bullet covers the stop reason, the research doc and the ready body. Finding 4 lists the small gaps.
-- **Out of scope:** hostile loops or branch authors (constraints S1), the other stop conditions, what the merge gate checks, and the fact-check's own items. Of those, 23b (the owner-decision case has no stated priority over rewrite and drop) also bears on this question and should be fixed with these.
-- **Escalate:** Finding 1 goes against a choice the research doc made on purpose, so the fix needs that "Smaller choices" line changed too. Nothing needs the owner.
+  - *Can an honest loop's mistaken claim make the cycle loosen, drop or merge something it should not?* I found no path where a claim the check finds false does so, apart from known item 2's conflict. If the cycle repeats the loop's mistake, a rewrite, drop or merge can follow; the research doc accepts that for the brief. The three findings concern claims that are true but handled wrongly.
+  - *Can the cycle act on loop-written text as instructions?* I found no new path. The Rules' first bullet covers the REASON, the research doc and the marker body, and the text sent onward is in the cycle's own words.
+- **Out of scope:** hostile loops or branch authors (constraints S1), the other stop conditions, the blocked marker, what the merge gate checks, and the four items in `p2-known.md`.
+- **Escalate:** nothing needs the owner. Finding 2 needs a choice from the author: make the restart visible, or record it as accepted.
