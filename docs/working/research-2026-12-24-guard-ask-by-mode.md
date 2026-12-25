@@ -162,6 +162,8 @@ It prints the evidence and then one `RESULT` line:
 
 The command was run here against the fake API. In `bypassPermissions` it printed `LOST for .claude/skills/probe/SKILL.md`. In `default`, `acceptEdits` and `auto` (with no classifier) it printed `NOTHING LEARNED: another check refused the skill`. `HELD` was not produced by a run; its part of the script was tried on made-up records, with nine other cases.
 
+**Result, 2026-12-25 (added later; the owner's run, Q-538):** in `auto` on 2.1.358, logged in, with plain `claude -p`, it printed `NOTHING LEARNED: another check refused the skill`. The hook asked for both files and neither was written. The root file was refused for the hook's reason. The skill was refused by `safetyCheck`, not by `classifier` as in the `auto` row of section 2, which was measured with the classifier not reachable. [observed] Why the reason differs was not found. The case "the classifier approves and the hook asks" is still unproven, and `auto` stays on the asking list. Q-538 is closed on this result.
+
 ## 4. Design choice: what the guard should do
 
 Divergent design. Hard constraints from `docs/constraints.md`: H2 (a gate fails closed and says what it did not enforce), H3 (testable in the sandbox). H1 and H4 do not separate the options. Soft: S1 (friction in proportion to risk; no restriction whose bypass is already allowed), S5 (motive first; the status quo is a valid answer), S8 (small).
