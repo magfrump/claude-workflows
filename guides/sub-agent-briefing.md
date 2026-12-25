@@ -4,15 +4,20 @@ Reference for writing prompts to dispatched sub-agents. A sub-agent starts with 
 
 This is a standalone reference. Any orchestrator that dispatches sub-agents — including `code-review`, `draft-review`, `matrix-analysis`, and the `task-decomposition` and `codebase-onboarding` workflows — can cite it. Cross-references from those skills/workflows are intentionally deferred to a future round; the guide is usable on its own.
 
-## The five elements of a well-formed prompt
+## The six elements of a well-formed prompt
 
 Every sub-agent prompt should contain:
 
-1. **Goal preamble** — one sentence stating why the work matters and how the output will be used. This lets the sub-agent make judgment calls instead of mechanically following instructions.
+1. **Goal preamble** — one sentence stating why the work matters and how the output will be used. This lets the sub-agent make judgment calls instead of mechanically following instructions. Short one-off prompts need it too: "Which callers omit `timeout`? I'm about to make it required" gets a more useful answer than the question alone.
 2. **Exact paths** — files, directories, or commands to examine. Don't make the sub-agent search for them.
 3. **Specific questions** — numbered, falsifiable questions, not open-ended prompts like "how does this work?"
 4. **Output shape** — the form the answer takes ("table only, no prose", "one sentence per function", "conclusions first"). Without one, the sub-agent guesses at what you can act on.
 5. **Output destination** — where to write findings (specific file path, or section heading within an existing doc). If the sub-agent should report inline, say so.
+6. **Room to push back** — one line saying that "this brief looks wrong, because..." is an acceptable result. The sub-agent sees things you couldn't when you wrote the brief; without this line it tends to force an answer that fits the question. The line to paste:
+
+   > If this brief itself looks wrong (its premise is false, the question doesn't fit what you find, or its criteria conflict), say so in place of the answer, with your evidence. That is a complete and useful result. If only part of it is wrong, do the sound part and name the rest. Hard or tedious work doesn't make a brief wrong.
+
+When a report does push back, check its evidence before you send the brief again. If the evidence holds, fix or drop the brief; if it doesn't, send it back with what you found. Don't send the same brief with firmer wording.
 
 ## Worked example — well-formed prompt
 
@@ -29,6 +34,8 @@ Every sub-agent prompt should contain:
 > **Output:** Write findings to the **Auth** section of `docs/working/research-api-endpoint.md`. Keep each answer to 2–3 sentences. Cite specific file:line locations. Lead with the conclusion for each.
 >
 > **Do not:** modify any code, propose design changes, or investigate non-auth subsystems.
+>
+> **If this brief looks wrong:** for example, if each route does its own auth and there is no shared pipeline to follow, say so with file:line evidence in place of the answers; that is a complete result. If only one question doesn't fit, answer the others and name it. Hard or tedious work doesn't make the brief wrong.
 
 Why this works:
 - Goal preamble lets the sub-agent recognize when something it sees is structurally relevant vs. a red herring.
@@ -36,6 +43,7 @@ Why this works:
 - The stated shape (2–3 sentences per answer, conclusion first) forces the sub-agent to summarize, not paste code.
 - Output destination keeps the artifact in a known location for synthesis.
 - Explicit "do not" prevents scope creep, which is the most common failure mode of capable sub-agents.
+- Room to push back, tied to this brief's own premise, keeps the sub-agent from describing the nearest thing as if it were the pipeline you assumed.
 
 ## Anti-pattern catalog
 
@@ -95,9 +103,10 @@ Before dispatching a sub-agent, verify the prompt has:
 - [ ] **Specific questions** — numbered, with definite answers
 - [ ] **Output shape** — structural format, or "conclusions first"
 - [ ] **Output destination** — file path or "report inline"
+- [ ] **Room to push back** — says "this brief looks wrong, because..." is an acceptable result
 - [ ] **Do-not list** (optional) — scope guardrails for capable sub-agents prone to drift
 
-If any of the first five are missing, expect proportionally worse output.
+If any of the first six are missing, expect proportionally worse output.
 
 ## When to dispatch sub-agents at all
 
