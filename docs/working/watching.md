@@ -459,6 +459,7 @@ Does the `**Open points:**` line on merge entries tell the owner the truth, and 
 - **2026-12-24 (iteration 2026-12-25-0325 UTC):** Q-539 asks Q-537's question again, because the cycle had filed it under the wrong name; it counts once with Q-537, so still 9 of 10.
 - **2026-12-24 (iteration 2026-12-25-0454 UTC):** Q-539 is answered [1], counted with Q-537. A tenth, Q-541, carries the line and is open.
 - **2026-12-24 (iteration 2026-12-25-0458 UTC):** Q-542 carries the line too and is open.
+- **2026-12-24 (iteration 2026-12-25-0536 UTC):** Q-541 and Q-542 are answered, each [1]: with Q-537 and Q-539 as one, 11 answered entries carry the line, so the ten it waits for are in. The reading is made at the next weekly digest, as the condition says.
 
 ### Q-520 · subagent-refusal-after-release
 **Needs:** deferred · **Opened:** 2026-12-23 · **Status:** OPEN
@@ -515,6 +516,7 @@ A month after the release, do build loops judge their work by the installed revi
 - **Condition:** 30 days after an image whose `commit=` line is 528c71bc or later first ran here (release entry Q-528). The cycle runs the script itself, in the container.
 - **Met** when the script has been run and read. Before the change: rules file 76 from a checkout and 65 installed; drift check 60 and 11.
 - **Interim:** nothing waits on it.
+- **2026-12-24 (iteration 2026-12-25-0536 UTC):** one more script to run at the same time: the one in "For the dev cycle" of `docs/working/research-2026-12-24-loops-follow-installed-workflows.md`, which counts loops that read a workflow file from a checkout. It needs an image whose `commit=` line is cac6033e or later. Met only when both have been run and read.
 
 ### Q-535 · scratch-pass-and-hook-removal-after-release
 **Needs:** deferred · **Opened:** 2026-12-24 · **Status:** OPEN
@@ -526,6 +528,7 @@ In a container started from the next release, do scratch files pass the write gu
 - **Met,** both: (1) fed a Write of `AGENTS.md` in a session's own scratch folder, with that session marked as web-tainted, the image's guard says nothing, and for the same name in another folder it asks; (2) `jq '[.hooks[][]?.hooks[]? | .command // "" | select(contains("auto-approve"))] | length'` on the user settings file prints 0, and `command -v shfmt` finds nothing. An entry that stayed: the guide's last bullet (`guides/bare-host-hook-wiring.md`) says why, and the owner deletes it by hand.
 - **Interim:** nothing waits on it.
 - **2026-12-24 (iteration 2026-12-25-0458 UTC):** the call this check feeds the guard has to name a permission mode, `"permission_mode":"default"`. Once Q-542 is merged and released, the guard refuses a call that names none, and that is not a fault. In that image, also expect "deny" with `bypassPermissions` and "ask" with `auto` for the file outside scratch.
+- **2026-12-24 (iteration 2026-12-25-0536 UTC):** Q-542 merged at 84b5b1c1, so the line above applies to an image from 84b5b1c1 or later.
 
 ### Q-536 · decision-block-after-trim
 **Needs:** trigger · **Opened:** 2026-12-24 · **Status:** OPEN
