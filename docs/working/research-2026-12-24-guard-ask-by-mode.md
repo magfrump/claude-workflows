@@ -97,7 +97,7 @@ So Claude Code's own check comes first there, and in `bypassPermissions`, which 
 
 So the case that matters, "the classifier approves and the hook asks", could not be produced. In both stand-ins the skill was refused for the classifier's reason and the root file prompted for the hook's.
 
-**What the records show.** Transcripts were replayed through the guard as it is on this branch, for the 6 sessions that fetched a page and only for calls after the first fetch. The replay used a stand-in session id and did not mark subagents, so it counts what the guard of those days could ask about, not what today's would. It answers "ask" for 74 calls, all on 2.1.336 to 2.1.356. [observed]
+**What the records show.** Transcripts were replayed through this branch's guard, for the 6 sessions that fetched a page and only for calls after the first fetch. The replay used a stand-in session id and did not mark subagents, so it leaves out two of the guard's rules, the own-scratch pass and the refusal of a subagent's Bash; with them the asks are gone (section 4). Without them it answers "ask" for 74 calls, all on 2.1.336 to 2.1.356. [observed]
 
 | Recorded call | Count | What happened |
 |---|---|---|
