@@ -10,7 +10,7 @@ Commit: 6a59b57e
 **Total claims checked:** 24
 **Summary:** 20 verified, 2 mostly accurate, 0 stale, 1 incorrect, 1 unverifiable
 
-Merged from the three replicate reports beside this file, most severe verdict first. Each section is carried from one replicate; the other replicates' scope lines are in its annotations.
+Merged from the three replicate reports beside this file, most severe verdict first. Each section is carried from one replicate; the other replicates' scope lines are in its annotations. Claim numbers inside a carried section or an annotation are that replicate's own, not this report's. Replicate 1's header counts 18 claims (15 verified); its body has 19 entries, 16 of them verified.
 
 ---
 
