@@ -39,10 +39,17 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   what remains here is the first live `--probe` run.
   2026-11-18: the run-or-refuse question now waits on watch Q-301 (`docs/working/watching.md`), not Q-278.
   2026-12-14: Q-267's sandbox was rolled back (7caea26d, decision-log row 88), so the live `--probe` run waits on watches Q-301 and Q-161 (bwrap's return). Held.
+- **Agent: shorter global instructions, for the owner's own review** (filed 2026-12-25, step 6).
+  Motive: the owner asked for it in session on 2026-12-25. The instructions every session and
+  subagent loads are about 39 KB; the draft is about 12.5 KB, with the detail moved to guides.
+  It is an exception, the owner's, to Q-456 [1] (measure before cutting instructions), recorded
+  as a decision-log row on the branch. Built by hand on `feat/slim-global-instructions`
+  (4c6fcff7); its first review pass is running. First step: finish that review loop and the
+  full check, then tell the owner it is ready to read. It merges only on the owner's approval.
 
 ## In flight
 
-Nothing (2026-12-24).
+Nothing (2026-12-25).
 
 ## Next
 
