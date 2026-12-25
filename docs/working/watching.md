@@ -237,6 +237,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-24 (iteration 2026-12-24-2144 UTC):** `scanned 587faf6f50f3ca70ef0e73d9fd494aef9aaad3bd..07173485b205ec262b612b75c147465c4ddac816 commits=64 missing=0 next-cursor=07173485b205ec262b612b75c147465c4ddac816`. It also printed the note that the hook's patterns differ between the cursor and the tip, expected once after 490642fb. Not met.
 - **2026-12-24 (iteration 2026-12-24-2227 UTC):** `scanned 07173485b205ec262b612b75c147465c4ddac816..ac85a317ceff97bf82327c686e68f7f77857a628 commits=5 missing=0 next-cursor=ac85a317ceff97bf82327c686e68f7f77857a628`. Not met.
 - **2026-12-24 (iteration 2026-12-24-2352 UTC):** `scanned ac85a317ceff97bf82327c686e68f7f77857a628..e526ac9254c4db53397380bb08f745e7abf35a5a commits=45 missing=0 next-cursor=e526ac9254c4db53397380bb08f745e7abf35a5a`. Not met.
+- **2026-12-24 (iteration 2026-12-25-0322 UTC):** `scanned e526ac9254c4db53397380bb08f745e7abf35a5a..b9d51dc8fe2acb8c4a6bd89fe803e6991e1f77f4 commits=12 missing=0 next-cursor=b9d51dc8fe2acb8c4a6bd89fe803e6991e1f77f4`. Not met.
 
 ### Q-413 · approval-carry-build-trigger
 **Needs:** trigger · **Opened:** 2026-12-02 · **Status:** OPEN
@@ -301,6 +302,7 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-24 (iteration 2026-12-24-2144 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. No new pair. Not met.
 - **2026-12-24 (iteration 2026-12-24-2227 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. No new pair. Not met.
 - **2026-12-24 (iteration 2026-12-24-2352 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. No new pair. Not met.
+- **2026-12-24 (iteration 2026-12-25-0322 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. No new pair. Not met.
 
 ### Q-446 · merge-approval-revisit-3
 **Needs:** trigger · **Opened:** 2026-12-09 · **Status:** OPEN
@@ -448,6 +450,7 @@ Does the `**Open points:**` line on merge entries tell the owner the truth, and 
 - **2026-12-24 (iteration 2026-12-24-2144 UTC):** the five entries of the line above are answered, each [1]; none said "none that the record shows". A sixth, Q-532, carries the line and is open. 5 of 10.
 - **2026-12-24 (iteration 2026-12-24-2227 UTC):** a seventh entry, Q-533, carries the line and is open. Still 5 of 10 answered.
 - **2026-12-24 (iteration 2026-12-24-2352 UTC):** Q-532, Q-533 and Q-534 are answered, each [1]: 8 of 10. A ninth, Q-537, carries the line and is open.
+- **2026-12-24 (iteration 2026-12-25-0322 UTC):** Q-537 is answered [1]: 9 of 10.
 
 ### Q-520 · subagent-refusal-after-release
 **Needs:** deferred · **Opened:** 2026-12-23 · **Status:** OPEN

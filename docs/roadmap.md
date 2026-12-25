@@ -47,17 +47,10 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   the owner's, so the brief leaves that text alone or files a question. First step: a brief, once Q-537 is answered (same
   files). It also adds the failure-pattern entry drafted in `docs/working/research-2026-12-23-review-briefs-installed-skills.md`.
   Costs: `docs/working/research-2026-12-24-loop-prompt-installed-rubric.md` (on its branch), "The router skills".
-- **Agent: the write guard refuses where its question is known to be lost** (filed 2026-12-24, step 7).
-  Motive: in `bypassPermissions` mode the guard asks and a file under `.claude/` is written anyway (Claude Code 2.1.358;
-  `docs/working/research-2026-12-24-guard-ask-by-mode.md`, repeated by the cycle), so the gate fails open there (constraint H2). No session
-  on record here uses that mode, so it is not urgent. The change: refuse, in place of asking, when the mode is missing or is
-  not `default`, `acceptEdits`, `dontAsk`, `plan` or `auto`. The same unit corrects the texts that say a hook's ask
-  overrides a deny rule (issue #39344), which is not true of 2.1.358. Criteria: sections 5 and 6 of that study. First
-  step: a brief, `Policy: review`. Held until the install in Q-528 is done (its probe restarts the container and would end
-  the build); it uses the answer to Q-538 (does the question reach the owner in `auto`?) if there is one by then.
 
 ## In flight
 
+- **Agent: the write guard refuses where its question is known to be lost**: `docs/working/briefs/2026-12-24-guard-refuse-by-mode.md` (review: an enforcement hook). In `bypassPermissions` mode the guard asks and the file is written anyway, so it should refuse there and in any mode it does not know. Not urgent: no session on record here uses that mode. From Now.
 - **Agent: the build loop's prompt and two workflows point at the installed review rules**: `docs/working/briefs/2026-12-24-loop-prompt-installed-rubric.md` (review: gate code and `workflows/`). A loop reads the rules that judge its work from a copy its branch cannot edit (constraint H1). From Next 3.
 
 ## Next
