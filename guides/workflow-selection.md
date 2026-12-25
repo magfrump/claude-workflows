@@ -6,7 +6,7 @@ A prescriptive decision tree for choosing the right workflow given a task type. 
 
 ## Quick-Start Decision Tree
 
-Evaluate triggers top-to-bottom. Take the **first match**; if none match, default to RPI.
+Evaluate triggers top-to-bottom. Take the **first match**; if none match and the task is non-trivial, default to RPI.
 
 ```
 Is this a brand-new or unfamiliar codebase?
@@ -51,7 +51,11 @@ Planning, running, or analyzing a usability test?
 
 High-throughput multi-branch development with async review?
   YES → branch-strategy
-  NO  → research-plan-implement (the default)
+  NO  ↓
+
+Did the user ask for a maintenance or planning pass over the repo?
+  YES → the dev-cycle skill
+  NO  → research-plan-implement (the default for a non-trivial task)
 ```
 
 ### Debugging defaults (not a separate workflow)

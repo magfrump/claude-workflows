@@ -1,187 +1,190 @@
-Commit: 4c6fcff7
+Commit: 6fd504cc
 
-# Tech Debt Triage: slimmed global instructions
+# Tech Debt Triage: feat/slim-global-instructions, confirming pass
 
-`git rev-parse HEAD` matches. Advisory only. I ran no test suites. Sizes, skill sets and entry counts come from read-only git and Python commands.
-
-**Overall:** the change pays down more debt than it adds. Always-loaded text falls from 39,237 to 12,577 bytes. The section that grew fastest moves to a guide read on demand. Three small fixes belong in this branch: a size ceiling, a health-check warning that will now print on every run, and three stale pointers. One item is worth filing: nothing can currently show whether sessions open the new guides.
+HEAD is 6fd504cc. I read the diff, the new global file, the map, the fact-check and the affected guides and check code. I ran no tests. The branch removes more debt than it adds. One item (D1) is worth fixing before the merge; none blocks it.
 
 ## Triage Summary
 
-| # | Debt item | Carrying cost | Cost of deferral | Fix cost | Urgency | Recommendation |
-|---|---|:---:|---|:---:|---|---|
-| D1 | Nothing stops the file growing back | Low today | about +1.1 KB per week at the Sept-Nov rate; near 0 since | Under an hour | Next few rule additions | Fix now |
-| D2 | Health check now warns on every run | Medium | +2 standing skill warnings per run | Under an hour | First health check after merge | Fix now |
-| D3 | Three pointers name the old home of the question rules | Low | +0 (inert) | Minutes | Next edit to the "Running questions" stub | Fix now |
-| D4 | Question rules depend on opening a guide, and nothing records whether it was opened | Medium | +1 unchecked entry per question filed | Hours | Two-week watch window after release | Fix opportunistically (file) |
-| D5 | AGENTS.md and GEMINI.md keep the old, longer wording | Low | +1 differing rule per meaning change | Hours | Another agent used regularly | Carry intentionally (accept) |
+| # | Debt item | Carrying | Deferral | Failure cost | Fix cost | Urgency | Recommendation |
+|---|---|:---:|:---:|:---:|:---:|:---:|---|
+| D1 | The owner's two choices are recorded only in the map | Low | +0, inert | | Minutes | At merge | Fix now |
+| D2 | The routing table is held in two places, and the guide lacks row 12 | Medium | +1 guide edit per routing change | | Minutes to add the row | None | Fix opportunistically (file) |
+| D3 | The 15,000-byte limit leaves 1,927 bytes | Low | At most about +160 bytes per day; 0 since early November | | Minutes each time | When the test fails | Carry intentionally (accept) |
+| D4 | The closing rule and a few question rules are stated twice | Low | +0, inert | | Minutes | None | Carry intentionally (accept) |
+| D5 | The map's lifespan | Low | +0, inert | | None | None | Carry intentionally (accept) |
 
 ---
 
-## D1: Nothing stops the file growing back
+## D1: The owner's two choices are recorded only in the map
 
-**Location:** `global-instructions/CLAUDE.md`; `test/agents-gemini-sync.bats`; `docs/constraints.md:16` (S2)
-**Nature:** missing guard
-**Cost of Deferral:** `+1.1 KB per week` at the September-November rate. Growth has been about zero since 2026-11-06, so this is a risk, not a trend.
+**Location:** `docs/working/rule-map-2026-12-25-slim-global-instructions.md:7-12`
+**Nature:** documentation; decision state kept in a review aid
+**Cost of Deferral:** +0, inert, but the prompt to answer goes away at merge
 **Legibility-target:** for-author
+
+**Evidence:**
+- Map `:9`: "Each has an interim, so the branch is complete as it stands."
+- Map `:12`: "Recommended: yes", for a change to `docs/dev-cycle.md`, where line 11 still reads `Self-merge never: workflows/`.
+- `docs/decisions/log.md:121` (row 98) mentions neither the push permission nor the never line.
+- `docs/roadmap.md:49-50` lists what to do at merge: close two Ideas. It doesn't mention the choices.
+- I found no entry for either in `docs/working/questions.md` or `watching.md`.
 
 ### Carrying Cost: Low
-- The file grew from 30,343 bytes (2026-09-11) to 39,240 (2026-11-06) over about 30 commits, most adding under 1 KB.
-- About two thirds of that growth (5,936 of 8,897 bytes) was the "Running questions document" section. It now lives in a guide, which removes the main growth source.
-- Constraint S2 limits one change to "about 30 lines" of always-loaded context. It sets no total, so a series of small additions passes.
-- The existing test on this file blocks `@` imports only. `docs/decisions/log.md` row 98 states the new size but no ceiling.
+If the owner approves the merge without answering, both interims become permanent. "Never the default branch" becomes a standing rule with no decision-log line. Build loops can keep changing `guides/owner-questions.md`, against the map's own recommendation.
 
 ### Fix Cost
-- **Scope:** localized, one test beside the import check.
-- **Effort:** under an hour.
-- **Risk:** low. A tight limit would block legitimate edits.
-- **Incremental?** Yes.
+- **Scope:** localized; one roadmap sentence, plus a clause in row 98 once answered
+- **Effort:** minutes
+- **Risk:** low
+- **Incremental?** yes
 
 ### Urgency Triggers
-- The next few rules added after an incident.
+- The merge itself.
 
 ### Recommendation
 **Recommendation:** Fix now
 
-Add a test that fails above 15,000 bytes. That is the roadmap's own target (`docs/roadmap.md:132`, "Target under 15 KB") and leaves about 2.4 KB of room. The failure message should say to move detail to a guide, or raise the number with a reason. This pins size, not wording, so ordinary edits stay cheap.
+Add to the roadmap item's merge steps: "record the owner's answers to the map's two choices in row 98, and change the never line if they say yes". If either is unanswered at merge, file it as its own question entry. This is a proposal for the orchestrator. It doesn't reopen the choices.
 
 ---
 
-## D2: The health check now warns on every run
+## D2: The routing table is held in two places, and the guide lacks row 12
 
-**Location:** `scripts/health-check.sh:1227-1252` (`check_md_semantic_divergence`)
-**Nature:** a check whose premise this change invalidates
-**Cost of Deferral:** `+2 standing skill warnings per health-check run`, plus the closing "may drift silently" line
+**Location:** `global-instructions/CLAUDE.md:11-26`; `guides/workflow-selection.md:7-55`
+**Nature:** duplication
+**Cost of Deferral:** +1 guide edit per routing change
 **Legibility-target:** for-author
 
-### Carrying Cost: Medium
-- The check compares the skills named in the global file with those in AGENTS.md and GEMINI.md.
-- On `main` the sets match, so it reports no divergence.
-- At HEAD, 13 skills are named only in the sibling files: `ai-personas-critique`, `code-fact-check`, `cowen-critique`, `dependency-upgrade`, `design-space-situating`, `draft-review`, `fact-check`, `matrix-analysis`, `self-eval`, `tech-debt-triage`, `test-strategy`, `what-if-analysis`, `yglesias-critique`.
-- I reproduced this by applying the check's matching rule to both versions. I did not run the script itself.
-- The warnings do not fail the check. But the dev-cycle skill says "A warning printed on every run… is a bug, not noise to live with: fix it or file it as agent work" (`skills/dev-cycle/SKILL.md:545`). Merging as is creates a work item for the next cycle, and a real mismatch would be hidden among the 13.
-
-### Fix Cost
-- **Scope:** localized, one script and possibly its test (`test/scripts/health-check.bats`, near line 861).
-- **Effort:** under an hour.
-- **Risk:** low. Keep the opposite direction (named in the global file, missing from a sibling), which still finds real drift.
-- **Incremental?** Yes.
-
-### Urgency Triggers
-- The first health check after merge.
-
-### Recommendation
-**Recommendation:** Fix now
-
-Remove the "in the sibling but not in the global file" skill comparison, with a comment that the global file now omits skills on purpose. Prefer that to an allowlist of 13 names, which would need upkeep. Do not put the skill names back in the global file to quiet it.
-
----
-
-## D3: Three pointers name the old home of the question rules
-
-**Location:** `skills/dev-cycle/SKILL.md:124` and `:608`; `skills/code-review/references/chat-synthesis.md:79-80`
-**Nature:** stale references (fact-check Claims 29 and 30)
-**Cost of Deferral:** `+0 — inert`
-**Legibility-target:** for-author
-
-### Carrying Cost: Low
-- Line 124 still works in two hops, through the stub in the global file.
-- Line 608 cites a rule that is no longer there. It restates the rule inline, so behaviour holds.
-- The dev-cycle skill files most question entries, so it is the reader that most needs the direct path.
-
-### Fix Cost
-- **Scope:** three one-line edits.
-- **Effort:** minutes.
-- **Risk:** low. `skills/dev-cycle/` matches `GATE_CODE` (`scripts/lib/dev-cycle-read.sh:1065`), so a later separate fix could not self-merge and would need its own owner approval.
-- **Incremental?** Yes.
-
-### Urgency Triggers
-- Someone renames or shortens the "Running questions document" stub.
-
-### Recommendation
-**Recommendation:** Fix now
-
-The owner is already reviewing this branch, so fixing it here avoids a second approval for three lines. Point all three at `guides/owner-questions.md`. Leave the "Gloss every reference" pointers alone; that rule stayed in the global file.
-
----
-
-## D4: Question rules depend on opening a guide, and nothing records whether it was opened
-
-**Location:** `global-instructions/CLAUDE.md:115`; `guides/owner-questions.md`; `hooks/log-usage.sh:58-73`; `scripts/questions.sh`
-**Nature:** a rule moved from always present to read on demand, with no measurement
-**Cost of Deferral:** `+1 unchecked entry per question filed`
-**Legibility-target:** for-orchestrator-synthesis
+**Evidence:**
+- `global-instructions/CLAUDE.md:11` now sends readers to the guide "For close calls".
+- `global-instructions/CLAUDE.md:26` has row 12, the `dev-cycle` skill. The guide's tree ends at `branch-strategy` (`:52-54`), and `dev-cycle` appears nowhere in the guide.
+- The gap is on main too, so this branch did not cause it. The branch did have to edit both copies for row 9 (guide `:44`).
+- `guides/workflow-selection.md:5` limits the harm: "If this guide and CLAUDE.md conflict, CLAUDE.md wins."
+- I found no test or script that compares the two.
 
 ### Carrying Cost: Medium
-- The pointer is well written: bold, with a clear trigger ("Before you write, answer or close an entry").
-- If a session skips it, little catches the miss. The fact-check showed that an entry with no options table passes `questions.sh check`.
-- The usage hook logs reads under `skills/`, `workflows/` and `commands/`, but not `guides/`. "Rules nobody opens" is the main way this change could fail, and the usage log cannot show it.
-- Row 98's revisit condition includes "if question entries arrive without their options table". The dev cycle prints that trigger, but someone must inspect entries by hand to know it fired.
-- The baseline is good. Of 401 archived `you: judgment` entries, 14 have no numbered options table by a simple pattern match, some of them early or machine-filed. A rise would be visible if counted.
+The copies have already diverged, and the branch makes the guide more prominent. The practical effect is small. A session reads the global table first, and "run the dev cycle" is not a close call.
 
 ### Fix Cost
-- **Scope:** one or two scripts and their tests.
-- **Effort:** hours.
-- **Risk:** low to medium. `questions.sh` is gate code. A new check should warn, not fail, and only on open entries.
-- **Incremental?** Yes, in this order of value:
-  1. `questions.sh check` warns when an open `you: judgment` entry has no options table.
-  2. `questions.sh next-id` prints the guide's path to stderr. Writers are told to run it for each new ID, so the pointer arrives when needed (constraint S4).
-  3. `log-usage.sh` records reads under `guides/`.
+- **Scope:** localized; one branch in the guide's tree
+- **Effort:** minutes. Replacing the guide's tree with a pointer to the table would end the duplication, but the tree keeps recognition cues that the global file dropped, such as "bug list, feedback batch" (`:16`).
+- **Risk:** low
+- **Incremental?** yes
 
 ### Urgency Triggers
-- The rule map's two-week watch period, which starts at the release that installs this file.
-- The first owner question that arrives without a table.
+- The next row added, removed or reordered in the global table.
 
 ### Recommendation
 **Recommendation:** Fix opportunistically
 
-File it as one roadmap item, ideally landed before or with that release so the watch period has data. It should not hold this branch: a revert is cheap, and D3 gives the main writer a direct path. The other moved text (workflow composition, plugin list) needs no such guard, because skill descriptions still load in every session.
+File it, or add the missing row if the guide is being edited for the accepted fixes anyway. A sync test isn't worth its upkeep while the guide yields to the global file.
 
 ---
 
-## D5: AGENTS.md and GEMINI.md keep the old, longer wording
+## D3: The 15,000-byte limit leaves 1,927 bytes
 
-**Location:** `AGENTS.md`, `GEMINI.md` (about 9 KB each)
-**Nature:** duplicated rules, now worded differently
-**Cost of Deferral:** `+1 differing rule per meaning change`. Pure rewording costs nothing.
-**Legibility-target:** for-author
+**Location:** `test/agents-gemini-sync.bats:123-148`
+**Nature:** testing; a limit that will need a decision when reached
+**Cost of Deferral:** at most about +160 bytes per day, the rate from 2026-09-11 to 2026-11-06 (30,343 to 39,240 bytes, from the fact-check). Growth since then is about zero: main is at 39,237.
+**Legibility-target:** for-orchestrator-synthesis
+
+**Evidence:**
+- The file is 13,073 bytes.
+- Pass 1's fixes added 473 bytes (12,600 at 24b8a144).
+- The failure message gives both ways out: "move detail to a guide, or raise the limit here and say why in the commit" (`:130-131`).
 
 ### Carrying Cost: Low
-- Context Packing, commit triggers, skill routing and Shared Thoughts were near-copies. The siblings now hold the long form and the global file the short one.
-- Some differences are in meaning. The siblings say to check whether a full `code-review` fits better, and the global file no longer does (fact-check U2). They also tie `code-review` to a PR, where the global file adds a branch about to merge.
-- Claude Code does not normally load either file here, so no session sees conflicting rules. A test keeps the two siblings identical to each other.
+At the old peak rate the room lasts about 12 days; at the recent rate it lasts indefinitely. Hitting the limit is what the test is for. The number is stated in the test and in row 98, so raising it leaves row 98 as history, which is normal for the log.
 
 ### Fix Cost
-- **Scope:** two files.
-- **Effort:** hours, mostly deciding what other agents need.
-- **Risk:** low. Shortening them would weaken guidance for agents without skill descriptions or hooks.
-- **Incremental?** Yes.
+- **Scope:** localized
+- **Effort:** minutes, each time it is reached
+- **Risk:** low; raising it by habit would defeat it
+- **Incremental?** yes
 
 ### Urgency Triggers
-- Another agent (Copilot, Cursor, Gemini) comes into regular use on the owner's repos.
+- The limit raised twice without anything moving out.
 
 ### Recommendation
 **Recommendation:** Carry intentionally
 
-The longer text suits agents that lack the skill layer. One sentence in row 98 saying the siblings were left long on purpose would stop a later session from "fixing" it.
+It replaces unnoticed growth with a visible choice. The one-direction skill check (`scripts/health-check.sh:1227-1241`) also lowers upkeep: it removes a warning that would print on every run, and its test uses a fixture, so routine skill changes won't break it.
 
 ---
 
-## Checked, no action needed
+## D4: The closing rule and a few question rules are stated twice
 
-- **Tests that pin wording:** only one pins prose in this file, `test/questions-doc.bats:1058`, on the "Gloss every reference" bullet name. That is cheap and justified, because three pointers use the name. The health check compares H2 headings and workflow names, not sentences. I would not add tests for the other kept headings.
-- **Duplication between the stub and `guides/owner-questions.md`:** three short facts appear in both (what the file holds, run `check`, a bare `[2]` is complete). They help a session that never opens the guide. Accept.
+**Location:** `global-instructions/CLAUDE.md:115-117`; `guides/owner-questions.md:7`, `:42-45`, `:51`, `:54`
+**Nature:** deliberate duplication
+**Cost of Deferral:** +0, inert
+**Legibility-target:** for-orchestrator-synthesis
+
+**Evidence:**
+- Global `:117`: "if its closing condition names something to be observed, it stays open until someone has observed it".
+- Guide `:51`: "if it asks to see something, it stays open until someone has seen it".
+- Also in both: what belongs in the questions doc, running `check`, and a bare `[2]` being a complete instruction.
+
+### Carrying Cost: Low
+The copies agree today. The global ones are short and point to the guide. The drift risk is one-sided: under the interim a build loop can change the guide but not the global file. Answering "yes" to choice 2 mostly closes that.
+
+### Fix Cost
+- **Scope:** localized
+- **Effort:** minutes
+- **Risk:** medium; removing the global sentence would undo a fix from pass 1
+- **Incremental?** yes
+
+### Urgency Triggers
+- A change to the guide's closing or answering rules.
+
+### Recommendation
+**Recommendation:** Carry intentionally
+
+The repeated sentence protects the one rule whose breach does real harm.
+
+---
+
+## D5: The map's lifespan
+
+**Location:** `docs/working/rule-map-2026-12-25-slim-global-instructions.md`
+**Nature:** documentation with a short useful life
+**Cost of Deferral:** +0, inert
+**Legibility-target:** for-orchestrator-synthesis
+
+**Evidence:**
+- Its line numbers are pinned to a commit: "Old line numbers refer to the file at b73ac8a7" (`:3`). They won't go stale.
+- Row 98 cites it as its full record.
+- Its "Signs to watch for in the first two weeks" (`:79`) have no watch entry. Row 98's "Revisit if sessions start missing a workflow, or if question entries arrive without their options table" covers most of them, and the dev cycle prints every decision-log row that mentions revisiting (`skills/dev-cycle/SKILL.md:624-627`).
+
+### Carrying Cost: Low
+After the merge it is dated history. Its present-tense lines, such as "about 13 KB", describe that date.
+
+### Fix Cost
+- **Scope:** none needed
+- **Effort:** none
+- **Risk:** low; deleting it would break row 98's link
+- **Incremental?** yes
+
+### Urgency Triggers
+- None identified, once D1 moves the two choices out of it.
+
+### Recommendation
+**Recommendation:** Carry intentionally
+
+Keep it unmaintained as the record of the change.
+
+---
+
+## Debt this branch removes
+- About 26 KB loaded into every session and subagent (39,237 to 13,073 bytes).
+- The three "until clean" phrases that contradicted the review loop's other exits (`docs/roadmap.md:526`).
+- A second full copy of the batch procedure, which now lives in `workflows/parallel-worktrees.md`.
 
 ## Recommended Order
-
-1. In this branch: D1, D2, D3. All are small, and D2 otherwise becomes work for the next cycle.
-2. File D4 on the roadmap, aimed at the release that installs this file.
-3. When this lands, close or update two roadmap ideas it overtakes: `docs/roadmap.md:132` (trim this file) and `:516` (the "until clean" phrases in the same file). Left open, they could be briefed again.
+D1 before the merge. D2 with any edit to that guide, otherwise filed. D3, D4 and D5 need nothing.
 
 ## Goal-Alignment Note
-
-- **Success criterion:** each item has its cost to carry, cost to fix, when it turns urgent, and a recommendation of fix now, file, or accept, limited to items that would change what the owner or author does.
-- **Answered:** all four questions. Duplicated rules: D5 and the stub note. Rules that depend on opening a guide: D3 and D4. Growing back: D1. Tests that pin wording: no problem found. D2 was not asked about directly.
-- **Mapping to the requested labels:** Fix now = fix now; Fix opportunistically = file; Carry intentionally = accept.
-- **Out of scope:** whether dropping the nudges and the decision-helper table was right (owner-approved), and the rule map's omissions (fact-check Claim 5).
-- **Escalate:** nothing needs an owner decision. D3 adds gate-code paths to this branch, so its merge entry should say so.
+- **Success criterion:** a short report in the skill's format on the debt added or removed (rules in two places, upkeep of checks and tests, the map's lifespan), each item with evidence, costs, urgency, a recommendation and a Legibility-target.
+- **Answered:** yes.
+- **Out of scope:** the longer AGENTS.md and GEMINI.md text, showing whether sessions open the guide, the fact-check's findings, and whether the cuts are wise. I did not read pass 1's reports, so I can't say whether D1-D5 overlap its items.
+- **Escalate:** D1, to the orchestrator: make sure the owner's answers to the map's two choices are recorded somewhere that outlives the review.

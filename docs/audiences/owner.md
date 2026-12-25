@@ -262,7 +262,7 @@ question to me"), because the entry's grammar has nowhere to put either.
 **What they do next.** Write a brief, commit a line, close the entry.
 
 **The worst misreading.** Inferring an answer the owner didn't give. Two variants: a "yes" taken as an
-option (`skills/dev-cycle/SKILL.md:876-880`), or an entry closed on an observation nobody made
+option (`skills/dev-cycle/SKILL.md:1440-1443`), or an entry closed on an observation nobody made
 (`guides/owner-questions.md`, "Never close an entry by inference").
 
 **Success test.** Given the entry and a bare answer, it can write the next action without asking anything.

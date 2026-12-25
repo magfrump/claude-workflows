@@ -2,21 +2,26 @@
 
 A reading aid for reviewing `feat/slim-global-instructions`. The diff of `global-instructions/CLAUDE.md` is nearly a full rewrite, so this lists the old file's rules and where each one went. Old line numbers refer to the file at b73ac8a7 (`git show b73ac8a7:global-instructions/CLAUDE.md`).
 
-Size: 39,237 bytes before, about 13 KB after. It keeps the old section headings that other files point to by name, and the full text of "Gloss every reference".
+Size: 39,237 bytes before, about 13 KB after. It keeps every old section heading that a live pointer in another file names, and the full text of "Gloss every reference".
 
 ## Two choices for you
 
 Each has an interim, so the branch is complete as it stands.
 
-1. **May a session push without asking in /away mode, and to which branches?** The old file never listed pushing among the /away permissions. Only its sample confirmation said "I will commit and push autonomously after each completed step". **Interim:** the /away list now says "push the branch you are working on (never the default branch)". "Never the default branch" is new. A repo's own rules still win, such as never pushing in this one.
-2. **Should build loops need your review to change `guides/owner-questions.md`?** The rules in it used to sit in the global file, which a build loop can never merge a change to by itself. In `guides/` it can, including to rules such as what counts as your answer and when an entry may be closed. **Interim:** `docs/dev-cycle.md` is your settings file, so it is unchanged and build loops can. To require your review, change its never line to `Self-merge never: workflows/ guides/owner-questions.md`. Recommended: yes.
+1. **How much may a session push without asking in /away mode?** The old file was unclear. Its /away list allowed "Opening draft PRs", which needs a push, but didn't mention pushing. Its sample confirmation said "I will commit and push autonomously after each completed step".
+   - **[1] Only to open a draft PR (the interim, recommended).** A session may push the feature branch it made for that PR, and asks before any other push. You merge this repo locally, without PRs, so nothing gets pushed here.
+   - **[2] Any feature branch it made, whenever it likes.** Work is backed up on the remote sooner, but unfinished commits go there too.
+   - **[3] Never without asking.** Draft PRs then need asking too.
+
+   One thing to weigh: away is the default mode, so a subagent that wasn't told you switched to active mode follows the /away rules. That was already true of commits and draft PRs.
+2. **Should build loops need your review to change `guides/owner-questions.md`?** The rules in it used to sit in the global file, which a build loop can never merge a change to by itself. In `guides/` it can, if its brief lists the file, including to rules such as what counts as your answer and when an entry may be closed. **Interim:** `docs/dev-cycle.md` is your settings file, so it is unchanged and build loops can. To require your review, change its never line to `Self-merge never: workflows/ guides/owner-questions.md`. Recommended: yes. The composition notes and the plugin list moved to guides in the same way. They matter less, so I'd leave those open to build loops.
 
 ## Read these closely
 
 These are the changes most likely to alter how sessions behave.
 
-1. **Dropped: the pushes to use a workflow.** Row 2's "The bar is low: if you can name 2+ items ... fan out" and "Do NOT collapse a batch", and the trigger keyword lists in rows 3, 4, 5, 9, 10 and 12 (row 12 keeps two examples). This is the exception to Q-456 [1], your 2026-12-14 decision to measure before cutting instructions. **Risk:** a workflow gets missed more often.
-2. **Added: "Answer a question directly, and make a small edit without a workflow; the approval rules below still apply."** The old file implied this by saying "non-trivial tasks". **Risk:** a session calls something small that isn't.
+1. **Dropped: the pushes to use a workflow.** Row 2's "The bar is low: if you can name 2+ items ... fan out" and "Do NOT collapse a batch", row 2's cues for spotting a batch ("a bug list, a 'few things:' enumeration"), and the trigger keyword lists in rows 3, 4, 5, 9, 10 and 12 (row 12 keeps two examples). This is the exception to Q-456 [1], your 2026-12-14 decision to measure before cutting instructions. **Risk:** a workflow gets missed more often.
+2. **Added: "Answer a question directly unless a row matches it, and make a small edit without a workflow; the approval rules in Operating Modes still apply."** The default row changed to match: research-plan-implement is now for a non-trivial task that no row matches. The old file implied both by saying "non-trivial tasks". Questions such as "X or Y?", "why does this happen?" and "can this work?" still go to their rows (3, 4 and 8). **Risk:** a session calls something small that isn't, or answers one of those questions without its workflow. The second is likelier now that the keyword lists are gone.
 3. **Dropped: the decision-helper table** (7 skills, old lines 101-113). Their own descriptions still load in every session, and `guides/skill-trigger-guide.md` covers all seven. **Risk:** these skills trigger less often.
 4. **Moved: the question-entry rules** to `guides/owner-questions.md`. **Risk:** a session writes or closes an entry without opening the guide. `questions.sh check` catches grammar mistakes, not a weak question or a missing options table. The rule against closing an entry by inference stays in the global file too, in one sentence, because breaking it can do real harm.
 5. **Added: the session's own tool instructions win** over the Tools section when the two disagree. One rule holds regardless: after a sandbox or permission failure, never retry the command verbatim, and never disable the sandbox as a first resort. **Risk:** a session uses `cat` or `sed` more freely where its permissions allow that.
@@ -31,6 +36,7 @@ These are the changes most likely to alter how sessions behave.
 - Tooling discovery no longer says to lead with tools you might not know exist.
 - The skill table drops its timing notes: UI review "before PR", and security review "During implementation or review".
 - Batch fan-out no longer mentions the hook that reminds a session of row 2. The hook still runs.
+- "Review Artifacts" now covers all fact-checks, critiques and rubrics, code reviews included. The old text named only writing reviews.
 - The Tools section lists `sed` as off the allowlist. The old file said only `sed -n`; `guides/sandbox-tool-map.md` already said `sed`.
 
 ## Every section
@@ -45,33 +51,33 @@ These are the changes most likely to alter how sessions behave.
 | Plugin-shipped skills (77-87) | **Moved** to `guides/skill-trigger-guide.md`, reworded |
 | Skill routing (89-99) | **Kept**, as a shorter table and the check for whether a full review fits better; see point 8 |
 | Decision-helper skills (101-113) | **Dropped**; see point 3 |
-| How workflows compose (115-127) | **Moved** to `guides/workflow-selection.md`, with small edits: a batch item merges "once its review loop has ended", not "when clean"; two notes from the decision tree joined it |
+| How workflows compose (115-127) | **Moved** to `guides/workflow-selection.md`, with small edits: a batch item merges "once its review loop has ended", not "when clean"; three notes from the decision tree joined it, and a warning not to confuse batch fan-out with task decomposition is gone, because the guide compares the two elsewhere |
 | Context Packing (129-138) | **Kept**, as one paragraph with the same four items |
 | Session Hygiene (140-144) | **Shortened and softened**; see point 9. Dropped: "Effectiveness degrades after ~1-2 hours", which the scaffolding audit calls out of date, and the `/clear` advice, which only a user can act on |
-| Review Artifacts (146-154) | **Shortened** |
+| Review Artifacts (146-154) | **Shortened**, and wider; see the smaller changes |
 | Shared Thoughts (156-167) | **Shortened**; see point 7 |
 | Harness feedback (169-171) | **Kept.** The script's commands are in the guide it names |
 | Operating Modes: switching and acknowledging (175-192) | **Kept.** Dropped: the note that Claude Code may intercept `/away` typed alone, and the sample confirmations; see choice 1 for the one that mentioned pushing |
 | /active (194-211) | **Kept**, every item |
 | /away (213-233) | **Kept**, every item, plus the line on pushing (choice 1) |
-| Running questions document (235-289) | **Moved**, except the "Gloss every reference" rule, which stays unchanged, one sentence on closing by inference, and a short statement of what goes where |
+| Running questions document (235-289) | **Moved**, except the "Gloss every reference" rule, which stays unchanged, one sentence on closing by inference, a short statement of what goes where, running `questions.sh check` before a commit, and `Q-NNN: [2]` being a complete instruction |
 | Returning to /active (291-297) | **Kept**, as the last paragraph of /away |
 | Autonomous Commit Format (299-306) | **Kept**, inside /away |
 | General Principles (308-320) | **Kept**, every item, shortened |
-| Tool Preferences (322-333) | **Kept with changes**; see point 5. Dropped: naming the Glob, Grep and WebFetch tools, which some sessions don't have |
+| Tool Preferences (322-333) | **Kept with changes**; see point 5. Dropped: naming the Glob and Grep tools, which some sessions don't have, and two asides that are in `guides/sandbox-tool-map.md` (why a commit message needs a file, and an example test) |
 
 ## Other files changed
 
 - `guides/owner-questions.md`: new, moved text.
-- `guides/workflow-selection.md` and `guides/skill-trigger-guide.md`: receive the moved sections. The first also asks "ready to land, or to open as a PR?", to match row 9.
-- `guides/README.md`, `guides/cross-project-setup.md`, `guides/skill-creation.md`: index line and descriptions of the new layout.
-- `AGENTS.md` and `GEMINI.md`: the same wider `pr-prep` and `code-review` trigger. The rest of their longer text stays, for agents that have no skill descriptions or hooks.
+- `guides/workflow-selection.md` and `guides/skill-trigger-guide.md`: receive the moved sections. The first also asks "ready to land, or to open as a PR?", to match row 9, and gains the missing question for row 12.
+- `guides/README.md`, `guides/cross-project-setup.md`, `guides/skill-creation.md`: index line and descriptions of the new layout. The last no longer says to add every new skill to the routing table.
+- `AGENTS.md` and `GEMINI.md`: the same wider `pr-prep` and `code-review` trigger. The rest of their longer text stays, for agents that don't get this repo's skill descriptions or hooks.
 - Pointers to the moved question rules: `skills/dev-cycle/SKILL.md`, `skills/code-review/references/chat-synthesis.md`, `docs/audiences/owner.md` and `workflows/divergent-design.md`. `workflows/codebase-onboarding.md` has one to the moved composition notes.
 - `scripts/health-check.sh`: no longer warns that AGENTS.md and GEMINI.md name skills the global file doesn't. That is now on purpose, and the warning would print on every run. It still warns the other way round. One new test in `test/scripts/health-check.bats`.
 - `test/agents-gemini-sync.bats`: a new test fails if the global file passes 15,000 bytes, so it can't grow back unnoticed.
 - `profiles/interview/README.md`: the size it quotes for this file.
 - `docs/decisions/log.md`: row 98, recording the exception to Q-456.
-- `docs/roadmap.md`: one Idea (show whether sessions open the new guide), and what to close when this merges.
+- `docs/roadmap.md`: one Idea (show whether sessions open the new guide), and what to do when this merges, including recording your two answers.
 - `docs/reviews/`: this branch's review reports.
 
 ## If it goes badly

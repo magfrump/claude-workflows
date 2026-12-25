@@ -1226,9 +1226,8 @@ Skills"
 
     # 3) Skills CLAUDE.md names and a sibling doesn't: a mention that hasn't
     #    propagated. The other direction is not reported. The global file leaves
-    #    most skills to their own descriptions, which Claude Code loads and the
-    #    siblings' readers don't (decision-log row 98), so it would warn on
-    #    every run.
+    #    most skills to their own descriptions, which this repo installs for
+    #    Claude Code only (decision-log row 98), so it would warn on every run.
     if [[ -n "${skill_set[$GLOBAL_MD]+x}" ]]; then
         for sibling in AGENTS.md GEMINI.md; do
             [[ -n "${skill_set[$sibling]+x}" ]] || continue
