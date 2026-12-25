@@ -40,12 +40,12 @@ Orchestrator skills (like `code-review`, `draft-review`) replace cognitive moves
 
 ## 3. Routing entry
 
-Register the skill in CLAUDE.md's skill routing table so it activates proactively:
+A skill normally triggers from its `description`, so most need no entry. Add a row to CLAUDE.md's skill routing table only when the skill must run on a kind of diff without being asked, and add the same trigger to `AGENTS.md` and `GEMINI.md`. Every session loads that table, and a test limits the file's size. A row looks like this:
 
 ```markdown
-| Trigger | Skill | When |
-|---------|-------|------|
-| Diff touches **[your trigger pattern]** | `my-skill` | [Phase: during impl, before PR, etc.] |
+| Diff touches | Skill |
+|---|---|
+| [your trigger pattern] | `my-skill`, [phase: during implementation, before a PR, etc.] |
 ```
 
 Triggers are heuristic — Claude interprets them, not a regex engine. Write them as natural-language conditions a developer would recognize.

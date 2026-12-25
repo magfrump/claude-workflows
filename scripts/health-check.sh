@@ -1224,19 +1224,16 @@ Skills"
         done
     fi
 
-    # 3) Skill references: CLAUDE.md vs each sibling — highest-signal diff
-    #    because it points to specific skills whose mention hasn't propagated.
+    # 3) Skills CLAUDE.md names and a sibling doesn't: a mention that hasn't
+    #    propagated. The other direction is not reported. The global file leaves
+    #    most skills to their own descriptions, which this repo installs for
+    #    Claude Code only (decision-log row 98), so it would warn on every run.
     if [[ -n "${skill_set[$GLOBAL_MD]+x}" ]]; then
         for sibling in AGENTS.md GEMINI.md; do
             [[ -n "${skill_set[$sibling]+x}" ]] || continue
             only_claude="$(comm -23 <(printf '%s\n' "${skill_set[$GLOBAL_MD]}") <(printf '%s\n' "${skill_set[$sibling]}") | grep -v '^$' || true)"
-            only_sibling="$(comm -13 <(printf '%s\n' "${skill_set[$GLOBAL_MD]}") <(printf '%s\n' "${skill_set[$sibling]}") | grep -v '^$' || true)"
             if [[ -n "$only_claude" ]]; then
                 warn "Skills referenced in $GLOBAL_MD but not $sibling: $(echo "$only_claude" | tr '\n' ' ' | sed 's/ $//')"
-                divergence=$((divergence + 1))
-            fi
-            if [[ -n "$only_sibling" ]]; then
-                warn "Skills referenced in $sibling but not $GLOBAL_MD: $(echo "$only_sibling" | tr '\n' ' ' | sed 's/ $//')"
                 divergence=$((divergence + 1))
             fi
         done
