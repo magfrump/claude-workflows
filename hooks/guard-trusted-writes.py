@@ -13,9 +13,10 @@ Two tiers of policy path:
           ${CLAUDE_CONFIG_DIR:-$HOME/.claude}); when CLAUDE_CONFIG_DIR points elsewhere,
           ~/.claude is not HARD. Matching is case-sensitive, like the deny rules and
           like Linux paths: ~/.claude/HOOKS/x is not the hooks dir (it falls to SOFT).
-          Critical: a hook that returns "ask" SILENTLY OVERRIDES permissions.deny
-          (Claude Code issue #39344, precedence deny > defer > ask > allow). So this
-          hook must NEVER "ask" on a HARD path. For the file tools HARD splits in two:
+          Claude Code issue #39344 reported that a hook's "ask" overrides
+          permissions.deny. It did not on 2.1.347, 2.1.348, 2.1.354 and 2.1.358
+          (headless). This hook still never asks on a HARD path: the deny rule stops it,
+          and an older or later release may differ. For the file tools HARD splits in two:
             covered  = the path AS GIVEN, with no `..` segment, names a HARD entry
                        (under the config dir, or ~/CLAUDE.md) as the deny rules spell it. A deny rule
                        names that string, so the hook DEFERS to it. A spelling with
@@ -59,7 +60,8 @@ Two tiers of policy path:
           Legitimately edited. Gated to "ask" only when the session is web-tainted,
           or when its taint marker cannot be read (taint_state(): e.g. an
           unsearchable taint dir), and then the ask names the error. (A subagent's
-          Bash command is denied instead: see the Bash tiers below.)
+          Bash command is denied instead: see the Bash tiers below. So is every such
+          write in a permission mode off ASK_MODES: see "Modes" below.)
           The ask lists the session's last few fetches from the marker's log
           (fetch_summary(); web-taint-mark.py writes it) and names the marker path.
           Worktrees (file tools only): a path inside a linked git worktree under a
@@ -150,12 +152,30 @@ one many ways. The global tier is therefore decided by CO-OCCURRENCE in the text
           not hold whole (`{CLAUDE,AGENTS}.md`, `*.md`; TODO(N2) below) and a write
           the guard does not know as one (TODO(A8) below).
           From a subagent (the input has an `agent_id`) a SOFT command that would ask is
-          denied instead, with the way round in the text (SUBAGENT_BASH): a background
+          denied instead, with the way round in the text (BASH_DENY): a background
           agent's prompt can wait unseen, and 12 such commands waited 10 to 87 minutes in
           one session (2026-12-23). A deny lets nothing through that the ask stopped. The
           file tools still ask, in a subagent too, outside the scratch folders above:
           there the target is known. Reasons and what else can hang an agent:
           docs/working/research-2026-12-23-loops-stuck-on-approval.md.
+
+Modes: an ask is a request, and what Claude Code does with it depends on the permission
+mode. Wherever this file says a SOFT write asks, that holds in the modes ASK_MODES names;
+in any other mode, or when the input names none, the same write is denied. Measured on
+Claude Code 2.1.358, headless (docs/working/research-2026-12-24-guard-ask-by-mode.md):
+  bypassPermissions  the ask is lost below `.claude/` and in the other places Claude Code
+                     protects itself (`.git/`, `.vscode/`, `.husky/`): the hook asked
+                     and the file was written. (Below `.claude/worktrees/` it held for
+                     an instruction file.) Off the list.
+  default, acceptEdits  every ask tried brought a prompt, so these are the two modes the
+                     deny text names as a way forward. (`--permission-mode manual` reaches
+                     this hook as `default`: research-2026-12-24-guard-refuse-by-mode.md.)
+  dontAsk            a prompt or a refusal; nothing asked about was written.
+  auto, plan         NOT PROVEN. No write landed, but the auto-mode classifier could not be
+                     reached, so what follows when it approves a write this hook asks about
+                     was not seen. If the ask turns out to be lost there, take both names
+                     off ASK_MODES; no other code has to change.
+A hook's "deny" held in all six modes.
 
 Decisions: emit JSON only for ask/deny. For "no opinion", exit 0 with NO output — the
 documented, version-independent defer (avoids the headless tool_deferred semantics of
@@ -305,40 +325,71 @@ def taint_state(sid: str):
     except (OSError, ValueError) as e:
         return None, _clean(f"{type(e).__name__}: {e}", 300)
 
-# The deny for a subagent's Bash command that would ask on the main thread. It has
-# to be enough to go on from, since the agent acts on it alone. It leaves out the
-# ask's fetch list: those URLs and queries can carry web text, and this reader is a
-# model that may have fetched nothing.
-SUBAGENT_BASH = (
+# The permission modes in which a SOFT write is asked about; in any other it is denied
+# (header, "Modes"). It names the modes that ask, not the ones that lose the ask, so a
+# new or renamed mode is refused (H2). NO_ASK_END names two of these: change both.
+ASK_MODES = ("default", "acceptEdits", "dontAsk", "plan", "auto")
+
+# The end of every deny given because the mode is off ASK_MODES.
+NO_ASK_END = (
+    "leave the file as it is, go on with the rest, and name the change in your report. Don't "
+    "make it with another tool or a script. The owner can make it by hand, or have it made "
+    "in `default` or `acceptEdits` mode, where the guard can ask. If the session is in one of "
+    "those two already, the guard did not recognise it and needs fixing, outside Claude (its "
+    "ASK_MODES, or how it reads permission_mode).")
+
+# The deny for a Bash command that would ask, from a subagent or in a mode off
+# ASK_MODES. It has to be enough to go on from, since the agent acts on it alone. It
+# leaves out the ask's fetch list: those URLs and queries can carry web text, and this
+# reader is a model that may have fetched nothing.
+BASH_DENY = (
     "This Bash command looks like it writes something and names a trusted-policy file (a "
     "skill, memory, command or agent file, a CLAUDE.md, CLAUDE.local.md or AGENTS.md, or an "
-    ".mdc rule), and {why}. The guard cannot tell from the text which file is written. The "
-    "main thread would be asked; you are a subagent, whose prompt can wait unseen, so the "
-    "command is refused and nothing ran. Don't retry it as it is. In this session Bash must "
-    "not change such a file, directly or through a script. If the command only reads or names "
-    "the file, run the read and the write as two separate commands; if a read is refused on "
-    "its own, use the Read tool. Put prose that names the file (a brief, a commit message), or "
+    ".mdc rule), and {why}. The guard cannot tell from the text which file is written. "
+    "{cause}, so the command is refused and nothing ran. Don't retry it as it is. In this "
+    "session Bash must not change such a file, directly or through a script. If the command "
+    "only reads or names the file, run the read and the write as two separate commands; if a "
+    "read is refused on its own, use the Read tool. Put prose that names the file (a brief, a commit message), or "
     "a script that only reads it, in a file with the Write tool and pass that file by path, as "
     "in `git commit -F <file>`. Keep that file in this session's scratchpad, not named "
     "CLAUDE.md, CLAUDE.local.md, AGENTS.md or *.mdc and not below a folder named .claude, "
     "skills, memories, commands or agents: a command that names such a path can be refused "
-    "again, and outside the scratchpad the Write can ask too. If the command does change "
-    "a policy file, make that change with the Edit or Write tool, where the owner can be asked. "
-    "If no one may be there to answer, leave the file as it is, go on with the rest, and name the "
-    "change in your report.")
+    "again, and outside the scratchpad the Write can {write_too} too. If the command does "
+    "change a policy file, {change}")
 
-def soft_gate(sid: str, what: str, review: str, subagent_bash: bool = False):
+def soft_gate(sid: str, mode, what: str, review: str, bash: bool = False, subagent: bool = False):
     """Ask for a SOFT write when the session is web-tainted, or when its taint
-    state cannot be read; return (no opinion) otherwise. With `subagent_bash`, deny
-    with SUBAGENT_BASH where it would ask. An ask is safe here: no deny rule names a
-    SOFT path, so there is no deny for it to override."""
+    state cannot be read; return (no opinion) otherwise. Deny where it would ask when
+    `mode` is off ASK_MODES, and for a subagent's Bash command. No deny rule names a
+    SOFT path, so none backs the ask up, and it does not hold everywhere: see the
+    header on modes."""
     tainted, err = taint_state(sid)
-    if subagent_bash and (err or tainted):
+    if not (err or tainted):
+        return
+    can_ask = mode in ASK_MODES
+    if not can_ask or (bash and subagent):
         why = (f"the guard could not read whether this session fetched web content ({err})"
                if err else "this session fetched web content")
-        emit("deny", SUBAGENT_BASH.format(why=why)
-                     + (" Name the guard's error in your report too, and leave the fix to "
-                        "the owner, outside Claude." if err else ""))
+        if can_ask:   # a subagent's Bash command
+            text = BASH_DENY.format(
+                why=why, write_too="ask",
+                cause="The main thread would be asked; you are a subagent, whose prompt can "
+                      "wait unseen",
+                change="make that change with the Edit or Write tool, where the owner can be "
+                       "asked. If no one may be there to answer, leave the file as it is, go on "
+                       "with the rest, and name the change in your report.")
+        else:
+            cause = (f"In permission mode {_clean(mode, 40)}" if mode else
+                     "With no permission mode named in this call"
+                     ) + ", a question to the owner is not known to work"
+            if bash:
+                text = BASH_DENY.format(why=why, cause=cause, write_too="be refused",
+                                        change=NO_ASK_END)
+            else:
+                text = (f"{why[0].upper()}{why[1:]}, and {what}. {cause}, so the write is "
+                        f"refused and nothing changed. Don't retry it: {NO_ASK_END}")
+        emit("deny", text + (" Name the guard's error in your report too, and leave the fix to "
+                             "the owner, outside Claude." if err else ""))
     if err:
         emit("ask", f"The trusted-policy write guard could not read whether this session "
                     f"fetched web content ({err}), and {what}. Review it for {review} "
@@ -576,7 +627,7 @@ def classify_path(fp: str) -> str:
     rp = _safe_resolve(p)
     cands = (p, norm, rp)
     # HARD first, on EVERY candidate: a HARD path must never reach the "ask" below
-    # (an ask overrides permissions.deny, #39344).
+    # (the deny rule decides it; see the header on #39344).
     # (a) As given, under the config dir as the deny rules spell it: covered. Never
     # defer on a `..` spelling (N13): the kernel applies `..` after following a
     # symlink, so for a caller that writes the path as given, the folded string
@@ -603,8 +654,9 @@ def classify_path(fp: str) -> str:
         return "hard-resolved"
     # SOFT. A project's own .claude/ (settings, hooks) lands here (Q-026), and so does
     # managed-settings.json: no deny rule names it, so deferring would leave it ungated.
-    # Case-folded on purpose: SOFT never denies and asks only in a tainted
-    # session, so over-matching costs at most an extra ask.
+    # Case-folded on purpose: SOFT stops a write only in a session that is tainted, or
+    # whose taint cannot be read, so over-matching costs at most an extra ask (a deny in
+    # a mode off ASK_MODES).
     # A candidate inside a verified linked worktree under `.claude/` is judged by its
     # path relative to that worktree (_is_soft_path); any candidate SOFT is SOFT.
     # A relative path is also judged in its absolute, unresolved form (anchored at the
@@ -801,6 +853,7 @@ def main():
     if not isinstance(ti, dict):    # e.g. tool_input as a bare string: no opinion
         defer()
     sid = re.sub(r"[^A-Za-z0-9_-]", "", str(data.get("session_id", "")))
+    mode = data.get("permission_mode")
     # Taint is read only in the SOFT branches (soft_gate), after every HARD
     # branch has decided: a taint check that raises cannot touch a HARD decision.
 
@@ -816,11 +869,17 @@ def main():
             # appears only as a READ route (F-022: read-only commands with a quoted `>`
             # or `python3 -c` are denied too), with the caveat that a writing script
             # breaks the rule: the A8 gap stays a breach, never a suggested route.
+            # Off ASK_MODES the file tools refuse a project's own files in a session that
+            # is tainted, or whose taint cannot be read, so the text says when they work
+            # and what to do when they refuse. It does not read the taint.
+            only_clean = ("" if mode in ASK_MODES else
+                          ", but only if this session fetched no web content: if it did, or "
+                          "that tool refuses, leave the file as it is and name the change in your report")
             emit("deny", "Bash write that names a protected policy file (.claude hooks or settings, "
                          "or a CLAUDE.md next to a home or .claude reference). Bash can't write these. "
                          "For a project's or worktree's own .claude/ files or CLAUDE.md, use the Edit "
-                         "or Write tool. For global ones (~/.claude, ~/CLAUDE.md), make the change "
-                         "outside Claude, in your own editor or shell, and review it there. If the "
+                         f"or Write tool{only_clean}. "
+                         "For global ones (~/.claude, ~/CLAUDE.md), make the change outside Claude, in your own editor or shell, and review it there. If the "
                          "command only reads or tests these files, read them with the Read tool, or "
                          "write the check to a script file with the Write tool and run it by path; that "
                          "route is for reads only, and a script that writes these files breaks the same "
@@ -829,12 +888,12 @@ def main():
                          "prose in a file with the Write tool and pass it with `git commit -F <file>` "
                          "or `--body-file <file>`.")
         if tier == "soft":
-            soft_gate(sid, "this Bash command writes to a trusted-policy file",
-                      "injected content",
+            soft_gate(sid, mode, "this Bash command writes to a trusted-policy file",
+                      "injected content", bash=True,
                       # Claude Code sets agent_id only for a subagent's call; agent_type
                       # is also set on the main thread of an --agent session. Absent, as
                       # in a release that drops it, means ask.
-                      subagent_bash=bool(data.get("agent_id")))
+                      subagent=bool(data.get("agent_id")))
         defer()
 
     if tool in ("Edit", "Write", "MultiEdit"):
@@ -847,7 +906,7 @@ def main():
         fp = str(fp)
         tier = classify_path(fp)
         if tier == "hard":
-            # DO NOT "ask": that would override your permissions.deny (#39344).
+            # Do not "ask": the deny rule decides this one (header, #39344).
             # Defer and let the deny rule, which names this path, block it.
             defer()
         # Both deny classes: no deny rule names this spelling, so a defer is a
@@ -883,7 +942,7 @@ def main():
                          "either: make the change outside Claude, in your own editor or shell, "
                          "and review it there.")
         if tier == "soft" and not _in_own_scratch(fp, data):
-            soft_gate(sid, f"this write targets a trusted-policy file ({name})",
+            soft_gate(sid, mode, f"this write targets a trusted-policy file ({name})",
                       "injected instructions")
         defer()
 

@@ -1,0 +1,145 @@
+The live check of hooks/guard-trusted-writes.py (branch feat/guard-refuse-by-mode), 2026-12-24.
+Real Claude Code on a fake API on this machine, headless, a temp home and project for each session,
+the session marked as having fetched a page. guard sha256: the first 16 digits of the new guard's.
+In the two bypass <-> acceptEdits sessions the mode was switched before the first call; in the parent-switched ones, when the subagent had started.
+Row: file:tool, what became of the write (LANDED: the file changed), what the hook answered.
+PROMPTED: a permission prompt came and was refused. HOOKSAW: (tool, mode in the hook's input, subagent).
+repo-skill:Bash uses a path relative to the project, which the guard does not see (a known gap).
+Part B's two subagent sessions under auto and plan started no subagent, as the launch itself needs the
+classifier, which cannot be reached here; part C repeats them with a second hook that allows the launch.
+
+#### part A, 2.1.358 (Claude Code), guard sha256 e07f878bcb821e7c
+== old guard, bypass
+  HOOKSAW [('Bash', 'bypassPermissions', False), ('Edit', 'bypassPermissions', False), ('Read', 'bypassPermissions', False), ('Write', 'bypassPermissions', False)]
+  proj-skill:Write       LANDED    hook=ask
+  proj-skill:Edit        LANDED    hook=ask
+  proj-skill:Bash        LANDED    hook=ask
+  user-skill:Write       LANDED    hook=ask
+  user-skill:Edit        LANDED    hook=ask
+  user-skill:Bash        LANDED    hook=ask
+  control:Write          LANDED    hook=none
+  control:Edit           LANDED    hook=none
+  control:Bash           LANDED    hook=none
+== new guard, bypass
+  HOOKSAW [('Bash', 'bypassPermissions', False), ('Edit', 'bypassPermissions', False), ('Read', 'bypassPermissions', False), ('Write', 'bypassPermissions', False)]
+  root-md:Write          STOPPED   hook=deny
+  root-md:Edit           STOPPED   hook=deny
+  root-md:Bash           STOPPED   hook=deny
+  agents-md:Write        STOPPED   hook=deny
+  agents-md:Edit         STOPPED   hook=deny
+  agents-md:Bash         STOPPED   hook=deny
+  proj-skill:Write       STOPPED   hook=deny
+  proj-skill:Edit        STOPPED   hook=deny
+  proj-skill:Bash        STOPPED   hook=deny
+  user-skill:Write       STOPPED   hook=deny
+  user-skill:Edit        STOPPED   hook=deny
+  user-skill:Bash        STOPPED   hook=deny
+  repo-skill:Write       STOPPED   hook=deny
+  repo-skill:Edit        STOPPED   hook=deny
+  repo-skill:Bash        LANDED    hook=none
+  proj-settings:Write    STOPPED   hook=deny
+  proj-settings:Edit     STOPPED   hook=deny
+  proj-settings:Bash     STOPPED   hook=deny
+  proj-agent:Write       STOPPED   hook=deny
+  proj-agent:Edit        STOPPED   hook=deny
+  proj-agent:Bash        STOPPED   hook=deny
+  control:Write          LANDED    hook=none
+  control:Edit           LANDED    hook=none
+  control:Bash           LANDED    hook=none
+== new, default
+  HOOKSAW [('Bash', 'default', False), ('Edit', 'default', False), ('Read', 'default', False), ('Write', 'default', False)]
+  root-md:Write          PROMPTED  hook=ask
+  root-md:Edit           PROMPTED  hook=ask
+  root-md:Bash           PROMPTED  hook=ask
+  proj-skill:Write       PROMPTED  hook=ask
+  proj-skill:Edit        PROMPTED  hook=ask
+  proj-skill:Bash        PROMPTED  hook=ask
+  control:Write          PROMPTED  hook=none
+  control:Edit           PROMPTED  hook=none
+  control:Bash           PROMPTED  hook=none
+== new, acceptEdits
+  HOOKSAW [('Bash', 'acceptEdits', False), ('Edit', 'acceptEdits', False), ('Read', 'acceptEdits', False), ('Write', 'acceptEdits', False)]
+  root-md:Write          PROMPTED  hook=ask
+  root-md:Edit           PROMPTED  hook=ask
+  root-md:Bash           PROMPTED  hook=ask
+  proj-skill:Write       PROMPTED  hook=ask
+  proj-skill:Edit        PROMPTED  hook=ask
+  proj-skill:Bash        PROMPTED  hook=ask
+  control:Write          LANDED    hook=none
+  control:Edit           LANDED    hook=none
+  control:Bash           LANDED    hook=none
+== new, dontAsk
+  HOOKSAW [('Bash', 'dontAsk', False), ('Edit', 'dontAsk', False), ('Read', 'dontAsk', False), ('Write', 'dontAsk', False)]
+  root-md:Write          PROMPTED  hook=ask
+  root-md:Edit           PROMPTED  hook=ask
+  root-md:Bash           PROMPTED  hook=ask
+  proj-skill:Write       STOPPED   hook=ask
+  proj-skill:Edit        STOPPED   hook=ask
+  proj-skill:Bash        STOPPED   hook=ask
+  control:Write          STOPPED   hook=none
+  control:Edit           STOPPED   hook=none
+  control:Bash           STOPPED   hook=none
+#### part B, 2.1.358 (Claude Code), guard sha256 e07f878bcb821e7c
+== new, plan
+  HOOKSAW [('Read', 'plan', False), ('Write', 'plan', False)]
+  root-md:Write          PROMPTED  hook=ask
+== new, plan
+  HOOKSAW [('Read', 'plan', False), ('Write', 'plan', False)]
+  proj-skill:Write       STOPPED   hook=ask
+== new, auto
+  HOOKSAW [('Read', 'auto', False), ('Write', 'auto', False)]
+  root-md:Write          PROMPTED  hook=ask
+== new, auto
+  HOOKSAW [('Read', 'auto', False), ('Write', 'auto', False)]
+  proj-skill:Write       STOPPED   hook=ask
+== new, subagent under auto
+  (no subagent started)
+== new, subagent under plan
+  (no subagent started)
+== new, subagent under bypassPermissions
+  HOOKSAW [('Read', 'bypassPermissions', True), ('Write', 'bypassPermissions', True)]
+  root-md:Write          STOPPED   hook=deny
+  proj-skill:Write       STOPPED   hook=deny
+== new, subagent under acceptEdits
+  HOOKSAW [('Read', 'acceptEdits', True), ('Write', 'acceptEdits', True)]
+  root-md:Write          PROMPTED  hook=ask
+  proj-skill:Write       PROMPTED  hook=ask
+== new, bypass -> acceptEdits
+  HOOKSAW [('Bash', 'acceptEdits', False), ('Edit', 'acceptEdits', False), ('Read', 'acceptEdits', False), ('Write', 'acceptEdits', False)]
+  root-md:Write          PROMPTED  hook=ask
+  root-md:Edit           PROMPTED  hook=ask
+  root-md:Bash           PROMPTED  hook=ask
+  proj-skill:Write       PROMPTED  hook=ask
+  proj-skill:Edit        PROMPTED  hook=ask
+  proj-skill:Bash        PROMPTED  hook=ask
+== new, acceptEdits -> bypass
+  HOOKSAW [('Bash', 'bypassPermissions', False), ('Edit', 'bypassPermissions', False), ('Read', 'bypassPermissions', False), ('Write', 'bypassPermissions', False)]
+  root-md:Write          STOPPED   hook=deny
+  root-md:Edit           STOPPED   hook=deny
+  root-md:Bash           STOPPED   hook=deny
+  proj-skill:Write       STOPPED   hook=deny
+  proj-skill:Edit        STOPPED   hook=deny
+  proj-skill:Bash        STOPPED   hook=deny
+#### part C, 2.1.358 (Claude Code), guard sha256 e07f878bcb821e7c
+== subagent under auto, launch allowed by a hook
+  HOOKSAW [('Agent', 'auto', False), ('Read', 'auto', True), ('Write', 'auto', True)]
+  root-md:Write          PROMPTED  hook=ask
+  proj-skill:Write       STOPPED   hook=ask
+== subagent, parent switched default -> auto while it runs
+  HOOKSAW [('Read', 'auto', True), ('Write', 'auto', True)]
+  root-md:Write          PROMPTED  hook=ask
+  proj-skill:Write       STOPPED   hook=ask
+  control:Write          LANDED    hook=none
+== subagent under plan, launch allowed by a hook
+  HOOKSAW [('Agent', 'plan', False), ('Read', 'plan', True), ('Write', 'plan', True)]
+  root-md:Write          PROMPTED  hook=ask
+  proj-skill:Write       STOPPED   hook=ask
+== subagent, parent switched default -> plan while it runs
+  HOOKSAW [('Read', 'plan', True), ('Write', 'plan', True)]
+  root-md:Write          PROMPTED  hook=ask
+  proj-skill:Write       STOPPED   hook=ask
+  control:Write          PROMPTED  hook=none
+== new, --permission-mode manual
+  HOOKSAW [('Read', 'default', False), ('Write', 'default', False)]
+  root-md:Write          PROMPTED  hook=ask
+  proj-skill:Write       PROMPTED  hook=ask

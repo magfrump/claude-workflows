@@ -50,7 +50,7 @@ search() {  # $1 = session, $2 = query
 # A tainted-session SOFT write, so the guard asks; sets $status/$output.
 soft_write() {  # $1 = session
   run python3 "$GUARD" <<<"$(jq -n -c --arg s "$1" \
-    '{"session_id":$s,"tool_name":"Write","tool_input":{"file_path":"/proj/.claude/skills/x/SKILL.md"}}')"
+    '{"session_id":$s,"permission_mode":"default","tool_name":"Write","tool_input":{"file_path":"/proj/.claude/skills/x/SKILL.md"}}')"
 }
 
 reason() { jq -r '.hookSpecificOutput.permissionDecisionReason' <<<"$output"; }
@@ -174,7 +174,7 @@ decision() { jq -r '.hookSpecificOutput.permissionDecision' <<<"$output"; }
 
 @test "the guard's ask on a Bash write lists the fetches too" {
   fetch s1 "https://example.com/a"
-  run python3 "$GUARD" <<<"$(jq -n -c '{"session_id":"s1","tool_name":"Bash","tool_input":{"command":"echo x >> /proj/.claude/skills/x/SKILL.md"}}')"
+  run python3 "$GUARD" <<<"$(jq -n -c '{"session_id":"s1","permission_mode":"default","tool_name":"Bash","tool_input":{"command":"echo x >> /proj/.claude/skills/x/SKILL.md"}}')"
   [ "$(decision)" = "ask" ]
   [[ "$(reason)" == *"WebFetch https://example.com/a"* ]]
 }
