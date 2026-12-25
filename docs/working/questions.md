@@ -90,4 +90,5 @@ Send back the last line it prints, `RESULT: ...`:
 - **Read:** `docs/working/research-2026-12-24-guard-ask-by-mode.md`, section 3.
 - **Blocks:** nothing. The next guard change (roadmap, Now) starts after the install and uses this answer if it is there.
 - **Interim:** the guard stays as it is, and Claude Code's own check still looks at writes under `.claude/` in `auto`.
+- **2026-12-25, first run, sent back in session:** `RESULT: NOTHING LEARNED: the session was not in auto`. It decides nothing about the guard. The script prints this both when the session started in another mode and when no session started at all; the line just above it, `version and mode:`, tells which (`[]` means none started). That line was not sent back, so the cause is not known. One more run is fair, sending back both lines; after that, leave it.
 
