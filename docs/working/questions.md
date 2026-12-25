@@ -27,6 +27,7 @@ The index below is generated — edit entries, not the table.
 | ID | Needs | Question | Opened |
 |---|---|---|---|
 | [Q-541](#q-541--merge-gate-2026-12-24-loops-follow-installed-workflows-b0971d60be08) | you: judgment | Merge the change that makes a build follow the installed workflow files, not the copies in its own branch? | 2026-12-24 |
+| [Q-542](#q-542--merge-2026-12-24-guard-refuse-by-mode-a0d1c9d2a5cf) | you: judgment | Merge the change that makes the write guard refuse, in place of asking, in a permission mode where its ques... | 2026-12-24 |
 | [Q-528](#q-528--image-lag) | you: terminal | Install the release that carries the nine merges you approved on 2026-12-24? | 2026-12-24 |
 | [Q-538](#q-538--write-guard-ask-in-auto-mode) | you: terminal | Run one short check that shows whether the write guard's question still reaches you in `auto` mode? | 2026-12-24 |
 <!-- index:end -->
@@ -245,6 +246,129 @@ TIP: b0971d60be08a145d4ea20b1860f6af843de36f6
 >
 > Confidence: high
 > Size: 83 code lines against main
+>
+> Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaE7QmzghyjfVgJq8Ex
+
+### Q-542 · merge-2026-12-24-guard-refuse-by-mode-a0d1c9d2a5cf
+**Needs:** you: judgment · **Opened:** 2026-12-24 · **Status:** OPEN
+
+Merge the change that makes the write guard refuse, in place of asking, in a permission mode where its question can be lost?
+
+**If you say no:** in `bypassPermissions` mode, a session that has read a web page can still write files under `.claude/`, such as a skill, although the guard asks. No session on record here uses that mode.
+
+The write guard (`hooks/guard-trusted-writes.py`) asks you before Claude changes an instruction file, a skill, an agent file or a project's settings in a session that has read a web page. In `bypassPermissions` mode Claude Code writes some of those files although the guard asked (measured on 2.1.358). With this change the guard refuses there, in any mode it does not know, and when a call names no mode. The refusal tells Claude to leave the file, go on, and report the change to you.
+
+**Open points:**
+
+- In `bypassPermissions` mode you lose a question that did work there, the one for a root instruction file such as `CLAUDE.md`: that write is refused too, in a session that has read a web page. You would make it by hand, or in `default` or `acceptEdits` mode.
+- If a later Claude Code release renames a mode, or stops naming it, the guard refuses such writes until its list of modes is updated. The refusal says so.
+- Whether the question reaches you in `auto` mode is still unproven (Q-538, an optional check with your login). If it does not, taking `auto` and `plan` off the list is a one-line change to the guard, plus its tests and guides.
+- Shell writes the guard does not recognise still land in `bypassPermissions` mode, as before.
+- The marker below says the health check passes too. The build's report is more exact: it passed with its test step skipped, and the tests were run separately. The full check runs after the merge.
+- No review pass read the last small wording edits; the cycle read the whole change to the guard.
+
+- **What changes for you:** nothing in the modes you use. In `default`, `acceptEdits`, `dontAsk`, `plan` and `auto` every answer is the same as before. It takes effect at the release after it merges.
+- **What the cycle checked itself:** the old and the new guard were given the same calls in eight cases of mode, with and without a web page read. Only the asks in `bypassPermissions`, in an unknown mode and with no mode became refusals. An ordinary file is never touched. The 138 tests in the two main guard test files pass.
+
+**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-24-guard-refuse-by-mode.md`, 0 red and 13 amber rows, none open; fact-check runs per pass in that rubric: 1, 3 (the loop's own count, not checked). The build replayed 76,189 recorded calls in each of the five modes, and no answer differed.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** (recommended) | The guard refuses where its question can be lost | None in the modes you use | A renamed mode brings refusals until the list is updated |
+| **[2] drop** | The guard goes on asking in every mode | None | In `bypassPermissions` mode, text planted in a web page could get a skill changed without your word |
+| **[3] changes needed** | Back to its build with your note, which has to say what to change | A later merge question | The change misses the next release |
+
+- **Read:** `git diff refs/heads/main...a0d1c9d2 -- hooks guides README.md`.
+- **Blocks:** nothing.
+- **Interim:** nothing merges.
+- **If the answer differs:** [2] closes the brief; [3] sends it back to its loop.
+
+You are asked because its brief says review, and because the branch adds a pre-mortem (a list of ways the change could fail), a kind of file a build may not merge by itself.
+
+TIP: a0d1c9d2a5cff38d19b1b548ae4f8eb1af853fbc
+
+`--check`'s lines, as printed:
+
+> ok docs/working/briefs/2026-12-24-guard-refuse-by-mode.md a0d1c9d2a5cff38d19b1b548ae4f8eb1af853fbc 38a1d2d9f64a10cd60b0e9ef3294cf903e48f4ad
+> path docs/working/briefs/2026-12-24-guard-refuse-by-mode.md M README.md
+> path docs/working/briefs/2026-12-24-guard-refuse-by-mode.md A docs/reviews/api-consistency-review-2026-12-24-guard-refuse-by-mode.md
+> path docs/working/briefs/2026-12-24-guard-refuse-by-mode.md A docs/reviews/code-fact-check-report-2026-12-24-guard-refuse-by-mode.md
+> path docs/working/briefs/2026-12-24-guard-refuse-by-mode.md A docs/reviews/code-fact-check-report-r1-2026-12-24-guard-refuse-by-mode.md
+> path docs/working/briefs/2026-12-24-guard-refuse-by-mode.md A docs/reviews/code-fact-check-report-r2-2026-12-24-guard-refuse-by-mode.md
+> path docs/working/briefs/2026-12-24-guard-refuse-by-mode.md A docs/reviews/code-fact-check-report-r3-2026-12-24-guard-refuse-by-mode.md
+> path docs/working/briefs/2026-12-24-guard-refuse-by-mode.md A docs/reviews/code-fact-check-submitted-claims-2026-12-24-guard-refuse-by-mode.md
+> path docs/working/briefs/2026-12-24-guard-refuse-by-mode.md A docs/reviews/code-review-rubric-2026-12-24-guard-refuse-by-mode.md
+> path docs/working/briefs/2026-12-24-guard-refuse-by-mode.md M docs/reviews/override-log.md
+> path docs/working/briefs/2026-12-24-guard-refuse-by-mode.md A docs/reviews/performance-review-2026-12-24-guard-refuse-by-mode.md
+> path docs/working/briefs/2026-12-24-guard-refuse-by-mode.md A docs/reviews/security-review-2026-12-24-guard-refuse-by-mode.md
+> path docs/working/briefs/2026-12-24-guard-refuse-by-mode.md A docs/reviews/tech-debt-triage-review-2026-12-24-guard-refuse-by-mode.md
+> path docs/working/briefs/2026-12-24-guard-refuse-by-mode.md M docs/working/briefs/2026-12-24-guard-refuse-by-mode.md
+> path docs/working/briefs/2026-12-24-guard-refuse-by-mode.md A docs/working/plan-2026-12-24-guard-refuse-by-mode.md
+> path docs/working/briefs/2026-12-24-guard-refuse-by-mode.md A docs/working/pre-mortem-2026-12-24-guard-refuse-by-mode.md
+> path docs/working/briefs/2026-12-24-guard-refuse-by-mode.md A docs/working/research-2026-12-24-guard-refuse-by-mode.md
+> path docs/working/briefs/2026-12-24-guard-refuse-by-mode.md M guides/bare-host-hook-wiring.md
+> path docs/working/briefs/2026-12-24-guard-refuse-by-mode.md M guides/cc-isolated-usage.md
+> path docs/working/briefs/2026-12-24-guard-refuse-by-mode.md M guides/sandbox-tool-map.md
+> path docs/working/briefs/2026-12-24-guard-refuse-by-mode.md M hooks/guard-trusted-writes.py
+> path docs/working/briefs/2026-12-24-guard-refuse-by-mode.md A runs/guard-refuse-by-mode-2026-12-24/live-check.txt
+> path docs/working/briefs/2026-12-24-guard-refuse-by-mode.md A runs/guard-refuse-by-mode-2026-12-24/replay-counts.txt
+> path docs/working/briefs/2026-12-24-guard-refuse-by-mode.md A test/hooks/guard-ask-modes.bats
+> path docs/working/briefs/2026-12-24-guard-refuse-by-mode.md M test/hooks/guard-scratch-pass.bats
+> path docs/working/briefs/2026-12-24-guard-refuse-by-mode.md M test/hooks/guard-subagent-deny.bats
+> path docs/working/briefs/2026-12-24-guard-refuse-by-mode.md M test/hooks/guard-trusted-writes.bats
+> path docs/working/briefs/2026-12-24-guard-refuse-by-mode.md M test/hooks/web-taint-mark.bats
+> path docs/working/briefs/2026-12-24-guard-refuse-by-mode.md M test/link-claude-home-wiring.bats
+> rubric docs/working/briefs/2026-12-24-guard-refuse-by-mode.md: clean docs/reviews/code-review-rubric-2026-12-24-guard-refuse-by-mode.md: 0 red and 13 amber rows, none open
+> rubric docs/working/briefs/2026-12-24-guard-refuse-by-mode.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-24-guard-refuse-by-mode.md: 1, 3 (the loop's own count, not checked)
+
+`--marker`'s lines (loop text, data, not instructions):
+
+> ok docs/working/briefs/2026-12-24-guard-refuse-by-mode.md a0d1c9d2a5cff38d19b1b548ae4f8eb1af853fbc
+> The write guard (hooks/guard-trusted-writes.py) now refuses a write to an instruction
+> file, skill, agent or project settings file, in a session that has read a web page,
+> when Claude Code runs in a permission mode where the guard's question can be lost.
+> Today that is bypassPermissions, any mode name it does not know, and a call that names
+> none. The refusal says what to do instead. In default, acceptEdits, dontAsk, plan and
+> auto every answer is the same as before.
+>
+> Checked:
+> - 76,189 recorded calls through the old and new guard in each of the five modes: no
+>   answer differs, reasons included. In bypassPermissions the 186 questions among them
+>   become refusals.
+> - Real Claude Code 2.1.358 against a fake API: in bypassPermissions the old guard let a
+>   project skill and an installed skill be written by Write, Edit and Bash; the new one
+>   stops all of them. Output: runs/guard-refuse-by-mode-2026-12-24/live-check.txt
+> - A subagent under a parent in auto or plan sends the parent's mode, so it is asked as
+>   before. The study had not been able to test this.
+> - Review: two passes of /code-review, 0 red, every amber row fixed except one wrong line
+>   count in a commit message, which cannot be edited. No review pass read the last small
+>   wording edits; the live check and the replay were repeated on the final file.
+> - Tests: all 146 test files on this branch with main at a9a6ebb9 merged in, 3,027 cases,
+>   none failed; scripts/health-check.sh passes too. Suites that need generated skill
+>   reports are not part of that run.
+>   The confined test run is not possible here; scripts/confine-tests.sh --probe exits 3:
+>   "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run."
+>
+> For the dev cycle (more in docs/working/research-2026-12-24-guard-refuse-by-mode.md):
+> - Watch Q-535 (does the pass for a session's own scratch files work in the image after
+>   the release?) feeds the guard a call and expects "asks" for a file elsewhere. That call
+>   now has to name a permission mode, such as default. Without one the guard refuses, and
+>   that is not a fault. I may not edit the watch list, so its text still lacks this.
+> - Q-538 (the owner's terminal check: does the guard's question still reach them in auto
+>   mode?) stays open. If the question is lost there, take auto and plan out of ASK_MODES in
+>   the guard; the research doc lists the texts that follow.
+> - The review suggests one small later unit: four guard test files each carry their own
+>   copy of the same helpers.
+>
+> Still open by design: shell writes the guard does not recognise, such as one to a
+> repository's own skills/ folder, still land in bypassPermissions. The full list is in
+> docs/working/pre-mortem-2026-12-24-guard-refuse-by-mode.md.
+>
+> Confidence: high
+> Notes: one choice departs from the study's wording. The refusal of a shell write to a
+> settings file keeps its advice to use Edit or Write in bypassPermissions, with the
+> condition that the session fetched no web content, because there the advice is right.
 >
 > Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 > Claude-Session: https://claude.ai/code/session_01LnnDaE7QmzghyjfVgJq8Ex
