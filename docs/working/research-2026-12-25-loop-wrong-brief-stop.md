@@ -50,7 +50,7 @@ A throwaway repository, `scripts/build-loop.sh` from this branch's base, a brief
 | The drop and a new brief with a new branch | ok | the new brief reads `absent`, count 0 |
 | A new brief naming the old branch, once the old brief is closed | (not run) | `--status` reads the old tip and marker under the new brief, with a count of 0 |
 
-`cycle_rules` judges only a brief's `Asked:` line; `Status:`, `Applied:`, `Dispatched:` and the text are free. **No new gate mode is needed.**
+Of a brief's text, `cycle_rules` judges only the `Asked:` line; `Status:`, `Applied:`, `Dispatched:` and the text are free. **No new gate mode is needed.**
 
 ## Design decision: how the cycle rewrites or drops a wrong brief
 
@@ -127,7 +127,7 @@ Stress test. Boring alternative: [8] is simpler, but the drop is already inside 
 
 **Path A: [12]**, confidence about 90%. Every survivor's strength is in it.
 
-**The cap.** The count runs on through a rewrite. At 4 a claim that holds means a drop (no owner entry, since nothing is left to dispatch), but for one that puts an owner decision in doubt: that is step 10's cap entry with the decision quoted, so the owner is asked once. At 4 a claim that fails falls to step 10's existing cap entry, which asks the owner about the cap, not about the claim. The auto send-back's "under 3" is not copied: it keeps one dispatch for an owner's re-dispatch, and here no owner answer is waited for.
+**The cap.** The count runs on through a rewrite. At 4 a claim that holds means a drop (no owner entry, since nothing is left to dispatch), but for one that puts an owner decision in doubt: that is step 10's cap entry with the decision quoted, so the owner is asked once. Work that a drop returns to the roadmap can be briefed again with a count of 0, so C4 bounds one brief, not the work. Accepted: each restart needs a further claim the check found true, and the new item names the old brief and its count of runs, so it can be seen. At 4 a claim that fails falls to step 10's existing cap entry, which asks the owner about the cap, not about the claim. The auto send-back's "under 3" is not copied: it keeps one dispatch for an owner's re-dispatch, and here no owner answer is waited for.
 
 **Smaller choices.** One line each:
 - The fixed opening is `brief looks wrong: `, the draft's words; the skill matches it by prefix (two options, no tradeoff).
@@ -151,7 +151,7 @@ What stays: the cycle can make the same mistake as the loop. Then the owner sees
 
 ## Plan
 
-Approach: text in the prompt and in step 7, reusing the send-back; no gate code changes.
+Approach: text in the prompt and in step 7, reusing the send-back; no change to the gate's logic.
 
 1. Tests, failing first: `test/scripts/build-loop-dispatch.bats` (prompt text on `--start` and `--prompt`), `test/scripts/build-loop-orchestrator.bats` (skill text; the prescribed edits run through `--cycle-diff`, `--prompt` and `--status`). About 60 lines.
 2. `loop_prompt` and the `--marker` header text. About 6 lines.
@@ -195,7 +195,7 @@ docs/decisions/log.md
 **What would show that it was a mistake.**
 - Loops stop this way over work that was only hard, or most claims turn out false: the prompt's narrowing sentence does not hold, and each costs a dispatch.
 - One brief stops this way twice: the cycle's check or its rewrite was wrong.
-- An owner entry about a wrong brief quotes no owner decision: the stop has become a new owner stop.
+- An owner entry about a wrong brief quotes no owner decision, and the brief had a dispatch left: the stop has become a new owner stop.
 - A rewritten brief lost a criterion the false fact does not reach, gained a path, or went from review to self-merge.
 - No loop has used the stop by March 2027, while briefs were still found wrong at merge: loops do not speak up, and the text should go or move.
 
