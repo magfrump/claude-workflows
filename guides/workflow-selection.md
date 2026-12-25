@@ -98,6 +98,22 @@ Debugging is not a standalone workflow — CLAUDE.md's "Debugging defaults" sect
 
 **Rule of thumb:** Ask "do these share files or an order?" Yes → task-decomposition or RPI. No → parallel-worktrees.
 
+## How workflows compose
+
+Workflows hand off to each other. The most common paths:
+
+- **Batch fan-out → per-item workflows** ([parallel-worktrees](../workflows/parallel-worktrees.md)): a batch of independent tasks is split first, then each item routes through the tree on its own. One item may become an RPI feature, another a standalone bug fix, another a DD decision. Implementing items run in parallel git worktrees, and each goes through its own `pr-prep` pass and merges once its review loop has ended.
+- **Codebase onboarding → RPI**: Onboarding's architecture map and conventions replace the broad exploration part of RPI research, letting you scope research to the specific task.
+- **RPI ↔ Divergent Design**: When RPI research surfaces 3+ viable approaches, invoke DD as a sub-procedure. DD's decision feeds back into the RPI plan. Carry RPI's constraints into DD's diagnosis step. This is the most common composition.
+- **Inside Divergent Design**: `matrix-analysis` scores candidates and `what-if-analysis` stress-tests the top picks. If the framing feels off, use DD's Double Diamond variant first, and `design-space-situating` only if that fails to produce a coherent framing.
+- **RPI ↔ Spike**: When RPI hits a feasibility question that can't be answered by reading code, pause and spike it. The spike's RPI seed section is the handoff back — load it as input to RPI research.
+- **DD → Spike**: DD candidates that involve unfamiliar libraries or techniques can be validated with a spike before committing to a decision.
+- **RPI → PR-prep**: Once RPI implementation is complete, PR-prep packages the work for review. PR-prep embeds the review-fix loop (see [review-fix-loop](../workflows/review-fix-loop.md)).
+- **RPI → its own verify step**: If RPI research reveals the root cause of a bug, skip to RPI step 7, Verify and loop.
+- **Systematic debugging → RPI**: After 3 failed hypotheses, pivot to RPI's research phase, carrying the "What this bug isn't" section as the global instructions' Debugging defaults describe.
+
+Each workflow's "When to pivot" section documents these handoffs in detail. When loading a downstream workflow, carry forward the upstream artifacts (research docs, decision records, spike seeds) rather than starting from scratch, and note the composition in commit messages or working docs (e.g., "DD output loaded into RPI plan") to maintain traceability.
+
 ## Workflow Reference
 
 | Workflow | One-line summary |

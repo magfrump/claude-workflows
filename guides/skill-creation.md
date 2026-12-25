@@ -43,9 +43,9 @@ Orchestrator skills (like `code-review`, `draft-review`) replace cognitive moves
 Register the skill in CLAUDE.md's skill routing table so it activates proactively:
 
 ```markdown
-| Trigger | Skill | When |
-|---------|-------|------|
-| Diff touches **[your trigger pattern]** | `my-skill` | [Phase: during impl, before PR, etc.] |
+| Diff touches | Skill |
+|---|---|
+| [your trigger pattern] | `my-skill`, [phase: during implementation, before a PR, etc.] |
 ```
 
 Triggers are heuristic — Claude interprets them, not a regex engine. Write them as natural-language conditions a developer would recognize.

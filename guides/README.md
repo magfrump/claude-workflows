@@ -32,7 +32,9 @@ When you add or edit a fenced block in a guide, tag it (`sh` or `bash` for comma
 
 - **[claude-config-security-checkup.md](claude-config-security-checkup.md)** — Two-layer audit of trusted-policy files (settings, CLAUDE.md, skills, memories) for prompt-injection and sandbox-escape payloads: a per-edit PostToolUse hook plus periodic full sweeps. Use after plugin installs, autonomous-loop merges, or pasting external content into policy files.
 
-- **[workflow-selection.md](workflow-selection.md)** — Prescriptive decision tree for choosing the right workflow given a task type. Use when unsure whether to reach for spike vs divergent-design, task-decomposition vs research-plan-implement, or any other workflow.
+- **[owner-questions.md](owner-questions.md)** — The rules for entries in `docs/working/questions.md` and `docs/working/watching.md`: grammar, options table, the four owner routes, and closing. Read before writing, answering or closing an entry.
+
+- **[workflow-selection.md](workflow-selection.md)** — Prescriptive decision tree for choosing the right workflow given a task type, and how workflows hand off to each other. Use when unsure whether to reach for spike vs divergent-design, task-decomposition vs research-plan-implement, or any other workflow.
 
 - **[cross-project-setup.md](cross-project-setup.md)** — How to adopt workflows, skills, and artifact conventions from this repo in other projects. Covers full CLAUDE.md adoption, individual skill copying with dependencies, and directory setup. Includes what to skip (repo-specific scripts and hypothesis tracking).
 

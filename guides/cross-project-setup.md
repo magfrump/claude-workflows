@@ -4,9 +4,9 @@ How to adopt workflows, skills, and conventions from this repo in other projects
 
 ## A) Full workflow section
 
-Copy the **Workflow & Skill Activation** section from this repo's global instructions file into your target project's `CLAUDE.md`. (In a checkout it is `global-instructions/CLAUDE.md`; in the installed `~/.claude` payload it is `CLAUDE.md` at the root.) This includes the workflow decision tree, debugging defaults, skill routing table, and composition notes.
+Copy the **Workflow & Skill Activation** section from this repo's global instructions file into your target project's `CLAUDE.md`. (In a checkout it is `global-instructions/CLAUDE.md`; in the installed `~/.claude` payload it is `CLAUDE.md` at the root.) This includes the workflow decision tree, debugging defaults and skill routing table. The composition notes are in `guides/workflow-selection.md`.
 
-**Dependencies:** Copy the `workflows/` and `skills/` directories in full, or selectively (see option B). Any workflow referenced in the decision tree that isn't present will silently fail to activate.
+**Dependencies:** Copy the `workflows/`, `skills/` and `guides/` directories in full, or selectively (see option B). Any workflow referenced in the decision tree that isn't present will silently fail to activate.
 
 **Adapt:** Replace repo-specific paths (e.g., `docs/working/hypothesis-log.md`) with equivalents or remove references. Update the skill routing table if your project doesn't have the file types listed.
 
