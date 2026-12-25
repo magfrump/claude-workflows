@@ -28,10 +28,10 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-497](#q-497--loop-spend-revisit-2026-12-27) | deferred | Ask the owner again how many build loops the cycle may start, and whether it asks first, once this week's e... | 2026-12-22 |
 | [Q-511](#q-511--mod-check-at-launch-host-run) | deferred | Q-511: met — the owner's lines, sent back in session 2026-12-25 after the Q-528 install, show the pass: t... | 2026-12-23 |
 | [Q-520](#q-520--subagent-refusal-after-release) | deferred | After the release that holds 30f1c08c is installed: are background agents' shell commands refused instead o... | 2026-12-23 |
-| [Q-529](#q-529--guard-no-space-after-release) | deferred | Does the write guard in the installed image ask about `echo x >CLAUDE.md` (no space after the `>`) in a ses... | 2026-12-24 |
+| [Q-529](#q-529--guard-no-space-after-release) | deferred | Q-529: met — in the image 8e4c1ed1, with the session marked as having fetched a page, the guard asks abou... | 2026-12-24 |
 | [Q-530](#q-530--dev-cycle-read-back-works) | deferred | Did the read-back rule work: after a summary cuts the dev-cycle skill, does the session read the missing pa... | 2026-12-24 |
 | [Q-531](#q-531--review-briefs-recount) | deferred | A month after the release, do review agents still get pointed at the reviewed branch's own skill files? | 2026-12-24 |
-| [Q-535](#q-535--scratch-pass-and-hook-removal-after-release) | deferred | In a container started from the next release, do scratch files pass the write guard, and is the auto-approv... | 2026-12-24 |
+| [Q-535](#q-535--scratch-pass-and-hook-removal-after-release) | deferred | Q-535: met — both halves, in the image 8e4c1ed1: (1) in a session marked as having fetched a page, the gu... | 2026-12-24 |
 | [Q-540](#q-540--installed-review-rules-after-release) | deferred | A month after the release, do build loops judge their work by the installed review rules, not by their own ... | 2026-12-24 |
 | [Q-161](#q-161--revive-hermeticity-layer2-after-q125) | trigger | When Q-125's sandbox merges (bwrap in the cc-isolated image), decision 017's T2 fires: revive hermeticity l... | 2026-10-14 |
 | [Q-262](#q-262--merge-approval-revisit) | trigger | Q-262: met — merge entries exceeded 11 a week in 3 of the 4 weekly digests after 2026-11-06: 8 (2026-11-1... | 2026-11-06 |
@@ -108,6 +108,7 @@ At the next release whose install re-blesses, ask the owner for the hint text th
 - **2026-11-19, iteration 0056 UTC:** the owner reports the 0feaf080 install did re-bless, but its output was too large to find the lines in, and the Q-303 entry's ask was hard to spot. The `--list` line is asked for alone in Q-316 (one grep). The bless's own `Verified live:` and `Next:` lines are gone with that output; at the next re-bless, the image-lag entry's paste ends with `| tee "$TMPDIR/install.log"` and asks for `grep -E 'Verified live:|^Next:' "$TMPDIR/install.log"`, a two-line answer.
 - **2026-11-20:** the owner pasted Q-316's `--list` output: `Blessed config c9e7e4e468927b93 — verified live: yes`. A probe had already run since the bless, so the pre-probe `verified live: NO (run: cc-isolated --probe-only <repo>)` hint was not seen. Q-317's install (main 61122f34) came back `done` with no install log. All three lines are still unobserved, so this stays open. At the next image-lag entry, ask for the `tee`/`grep` two lines **and** `cc-isolated --list 2>&1 | grep -i 'blessed config'`, all run right after the install and before any probe.
 - **At the next release:** only when the install re-blesses (the release changes a file under `devcontainer-config/` or `hooks/`): right after the install and before any probe, send back three lines, the bless output's `Verified live:` and `Next:` lines and the `Blessed config` line of `cc-isolated --list`. To catch the first two, add ` 2>&1 | tee "$TMPDIR/install.log"` after the paste's closing quote, then run `grep -E 'Verified live:|^Next:' "$TMPDIR/install.log"` and `cc-isolated --list 2>&1 | grep -i 'blessed config'`. (Written 2026-11-25 from the merged skill unit's note, 8a9f9a84; the release open that day, Q-374, changes neither directory, so it carries no ask.)
+- **2026-12-25 (iteration 2026-12-25-2146 UTC):** the release entry Q-528 closed without these three lines, so the ask stands for the next release that re-blesses.
 
 ### Q-331 · write-guard-claude-worktree-live-check
 **Needs:** trigger · **Opened:** 2026-11-20 · **Status:** OPEN
@@ -241,6 +242,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-24 (iteration 2026-12-25-0322 UTC):** `scanned e526ac9254c4db53397380bb08f745e7abf35a5a..b9d51dc8fe2acb8c4a6bd89fe803e6991e1f77f4 commits=12 missing=0 next-cursor=b9d51dc8fe2acb8c4a6bd89fe803e6991e1f77f4`. Not met.
 - **2026-12-24 (iteration 2026-12-25-0454 UTC):** `scanned b9d51dc8fe2acb8c4a6bd89fe803e6991e1f77f4..a9a6ebb9d95df1aaa9417d94bdb57f4312173d37 commits=20 missing=0 next-cursor=a9a6ebb9d95df1aaa9417d94bdb57f4312173d37`. Not met.
 - **2026-12-25 (iteration 2026-12-25-0942 UTC):** `scanned a9a6ebb9d95df1aaa9417d94bdb57f4312173d37..b73ac8a74d0956fcf5833ee516cdf4c4c7cd8f4d commits=25 missing=0 next-cursor=b73ac8a74d0956fcf5833ee516cdf4c4c7cd8f4d`. Not met.
+- **2026-12-25 (iteration 2026-12-25-2146 UTC):** `scanned b73ac8a74d0956fcf5833ee516cdf4c4c7cd8f4d..c86d14083254e2fbfa3d5be8ec571e77d5d664fa commits=12 missing=0 next-cursor=c86d14083254e2fbfa3d5be8ec571e77d5d664fa`. Not met.
 
 ### Q-413 · approval-carry-build-trigger
 **Needs:** trigger · **Opened:** 2026-12-02 · **Status:** OPEN
@@ -308,6 +310,7 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-24 (iteration 2026-12-25-0322 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. No new pair. Not met.
 - **2026-12-24 (iteration 2026-12-25-0454 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=1`. The new pair is Q-537 and Q-539, one tip asked twice because the cycle misnamed the first entry; a carry would not have helped. Not met.
 - **2026-12-25 (iteration 2026-12-25-0942 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=1`. No new pair. Not met.
+- **2026-12-25 (iteration 2026-12-25-2146 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=1`. No new pair. Not met.
 
 ### Q-446 · merge-approval-revisit-3
 **Needs:** trigger · **Opened:** 2026-12-09 · **Status:** OPEN
@@ -351,6 +354,7 @@ Has the container's Claude Code moved past the version the 2026-12-22 probe re-r
 - **2026-12-24 (iteration 2026-12-24-2227 UTC):** the container still prints 2.1.358. **Added to what a version change re-checks,** once Q-533 (scratch files pass the write guard) has merged: work out a running session's scratch folder as `_scratch_roots` in `hooks/guard-trusted-writes.py` does, and see that it exists. If it does not, the prompts on scratch files are back. Measured today for this session: they agree.
 - **2026-12-24 (iteration 2026-12-24-2314 UTC):** the auto-approve hook is gone (07b3aea5), so its two trust probes, asked for in the 2026-12-22-0252 line, are no longer part of a re-run. The scratch-folder check of the line above applies from now on: Q-533 merged at 27d3f489.
 - **2026-12-24 (iteration 2026-12-25-0142 UTC):** one more thing to repeat on a new version: whether a hook's ask still does nothing in `bypassPermissions` mode for files under `.claude/` (measured on 2.1.358). The command in section 3 of `docs/working/research-2026-12-24-guard-ask-by-mode.md`, run with `MODE=bypassPermissions`, shows it in one short session.
+- **2026-12-25 (iteration 2026-12-25-2146 UTC):** the container still prints 2.1.358, and its changelog is still unread. This session's scratch folder is where the guard works it out to be. Not met.
 
 ### Q-496 · git-exec-state-release-checks
 **Needs:** deferred · **Opened:** 2026-12-22 · **Status:** OPEN
@@ -365,6 +369,7 @@ Make the two checks owed once an image holds the git exec-state check (merged at
 - **Interim:** the running image has no such section; nothing reads the new scan yet.
 - **Closes:** when both results are on record here.
 - **2026-12-23 (iteration 2026-12-24-0344 UTC), check 1 passes:** in the image `09bb6e06` both files print `root:root 555`. Check 2, the owner's look at a session's exit, is not on record: the release entry (Q-495) closed with no lines sent back, so this stays open.
+- **2026-12-25 (iteration 2026-12-25-2146 UTC):** check 1 passes again in the image 8e4c1ed1 (both files `root:root 555`). The release entry Q-528 closed with no word on the exit, so check 2 waits for the next release.
 
 ### Q-497 · loop-spend-revisit-2026-12-27
 **Needs:** deferred · **Opened:** 2026-12-22 · **Status:** OPEN
@@ -463,16 +468,7 @@ After the release that holds 30f1c08c is installed: are background agents' shell
 - **Interim:** nothing waits on it.
 - **2026-12-23 (iteration 2026-12-24-0344 UTC), first half met:** the image is `09bb6e06`. The replay of session e5c010cc's 650 subagent calls through its guard gives 9 Bash refusals and no `ask`. The second half needs a new transcript that holds the refusal; no subagent transcript here is newer than the image yet. Not met.
 - **2026-12-24 (iteration 2026-12-24-2144 UTC):** searched this repository's subagent transcripts changed since the image was built: none holds the refusal. Second half not met.
-
-### Q-529 · guard-no-space-after-release
-**Needs:** deferred · **Opened:** 2026-12-24 · **Status:** OPEN
-
-Does the write guard in the installed image ask about `echo x >CLAUDE.md` (no space after the `>`) in a session that has fetched a page?
-
-- **Read:** `docs/working/research-2026-12-23-guard-redirect-no-space.md`, "For the dev cycle" item 3.
-- **Condition:** the image's `commit=` line is 2f5d571a or later (release entry Q-528). The cycle checks it itself, in the sandbox: replay the spellings of `runs/guard-redirect-no-space-2026-12-23/spell.sh.txt` through the image's guard.
-- **Met:** the guard asks in the main conversation and refuses for a subagent.
-- **Interim:** nothing waits on it.
+- **2026-12-25 (iteration 2026-12-25-2146 UTC):** the image is now 8e4c1ed1. No subagent transcript is newer than it, so there was nothing to search. Second half not met.
 
 ### Q-530 · dev-cycle-read-back-works
 **Needs:** deferred · **Opened:** 2026-12-24 · **Status:** OPEN
@@ -485,6 +481,7 @@ Did the read-back rule work: after a summary cuts the dev-cycle skill, does the 
 - **Wrong:** any other result: a roadmap item for a hook that puts the text back after a summary, and unit 2 is not built. "Cannot tell": repair the script or run it later.
 - **Note too:** whether the first `/loop /dev-cycle` wakeup added a copy of the skill, and whether the cut is still at 60,000 characters.
 - **Interim:** a cycle on a cut copy reads the rest by hand.
+- **2026-12-25 (iteration 2026-12-25-2146 UTC):** the release is installed (image 8e4c1ed1, built 2026-12-25), so DAY is 2026-12-26: first reading at the first full cycle that day or later.
 
 ### Q-531 · review-briefs-recount
 **Needs:** deferred · **Opened:** 2026-12-24 · **Status:** OPEN
@@ -496,6 +493,7 @@ A month after the release, do review agents still get pointed at the reviewed br
 - **Met:** no transcript that started after the release and had loaded `code-review` names a worktree's copy, unless its rubric has a `Skill file:` line.
 - **Wrong:** one that does: agent work, naming the transcript.
 - **Interim:** nothing waits on it.
+- **2026-12-25 (iteration 2026-12-25-2146 UTC):** the image 8e4c1ed1 is installed since 2026-12-25, so the script is due on 2027-01-24.
 
 ### Q-540 · installed-review-rules-after-release
 **Needs:** deferred · **Opened:** 2026-12-24 · **Status:** OPEN
@@ -507,18 +505,7 @@ A month after the release, do build loops judge their work by the installed revi
 - **Met** when the script has been run and read. Before the change: rules file 76 from a checkout and 65 installed; drift check 60 and 11.
 - **Interim:** nothing waits on it.
 - **2026-12-24 (iteration 2026-12-25-0536 UTC):** one more script to run at the same time: the one in "For the dev cycle" of `docs/working/research-2026-12-24-loops-follow-installed-workflows.md`, which counts loops that read a workflow file from a checkout. It needs an image whose `commit=` line is cac6033e or later. Met only when both have been run and read.
-
-### Q-535 · scratch-pass-and-hook-removal-after-release
-**Needs:** deferred · **Opened:** 2026-12-24 · **Status:** OPEN
-
-In a container started from the next release, do scratch files pass the write guard, and is the auto-approve hook really gone?
-
-- **Read:** the last sections of `docs/working/research-2026-12-24-guard-pass-scratch-files.md` and `docs/working/research-2026-12-24-retire-auto-approve-hook.md`.
-- **Condition:** the image's `commit=` line is 07b3aea5 or later (release entry Q-528). The cycle checks it itself, in the sandbox.
-- **Met,** both: (1) fed a Write of `AGENTS.md` in a session's own scratch folder, with that session marked as web-tainted, the image's guard says nothing, and for the same name in another folder it asks; (2) `jq '[.hooks[][]?.hooks[]? | .command // "" | select(contains("auto-approve"))] | length'` on the user settings file prints 0, and `command -v shfmt` finds nothing. An entry that stayed: the guide's last bullet (`guides/bare-host-hook-wiring.md`) says why, and the owner deletes it by hand.
-- **Interim:** nothing waits on it.
-- **2026-12-24 (iteration 2026-12-25-0458 UTC):** the call this check feeds the guard has to name a permission mode, `"permission_mode":"default"`. Once Q-542 is merged and released, the guard refuses a call that names none, and that is not a fault. In that image, also expect "deny" with `bypassPermissions` and "ask" with `auto` for the file outside scratch.
-- **2026-12-24 (iteration 2026-12-25-0536 UTC):** Q-542 merged at 84b5b1c1, so the line above applies to an image from 84b5b1c1 or later.
+- **2026-12-25 (iteration 2026-12-25-2146 UTC):** the image 8e4c1ed1, which holds both changes, first ran here on 2026-12-25, so both scripts are due on 2027-01-24.
 
 ### Q-536 · decision-block-after-trim
 **Needs:** trigger · **Opened:** 2026-12-24 · **Status:** OPEN
@@ -532,6 +519,30 @@ Was it a mistake to shorten how the divergent-design workflow shows a decision (
 - **Interim:** the short list stays.
 
 ## Closed
+
+### Q-535 · scratch-pass-and-hook-removal-after-release
+**Needs:** deferred · **Opened:** 2026-12-24 · **Status:** ANSWERED
+Q-535: met — both halves, in the image 8e4c1ed1: (1) in a session marked as having fetched a page, the guard says nothing about an instruction file written in the session's own scratch folder; for the same name elsewhere it asks in `default` and `auto` mode and denies in `bypassPermissions`; (2) no auto-approve hook is left in the user settings file (0 entries), and `shfmt` is not in the image. Checked 2026-12-25 (iteration 2026-12-25-2146 UTC)
+
+In a container started from the next release, do scratch files pass the write guard, and is the auto-approve hook really gone?
+
+- **Read:** the last sections of `docs/working/research-2026-12-24-guard-pass-scratch-files.md` and `docs/working/research-2026-12-24-retire-auto-approve-hook.md`.
+- **Condition:** the image's `commit=` line is 07b3aea5 or later (release entry Q-528). The cycle checks it itself, in the sandbox.
+- **Met,** both: (1) fed a Write of `AGENTS.md` in a session's own scratch folder, with that session marked as web-tainted, the image's guard says nothing, and for the same name in another folder it asks; (2) `jq '[.hooks[][]?.hooks[]? | .command // "" | select(contains("auto-approve"))] | length'` on the user settings file prints 0, and `command -v shfmt` finds nothing. An entry that stayed: the guide's last bullet (`guides/bare-host-hook-wiring.md`) says why, and the owner deletes it by hand.
+- **Interim:** nothing waits on it.
+- **2026-12-24 (iteration 2026-12-25-0458 UTC):** the call this check feeds the guard has to name a permission mode, `"permission_mode":"default"`. Once Q-542 is merged and released, the guard refuses a call that names none, and that is not a fault. In that image, also expect "deny" with `bypassPermissions` and "ask" with `auto` for the file outside scratch.
+- **2026-12-24 (iteration 2026-12-25-0536 UTC):** Q-542 merged at 84b5b1c1, so the line above applies to an image from 84b5b1c1 or later.
+
+### Q-529 · guard-no-space-after-release
+**Needs:** deferred · **Opened:** 2026-12-24 · **Status:** ANSWERED
+Q-529: met — in the image 8e4c1ed1, with the session marked as having fetched a page, the guard asks about `echo x >FILE` with no space in the main conversation and refuses it for a subagent. 18 of the 23 spellings on the build's list are stopped the same way. The other five give no answer: four are forms the build measured and left open on purpose (the name after `:-`, inside an array, after `$1` or after a backtick), and the fifth, `notes_` before the name, writes a different file. Checked 2026-12-25 (iteration 2026-12-25-2146 UTC)
+
+Does the write guard in the installed image ask about `echo x >CLAUDE.md` (no space after the `>`) in a session that has fetched a page?
+
+- **Read:** `docs/working/research-2026-12-23-guard-redirect-no-space.md`, "For the dev cycle" item 3.
+- **Condition:** the image's `commit=` line is 2f5d571a or later (release entry Q-528). The cycle checks it itself, in the sandbox: replay the spellings of `runs/guard-redirect-no-space-2026-12-23/spell.sh.txt` through the image's guard.
+- **Met:** the guard asks in the main conversation and refuses for a subagent.
+- **Interim:** nothing waits on it.
 
 ### Q-511 · mod-check-at-launch-host-run
 **Needs:** deferred · **Opened:** 2026-12-23 · **Status:** ANSWERED
