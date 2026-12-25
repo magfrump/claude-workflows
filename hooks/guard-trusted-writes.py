@@ -152,7 +152,7 @@ one many ways. The global tier is therefore decided by CO-OCCURRENCE in the text
           not hold whole (`{CLAUDE,AGENTS}.md`, `*.md`; TODO(N2) below) and a write
           the guard does not know as one (TODO(A8) below).
           From a subagent (the input has an `agent_id`) a SOFT command that would ask is
-          denied instead, with the way round in the text (SUBAGENT_BASH): a background
+          denied instead, with the way round in the text (BASH_DENY): a background
           agent's prompt can wait unseen, and 12 such commands waited 10 to 87 minutes in
           one session (2026-12-23). A deny lets nothing through that the ask stopped. The
           file tools still ask, in a subagent too, outside the scratch folders above:
@@ -165,10 +165,11 @@ in any other mode, or when the input names none, the same write is denied. Measu
 Claude Code 2.1.358, headless (docs/working/research-2026-12-24-guard-ask-by-mode.md):
   bypassPermissions  the ask is lost below `.claude/` and in the other places Claude Code
                      protects itself (`.git/`, `.vscode/`, `.husky/`): the hook asked
-                     and the file was written. Off the list.
+                     and the file was written. (Below `.claude/worktrees/` it held for
+                     an instruction file.) Off the list.
   default, acceptEdits  every ask tried brought a prompt, so these are the two modes the
                      deny text names as a way forward. (`--permission-mode manual` reaches
-                     this hook as `default`.)
+                     this hook as `default`: research-2026-12-24-guard-refuse-by-mode.md.)
   dontAsk            a prompt or a refusal; nothing asked about was written.
   auto, plan         NOT PROVEN. No write landed, but the auto-mode classifier could not be
                      reached, so what follows when it approves a write this hook asks about
@@ -326,14 +327,15 @@ def taint_state(sid: str):
 
 # The permission modes in which a SOFT write is asked about; in any other it is denied
 # (header, "Modes"). It names the modes that ask, not the ones that lose the ask, so a
-# new or renamed mode is refused (H2).
+# new or renamed mode is refused (H2). NO_ASK_END names two of these: change both.
 ASK_MODES = ("default", "acceptEdits", "dontAsk", "plan", "auto")
 
 # The end of every deny given because the mode is off ASK_MODES.
 NO_ASK_END = (
     "leave the file as it is, go on with the rest, and name the change in your report. Don't "
     "make it with another tool or a script. The owner can make it by hand, or have it made "
-    "in `default` or `acceptEdits` mode, where the guard can ask.")
+    "in `default` or `acceptEdits` mode, where the guard can ask. If the session is in one of "
+    "those two already, the guard's list of modes (ASK_MODES) needs fixing, outside Claude.")
 
 # The deny for a Bash command that would ask, from a subagent or in a mode off
 # ASK_MODES. It has to be enough to go on from, since the agent acts on it alone. It
@@ -344,9 +346,9 @@ BASH_DENY = (
     "skill, memory, command or agent file, a CLAUDE.md, CLAUDE.local.md or AGENTS.md, or an "
     ".mdc rule), and {why}. The guard cannot tell from the text which file is written. "
     "{cause}, so the command is refused and nothing ran. Don't retry it as it is. In this "
-    "session Bash must not change such a file, directly or through a script. If the command only reads or names "
-    "the file, run the read and the write as two separate commands; if a read is refused on "
-    "its own, use the Read tool. Put prose that names the file (a brief, a commit message), or "
+    "session Bash must not change such a file, directly or through a script. If the command "
+    "only reads or names the file, run the read and the write as two separate commands; if a "
+    "read is refused on its own, use the Read tool. Put prose that names the file (a brief, a commit message), or "
     "a script that only reads it, in a file with the Write tool and pass that file by path, as "
     "in `git commit -F <file>`. Keep that file in this session's scratchpad, not named "
     "CLAUDE.md, CLAUDE.local.md, AGENTS.md or *.mdc and not below a folder named .claude, "
@@ -367,16 +369,7 @@ def soft_gate(sid: str, mode, what: str, review: str, bash: bool = False, subage
     if not can_ask or (bash and subagent):
         why = (f"the guard could not read whether this session fetched web content ({err})"
                if err else "this session fetched web content")
-        cause = (f"In permission mode {_clean(mode, 40)}" if mode else
-                 "With no permission mode named in this call"
-                 ) + ", a question to the owner is not known to work"
-        if not bash:
-            text = (f"{why[0].upper()}{why[1:]}, and {what}. {cause}, so the write is refused "
-                    f"and nothing changed. Don't retry it: {NO_ASK_END}")
-        elif not can_ask:
-            text = BASH_DENY.format(why=why, cause=cause, write_too="be refused",
-                                    change=NO_ASK_END)
-        else:
+        if can_ask:   # a subagent's Bash command
             text = BASH_DENY.format(
                 why=why, write_too="ask",
                 cause="The main thread would be asked; you are a subagent, whose prompt can "
@@ -384,6 +377,16 @@ def soft_gate(sid: str, mode, what: str, review: str, bash: bool = False, subage
                 change="make that change with the Edit or Write tool, where the owner can be "
                        "asked. If no one may be there to answer, leave the file as it is, go on "
                        "with the rest, and name the change in your report.")
+        else:
+            cause = (f"In permission mode {_clean(mode, 40)}" if mode else
+                     "With no permission mode named in this call"
+                     ) + ", a question to the owner is not known to work"
+            if bash:
+                text = BASH_DENY.format(why=why, cause=cause, write_too="be refused",
+                                        change=NO_ASK_END)
+            else:
+                text = (f"{why[0].upper()}{why[1:]}, and {what}. {cause}, so the write is "
+                        f"refused and nothing changed. Don't retry it: {NO_ASK_END}")
         emit("deny", text + (" Name the guard's error in your report too, and leave the fix to "
                              "the owner, outside Claude." if err else ""))
     if err:
@@ -864,11 +867,12 @@ def main():
             # appears only as a READ route (F-022: read-only commands with a quoted `>`
             # or `python3 -c` are denied too), with the caveat that a writing script
             # breaks the rule: the A8 gap stays a breach, never a suggested route.
-            # Off ASK_MODES the file tools refuse a project's own files in a tainted
-            # session, so the text says when they work. It does not read the taint.
+            # Off ASK_MODES the file tools refuse a project's own files in a session that
+            # is tainted, or whose taint cannot be read, so the text says when they work
+            # and what to do when they refuse. It does not read the taint.
             only_clean = ("" if mode in ASK_MODES else
-                          ", but only if this session fetched no web content: if it did, leave "
-                          "the file as it is and name the change in your report")
+                          ", but only if this session fetched no web content: if it did, or "
+                          "that tool refuses, leave the file as it is and name the change in your report")
             emit("deny", "Bash write that names a protected policy file (.claude hooks or settings, "
                          "or a CLAUDE.md next to a home or .claude reference). Bash can't write these. "
                          "For a project's or worktree's own .claude/ files or CLAUDE.md, use the Edit "

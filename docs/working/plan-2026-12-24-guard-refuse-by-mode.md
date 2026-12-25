@@ -32,7 +32,7 @@ Implementation order: `1 → [2, 3, 4, 5] → 6`
 | Other mode, empty, missing, not a string | deny | unit | the same |
 | Mark unreadable | ask in a listed mode, else deny naming the error | unit | the reason |
 | Unmarked session, ordinary file, own scratch | no answer in any mode | unit | the same as the first |
-| Hard file | the same answer in every mode | unit | the same as the first |
+| Hard file | the same decision in every mode | unit | the same as the first |
 | Refusal texts | name the mode and the way on, and no false way out | unit | the text that lacks or holds the phrase |
 
 ## Failure modes considered

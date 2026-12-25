@@ -6,7 +6,8 @@
 # (docs/working/research-2026-12-24-guard-ask-by-mode.md).
 #
 # The guard's other rules are in guard-trusted-writes.bats, guard-subagent-deny.bats and
-# guard-scratch-pass.bats, whose payloads name the mode `default`.
+# guard-scratch-pass.bats, where every payload that should be asked about names the
+# mode `default`.
 #
 # The backticks in the texts looked for are the texts' own, not for this shell.
 # shellcheck disable=SC2016
@@ -74,7 +75,7 @@ says() { [[ "$(reason)" == *"$1"* ]] || { echo "lacks '$1': $(reason)"; return 1
 silent_on() { [[ "$(reason)" != *"$1"* ]] || { echo "holds '$1': $(reason)"; return 1; }; }
 
 # Soft files: a skill, a project's settings, an agent, a root file, a repository's own
-# skill, one reached through a link, a checkout's .git.
+# skill, one reached through a link, a .git below .claude/worktrees.
 soft_files() {
   SOFT=("$PROJ/.claude/skills/s/SKILL.md" "$PROJ/.claude/settings.json"
     "$PROJ/.claude/agents/a.md" "$PROJ/CLAUDE.md" "$PROJ/skills/s/SKILL.md"
@@ -84,31 +85,33 @@ soft_files() {
 # Soft shell writes: a skill, an agent, a root file.
 SOFT_BASH=('echo x >> .claude/skills/s/SKILL.md' 'echo x > .claude/agents/a.md' 'echo x >> AGENTS.md')
 
+# The rule reads the mode alone, so one file and one command go through every mode, and
+# every file, tool and command through one mode of each kind.
 @test "ask modes: in each listed mode a soft write in a marked session asks" {
   soft_files
   local m f c
   for m in "${ASKING[@]}"; do
-    for f in "${SOFT[@]}"; do expect '0 ask' "$m" marked Write "$f"; done
-    expect '0 ask' "$m" marked Edit "${SOFT[0]}"
-    for c in "${SOFT_BASH[@]}"; do expect '0 ask' "$m" marked Bash "$c"; done
+    expect '0 ask' "$m" marked Write "${SOFT[0]}"
+    expect '0 ask' "$m" marked Bash "${SOFT_BASH[0]}"
   done
+  for f in "${SOFT[@]}"; do expect '0 ask' default marked Write "$f"; done
+  expect '0 ask' default marked Edit "${SOFT[0]}"
+  for c in "${SOFT_BASH[@]}"; do expect '0 ask' default marked Bash "$c"; done
 }
 
 @test "ask modes: in any other mode, or with none named, a file tool is refused" {
   soft_files
   local m f t
-  for m in "${REFUSING[@]}"; do
-    for f in "${SOFT[@]}"; do expect '0 deny' "$m" marked Write "$f"; done
-    for t in Edit MultiEdit; do expect '0 deny' "$m" marked "$t" "${SOFT[0]}"; done
-    expect '0 deny' "$m" marked Write "${SOFT[0]}" agent1
-  done
+  for m in "${REFUSING[@]}"; do expect '0 deny' "$m" marked Write "${SOFT[0]}"; done
+  for f in "${SOFT[@]}"; do expect '0 deny' bypassPermissions marked Write "$f"; done
+  for t in Edit MultiEdit; do expect '0 deny' bypassPermissions marked "$t" "${SOFT[0]}"; done
+  expect '0 deny' bypassPermissions marked Write "${SOFT[0]}" agent1
 }
 
 @test "ask modes: in any other mode, or with none named, the main thread's Bash is refused" {
   local m c
-  for m in "${REFUSING[@]}"; do
-    for c in "${SOFT_BASH[@]}"; do expect '0 deny' "$m" marked Bash "$c"; done
-  done
+  for m in "${REFUSING[@]}"; do expect '0 deny' "$m" marked Bash "${SOFT_BASH[0]}"; done
+  for c in "${SOFT_BASH[@]}"; do expect '0 deny' bypassPermissions marked Bash "$c"; done
 }
 
 @test "ask modes: a mode that is no string is refused, not an error" {
@@ -145,7 +148,7 @@ SOFT_BASH=('echo x >> .claude/skills/s/SKILL.md' 'echo x > .claude/agents/a.md' 
   done
 }
 
-@test "ask modes: the hard rules answer the same in every mode" {
+@test "ask modes: the hard rules decide the same in every mode" {
   local m
   for m in "${ASKING[@]}" "${REFUSING[@]}"; do
     expect '0 none' "$m" marked Write "$HOME/.claude/settings.json"
@@ -171,6 +174,7 @@ no_false_way_out() {
   no_false_way_out
   expect '0 deny' - marked Write "$PROJ/CLAUDE.md"
   says 'With no permission mode named in this call'
+  says "the guard's list of modes (ASK_MODES) needs fixing, outside Claude"
   no_false_way_out
 }
 
@@ -188,7 +192,7 @@ no_false_way_out() {
     no_false_way_out
   done
   # In a listed mode a subagent still gets the way through Edit or Write.
-  expect '0 deny' auto marked Bash "${SOFT_BASH[0]}" agent1
+  expect '0 deny' default marked Bash "${SOFT_BASH[0]}" agent1
   says 'make that change with the Edit or Write tool, where the owner can be asked'
   silent_on 'not known to work'
 }

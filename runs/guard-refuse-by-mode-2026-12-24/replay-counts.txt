@@ -1,0 +1,33 @@
+Recorded calls of this project's transcripts through main's guard and the new one, 2026-12-24.
+Every session counted as marked, cwd / for both. Counts only.
+
+calls:
+     71053  Bash
+      5136  file
+same:
+    351045  ('Bash', 'none', 'none')
+     24870  ('file', 'none', 'none')
+      4100  ('Bash', 'deny', 'deny')
+       810  ('file', 'ask', 'ask')
+       120  ('Bash', 'ask', 'ask')
+diff:
+  none
+off:
+     64318  ('bypassPermissions', 'Bash', 'sub', 'none', 'none')
+     64318  (None, 'Bash', 'sub', 'none', 'none')
+      5891  ('bypassPermissions', 'Bash', 'main', 'none', 'none')
+      5891  (None, 'Bash', 'main', 'none', 'none')
+      4297  ('bypassPermissions', 'file', 'sub', 'none', 'none')
+      4297  (None, 'file', 'sub', 'none', 'none')
+       790  ('bypassPermissions', 'Bash', 'sub', 'deny', 'deny')
+       790  (None, 'Bash', 'sub', 'deny', 'deny')
+       677  ('bypassPermissions', 'file', 'main', 'none', 'none')
+       677  (None, 'file', 'main', 'none', 'none')
+       143  ('bypassPermissions', 'file', 'sub', 'ask', 'deny')
+       143  (None, 'file', 'sub', 'ask', 'deny')
+        30  ('bypassPermissions', 'Bash', 'main', 'deny', 'deny')
+        30  (None, 'Bash', 'main', 'deny', 'deny')
+        24  ('bypassPermissions', 'Bash', 'main', 'ask', 'deny')
+        24  (None, 'Bash', 'main', 'ask', 'deny')
+        19  ('bypassPermissions', 'file', 'main', 'ask', 'deny')
+        19  (None, 'file', 'main', 'ask', 'deny')

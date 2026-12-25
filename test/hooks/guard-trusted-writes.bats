@@ -11,7 +11,7 @@
 #      2>/dev/null) are NOT writes and get no decision.
 #   3. A SOFT policy path is gated to "ask" only in a web-tainted session, or
 #      when the session's taint state cannot be read; untainted it is a silent
-#      defer. The payloads here name a mode that asks; the modes in which the
+#      defer. The payloads for an ask name a mode that asks; the modes in which the
 #      guard denies instead are in guard-ask-modes.bats.
 #   4. The file tools on a HARD path defer (never "ask": the deny rule decides;
 #      #39344 did not reproduce on 2.1.347 or 2.1.358). A path that is HARD only after

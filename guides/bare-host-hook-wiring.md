@@ -174,11 +174,14 @@ block above, which taints the session `testsid`):
 ```sh
 printf '{"session_id":"testsid","permission_mode":"default","tool_name":"Write","tool_input":{"file_path":"%s/.claude/skills/x/SKILL.md"}}' "$HOME" \
   | python3 ~/.claude/hooks/guard-trusted-writes.py
-rm -f /tmp/cc-web-taint/testsid
 ```
 
 Without `permission_mode`, or with `bypassPermissions` there, the same call gives "deny"
-(see the gaps below).
+(see the gaps below). Then clear the mark, after which the guard says nothing:
+
+```sh
+rm -f /tmp/cc-web-taint/testsid
+```
 
 Config audit: a HIGH directive prints a SECURITY AUDIT block and exits 2. (The payload
 is split across two printf arguments so this guide doesn't flag itself.)

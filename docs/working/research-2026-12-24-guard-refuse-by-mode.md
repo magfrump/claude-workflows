@@ -25,13 +25,15 @@ No choice here had three or more open options: the study chose between five (its
 
 - **Where the refusal sits:** in `soft_gate`, after the own-scratch pass, so what counts as soft and the hard rules stay as they are.
 - **One Bash text, with slots.** A subagent's refusal and the new one share the advice on splitting reads from writes. Only the cause, the last sentences and one verb differ, so a second copy would drift.
-- **The refusal of a Bash write to a hard file** told everyone to use Edit or Write for a project's own files. The study's criterion 5 says that advice goes in a mode off the list. It is kept there with a condition ("only if this session fetched no web content"), because in a session that fetched nothing it is still the right way, and the guard does not read the web mark before a hard decision.
+- **The refusal of a Bash write to a hard file** told everyone to use Edit or Write for a project's own files. The study's criterion 5 says that advice goes in a mode off the list. It is kept there with a condition ("only if this session fetched no web content", and what to do if the tool refuses), because in a session that fetched nothing it is still the right way, and the guard does not read the web mark before a hard decision.
 - **The refusal lists no fetched addresses**, as the subagent's refusal does not: its reader is a model.
 - **The tests' payloads now name a mode** (`default`), since a call without one is refused.
 
 ## Checks
 
-**Replay.** Every Bash, Write, Edit and MultiEdit call in this project's transcripts, with its session marked as having fetched a page and its subagent flag as recorded.
+The output of both is in `runs/guard-refuse-by-mode-2026-12-24/`, made with the guard as it is after review pass 1.
+
+**Replay.** Every Bash, Write, Edit and MultiEdit call in this project's transcripts, with its session marked as having fetched a page, its subagent flag as recorded, and the working folder `/` for both guards.
 
 | | Old answer | In the five modes | In `bypassPermissions`, or with no mode |
 |---|---|---|---|
@@ -58,7 +60,7 @@ In `auto` and `plan` the launch of a subagent also needs the classifier. A secon
 
 ## Invariants
 
-- Hard files are decided before any soft answer, and their decisions do not read the mode or the web mark. [observed: `main`]
+- Hard files are decided before any soft answer, and their decisions do not read the mode or the web mark. The mode adds one clause to the text of the hard Bash refusal. [observed: `main`]
 - A call the guard has no opinion on ends with no output. [observed]
 - Any value of the mode that is not one of the five names, of any type, is refused and never raises. [observed: test]
 
@@ -88,7 +90,9 @@ In `auto` and `plan` the launch of a subagent also needs the classifier. A secon
 - it refuses an ordinary file, or a file in the session's own scratch folder;
 - the owner works in `bypassPermissions` and wants the prompts for root instruction files back. They did work there, and this change ends them.
 
-**If Q-538 shows the question is lost in `auto`:** take `auto` and `plan` out of `ASK_MODES`. No other code changes. The header's "Modes" part, the guide that lists the modes (`guides/bare-host-hook-wiring.md`), and the lists in `guard-ask-modes.bats` follow, and the four older test files are not affected.
+**If Q-538 shows the question is lost in `auto`:** take `auto` and `plan` out of `ASK_MODES`. No other code changes, and the four older test files still pass. These follow by hand: the header's "Modes" part; the lists `ASKING` and `REFUSING` in `guard-ask-modes.bats`; `guides/bare-host-hook-wiring.md`, which lists the modes; and `README.md`, `guides/cc-isolated-usage.md` and `guides/sandbox-tool-map.md`, which name `bypassPermissions` as the mode where the guard refuses.
+
+**Work this leaves:** four guard test files now carry their own copy of the same helpers, and one new input field cost edits in all four. The review suggests a shared helper as its own small unit, before a fifth file (tech-debt review, TD5).
 
 **Text left alone:** the comment in `hooks/wiring.json` on issue #39344 is right and names versions up to 2.1.354. The study says to extend it when that file is next edited. The dated records in `docs/decisions/` are as they were.
 
