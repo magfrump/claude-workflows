@@ -240,6 +240,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-24 (iteration 2026-12-24-2352 UTC):** `scanned ac85a317ceff97bf82327c686e68f7f77857a628..e526ac9254c4db53397380bb08f745e7abf35a5a commits=45 missing=0 next-cursor=e526ac9254c4db53397380bb08f745e7abf35a5a`. Not met.
 - **2026-12-24 (iteration 2026-12-25-0322 UTC):** `scanned e526ac9254c4db53397380bb08f745e7abf35a5a..b9d51dc8fe2acb8c4a6bd89fe803e6991e1f77f4 commits=12 missing=0 next-cursor=b9d51dc8fe2acb8c4a6bd89fe803e6991e1f77f4`. Not met.
 - **2026-12-24 (iteration 2026-12-25-0454 UTC):** `scanned b9d51dc8fe2acb8c4a6bd89fe803e6991e1f77f4..a9a6ebb9d95df1aaa9417d94bdb57f4312173d37 commits=20 missing=0 next-cursor=a9a6ebb9d95df1aaa9417d94bdb57f4312173d37`. Not met.
+- **2026-12-25 (iteration 2026-12-25-0942 UTC):** `scanned a9a6ebb9d95df1aaa9417d94bdb57f4312173d37..b73ac8a74d0956fcf5833ee516cdf4c4c7cd8f4d commits=25 missing=0 next-cursor=b73ac8a74d0956fcf5833ee516cdf4c4c7cd8f4d`. Not met.
 
 ### Q-413 · approval-carry-build-trigger
 **Needs:** trigger · **Opened:** 2026-12-02 · **Status:** OPEN
@@ -306,6 +307,7 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-24 (iteration 2026-12-24-2352 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. No new pair. Not met.
 - **2026-12-24 (iteration 2026-12-25-0322 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. No new pair. Not met.
 - **2026-12-24 (iteration 2026-12-25-0454 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=1`. The new pair is Q-537 and Q-539, one tip asked twice because the cycle misnamed the first entry; a carry would not have helped. Not met.
+- **2026-12-25 (iteration 2026-12-25-0942 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=1`. No new pair. Not met.
 
 ### Q-446 · merge-approval-revisit-3
 **Needs:** trigger · **Opened:** 2026-12-09 · **Status:** OPEN

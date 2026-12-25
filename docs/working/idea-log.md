@@ -630,3 +630,5 @@ Trigger: Now holds no item ready for a brief and has changed since the eighth, a
 - Give a brief that asks for model runs a small budget for repeats on both texts (signal: Q-525, which one unexplained failed prompt caused)
 - Do nothing to fill the free slot: three finished builds and a blocked one already wait for the owner, and the machine is busy (signal: a load average of 84 on 16 cores, and a build that gave up its full test run after 372 of 3,022 tests)
 - Do nothing about that load here: no process in this sandbox was behind it when the cycle looked, so it came from elsewhere on the machine (signal: the process list at 2026-12-24T05:48Z)
+
+- Say in subagent and build-loop briefs that a worker may report "this brief seems wrong" and stop, and give the why in short prompts too; the text is drafted in `brief-pushback.md` on branch `draft/harness-comfort` (aac00752), and the build-loop half changes gate code (signal: the owner's suggestions in session, 2026-12-25)
