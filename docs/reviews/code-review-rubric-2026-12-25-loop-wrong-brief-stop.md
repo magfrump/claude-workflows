@@ -1,0 +1,91 @@
+Commit: a0bbdf4a
+Fact-check runs: 1
+
+# Code Review Rubric
+
+**Scope:** feat/loop-wrong-brief-stop against main | **Reviewed:** 2026-12-25 | **Status: ✅ PASSES REVIEW** — no red item; every amber fixed or noted
+
+---
+
+## 🔴 Must Fix
+
+None.
+
+---
+
+## 🟡 Must Address
+
+| # | Finding | Domain | Severity | Source | Legibility-target | Considered overrides | Status | Author note |
+|---|---|---|---|---|---|---|---|---|
+| A1 | The survivor list drops candidate 11 on a soft constraint alone (research doc). | Docs | Incorrect (doc) | code-fact-check 12 | for-author | — | Fixed (46db83ca) | Weighed under Decide; the pick stands. |
+| A2 | The owner-decision outcome also fits the rewrite and drop outcomes, with no order given (`skills/dev-cycle/SKILL.md`, step 7). | Behaviour | Mostly accurate | code-fact-check 23b; self-eval 1 | for-author | — | Fixed (46db83ca) | Read in order, the owner's case first of those that hold; a test pins the order. |
+| A3 | "The only case that asks the owner" overlooks the cap entry. | Docs | Mostly accurate | code-fact-check 23a; self-eval 4 | for-author | — | Fixed (46db83ca) | Now: the only case where the claim goes to the owner. |
+| A4 | Three inexact lines in the research doc: "two other lines", "once per tip", "only its ready bullets". | Docs | Mostly accurate | code-fact-check 3, 5, 7a | for-author | — | Fixed (46db83ca) | — |
+| A5 | Commit a0bbdf4a says "No gate code changes"; it changes gate code files, though not the gate's logic. | Docs | Mostly accurate | code-fact-check 28 | for-author | — | Accepted-immutable | Commit a0bbdf4a (message body); corrected in 46db83ca's message. |
+| A6 | A self-merge brief lands with a criterion unmet after the cycle found the loop's claim false. | Security | Medium | security-reviewer 1 | for-author | — | Fixed (46db83ca) | A claim that fails is sent back, unmerged; at the last dispatch it is a merge entry. |
+| A7 | After the owner's [1], two last lines for the prompt match (step 10). | API Consistency | Inconsistent | api-consistency-reviewer F1 | for-author | — | Fixed (46db83ca) | Chosen by the `auto@` item and its `7.` line. |
+| A8 | The owner entry has no answer for "you are right, change the work". | API Consistency | Inconsistent | api-consistency-reviewer F2; self-eval 3 | for-author | — | Fixed (46db83ca) | [2] says the work left goes to the roadmap on the true facts, and the question names the decision. |
+| A9 | At DISPATCHED 4 with work left, rewrite and drop both match. | API Consistency | Inconsistent | api-consistency-reviewer F3 | for-author | — | Fixed (46db83ca) | The rewrite needs DISPATCHED under 4. |
+| A10 | A bare [3] asks for a criterion the check found wrong. | API Consistency | Inconsistent | api-consistency-reviewer F4; self-eval 5 | for-author | — | Fixed (46db83ca) | Marked [3] only when the claim fails. |
+
+---
+
+## 🟢 Consider
+
+| # | Finding | Source | Severity | Legibility-target | Considered overrides | Status |
+|---|---|---|---|---|---|---|
+| C1 | A rewrite can widen `Paths:` or the scope unseen. | security-reviewer 2 | Low | for-author | — | Fixed |
+| C2 | Dropped work can lose the brief's reason for the owner's review. | security-reviewer 3 | Low | for-author | — | Fixed |
+| C3 | Loop text can reach the record and the next prompt in the loop's own words. | security-reviewer 4 | Informational | for-author | — | Fixed |
+| C4 | The cap bullet still matches a brief just dropped. | api-consistency-reviewer F5 | Minor | for-author | — | Fixed |
+| C5 | At DISPATCHED 4 the owner's [1] cannot run and leads to a second question. | api-consistency-reviewer F6 | Minor | for-author | — | Fixed |
+| C6 | No rule for an unmet criterion that carries out an owner decision. | api-consistency-reviewer F7 | Minor | for-author | — | Fixed |
+| C7 | Evidence given as command output cannot be checked under the skill's Rules. | self-eval 2 | Advisory | for-author | — | Fixed |
+| C8 | A shortened read of the research doc looks like missing evidence. | self-eval 6 | Advisory | for-author | — | Fixed |
+| C9 | Step 10's `ok BRIEF BRANCH DIR` bullet holds several last-line wordings in one nested parenthesis. | self-eval 7 | Advisory | for-author | — | Deferred |
+
+---
+
+## ↩️ Considered Overrides
+
+Scan: pre-filter, 422 of 1189 rows
+
+| Override (PR ref / Date) | Prior finding | Original → Override | Reason | This run's treatment |
+|---|---|---|---|---|
+| `fix/loops-follow-installed-workflows` / 2026-12-24 | The loop prompt grows with each fix (tech-debt TD1) | 🟢 Consider → Defer | "Revisit when a brief next adds a prompt line" | The trigger is met: this brief asks for a prompt line. Still deferred: moving standing rules to a file is its own change. |
+| `fix/loops-follow-installed-workflows` / 2026-12-24 | The list of stop conditions leaves out three stops stated elsewhere (tech-debt TD-B) | 🟢 Consider → Defer | "Revisit with the next change to the prompt" | The trigger is met, but other stop conditions are out of this brief's scope. Named for the dev cycle in the research doc. |
+
+---
+
+## ✅ Confirmed Good
+
+Loop pass: none claimed until the confirming pass.
+
+---
+
+## ⚠️ Unverified Findings
+
+All findings' evidence resolved.
+
+---
+
+## ⏭️ Skipped Core Critics
+
+| Critic | Reason | Signal |
+|---|---|---|
+| performance-reviewer | Prompt and skill text only, no logic change | `git diff main...HEAD -- scripts` changes only comments and one here-document |
+
+---
+
+## 🧩 Composition check
+
+| Cluster | File / lines | Fragments | Disposition |
+|---|---|---|---|
+| 1 | `skills/dev-cycle/SKILL.md:961-987` | A2, A3, A8, A9, C1, C2, C5 | distinct defects: A2 already states the missing order and its fix; the rest each name another condition |
+| 2 | `skills/dev-cycle/SKILL.md:999-1003` | A6, A10, C6 | distinct defects: what a failed claim does, what a bare [3] asks for, and whose decision it is |
+| 3 | `skills/dev-cycle/SKILL.md:1548-1569` | A7, C3, C4 | distinct defects: which line, whose words, and which briefs |
+
+---
+
+To pass review: all 🔴 items must be resolved. All 🟡 items must be either fixed or
+carry a qualifying author note. 🟢 items are optional.

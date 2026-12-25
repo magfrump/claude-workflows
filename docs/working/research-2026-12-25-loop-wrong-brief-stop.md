@@ -198,3 +198,5 @@ docs/decisions/log.md
 - An owner entry about a wrong brief quotes no owner decision: the stop has become a new owner stop.
 - A rewritten brief lost a criterion the false fact does not reach, gained a path, or went from review to self-merge.
 - No loop has used the stop by March 2027, while briefs were still found wrong at merge: loops do not speak up, and the text should go or move.
+
+**Left for the dev cycle.** The loop prompt's list of stop conditions still leaves out three that it states elsewhere: a missing workflow file, a merge conflict, and a long wait (`docs/reviews/override-log.md`, 2026-12-24, asks to end the list with "or another stop this prompt names"). Other stop conditions were out of this brief's scope.
