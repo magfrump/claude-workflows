@@ -99,7 +99,7 @@ Install the release that carries the eleven merges you approved on 2026-12-24?
 
 **If you say no:** sessions and the cycle keep running the image built on 2026-12-23. In it, scratch files still prompt after a web fetch, a cycle can go on running with half its instructions after a long conversation is summarized, and a review can follow the copy of its rules in the branch it reviews.
 
-**Installs, with one check still running.** You put it off on 2026-12-24, and nothing here is urgent. The full check (every test and lint in the repo) passed on `528c71bc`, all but the last two merges below: 3,016 tests, no failure. It is running now on `84b5b1c1`, the state this entry installs; the day's record will give the result. It cannot build the image, so this install is the first test of that. No build is running in the container now, but one may be by the time you install, and the probe below would end it: ask the session, or look at the roadmap's In flight list, before you run the probe.
+**Ready to install.** You put it off on 2026-12-24, and nothing here is urgent. The full check (every test and lint in the repo) passed on `84b5b1c1`, the state this entry installs: 3,029 tests, no failure. It cannot build the image, so this install is the first test of that. No build is running in the container now, but one may be by the time you install, and the probe below would end it: ask the session, or look at the roadmap's In flight list, before you run the probe.
 
 - C (the image): `09bb6e068d22370a1af5e0b41277464e21595304`; M (main): `84b5b1c121e441439972cf3ae98f07dfe8c8bf73`
 - **Merged without your review:**
