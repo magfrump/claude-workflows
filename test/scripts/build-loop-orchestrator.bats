@@ -1868,7 +1868,7 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
         "**It does not hold**, which includes evidence missing from the research doc, evidence you cannot check (say what, and why)" \
         "the brief's text stays as it is" \
         "**It holds, work is left and DISPATCHED is under 4**: rewrite the brief in place" "in your own words, and keep every other criterion, ${q}Paths:$q and what is out of scope" "never turn ${q}Policy: review$q into ${q}self-merge$q" \
-        "**It holds otherwise**: drop the brief" "At DISPATCHED 4 it is step 10's ${q}capped-$q entry instead" \
+        "**It holds otherwise**: drop the brief" "At DISPATCHED 4, where no run is left, file it here as step 10's ${q}capped-$q entry instead" \
         "**It holds and puts an owner decision in doubt**" "This is the only case where the claim goes to the owner" \
         "that is no pick. Check the claim, before any merge" "marked [3] when the claim fails, else as one [1] accepts and a bare [3] does not ask for" \
         "A claim that fails is not merged: add ${q}auto@TIP12=redispatch$q"; do want "$a" "$f" || return 1; done

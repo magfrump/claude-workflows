@@ -977,7 +977,9 @@ new tip still gets its own merge entry.
     where the claim goes to the owner: file the `stopped` entry below, its question naming that
     decision, quoted with its PATH:LINE, and what the check found. [1] means build it as
     written; [2] drops the brief, and work still worth doing goes to the roadmap on the true
-    facts. At DISPATCHED 4 it is step 10's `capped-` entry instead, with the same question.
+    facts. At DISPATCHED 4, where no run is left, file it here as step
+    10's `capped-` entry instead, with its options (its [1] keeps the brief open, for work by
+    hand) and this question and quote; step 10 then files no second one.
   - **It holds, work is left and DISPATCHED is under 4**: rewrite the brief in place, its file
     name, `Branch:`, `Status:`, `Asked:`, `Applied:` and `Dispatched:` lines kept (so the cap
     still counts), and add the same item. Change only what the false fact reaches, in your own
