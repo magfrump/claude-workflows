@@ -44,11 +44,13 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   subagent loads are about 39 KB; the draft is about 13 KB, with the detail moved to guides.
   It is an exception, the owner's, to Q-456 [1] (measure before cutting instructions), recorded
   as a decision-log row on the branch. Built by hand on `feat/slim-global-instructions`
-  and reviewed twice (`docs/reviews/code-review-rubric-2026-12-25-_feat..slim-global-instructions.md`).
+  and reviewed three times (`docs/reviews/code-review-rubric-2026-12-25-_feat..slim-global-instructions.md`).
   Next: the owner reads it, starting from the rule map. It merges only on the owner's approval.
   When it merges, write the owner's answers to the rule map's two choices (pushing in /away mode;
   whether build loops need review to change `guides/owner-questions.md`) into decision-log row 98,
-  and file a question entry for any choice left unanswered.
+  and file a question entry for any choice left unanswered. Then match step 7 of
+  `workflows/branch-strategy.md`, which pushes an integration branch without asking, to the push
+  answer: [1] open it as a draft PR or ask first, [2] no change, [3] ask first.
   When it merges, close two Ideas it covers: "Trim the global instructions every agent loads"
   and "The global instructions still say that a review loop runs until clean".
 

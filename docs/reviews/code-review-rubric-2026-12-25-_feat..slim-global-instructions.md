@@ -1,5 +1,6 @@
-Commit: 6fd504cc
-Fact-check runs: 1, 3
+Commit: 80541c27
+Loop closed at 80541c27
+Fact-check runs: 1, 3, 3
 
 # Code Review Rubric
 
@@ -7,7 +8,11 @@ Fact-check runs: 1, 3
 
 Pass 1 (`--loop-pass`, full branch at 4c6fcff7, 1 fact-check run, security, API consistency, tech-debt triage): 0 red, 6 amber, 10 green. No approval, stop or secrets rule was lost. The main fault was in the reading aid the owner reviews from: it left out 12 smaller changes and said that nothing outside its list changed meaning.
 
-Pass 2 (confirming, full branch at 6fd504cc, 3 fact-check runs, security, API consistency, tech-debt triage, nine submitted claims checked): 0 red, 5 new amber (A7 to A11), 7 new green (C11 to C17). Eight of the nine submitted claims were verified, and the ninth is right apart from its wording. The full health check passed on 6fd504cc (3,032 ok, 0 not ok). Its fixes are read by pass 3, the last.
+Pass 2 (confirming, full branch at 6fd504cc, 3 fact-check runs, security, API consistency, tech-debt triage, nine submitted claims checked): 0 red, 5 new amber (A7 to A11), 7 new green (C11 to C17). Eight of the nine submitted claims were verified, and the ninth is right apart from its wording. The full health check passed on 6fd504cc (3,032 ok, 0 not ok).
+
+Pass 3 (confirming and last, full branch at 80541c27, 3 fact-check runs, security, API consistency, tech-debt triage): 0 red, 5 new amber (A12 to A16), 8 new green (C18 to C25). No consumer is broken and no approval, stop or destructive-operation rule was lost. The critics' claims that the approval lists are complete were checked in pass 2 (S1, S2), and those lines have not changed since. The full health check passed on 80541c27 (3,032 ok, 0 not ok).
+
+**Outcome: the loop ends after 3 iterations by exit condition 2, "Ship with documented known issues".** The one open row is A2, a choice for the owner. Every other Must Address row is fixed. No review pass read the edits made after pass 3: four sentences of the global file (which subagents load it, the direct-answer rule, the /away list, what the trigger guide covers), and sentences in the rule map, four guides, the owner profile, row 98 and the roadmap. The affected test suites were rerun on them.
 
 ---
 
@@ -32,6 +37,11 @@ None.
 | A9 | `guides/skill-creation.md` still told authors to add every skill to the routing table | API consistency | Inconsistent | api-consistency-reviewer 2 | for-author | — | ✅ Fixed | — |
 | A10 | The map left out the dropped preference for WebFetch, the wider Review Artifacts scope and row 2's dropped cues, and miscounted what moved or stayed | Documentation | Mostly Accurate | Fact-check 2, 3, 11, 12 | for-author | — | ✅ Fixed | The web-fetch preference is back in the global file; the rest are listed. |
 | A11 | Small slips: a guide's sync command printed a plugin name, an old line reference in the owner profile, the roadmap's status, "under 13 KB", and three loose phrases | Documentation | Stale; Mostly Accurate | Fact-check 4-10 | for-author | — | ✅ Fixed | 8b is a commit message, true as the map now words it; nothing to edit. |
+| A12 | The map said that an "X or Y?" question still goes to row 3, but the new row needs three options | Documentation | Incorrect | Fact-check 1a | for-author | — | ✅ Fixed | The map says so in bold, and names the hook and skill description that still react to those words. |
+| A13 | The planned wording for later pushes to a draft PR's branch could be read as permission to force-push after a rebase. Convergence: security + API consistency | Security | Medium; Minor | security-reviewer 1; api-consistency-reviewer F2 | for-author | — | ✅ Fixed | The limit is in the same sentence. |
+| A14 | The map left out: "implementation" dropped from the low-risk details a session may decide, the UI row's file types, push approval listed under /active only, and a few notes kept or edited | Documentation | Mostly Accurate | Fact-check 3, 6, 7, 8, 9 | for-author | — | ✅ Fixed | "implementation" is back in the global file; the rest are listed. |
+| A15 | Small slips: "every subagent", "compares them", a plugin agent called a skill, a setup step that asks for a routing entry for every skill, row 98's headings sentence, the roadmap's status | Documentation | Incorrect; Stale; Mostly Accurate | Fact-check 5, 10, 11, 12, 13, 14 | for-author | — | ✅ Fixed | — |
+| A16 | Commit 80541c27 says the narrow push rule "is all the old file implied"; the old file implied more | Documentation | Incorrect | Fact-check 2 | for-author | — | ✅ Fixed | The commit is part of the reviewed history, so the next commit's message corrects it. The map was right. |
 
 ---
 
@@ -55,6 +65,14 @@ None.
 | C15 | The owner's answers to the two choices were to be recorded nowhere lasting | tech-debt-triage D1 | Low | for-author | — | Fixed: in the roadmap item's merge steps |
 | C16 | The size limit's headroom, the rules stated twice, the map's lifespan | tech-debt-triage D3, D4, D5 | Low | for-orchestrator-synthesis | — | Won't-Fix: the critic recommends carrying them |
 | C17 | Unverifiable from here: what other agents load, pass 1's count of 12, the live allowlist | Fact-check 26, 27, 28 | Unverifiable | for-orchestrator-synthesis | — | Fixed for the first (reworded); the others stand. The new gate 13 test (24) passed in the full health check |
+| C18 | Push options [1] and [2] were not told apart correctly, and the map didn't say that a pushed secret counts as leaked | security-reviewer 2 | Low | for-author | — | Fixed |
+| C19 | `workflows/branch-strategy.md` step 7 pushes a branch without asking. Convergence: security + API consistency | security-reviewer 3; api-consistency-reviewer F5 | Low; Minor | for-author | — | Deferred: it depends on the owner's choice 1; in the roadmap item's merge steps and the map |
+| C20 | "Unless a row matches it" sent any quick question in a new project to onboarding | api-consistency-reviewer F1 | Minor | for-author | — | Fixed: the rule names rows 3, 4 and 8 |
+| C21 | The setup guide said to copy a section that needs a script it says to skip | api-consistency-reviewer F3 | Minor | for-author | — | Fixed |
+| C22 | The guide index implied that every skill needs a routing entry | api-consistency-reviewer F4 | Minor | for-author | — | Fixed |
+| C23 | The note on two-option questions should name what still reacts to them | api-consistency-reviewer F6 | Informational | for-author | — | Fixed |
+| C24 | Line-number references in the owner profile had drifted | tech-debt-triage 1 | Medium (advisory) | for-author | — | Fixed: both are quotes now |
+| C25 | The workflow guide's tree is a second copy of the routing table | tech-debt-triage 2 | Medium (advisory) | for-orchestrator-synthesis | — | Won't-Fix here: the guide says the global file wins, and the critic advises leaving it until a row next changes |
 | C10 | The first draft's size could not be checked from history | Fact-check 4b | Unverifiable | for-author | — | Fixed: the sentence is gone |
 
 ---
@@ -91,4 +109,4 @@ All findings' evidence was located at the cited lines.
 
 | Critic | Reason | Signal |
 |---|---|---|
-| performance-reviewer | No content in its domain, both passes | `git diff --stat`: Markdown, two test files, and one comparison removed from `scripts/health-check.sh` |
+| performance-reviewer | No content in its domain, all three passes | `git diff --stat`: Markdown, two test files, and one comparison removed from `scripts/health-check.sh` |

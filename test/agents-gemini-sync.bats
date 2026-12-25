@@ -120,7 +120,7 @@ check_no_imports() {
   [[ "$output" == *"$BATS_TEST_TMPDIR/absent.md is missing or unreadable"* ]] || { echo "$output"; return 1; }
 }
 
-# Every session and every subagent loads the global instructions, and they grew
+# Every session and most subagents load the global instructions, and they grew
 # by about 9 KB in two months, one small rule at a time (decision-log row 98).
 # Prints nothing and succeeds when FILE is at most MAX bytes.
 check_size() {

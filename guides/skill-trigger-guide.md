@@ -123,7 +123,7 @@ Installed plugins under `~/.claude/plugins/cache/` ship skills that trigger from
 - **`frontend-design:frontend-design`** — building distinctive frontend interfaces. Pairs with `ui-visual-review` (build, then review).
 - **`claude-md-management:claude-md-improver`** — auditing and editing CLAUDE.md files. `claude-md-management:revise-claude-md` is its slash-command form, for targeted edits.
 - **`skill-creator:skill-creator`** — creating new skills, after the "Tooling discovery" step in the global instructions finds nothing that fits.
-- **`code-simplifier:code-simplifier`** — sweeping a recently changed area for reuse, quality and efficiency. Useful after `code-review` on a large diff.
+- **`code-simplifier:code-simplifier`** — an agent, not a skill: start it with the Agent tool. It sweeps a recently changed area for reuse, quality and efficiency. Useful after `code-review` on a large diff.
 
 If one of these isn't installed, install it rather than reimplementing it. `claude plugin install <name>@claude-plugins-official` works inside the cc-isolated sandbox, because the marketplace clone is local. The install lives in the project's own `~/.claude` volume and takes effect at the next session start.
 

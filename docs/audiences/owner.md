@@ -237,7 +237,7 @@ reach anything else with at most two links.
 - Did anything land without you that you'd want to look at?
 - Which trials are running, and what feedback would help them?
 
-**Real readers available.** The owner. Final messages aren't kept (`skills/dev-cycle/SKILL.md:805`), so
+**Real readers available.** The owner. Final messages aren't kept (`skills/dev-cycle/SKILL.md`, "final messages are not kept"), so
 the only evidence is what the owner says about them.
 
 ## Archetype 4: the acting agent (a test reader, never the write-for reader)
@@ -262,7 +262,7 @@ question to me"), because the entry's grammar has nowhere to put either.
 **What they do next.** Write a brief, commit a line, close the entry.
 
 **The worst misreading.** Inferring an answer the owner didn't give. Two variants: a "yes" taken as an
-option (`skills/dev-cycle/SKILL.md:1440-1443`), or an entry closed on an observation nobody made
+option (`skills/dev-cycle/SKILL.md`, "names its ID and an option"), or an entry closed on an observation nobody made
 (`guides/owner-questions.md`, "Never close an entry by inference").
 
 **Success test.** Given the entry and a bare answer, it can write the next action without asking anything.

@@ -1,167 +1,155 @@
-Commit: 6fd504cc
+Commit: 80541c27
 
-# Security Review — feat/slim-global-instructions, pass 2
+# Security Review — feat/slim-global-instructions, pass 3
 
-**Scope:** `git diff main...HEAD` without `docs/reviews/`. `global-instructions/CLAUDE.md` was judged whole and against b73ac8a7.
+**Scope:** `git diff main...HEAD` without `docs/reviews/`, and `git diff 6fd504cc 80541c27` most closely
 **Date:** 2026-12-25
-**Based on:** `docs/reviews/code-fact-check-report-2026-12-25-_feat..slim-global-instructions.md` (k=3)
-
-HEAD is 6fd504cc. The worktree is dirty only in the fact-check reports under `docs/reviews/`. No HALT pattern matched.
-
-**Result:** no old approval, stop, secrets or sandbox rule was lost. The two Medium findings are both about the new push permission: which pushes it covers, and who holds it. One Informational note follows. All three are fixable in a sentence or two.
+**Based on:** `docs/reviews/code-fact-check-report-2026-12-25-_feat..slim-global-instructions.md`
+**Threat model:** S1, honest slips only. HEAD is 80541c27. The only uncommitted changes are four fact-check reports in `docs/reviews/`.
 
 ## Trust Boundary Map
 
 ```
-B1 (moved): [session's local commits]        → [Operating Modes: push rule]       → [remote, possibly public]
-B2:         [user's mode statement]          → [mode detection, default away]     → [autonomous permissions]
-B3 (moved): [closing evidence, user answer]  → [closing sentence + question guide] → [closed entry, acted on]
-B4:         [sandbox or permission failure]  → [Tools section + tool map]         → [next command tried]
-B5 (moved): [build-loop change to a guide]   → [self-merge floor + never line]    → [text sessions follow]
+B1: [away-mode session or subagent] → [/away "Without asking" list] → [git remote, visible to others]
+B2: [any session]                   → [approval list, both modes]   → [destructive or irreversible action]
+B3: [agent closing a question]      → [closing rule, guide, check]  → [owner's decision record]
+B4: [build loop's change]           → [self-merge floor, never line] → [rules later sessions follow] (moved: question rules)
+B5: [failed command]                → [Tools section's fixed rule]  → [unsandboxed run]
 ```
 
-| Source | Mutability | Trust per sink |
+| Source | Mutability | Trust |
 |---|---|---|
-| S1: local branch content | request-time | Trusted for local commits. UNTRUSTED for publication: a WIP commit may hold something not meant to leave |
-| S2: mode as the session believes it | request-time | Trusted when the user's message is in view. UNTRUSTED after compression or in a subagent, for outward actions |
-| S3: guides under `guides/` | changed by self-merge | Trusted as instructions, once merged |
-| S4: session tool instructions | set by the harness | Trusted for tool choice. Overridden by the one fixed sandbox rule |
+| S1: global instructions | deploy-time (install) | Trusted as rules. For pushing, they are the only instruction-level control: no hook in `hooks/` and no deny rule in `hooks/wiring.json:131-143` mentions a push |
+| S2: `guides/`, `workflows/` | runtime-mutable (self-merge can land `guides/`, not `workflows/`) | Trusted for procedure; not independently protected as approval rules |
+| S3: commits on a feature branch | runtime-mutable | Not trusted to be free of secrets or unfinished work when pushed |
 
-The file is prose, so its only "validation" is whether the sentence is in view and reads one way. The diff widens one outward permission (B1) and leaves the default for an unknown mode (B2) as it was.
-
-## Do the old rules still bind?
-
-| Old rule | Active | Away | Evidence in the new file |
-|---|---|---|---|
-| Approval for force-push, `reset --hard`, branch deletion, dropping tables, anything destructive or irreversible | Yes | Yes | `:87`, "In either mode, get approval first". Clearer than before: the old list sat inside /away |
-| Approval for commits, pushing, PRs | Yes | No, as before for commits and draft PRs; pushing is now explicit | `:93`, `:103` |
-| Approval at plan gates and for unplanned design decisions | Yes | No, as before | `:94-95` |
-| Ambiguity: say so and wait | Yes | Replaced by defer-and-file, as before | `:97`, `:105` |
-| Stop on a merge conflict that discards a change | Through `:97`, and `:87` where irreversible, as before | Yes | `:104` |
-| Stop on anything irreversible | Yes (`:87`) | Yes | `:87`, `:104` |
-| Defer, file and continue | Not stated, as before | Yes | `:105` |
-| No secrets in harness-feedback entries | Yes | Yes | `:79`, outside the mode sections |
-| Untrusted text | No such rule existed in the old global file, so none was lost | Same | The argv and heredoc rule is in the repo's `CLAUDE.md`, which this branch doesn't change |
-| After a sandbox or permission failure: no verbatim retry, no sandbox-disable as a first resort | Yes | Yes | `:138`, stated to hold "whatever the session's instructions say" |
-| Never close an entry by inference | Yes | Yes | `:117`, plus the full rule in `guides/owner-questions.md:51` |
-| Never push the default branch | New; approval covers it | New | `:103` |
+The branch changes B1 on purpose and moves the question rules across B4. The wording is mostly advisory, so an ambiguous sentence is the failure to look for. In the default sandbox tier, authenticated `git push` fails for lack of credentials (`guides/cc-isolated-usage.md:719-720`). The push findings therefore apply to sessions that were given a write token, or that run on the host.
 
 ## Findings
 
-#### 1. The push permission covers more than "a branch I made, in a repo that delivers by PR"
+#### 1. The planned "later updates are included" wording can read as permission to force-push
 
 **Severity:** Medium
-**Location:** `global-instructions/CLAUDE.md:103`
-**Boundary:** B1
-**Move:** 5 (invert the access control model)
+**Location:** `global-instructions/CLAUDE.md:103` (planned edit), with `:87` and `workflows/pr-prep.md:314`
+**Boundary:** B1, B2
+**Move:** Invert the access control model
 **Confidence:** Medium
 **Legibility-target:** for-author
 
-Evidence: "**Without asking:** create commits, push the branch you are working on (never the default branch), open draft PRs".
+The sentence at HEAD is sound: "pushing the feature branch you made for one is part of that; ask before any other push". The planned addition brings in later updates to that branch.
 
-The rule excludes one branch and allows all others. Two honest slips fit inside it:
+`pr-prep` rebases the branch after the draft PR is open. It then says: "If you opened a draft PR in step 2, push the rebased branch to trigger CI remotely." A rebased branch that is already on the remote can only be updated with a force-push. Line 87 requires approval for "force-push" in either mode.
 
-- **A repo that lands locally.** `workflows/pr-prep.md:22` says "Nothing is pushed and no PR is opened" on the local-merge path. A session that has not opened pr-prep sees only the permission. This repo's no-push rule is in no tracked file (fact-check Claim 9), and its `origin` is a GitHub URL. An away session with push credentials could therefore publish an unreviewed WIP branch, and anything committed to it by mistake. Deleting the branch later doesn't undo that.
-- **A shared branch that isn't the default.** If the session is on `dev`, a release branch or one that deploys, that is "the branch you are working on". A plain push to it is allowed; only a force-push is gated.
+**Concrete failure:** an away session with a write token opens a draft PR, then rebases. It reads "later updates to the same draft PR's branch" as the specific permission that beats the general rule, and runs `git push --force-with-lease`. That overwrites commits a reviewer or another session added to the branch, without the approval the owner kept.
 
-The planned fix for Claim 9 corrects the map's sentence "A repo's own rules still win". It would not put that limit into the global file, which says only that project files "supplement this" (`:3`).
+**Recommendation:** put the limit in the same sentence. For example: "open draft PRs (this includes pushing the feature branch you made for one, and later ordinary pushes to it while the PR is a draft; a force-push still needs approval, even after a rebase; ask before any other push)". Say the same in the map's option [1].
 
-What limits it: a cc-isolated container gets no GitHub token by default (`guides/cc-isolated-usage.md:226-229`), so the exposure is host sessions and containers given a token.
+#### 2. With the planned addition, the map's options [1] and [2] no longer differ in the way it says, and neither names the real cost of a push
 
-**Recommendation:** name what is allowed instead of what isn't. For example: "push a feature branch you created for this work, where the project delivers through PRs (never the default or a shared branch, and never where the project's rules or notes say not to push)". If the owner answers choice 1 with "no pushing", delete the clause. In that case also say whether "open draft PRs" stays, since opening one needs a push.
-
-#### 2. A session that doesn't know its mode, or a subagent never told it, now gets push permission
-
-**Severity:** Medium
-**Location:** `global-instructions/CLAUDE.md:83`, with `:3` and `:103`
-**Boundary:** B2, leading to B1
-**Move:** 3 (check the error path)
-**Confidence:** Medium on the reading, Low on how often it happens
+**Severity:** Low
+**Location:** `docs/working/rule-map-2026-12-25-slim-global-instructions.md:12-13`
+**Boundary:** B1
+**Move:** Follow the secrets
+**Confidence:** High on the wording, Low on the harm
 **Legibility-target:** for-author
 
-Evidence: "The mode is **active** or **away**, for this session only, and starts as **away**" and "If you are unsure which is on, for example after context compression, use away and ask the user to confirm". Line 3 says the file "loads into every session and every subagent".
+Option [2] is separated from [1] by "unfinished commits go there too". Once [1] covers later updates to a draft PR's branch, unfinished commits go to the remote under [1] as well. Opening a draft PR early is what `pr-prep` step 2 asks for.
 
-The user says "active mode" to the main session. That session starts a subagent, which loads this file, has not seen the message, and reads its own mode as away. It can then push, which the user has just said needs approval. The same happens after context compression: the fallback is the more permissive mode, and nothing says to hold outward actions until the user confirms. `workflows/parallel-worktrees.md:34-37` lists what goes in a subagent's brief and does not include the mode.
+What still differs is which branches may be pushed: only one with a draft PR, or any branch the session made. The map also never says that a push can't be fully taken back. A secret or private note committed by mistake stays exposed after the branch is deleted.
 
-The away default is old and already allowed commits and draft PRs. What this branch adds is an explicit push permission on top of it. The map doesn't mention the combination, so the owner would answer choice 1 without seeing it.
+**Concrete failure:** the owner picks [1] believing unfinished work stays local, and a session pushes WIP commits to a draft PR.
 
-**Recommendation:** add to `:83`: "Tell any subagent you start which mode is on. A subagent that wasn't told, or a session waiting for the user to confirm the mode, doesn't push or open PRs." Add one sentence on this to choice 1 in the map.
+I rate this Low, not Medium, because it is an inaccurate description of a choice. The rule itself grants nothing hidden.
 
-#### 3. Choice 2's recommended setting protects one of the three guides that received rules
+**Recommendation:**
+- **[1]:** "Only a branch with a draft PR: the first push and later ordinary updates, unfinished commits included."
+- **[2]:** "Any feature branch it made, with or without a PR, so more unreviewed work leaves the machine."
+- **Under all three:** "A pushed secret has to be treated as leaked, even if the branch is deleted."
 
-**Severity:** Informational
-**Location:** `docs/working/rule-map-2026-12-25-slim-global-instructions.md:12`
-**Boundary:** B5
-**Move:** 5
-**Confidence:** High on the fact, Low on the consequence
+#### 3. Under option [1], one workflow still tells a session to make a push that now needs asking
+
+**Severity:** Low
+**Location:** `workflows/branch-strategy.md:327-332`, against `global-instructions/CLAUDE.md:103`
+**Boundary:** B1
+**Move:** Invert the access control model
+**Confidence:** Medium
 **Legibility-target:** for-author
 
-Evidence: "change its never line to `Self-merge never: workflows/ guides/owner-questions.md`".
+Step 7 says "Push the fresh branch as its **own ref**", with `git push -u origin dev-refresh-<YYYY-MM-DD>`. It names no draft PR. The new rule says to ask before any push that isn't for one. The old file listed push approval under /active only, so this conflict is new.
 
-The fact-check already notes that the composition notes and plugin list became self-mergeable by the same move. The implication for the owner's choice is that a "yes" still leaves `guides/skill-trigger-guide.md` open. That file now holds "If one of these isn't installed, install it rather than reimplementing it", an instruction that brings plugin code into a session. An honest edit there could add a plugin without the owner reading it. The brief's `Paths:` line must still list the file, so exposure is small. I don't recommend adding a restriction by default (constraint S1, proportionate measures).
+**Concrete failure:** an away session running the integration refresh follows the workflow's command and pushes without asking, because the command is more specific than the global rule. The push creates a new branch and overwrites nothing, so the harm is small.
 
-**Recommendation:** add half a sentence to choice 2: the composition notes and plugin list moved the same way and stay self-mergeable under the recommended setting.
+**Recommendation:** no workflow edit is needed before the owner answers. Add to option [1] in the map: "The branch-strategy workflow's integration branch would then need asking too." If [1] is chosen, add "ask first, unless it is for a draft PR" at step 7.
 
-## Untested bypass candidates
+## Judgment on the push choice
 
-These are readings of the push rule (`:103`) that I could not test, because they depend on how a model reads it:
-
-- On the default branch with unpushed commits: the parenthesis should stop the push. Not exercised.
-- `git push --all`, or `git push origin HEAD:main` from a feature branch: the intent forbids the second, but the wording speaks of the branch pushed, not the target ref.
-- Pushing tags: not mentioned either way.
-
-The rewording in Finding 1 covers most of this. I would not list these cases in the file.
+- **[1] is the right interim and recommendation.** It is narrower than the previous commit's "push the branch you are working on (never the default branch)", and it covers the default branch, remote deletions and other people's branches through "any other push". It needs the force-push limit from finding 1.
+- **[2] is workable but wider.** Its cost is more unreviewed commits leaving the machine.
+- **[3] is the tightest and is described correctly.** It costs a question for each draft PR.
+- **The planned note that the old file asked for push approval under /active only is correct** (old lines 198-201). It makes clear that [1] is stricter than the old /away text, and the owner should see that.
+- **The subagent note at map line 16 is accurate and worth keeping.** It applies to pushes under [1] and [2].
 
 ## Endorsement claims
 
-- **Claim:** Every item in the old "Still require user approval (regardless of mode)" list appears in the new file under a sentence that names both modes.
+- **Claim:** Every action the old file listed as needing approval in any mode is in the new list, now above both modes.
   **Location:** `global-instructions/CLAUDE.md:87`
   **Evidence:** read-static
-  **Verified:** old lines 223-225 compared with new line 87: force-push, `git reset --hard`, branch deletion with the same `-d` exception, dropping tables, other destructive or irreversible operations.
-  **Not verified:** whether sessions follow it; no hook or deny rule for `git push` turned up in `hooks/`, `scripts/` or this container's settings.
-  **route: code-fact-check**
-- **Claim:** The three old /active approval items (commits; pushing; creating or updating PRs), the plan gate and the design-decision gate are all present in the new /active section.
-  **Location:** `global-instructions/CLAUDE.md:91-97`
-  **Evidence:** read-static
-  **Verified:** each old item matched to a new bullet.
-  **Not verified:** workflows other than pr-prep, branch-strategy and RPI that refer to these gates.
-  **route: code-fact-check**
-- **Claim:** The sentence giving precedence to the session's tool instructions is followed directly by an exception covering verbatim retry and disabling the sandbox.
-  **Location:** `global-instructions/CLAUDE.md:138`
-  **Evidence:** read-static
-  **Verified:** the wording, and that `guides/sandbox-tool-map.md` rules 2 and 3 say the same.
-  **Not verified:** behaviour when a harness prompt itself suggests an unsandboxed retry.
-  **route: code-fact-check**
-- **Claim:** The rule against closing an entry by inference is in the always-loaded file and in the guide, and the two agree on the observation condition.
-  **Location:** `global-instructions/CLAUDE.md:117`, `guides/owner-questions.md:51`
-  **Evidence:** read-static
-  **Verified:** both texts.
-  **Not verified:** whether `questions.sh archive` checks anything about closing evidence.
-  **route: code-fact-check**
-- **Claim:** This branch changes no file under `hooks/`, and does not change `docs/constraints.md` or `docs/dev-cycle.md`.
-  **Location:** branch diff
-  **Evidence:** executed
-  **Verified:** `git diff --stat main...HEAD` lists none of them.
-  **Not verified:** the installed copies on the host.
+  **Verified:** compared with old lines 223-225: force-push, `git reset --hard`, branch deletion with the same `git branch -d` exception, dropping tables, and any destructive or irreversible operation.
+  **Not verified:** how a live session weighs line 87 against a workflow's explicit command.
   **route: code-fact-check**
 
-Primitive sweep: no dangerous primitives in scope. The `scripts/health-check.sh` change removes a warning, and the new tests only read files and write to temp dirs.
+- **Claim:** The /active approval items and both /away stop conditions are present.
+  **Location:** `global-instructions/CLAUDE.md:91-97`, `:104`
+  **Evidence:** read-static
+  **Verified:** compared with old lines 198-203 and 227-229.
+  **Not verified:** a subagent's behaviour when its parent is in active mode and the brief doesn't say so.
+  **route: code-fact-check**
+
+- **Claim:** The reworded closing sentence has the same condition as the full rule in the guide.
+  **Location:** `global-instructions/CLAUDE.md:117`, `guides/owner-questions.md:51`
+  **Evidence:** read-static
+  **Verified:** both apply when the entry's closing condition names an observation, and both keep it open until someone has observed it. The previous wording banned all inference and then gave a narrower condition.
+  **Not verified:** whether sessions open the guide before closing an entry.
+
+- **Claim:** The sandbox rule is stated as holding whatever the session's tool instructions say, and covers sandbox and permission failures.
+  **Location:** `global-instructions/CLAUDE.md:138`
+  **Evidence:** read-static
+  **Verified:** the override is limited to "this section", and the fixed rule follows it. The guide it names carries the same rule.
+  **Not verified:** a session whose own instructions tell it to retry outside the sandbox.
+
+- **Claim:** The map's account of choice 2 matches the gate's path rule: `guides/` is in none of its refused classes, and the current never line is `workflows/`.
+  **Location:** `scripts/lib/dev-cycle-read.sh:1009-1019`, `docs/dev-cycle.md:11`
+  **Evidence:** executed
+  **Verified:** `scripts/build-loop.sh --settings` printed `never workflows/ set`; I read `truthrule` itself.
+  **Not verified:** a real `--merge` with the proposed never line.
+
+- **Claim:** The no-secrets rule for harness feedback is kept.
+  **Location:** `global-instructions/CLAUDE.md:79`
+  **Evidence:** read-static
+  **Verified:** "No secrets in entries: the file leaves the project" matches old line 171.
+  **Not verified:** whether `harness-feedback.py check` looks for secrets.
+
+I also ran `test/agents-gemini-sync.bats`: all 6 tests pass.
+
+## Primitive sweep
+
+Primitive sweep: no dangerous primitives in scope. The script and test changes add no exec, fetch, deserialization or path construction from outside input.
 
 ## Summary Table
 
 | # | Finding | Severity | Boundary | Location | Confidence |
-|---|---|---|---|---|---|
-| 1 | Push permission covers local-only repos and shared branches | Medium | B1 | `global-instructions/CLAUDE.md:103` | Medium |
-| 2 | Unknown mode, or an untold subagent, gets push permission | Medium | B2, B1 | `global-instructions/CLAUDE.md:83` | Medium / Low |
-| 3 | Choice 2's setting covers one of three guides | Informational | B5 | rule map `:12` | High / Low |
+|---|---------|----------|----------|----------|------------|
+| 1 | Planned push wording can read as permission to force-push after a rebase | Medium | B1, B2 | `global-instructions/CLAUDE.md:103` | Medium |
+| 2 | Options [1] and [2] misdescribed once the addition lands; cost of a push not stated | Low | B1 | rule map `:12-13` | High (wording) |
+| 3 | `branch-strategy` step 7 pushes without a draft PR or asking | Low | B1 | `workflows/branch-strategy.md:327-332` | Medium |
 
 ## Overall Assessment
 
-The rewrite keeps the approval and stop rules, and putting the "either mode" list above both modes makes it easier to read correctly. The one real widening is the push permission. The map discloses it, but as worded it reaches repos that never push and sessions that don't know their mode. Fix findings 1 and 2 before the owner reads choice 1, so they judge the wording they will get. There are no other findings within the text read; the endorsement claims await verification.
+No findings against the approval, stop, sandbox or question-closing rules as written at this commit, within the text I read; the endorsement claims marked for routing are pending execution verification. The newest fixes improve the push rule and the closing rule. The most important thing is to add the force-push limit in the same edit that adds later updates to a draft PR's branch. All three findings are wording fixes, and none points to a design problem.
 
 ## Goal-Alignment Note
 
-- **Success criterion:** a security report on the full branch, with evidenced findings, an explicit answer on whether each old safety rule still binds in both modes, and a judgment of the interim push wording.
-- **Answered:** yes. The push wording is a reasonable default for PR-based repos but too broad as written (Findings 1 and 2).
-- **Out of scope:** a hostile branch, loop or planted git config (constraint S1); whether dropping the workflow nudges is wise; findings the fact-check already reported.
-- **Escalate:** choice 1 is the owner's to decide. Before they answer, the map should tell them that away is also the mode of any subagent not told otherwise.
+- **Success criterion:** review the new global file as a whole and the newest fixes most closely, and judge the /away push sentence and its three options, with evidence, severity, failure, fix and target for each finding.
+- **Answered:** yes.
+- **Out of scope:** hostile branches or loops (S1); whether dropping the workflow nudges is wise; live session behaviour, which I did not test.
+- **Escalate:** finding 1 to the orchestrator before the planned push edit is committed. Finding 2 should land in the map before the owner reads it, because it changes what option [1] means. The choice itself stays the owner's.

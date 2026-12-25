@@ -4,7 +4,7 @@ How to adopt workflows, skills, and conventions from this repo in other projects
 
 ## A) Full workflow section
 
-Copy the **Workflow & Skill Activation** section from this repo's global instructions file into your target project's `CLAUDE.md`. (In a checkout it is `global-instructions/CLAUDE.md`; in the installed `~/.claude` payload it is `CLAUDE.md` at the root.) This includes the workflow decision tree, debugging defaults and skill routing table. The composition notes are in `guides/workflow-selection.md`. The section refers to the approval rules in **Operating Modes**, so copy that section too, or remove the reference.
+Copy the **Workflow & Skill Activation** section from this repo's global instructions file into your target project's `CLAUDE.md`. (In a checkout it is `global-instructions/CLAUDE.md`; in the installed `~/.claude` payload it is `CLAUDE.md` at the root.) This includes the workflow decision tree, debugging defaults and skill routing table. The composition notes are in `guides/workflow-selection.md`. The section refers to the approval rules in **Operating Modes**, so copy that section too, or remove the reference. Leave out its "Running questions document" part unless the project also has `scripts/questions.sh`.
 
 **Dependencies:** Copy the `workflows/`, `skills/` and `guides/` directories in full, or selectively (see option B). Any workflow referenced in the decision tree that isn't present will silently fail to activate.
 
@@ -16,7 +16,7 @@ Each skill in `skills/` is a self-contained directory (`skills/<name>/SKILL.md` 
 
 1. Copy (or symlink) the whole skill directory `skills/<name>/` into your target project's `skills/` directory — copying only `SKILL.md` drops its `references/` and other supporting files.
 2. Check the skill for cross-references — some skills invoke others (e.g., `code-review` may call `code-fact-check`, `security-reviewer`, `ui-visual-review`). Copy those too.
-3. Add a routing entry to your `CLAUDE.md` skill table so it activates on the right triggers.
+3. If the skill must run on a kind of diff without being asked, add a routing entry to your `CLAUDE.md` skill table (see `guides/skill-creation.md`, section 3). Most skills trigger from their own descriptions and need none.
 4. If the skill writes output to `docs/reviews/`, create that directory.
 
 **Standalone skills** (no sub-skill dependencies): `fact-check`, `security-reviewer`, `ui-visual-review`, `cowen-critique`, `yglesias-critique`.

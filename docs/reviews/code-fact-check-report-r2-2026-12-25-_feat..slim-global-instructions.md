@@ -1,509 +1,473 @@
-Commit: 6fd504cc
+Commit: 80541c27
 
 # Code Fact-Check Report
 
-**Repository:** /workspace/.worktrees/wt-slim-global (feat/slim-global-instructions)
-**Scope:** `git diff main...HEAD` without `docs/reviews/`. The old global file was read rule by rule; it is byte-identical to main's copy and to b73ac8a7.
+**Repository:** /workspace/.worktrees/wt-slim-global (branch `feat/slim-global-instructions`)
+**Scope:** `git diff main...HEAD`, leaving out `docs/reviews/` reports
 **Checked:** 2026-12-25
-**Total claims checked:** 26
-**Summary:** 14 verified, 8 mostly accurate, 2 stale, 0 incorrect, 2 unverifiable
+**Total claims checked:** 24
+**Summary:** 17 verified, 5 mostly accurate, 0 stale, 1 incorrect, 1 unverifiable
 
-HEAD is 6fd504cc. No claim is Incorrect. The one that matters most to the owner is **Claim 10**: the map understates what "Answer a question directly" changes. Claims 20, 16 and 8 are next.
+HEAD is 80541c27 as the brief expects. The tree was clean before and after my probes. `b73ac8a7:global-instructions/CLAUDE.md` is byte-identical to main's copy. No claim is a fabrication like those in `docs/reviews/hallucination-patterns.md`.
 
-Below, "map" is `docs/working/rule-map-2026-12-25-slim-global-instructions.md`, "old" is `b73ac8a7:global-instructions/CLAUDE.md`, and "new" is `global-instructions/CLAUDE.md`. Executed output is in `/tmp/claude-1000/s/981769693536/scratchpad/slim-review/f/r2/` (called R2) or in this report. It was not written to `docs/reviews/execution-logs/`, because the brief forbids editing the worktree.
+**Bottom line:** I found no old approval, stop or destructive-operation rule that is missing from both the new file and the map. The one Incorrect claim is in a commit message, not in the map. The map's errors are small, and none changes a choice the owner has to make.
 
-## Rules whose change the map does not disclose, or discloses only in part
+**Executed-run provenance.** All commands ran 2026-12-25 with cwd `/workspace/.worktrees/wt-slim-global`. Logs are in `/tmp/claude-1000/s/981769693536/scratchpad/slim-review/p3/r2/`.
 
-1. **Questions are now exempt from the routing table** (Claim 10). Old rows 3, 4 and 8 routed certain questions to workflows.
-2. **"WebFetch (not `curl`/`wget`)" is gone as a rule** (Claim 16). The map says only that the tool names were dropped.
-3. **Smaller edits to the composition notes** (Claim 14).
-
-Every other old rule is kept, moved to the place the map names, or listed in the map. Dropped explanatory asides ("small commits are cheap", the critic names under Review Artifacts, the `.tsx`/Tailwind examples in the UI row) are covered by "shortened".
+| Tag | Command | Time (UTC) | Exit | Log |
+|---|---|---|---|---|
+| E1 | `timeout 300 bats` on `test/agents-gemini-sync.bats`, `test/sandbox-tool-map-drift.bats`, `test/skills/workflow-routers.bats` | 10:29:28 | 0 each | `bats.log` |
+| E2 | `bash chk.sh` (moved-text diff, name resolution, gate 13, `questions.sh check` probe) | 10:31:20 | 0 | `chk.log` |
+| E3 | `bash floor.sh` (`build-loop.sh --settings` on a temp repo with the proposed never line) | 10:31:24 | 0 | `floor.log` |
+| E4 | `bash chk2.sh` (main's gate 13 on this tree, table counts, guides paste and index tests) | 10:31:58 | 0 | `chk2.log` |
 
 ---
 
-## Claim 1: "for agents that have no skill descriptions or hooks"
+## Claim 1: AGENTS.md and GEMINI.md carry "the same wider `pr-prep` and `code-review` trigger"
 
-**Location:** map:68; also `docs/decisions/log.md:121` and the comment in `scripts/health-check.sh` check 13
-**Type:** Architectural
-**Verdict:** Unverifiable
-**Confidence:** Medium
-**Verification mode:** static
+**Location:** `docs/working/rule-map-2026-12-25-slim-global-instructions.md:78`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the two changed lines in each file and that the files stay in sync; does not establish how other tools load skills.
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers this repo's install route; does not establish what Gemini CLI, Codex or other tools can load today.
 
-The repo ships no install for those agents: "No install recipe ships for it (decision 037)" (`README.md:134`). So they don't get this repo's skill descriptions from it. As a general statement about those tools, it needs their current docs.
+Both now read "Use before merging a branch or opening a PR" (`AGENTS.md:13`) and "**A branch about to merge or become a PR**" (`AGENTS.md:30`). The sync test passes.
 
-**Evidence:** `README.md:134`, `docs/decisions/037-bare-host-copy-install.md:36`
+**Evidence:** `AGENTS.md:13`, `AGENTS.md:30`, `GEMINI.md:13`, `GEMINI.md:30`, E1
 
 ---
 
-## Claim 2: Changed pointers in the owner profile lead to the named rules
+## Claim 2: The re-aimed pointers lead to the rule they name
 
-**Location:** `docs/audiences/owner.md:53`, `:62-66`, `:265-266`
+**Location:** `skills/dev-cycle/SKILL.md:124`, `skills/dev-cycle/SKILL.md:134`, `skills/dev-cycle/SKILL.md:608`, `skills/code-review/references/chat-synthesis.md:79`, `docs/audiences/owner.md:38`, `docs/audiences/owner.md:52`, `docs/audiences/owner.md:265`, `workflows/divergent-design.md:301`, `workflows/codebase-onboarding.md:360`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
+**Scope:** Covers every pointer this branch changed; does not cover `docs/audiences/owner.md:17-18`, which it left alone (Claim 4).
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the three changed pointers; does not cover the older line reference in Claim 3.
 
-`guides/owner-questions.md` holds "**Answering costs one line.**", "**The options table is the format, not a suggestion**" (`:30`) and "**Never close an entry by inference…**". "Gloss every reference" is at new:119.
+- The guide has each rule named: "**One judgment per entry.**" (`guides/owner-questions.md:49`), "Several terminal entries collect into a single paste" (`:39`), "**Answering costs one line.**" (`:42`), "**Never close an entry by inference" (`:51`) and the four `Needs:` routes (`:47`).
+- "Gloss every reference" is still in the global file (`global-instructions/CLAUDE.md:119`), as dev-cycle and owner.md say.
+- The new line reference `skills/dev-cycle/SKILL.md:1440-1443` lands on "A merge entry's answer counts only when the user's own message names its ID and an option".
+- `chat-synthesis.md` uses two guide routes plus `agent`, as it says.
 
-**Evidence:** `guides/owner-questions.md:30-51`, `global-instructions/CLAUDE.md:119`
-
----
-
-## Claim 3: "a 'yes' taken as an option (`skills/dev-cycle/SKILL.md:876-880`)"
-
-**Location:** `docs/audiences/owner.md:265`
-**Type:** Staleness
-**Verdict:** Stale
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-author
-**Scope:** Covers this line reference; does not cover the profile's other line references.
-
-Lines 876-880 are now about re-dispatch: "the brief is still open and no subagent of this session runs it, step 10 re-dispatches it". The rule is at `:1442`: `never inferred from "yes"`. Main has the same drift, so this branch did not cause it. It did edit the same sentence.
-
-**Evidence:** `skills/dev-cycle/SKILL.md:876-880`, `:1442`
+**Evidence:** `guides/owner-questions.md:39-51`, `skills/dev-cycle/SKILL.md:1440-1443`, `skills/code-review/references/chat-synthesis.md:76-96`
 
 ---
 
-## Claim 4: "cut from 39 KB to under 13 KB"
+## Claim 3: Decision-log row 98, except its headings sentence
 
 **Location:** `docs/decisions/log.md:121`
-**Type:** Configuration
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-author
-**Scope:** Covers byte counts at this commit; does not cover token counts.
-
-The file is 13,073 bytes. It was 12,600 at 24b8a144, so that commit's "under 13 KB" was right then. By the units that make 39,237 bytes "39 KB", it is now just over 13. "About 13 KB", as in the map, is right.
-
-Command: `wc -c global-instructions/CLAUDE.md`, cwd the worktree, exit 0, about 02:08 -0800.
-
-**Evidence:** `global-instructions/CLAUDE.md`; R2 `run.sh` and `run2.sh`
-
----
-
-## Claim 5: The rest of decision-log row 98
-
-**Location:** `docs/decisions/log.md:121`
-**Type:** Reference / Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers where the rules moved, the 15,000-byte test, the 2026-12-09 idea, and what Q-456's baseline covered; does not cover Claims 1 and 4, or whether the exception was approved in session.
-
-The baseline ran three decisions and two negatives with "decision tree and hooks not loaded in either arm" (`docs/working/research-2026-12-15-no-workflow-baseline-arm.md:133`). The archive reads `Q-456: [1]`, and option [1] is "Measure first".
-
-**Evidence:** `docs/working/questions-archive.md:14427-14446`, `docs/roadmap.md:141`
-
----
-
-## Claim 6: "It keeps the old section headings that other files point to by name"
-
-**Location:** map:5
-**Type:** Reference
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-author
-**Scope:** Covers live files outside `docs/working/`, `docs/reviews/` and `archive/`; does not cover those folders.
-
-One live file still names a removed heading: the global file's "Returning to /active" (`docs/audiences/owner.md:17-18`). It is a list of evidence read in November, so nobody following an instruction is misled. The old composition heading's one live pointer was updated in `workflows/codebase-onboarding.md:360`.
-
-**Evidence:** `docs/audiences/owner.md:17-18`; heading comparison by R2 `cmp.py`
-
----
-
-## Claim 7: Choice 1's account of pushing in the old and new files
-
-**Location:** map:11
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the old wording and the interim; does not cover the closing sentence (Claim 8).
-
-The old /away list had commits, draft PRs and judgment calls, and no push. The only mention was the sample "I will commit and push autonomously after each completed step". The new text is "push the branch you are working on (never the default branch)" (new:103).
-
-**Evidence:** old:186-233, new:101-103
-
----
-
-## Claim 8: "A repo's own rules still win, such as never pushing in this one."
-
-**Location:** map:11
-**Type:** Reference
-**Verdict:** Mostly accurate
-**Confidence:** Medium
-**Verification mode:** static
-**Legibility-target:** for-author
-**Scope:** Covers rules written in the repo; does not cover the owner's private memory notes beyond noting that one exists.
-
-I found no never-push rule in this repo's `CLAUDE.md`, `docs/constraints.md`, `docs/dev-cycle.md`, `docs/decisions/` or `docs/thoughts/` (paraphrased — no quote available because the claim covers absence of text). The rule is in the owner's auto-memory ("never push or open PRs for /workspace"). The nearest repo text is `workflows/pr-prep.md:22`, on the local-merge path: "Nothing is pushed and no PR is opened".
-
-The new global file says project files "supplement" it (new:3), not that they win. More precise: "your saved note never to push from this repo still applies; no file in the repo says it."
-
-**Evidence:** `workflows/pr-prep.md:22`, `global-instructions/CLAUDE.md:3`
-
----
-
-## Claim 9: Choice 2, build loops and `guides/owner-questions.md`
-
-**Location:** map:12
-**Type:** Configuration / Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the floor's path rule, the gate-code pattern and the settings-line grammar; does not run a full `build-loop.sh --merge`.
-
-- The floor's path rule refuses `global-instructions/claude.md` as an instruction file, and does not refuse `guides/owner-questions.md`, which is not gate code either.
-- The current line is `Self-merge never: workflows/` (`docs/dev-cycle.md:11`).
-- The proposed line passes the script's own parser: `why=[] n=2 workflows/ guides/owner-questions.md`.
-
-Command: `bash R2/run2.sh`, cwd the worktree, exit 0, between 02:08 and 02:12 -0800.
-
-**Evidence:** `scripts/lib/dev-cycle-read.sh:689`, `scripts/build-loop.sh:1161-1195`; R2 `glob.sh`, `floor.sh`
-
----
-
-## Claim 10: "The old file implied this by saying 'non-trivial tasks'."
-
-**Location:** map:19 (point 2), about new:7
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-author
-**Scope:** Covers what the old text implied for small edits and for questions; does not establish how sessions will behave.
-
-It holds for small edits and simple questions. It does not hold for the questions that old rows 3, 4 and 8 sent to workflows, with these examples:
-
-- "Should we use Postgres or DynamoDB for this?" (row 3)
-- "Why is latency spiking only on Tuesdays?" (row 4)
-- "Can we use WebSockets for real-time sync here?" (row 8)
-
-The new file says "Answer a question directly" just above a table that keeps those rows, and row 8 still reads `A feasibility question: "can this work?"`. Read cold, the sentence and the rows conflict, and a session could skip divergent design or a spike because the user asked a question. The map's stated risk, "a session calls something small that isn't", does not cover this.
-
-A precise version of the rule would exempt a question that no row matches. Otherwise the map should name this risk.
-
-**Evidence:** new:7, new:17-22; old:23-28
-
----
-
-## Claim 11: "Read these closely", points 1 and 3-9
-
-**Location:** map:18, map:20-26
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the quotes, row numbers and old/new comparisons; does not cover the predicted risks, or point 4's sentence on `questions.sh` (Claim 12).
-
-All quotes match. `guides/skill-trigger-guide.md` covers all seven decision-helper skills. The approval items are the same set. A nuance on point 1: the old keywords were alternative triggers ("or keywords"), so a two-option "X vs Y" question no longer matches row 3 by itself.
-
-**Evidence:** old:22-32, 101-113, 140-144, 156-167, 213-233; new:13-26, 55-59, 65-75, 83-105, 136-144
-
----
-
-## Claim 12: "`questions.sh check` catches grammar mistakes, not a weak question or a missing options table"
-
-**Location:** map:21
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers a `you: judgment` entry with no table; does not test each grammar error.
-
-A fixture entry with one bare question and no table passed: "✓ questions: structure valid, indexes current", check rc=0.
-
-Command: `bash R2/run3.sh`, which runs `questions.sh check` in a throwaway repo under R2, exit 0, 02:12 -0800.
-
-**Evidence:** `scripts/questions.sh`; R2 `run3.sh`
-
----
-
-## Claim 13: "Smaller changes of meaning", and the "Every section" rows not listed separately
-
-**Location:** map:30-34, map:40-61
 **Type:** Behavioral / Reference
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** static
+**Verification mode:** executed
+**Scope:** Covers the sizes, the three moves, the size test, the Q-456 account and the baseline-run account; does not cover "The headings that other files point to by name stay" (Claim 4), or whether dropping the text is wise.
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers line ranges, outcomes and named destinations; does not cover rows 48, 57 and 61 (Claims 14-16).
 
-- All line ranges match the old headings.
-- The batch hook is still wired (`hooks/wiring.json:60`).
-- `guides/sandbox-tool-map.md` has `deny-prefix: sed`.
-- `workflows/parallel-worktrees.md` holds the rest of the fan-out procedure.
-- `guides/debugging-examples.md` has a good/bad hypothesis pair.
-- The scaffolding audit does call the "1-2 hours" rule obsolete.
+- Sizes: 39,237 bytes to 13,176.
+- Baseline run: three routed decisions (dd1-dd3) and two negatives (dd4, dd5). It never loaded this file: "`--safe-mode` loads no CLAUDE.md in either arm" (`docs/working/research-2026-12-15-no-workflow-baseline-arm.md:110`).
+- Q-456 was answered [1], "Measure first" (`docs/working/questions-archive.md:14429`), and is indexed 2026-12-14.
+- The size test passes at the limit, and fails above it and on a missing file.
 
-**Evidence:** `hooks/wiring.json:60`, `workflows/parallel-worktrees.md:9-62`, `guides/debugging-examples.md`, `docs/working/feedback/claude-workflows audit scaffolding for weaker models.md:12`
+**Evidence:** `docs/working/research-2026-12-15-no-workflow-baseline-arm.md:66-110`, `docs/working/questions-archive.md:14427-14446`, E1
 
 ---
 
-## Claim 14: "with small edits: a batch item merges 'once its review loop has ended', not 'when clean'; two notes from the decision tree joined it"
+## Claim 4: "The headings that other files point to by name stay" (row 98); "every old section heading that a live pointer in another file names" (map); "Headings are kept" (24b8a144)
 
-**Location:** map:48
-**Type:** Behavioral
+**Location:** `docs/decisions/log.md:121`, `docs/working/rule-map-2026-12-25-slim-global-instructions.md:5`, commit 24b8a144
+**Type:** Reference
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** static
+**Scope:** Covers headings named outside `docs/reviews/`, `docs/working/`, `archive/` and `runs/`; does not cover dated records in those folders.
 **Legibility-target:** for-author
-**Scope:** Covers the moved section's text; does not establish that the edits change outcomes.
 
-Three notes joined, not two: "Inside Divergent Design", "RPI → its own verify step", and "This is the most common composition". Also unlisted:
+- Seven headings are gone: Plugin-shipped skills, Decision-helper skills, How workflows compose, How to switch modes, Acknowledgment protocol, Returning to /active, Autonomous Commit Format.
+- One is still named elsewhere. `docs/audiences/owner.md:17-18` lists "the global CLAUDE.md's "Running questions document" and "Returning to /active"" under "Evidence read". That is a record of what was read, so the map's word "live" arguably covers it. Row 98 has no such qualifier.
+- The content survives at `global-instructions/CLAUDE.md:111`, so no reader loses a rule.
+- Precise version for the commit message: "The headings that live pointers name are kept".
 
-- "Each workflow's 'When to pivot'" became "Most workflows have" one. That is correct: 6 of 10 do.
-- The warning not to confuse fan-out with task decomposition is gone from this section. The guide's own comparison covers it.
-
-**Evidence:** `guides/workflow-selection.md:101-115`, old:115-127
+**Evidence:** `docs/audiences/owner.md:17-18`, `global-instructions/CLAUDE.md:111`
 
 ---
 
-## Claim 15: Running questions "Moved, except" three things
+## Claim 5: Roadmap statements
 
-**Location:** map:57
-**Type:** Behavioral
-**Verdict:** Mostly accurate
+**Location:** `docs/roadmap.md:42-55`, `docs/roadmap.md:145`
+**Type:** Configuration / Reference
+**Verdict:** Verified
+**Confidence:** Medium
+**Verification mode:** executed
+**Scope:** Covers the sizes, the rubric path, the two Ideas to close, "14 of 401" and what the scripts and hook lack today; does not establish that the 14 entries really needed a table.
+**Legibility-target:** for-orchestrator-synthesis
+
+- "14 of 401" reproduces when the pattern is a `**[1]` option row. Other simple patterns give 13 or 23, which "by a simple pattern" allows for.
+- `questions.sh next-id` prints only the ID. `hooks/log-usage.sh` has no mention of `guides` (paraphrased — no quote available because the claim covers absence of code).
+
+**Evidence:** `docs/roadmap.md:145`, E2, E4
+
+---
+
+## Claim 6: Map, size line and "full text of 'Gloss every reference'"
+
+**Location:** `docs/working/rule-map-2026-12-25-slim-global-instructions.md:5`
+**Type:** Configuration
+**Verdict:** Verified
 **Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-author
-**Scope:** Covers what remains in the global section; does not cover the guide's text (Claim 19).
+**Verification mode:** executed
+**Scope:** Covers the byte counts and byte-identity of that bullet; the headings clause is Claim 4.
+**Legibility-target:** for-orchestrator-synthesis
 
-Two more rules also stay: "Run `~/.claude/scripts/questions.sh check` before committing an entry" and "When the user writes `Q-NNN: [2]`, that is a complete instruction" (new:117). This is harmless, since more was kept than stated. The Gloss line is byte-identical (R2 `cmp.py`: `gloss same True`).
+The sizes are 39,237 and 13,176 bytes, and `cmp` on the bullet reports no difference.
 
-**Evidence:** new:113-119, old:235-289
+**Evidence:** `global-instructions/CLAUDE.md:119`, E2
 
 ---
 
-## Claim 16: Tool Preferences, "Dropped: naming the Glob, Grep and WebFetch tools"
+## Claim 7: Map, choice 1 (pushing in /away)
 
-**Location:** map:61
+**Location:** `docs/working/rule-map-2026-12-25-slim-global-instructions.md:11-16`
 **Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-author
-**Scope:** Covers the global section's rules; does not establish network behaviour in any session.
-
-The preference went with the name. The old file said "WebFetch (not `curl`/`wget`)". The new one prefers only "the dedicated read, edit and write tools" (new:141) and says nothing about fetching. The substitution is still in `guides/sandbox-tool-map.md`. The map should say the rule was dropped.
-
-**Evidence:** new:138-144, old:322-333, `guides/sandbox-tool-map.md`
-
----
-
-## Claim 17: "Other files changed" and "If it goes badly"
-
-**Location:** map:65-79
-**Type:** Reference / Configuration
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
+**Scope:** Covers the two quotes, the interim's wording and the subagent note; does not establish that nothing ever reaches this repo's remote (a pushed `origin/proposal/…` branch exists), nor whether later pushes to an already open draft PR need asking.
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the file list against the diff and the install route; does not test an install or a revert, or cover Claim 1.
 
-Every changed file is listed except the map itself. `install.sh` stages `global-instructions/CLAUDE.md` for the image and has a separate host target.
+- Old /away list: "Opening draft PRs" (old line 220), with no mention of pushing. Old sample: "I will commit and push autonomously after each completed step." (old line 190).
+- New: "open draft PRs (pushing the feature branch you made for one is part of that; ask before any other push)" (`global-instructions/CLAUDE.md:103`). Option [1] says the same.
+- One piece of evidence the map doesn't mention: the old /active list named "Pushing to remote" as needing approval (old line 200), while the /away list added only commits and draft PRs. That slightly favours the interim's reading.
 
-**Evidence:** `git diff --stat main...HEAD`, `devcontainer-config/install.sh:126-146`, `:843`
+**Evidence:** `global-instructions/CLAUDE.md:93`, `global-instructions/CLAUDE.md:103`, old file lines 186-221
 
 ---
 
-## Claim 18: Paths, headings, skills and scripts named in the new global file
+## Claim 8: Map, choice 2 (build loops and `guides/owner-questions.md`)
+
+**Location:** `docs/working/rule-map-2026-12-25-slim-global-instructions.md:17`
+**Type:** Configuration
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers that the floor refuses the global file, that no floor rule names the guide, and that the proposed settings line parses; does not run a full `--merge` of such a branch.
+**Legibility-target:** for-orchestrator-synthesis
+
+- The floor refuses instruction files: `elif isstart "$1"; then TRUTH_WHY="instr"` (`scripts/lib/dev-cycle-read.sh:1012`). None of the rules through `:1018` matches `guides/`.
+- `docs/dev-cycle.md:48-51` says that everything else a brief lists can self-merge, and names `guides/`.
+- With the proposed line in a temp repo, `--settings` prints "never workflows/ guides/owner-questions.md set" and keeps "policy self-merge set".
+
+**Evidence:** `scripts/lib/dev-cycle-read.sh:1009-1019`, `scripts/lib/dev-cycle-read.sh:1087-1106`, `docs/dev-cycle.md:44-51`, E3
+
+---
+
+## Claim 9: Map, "Read these closely", points 1-9
+
+**Location:** `docs/working/rule-map-2026-12-25-slim-global-instructions.md:23-31`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers every quote, row number and described change in the nine points; does not establish the risk predictions or how often a workflow will be missed.
+**Legibility-target:** for-orchestrator-synthesis
+
+- Point 1: the old rows with keyword lists are exactly 3, 4, 5, 9, 10 and 12, and new row 12 keeps two examples.
+- Point 2: the quote matches `global-instructions/CLAUDE.md:7`. The default-row change is at `:11`.
+- Point 3: all seven skills are in `guides/skill-trigger-guide.md`.
+- Point 4: `questions.sh check` passed (exit 0) on a `you: judgment` entry with no options table.
+- Points 5-9: these match new lines 138, 87, 75, 23 and 57, and 67. The items needing approval are the same as in old lines 223-225.
+
+**Evidence:** `global-instructions/CLAUDE.md:7-26`, `global-instructions/CLAUDE.md:57`, `global-instructions/CLAUDE.md:67-87`, `global-instructions/CLAUDE.md:138`, E2
+
+---
+
+## Claim 10: Map, "Smaller changes of meaning"
+
+**Location:** `docs/working/rule-map-2026-12-25-slim-global-instructions.md:35-40`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the truth of all six bullets; does not establish that the list is complete (Claim 13).
+**Legibility-target:** for-orchestrator-synthesis
+
+All six match the old and new text. The hook is still wired (`hooks/wiring.json:60`), and `guides/sandbox-tool-map.md` says "`sed` removed from allowlist" with a `deny-prefix: sed` marker. This session's settings have no `permissions.allow` array, so the live drift tests were skipped.
+
+**Evidence:** `hooks/wiring.json:60`, `guides/sandbox-tool-map.md:35`, `guides/sandbox-tool-map.md:77`, E1
+
+---
+
+## Claim 11: Map, decision tree row: "Examples, keywords and notes dropped, except: row 1 … row 3 … row 6 … and row 8 …, which are in `guides/workflow-selection.md`"
+
+**Location:** `docs/working/rule-map-2026-12-25-slim-global-instructions.md:47`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the list of exceptions; "All 12 rows kept, in the same order" and the row 9 and row 12 statements are right.
+**Legibility-target:** for-author
+
+The four exceptions are right, but the sentence reads as if every other note is gone. The new table itself keeps several:
+
+- row 3: "ahead of open-ended brainstorming" (`global-instructions/CLAUDE.md:17`)
+- row 4: "for a bug, reproduce it first" (`:18`)
+- row 8: the "can this work?" cue (`:22`)
+- row 9: "its review-fix loop is required" (`:23`)
+
+The error overstates the loss, so it hides nothing. Suggested addition: "The table still says that row 3 comes before brainstorming, that row 4 reproduces a bug first, and that row 9's review loop is required."
+
+**Evidence:** `global-instructions/CLAUDE.md:15-26`, `guides/workflow-selection.md:109-116`
+
+---
+
+## Claim 12: Map, the other "Every section" rows
+
+**Location:** `docs/working/rule-map-2026-12-25-slim-global-instructions.md:46-67`
+**Type:** Behavioral / Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers all line ranges and each outcome except the decision-tree row (Claim 11) and the composition row's edit list (Claim 13); does not establish that every shortened sentence keeps its old force.
+**Legibility-target:** for-orchestrator-synthesis
+
+- All 22 line ranges match the old file.
+- The dropped batch detail is in `workflows/parallel-worktrees.md`: one Agent call per item, merging in finish order, gating on the merged target.
+- The scaffolding audit calls the 1-2 hours rule obsolete (`docs/working/feedback/claude-workflows audit scaffolding for weaker models.md:12`).
+- Router skills are explained in log row 66 and `guides/skill-creation.md:87-91`.
+- Three notes did join the composition section: "most common composition", "Inside Divergent Design" and "RPI → its own verify step".
+
+**Evidence:** `workflows/parallel-worktrees.md:20-75`, `guides/workflow-selection.md:105-119`, `guides/harness-feedback.md:24-33`, E2
+
+---
+
+## Claim 13: The map accounts for every old rule ("this lists the old file's rules and where each one went")
+
+**Location:** `docs/working/rule-map-2026-12-25-slim-global-instructions.md:3`
+**Type:** Invariant
+**Verdict:** Mostly accurate
+**Confidence:** Medium
+**Verification mode:** static
+**Scope:** Covers my own rule-by-rule pass over old lines 1-333; does not count dropped rationale or examples as rules.
+**Legibility-target:** for-author
+
+Every rule is kept or accounted for, apart from three small undisclosed changes:
+
+1. **UI review's file types.** The old trigger named "TSX, JSX, CSS, SCSS, Tailwind classes, Unity C# UI components" (old line 95). The new one says "UI or any visual rendering code" (`global-instructions/CLAUDE.md:55`). The map says only "a shorter table". This is the one most worth a line, because it is a trigger cue like those point 1 lists. AGENTS.md and GEMINI.md keep the list.
+2. **The workflow guide's default.** `guides/workflow-selection.md:9` and `:58` now limit the RPI default to non-trivial tasks. The map's "Other files changed" mentions only the row 9 and row 12 edits there. Point 2 discloses the same change for the global file.
+3. **Composition notes.** "Each workflow's "When to pivot" section" became "Most workflows have" one (`guides/workflow-selection.md:119`), and the debugging handoff now points back to the global file. Both edits are right (4 of 10 workflow files have no such heading), but the map's list of small edits leaves them out.
+
+**Evidence:** `global-instructions/CLAUDE.md:55`, `guides/workflow-selection.md:9`, `guides/workflow-selection.md:58`, `guides/workflow-selection.md:117-119`, E2
+
+---
+
+## Claim 14: Map, "Other files changed" and "If it goes badly"
+
+**Location:** `docs/working/rule-map-2026-12-25-slim-global-instructions.md:71-91`
+**Type:** Reference / Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers that every changed file is listed and each description is true; the omission in the workflow-guide line is in Claim 13, and I did not run an install.
+**Legibility-target:** for-orchestrator-synthesis
+
+- All changed files outside `docs/reviews/` appear, apart from the map itself.
+- The payload is baked into the image and staged by `install.sh`: `CLAUDE_HOME_SRC=(global-instructions/CLAUDE.md skills workflows guides patterns hooks scripts)` (`devcontainer-config/install.sh:146`).
+
+**Evidence:** `devcontainer-config/install.sh:125-146`, `profiles/interview/README.md:10`, E4
+
+---
+
+## Claim 15: New global file: every path, skill, workflow and script it names exists
 
 **Location:** `global-instructions/CLAUDE.md:3-144`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** static
+**Verification mode:** executed
+**Scope:** Covers existence of all named guides, workflows, skills, scripts and plugin directories, and that each guide holds what is claimed; the exception is Claim 16. Project paths such as `docs/thoughts/` are conventions and were not resolved.
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers existence and stated content; does not cover the wording conflict in Claim 10, or the installed copy, which gets `guides/owner-questions.md` only at the next install.
 
-All workflows, skills, guides and scripts exist. `skill-creator` is a plugin skill, as the guide says. Apart from Claim 10, I found no sentence that contradicts another.
+Nothing was missing. The router tests pass, so each workflow in the table that has a router can be invoked as a skill.
 
-**Evidence:** listings of `guides/`, `workflows/`, `skills/`; `workflows/research-plan-implement.md:465`
+**Evidence:** `global-instructions/CLAUDE.md:15-26`, E1, E2
 
 ---
 
-## Claim 19: "unchanged except that a phrase about where the text sits is gone and another is reworded"
+## Claim 16: "Other skills trigger from their own descriptions; `guides/skill-trigger-guide.md` compares them and lists useful plugins"
+
+**Location:** `global-instructions/CLAUDE.md:51`
+**Type:** Reference
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers which skills the guide mentions; the plugin half is right, and all seven former decision helpers are covered.
+**Legibility-target:** for-author
+
+Twelve of the 37 skills are not in the guide. Eight are workflow routers. The other four are `audience-profiles`, `constraints-builder`, `dev-cycle` and `reader-testing`. The guide's own line 5 ("a superset covering all skills") has the same gap from before this branch. Precise version: "compares most of them".
+
+**Evidence:** `guides/skill-trigger-guide.md:5`, E2
+
+---
+
+## Claim 17: New global file read cold: no sentence contradicts another
+
+**Location:** `global-instructions/CLAUDE.md:1-144`
+**Type:** Invariant
+**Verdict:** Verified
+**Confidence:** Medium
+**Verification mode:** static
+**Scope:** Covers contradictions between sentences; does not establish how a model will weigh them.
+**Legibility-target:** for-orchestrator-synthesis
+
+The pass 2 conflict is resolved: "Answer a question directly unless a row matches it" (`:7`) now agrees with rows 3, 4 and 8 and with the default (`:11`). Two soft spots remain, neither a contradiction:
+
+- Row 4, "The goal is to explain" (`:18`), can match an ordinary "explain this function" question. The old row had the same breadth, and map point 2 says such questions still go to their rows.
+- "pushing the feature branch you made for one is part of that; ask before any other push" (`:103`) doesn't say whether later pushes to the same open draft PR are included.
+
+**Evidence:** `global-instructions/CLAUDE.md:7-26`, `global-instructions/CLAUDE.md:85-105`
+
+---
+
+## Claim 18: `guides/owner-questions.md` text is "unchanged except that a phrase about where the text sits is gone, another is reworded, and the code fence has a language tag"
 
 **Location:** `guides/owner-questions.md:3`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers old lines 237-289 against the guide's lines 7-57.
+**Legibility-target:** for-orchestrator-synthesis
+
+The diff shows exactly those three edits, plus the "Gloss every reference" bullet, which the same paragraph says stays behind.
+
+**Evidence:** `guides/owner-questions.md:3-57`, E2
+
+---
+
+## Claim 19: The other changed guides and `profiles/interview/README.md`
+
+**Location:** `guides/README.md:35-37`, `guides/cross-project-setup.md:7-9`, `guides/skill-creation.md:43-49`, `guides/skill-trigger-guide.md:119-128`, `guides/workflow-selection.md:44-58`, `profiles/interview/README.md:10`
+**Type:** Reference / Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the changed lines; does not cover plugin install behavior inside the sandbox, which was carried over and not run.
+**Legibility-target:** for-orchestrator-synthesis
+
+The descriptions match the new layout. "a test limits the file's size" is true, and adding the same trigger to AGENTS.md and GEMINI.md matches what check 13 warns about. The paste check (13 of 13) and the guide index test pass.
+
+**Evidence:** `guides/skill-creation.md:43`, `guides/cross-project-setup.md:7`, E1, E4
+
+---
+
+## Claim 20: `scripts/health-check.sh` check 13: reports skills the global file names and a sibling doesn't, not the reverse, which "would warn on every run"
+
+**Location:** `scripts/health-check.sh:1227-1230`, map line 80
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the function on this tree and on a fixture built like the new test's; I did not run `test/scripts/health-check.bats` itself, as the brief forbids it.
+**Legibility-target:** for-orchestrator-synthesis
+
+- On the fixture, the new check warns for `only-global` against both siblings and never mentions `only-sibling`. Main's version warns about both, so the new test's last assertion would fail on the old code.
+- On this tree, main's version prints two warnings naming 13 skills each. The new one prints "No semantic divergence detected".
+
+**Evidence:** `scripts/health-check.sh:1227-1240`, `test/scripts/health-check.bats:864-876`, E2, E4
+
+---
+
+## Claim 21: Size-test comment: "they grew by about 9 KB in two months"
+
+**Location:** `test/agents-gemini-sync.bats:123-125`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers 2026-09-11 to 2026-11-06; growth stopped after that, so it does not describe the latest two months.
+**Legibility-target:** for-orchestrator-synthesis
+
+The file was 30,343 bytes at c56be810 (2026-09-11) and 39,240 at 407a2714 (2026-11-06), about 8.9 KB more in eight weeks. The function comment ("Prints nothing and succeeds when FILE is at most MAX bytes") matches the code and passes its tests.
+
+**Evidence:** `test/agents-gemini-sync.bats:120-145`, E1
+
+---
+
+## Claim 22: Commit 80541c27: "Pushing in /away mode is narrowed to the feature branch made for a draft PR, which is all the old file implied"
+
+**Location:** commit 80541c27 message body
+**Type:** Behavioral
+**Verdict:** Incorrect
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers only the clause "which is all the old file implied"; the narrowing itself is described correctly.
+**Legibility-target:** for-author
+
+The old file implied more. Its sample confirmation for a mode switch read "I will commit and push autonomously after each completed step." (old line 190). That is pushing after every step, not only for a draft PR. The map says so (`docs/working/rule-map-2026-12-25-slim-global-instructions.md:11`), and so does the previous commit ("The old file only implied that /away pushes"). It matters because this is an open owner choice, and the commit body makes the interim look like the old rule. The map is right, so an owner reading only the map is not misled. Fix: reword the commit before merging, or state the correct account in the merge message.
+
+**Evidence:** `global-instructions/CLAUDE.md:103`, old file lines 190 and 220
+
+---
+
+## Claim 23: The other commit-message statements
+
+**Location:** commits 24b8a144, 4c6fcff7, 6fd504cc, 80541c27
 **Type:** Behavioral
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
+**Scope:** Covers the bodies except the clauses in Claims 4, 22 and 24.
 **Legibility-target:** for-author
-**Scope:** Covers a diff of the moved text against old lines 235-289; does not judge the rules.
 
-Besides those two edits and the Gloss rule, whose absence the header states, the grammar fence gained a `text` tag. No rule text changed.
+- "under 13 KB" (24b8a144) was true at that commit (12,600 bytes). HEAD is 13,176, and current documents say "about 13 KB".
+- "needs a language tag on every fence" (4c6fcff7) is slightly broad: `guides/workflow-selection.md:11` has an untagged fence and the check passes, because `test/guides-paste-check.py` lists a few blocks it leaves out (`guides/README.md:5`).
+- The remaining statements match the diffs. No action is needed beyond Claim 22.
 
-Command: `diff R2/o2.txt R2/g.txt`, run in `run2.sh`, cwd the worktree, between 02:08 and 02:12 -0800; the script exited 0.
-
-**Evidence:** R2 `o2.txt`, `g.txt`; `guides/owner-questions.md:11`
+**Evidence:** `guides/README.md:5`, `guides/workflow-selection.md:11`, E4
 
 ---
 
-## Claim 20: "Both commands should produce no output when the guide is in sync."
+## Claim 24: Commit 6fd504cc: "The reading aid left out 12 changes of meaning. Four rules are restored"
 
-**Location:** `guides/skill-trigger-guide.md:207`
-**Type:** Behavioral
-**Verdict:** Stale
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-author
-**Scope:** Covers the second command, skills named in backticks; does not cover the first command, which I did not run.
-
-This branch causes it. The new bullet **`code-simplifier`** (`:126`) matches the command's pattern, but it is a plugin and not in `skills/`. On HEAD the command's logic prints `code-simplifier`; on main's copy it prints nothing. The other plugin names contain a colon, so they don't match.
-
-Writing it as `code-simplifier:code-simplifier`, or noting the exception, would fix it.
-
-Command: the guide's loop, reproduced in `R2/run3.sh`, cwd the worktree, exit 0, 02:12 -0800.
-
-**Evidence:** `guides/skill-trigger-guide.md:126`, `:184-207`; R2 `run3.sh`
-
----
-
-## Claim 21: The other changed guides
-
-**Location:** `guides/workflow-selection.md:51`, `:101-115`; `guides/README.md:35-37`; `guides/cross-project-setup.md:7-9`; `guides/skill-creation.md:45-48`
+**Location:** commit 6fd504cc message body
 **Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the changed lines; does not cover the rest of these guides.
-
-The descriptions match the new layout, and the example table row matches the new routing table's columns.
-
-**Evidence:** new:53-57, `workflows/research-plan-implement.md:465`
-
----
-
-## Claim 22: Health check 13 reports one direction only, because the other "would warn on every run"
-
-**Location:** `scripts/health-check.sh`, check 13, part 3 comment; map:70
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers `check_md_semantic_divergence` run alone with stubbed print and discovery helpers; does not cover the whole script.
-
-On this branch's files, main's version warns about 13 skills for each sibling file, and HEAD's prints "No semantic divergence detected". On a fixture, HEAD's still flags `only-global` for both files and not `only-sibling`; main's flags both.
-
-Command: `bash R2/run3.sh` and `bash R2/g13.sh`, each version rc=0 in `g13.sh`, 02:12 and 02:17 -0800.
-
-**Evidence:** R2 `g13.txt`
-
----
-
-## Claim 23: The new "gate 13" test in `health-check.bats` passes
-
-**Location:** `test/scripts/health-check.bats:864-876`
-**Type:** Behavioral
 **Verdict:** Unverifiable
-**Confidence:** Medium
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers two attempts at the .bats test; does not establish a pass or a failure.
-
-Both runs timed out with no result (exit 124, after 500 s and 110 s), with the load average near 48 while other runs were active. The assertions match what the function printed in Claim 22. The orchestrator's full suite run should settle it.
-
-Command: `timeout 500 bats test/scripts/health-check.bats -f "gate 13"`, cwd the worktree, ended about 02:17 -0800.
-
-**Evidence:** R2 `hc.txt`, `hc2.txt`, `g13.txt`
-
----
-
-## Claim 24: Pointers in the dev-cycle skill, chat-synthesis and the two workflows
-
-**Location:** `skills/dev-cycle/SKILL.md:124-127`, `:134`, `:608-609`; `skills/code-review/references/chat-synthesis.md:79-80`; `workflows/divergent-design.md:301`; `workflows/codebase-onboarding.md:360`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the changed pointers; does not cover other references in these files.
-
-Each named rule is in the file it points to. The "Gloss every reference" pointer test passed, 1 of 1. Chat-synthesis uses `you: judgment`, `you: terminal` and `agent`, as it says.
-
-Command: `timeout 300 bats test/questions-doc.bats -f "loss|rule"`, cwd the worktree, exit 0, about 02:17 -0800.
-
-**Evidence:** `guides/owner-questions.md:30-49`; R2 `qd.txt`
-
----
-
-## Claim 25: The size tests, and "grew by about 9 KB in two months"
-
-**Location:** `test/agents-gemini-sync.bats:122-148`; map:71
-**Type:** Behavioral / Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers this test file and the file's git history; does not establish that the suite runs before every merge.
-
-All 6 tests passed. The file went from 30,343 bytes (2026-09-11) to 39,240 (2026-11-06).
-
-Command: `timeout 300 bats test/agents-gemini-sync.bats`, cwd the worktree, exit 0, 02:08 -0800.
-
-**Evidence:** R2 `sync.txt`, `run.sh`
-
----
-
-## Claim 26: The three commit messages
-
-**Location:** commits 24b8a144, 4c6fcff7, 6fd504cc
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** Medium
+**Confidence:** Low
 **Verification mode:** static
+**Scope:** Covers the two counts only; does not question that the fixes landed.
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the described file changes; does not cover pass 1's count of 12, which rules make up the "four restored", or the in-session approval.
 
-`check_md_consistency` does fail when the three files name different workflows. The last commit's changes to the global file match its message.
+The counts come from pass 1's review records, which my task told me not to read. Checking them needs the rubric in `docs/reviews/` (paraphrased — no quote available because the source was out of bounds).
 
-**Evidence:** `scripts/health-check.sh:297-346`, `git diff 4c6fcff7 HEAD -- global-instructions/CLAUDE.md`
+**Evidence:** commit 6fd504cc
 
 ---
 
 ## Claims Requiring Attention
 
 ### Incorrect
-None.
+- **Claim 22** (commit 80541c27 body): says the draft-PR push is "all the old file implied", but the old sample confirmation said "commit and push autonomously after each completed step". Reword it, or correct it in the merge message.
 
 ### Stale
-- **Claim 20** (`guides/skill-trigger-guide.md:207`): this branch's `code-simplifier` bullet makes the guide's own sync command print output.
-- **Claim 3** (`docs/audiences/owner.md:265`): `SKILL.md:876-880` should be `:1442`. Already wrong on main.
+None.
 
 ### Mostly Accurate
-- **Claim 10** (map:19): the old file did not exempt the questions rows 3, 4 and 8 cover. Narrow new:7 or name the risk.
-- **Claim 16** (map:61): say that the "WebFetch, not curl/wget" preference was dropped, not only the tool name.
-- **Claim 8** (map:11): "never pushing in this one" is in the owner's saved notes, not in a repo file.
-- **Claim 14** (map:48): three notes joined, not two, and two other edits are unlisted.
-- **Claim 4** (`docs/decisions/log.md:121`): "under 13 KB" should be "about 13 KB".
-- **Claim 15** (map:57): two more rules stay in the global file.
-- **Claim 6** (map:5): `docs/audiences/owner.md:18` still names a removed heading.
-- **Claim 19** (`guides/owner-questions.md:3`): the fence tag also changed.
+- **Claim 13** (`docs/working/rule-map-2026-12-25-slim-global-instructions.md:3`): three small undisclosed changes. The UI review trigger lost its file-type list; the workflow guide's default now covers only non-trivial tasks; the composition notes had two more edits.
+- **Claim 11** (same file, `:47`): says notes were dropped that the table still keeps (rows 3, 4, 8 and 9).
+- **Claim 4** (`docs/decisions/log.md:121`): `docs/audiences/owner.md:17-18` still names the removed heading "Returning to /active", in a list of evidence read.
+- **Claim 16** (`global-instructions/CLAUDE.md:51`): the trigger guide leaves out 12 skills, 4 of them not routers.
+- **Claim 23** (commits 24b8a144, 4c6fcff7): true when written or slightly broad; no action needed.
 
 ### Unverifiable
-- **Claim 23** (`test/scripts/health-check.bats:864`): needs a completed run; mine timed out under load.
-- **Claim 1** (map:68): needs the other tools' current docs.
+- **Claim 24** (commit 6fd504cc): the counts need pass 1's review records.
 
 ## Goal-Alignment Note
 
-- **Success criterion:** verdict every checkable claim in the map, row 98, the changed guides, comments and commit messages, and list any old rule whose change is not disclosed.
-- **Answered:** yes. Similar verified claims are grouped. The undisclosed or partly disclosed changes are listed at the top.
-- **Out of scope:** whether the cuts are wise, the deliberately dropped nudges, and whether build loops should need review for the guide. I added nothing to the hallucination log, because no claim was a fabrication and the brief forbids edits.
-- **Escalate:** Claim 10, because the owner reads the map in place of the diff and this sentence affects three routing rows. Also confirm Claim 23 from the orchestrator's suite run.
+- **Success criterion:** a verdict on every checkable claim in the map, row 98, the changed guides, comments and commit messages, plus a list of old rules whose change is not disclosed.
+- **Answered:** yes, for all seven items in the brief. The undisclosed changes are the three in Claim 13. No approval, stop or destructive-operation rule is among them.
+- **Out of scope:** whether the cuts are wise, the owner's two open choices, the whole-suite and `scripts/health-check.sh` results (the orchestrator's), and earlier review reports.
+- **Escalate:** Claim 22, because it misdescribes the old rule behind an open owner choice. Claims 11 and 13 are one-line additions to the map, worth making because the owner reads it in place of the diff.

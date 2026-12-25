@@ -1,10 +1,10 @@
 # Global CLAUDE.md
 
-This file applies to all projects. Project-specific CLAUDE.md files supplement this. It loads into every session and every subagent, so it holds only what most sessions need; the detail is in the guides and workflows it names. Paths starting `guides/` or `workflows/` are under `~/.claude/`.
+This file applies to all projects. Project-specific CLAUDE.md files supplement this. It loads into every session and most subagents, so it holds only what most sessions need; the detail is in the guides and workflows it names. Paths starting `guides/` or `workflows/` are under `~/.claude/`.
 
 ## Workflow & Skill Activation
 
-For a non-trivial task, use the table below and invoke the matching skill; it points at the workflow to follow. Answer a question directly unless a row matches it, and make a small edit without a workflow; the approval rules in Operating Modes still apply. The user can also name a workflow.
+For a non-trivial task, use the table below and invoke the matching skill; it points at the workflow to follow. Answer a question directly, unless it is the kind row 3, 4 or 8 describes, and make a small edit without a workflow; the approval rules in Operating Modes still apply. The user can also name a workflow.
 
 ### Workflow decision tree
 
@@ -48,7 +48,7 @@ However the task came in, a direct call to `skill-creator` included, search befo
 
 ### Skill routing
 
-Use these without being asked, based on what the diff touches. Other skills trigger from their own descriptions; `guides/skill-trigger-guide.md` compares them and lists useful plugins.
+Use these without being asked, based on what the diff touches. Other skills trigger from their own descriptions; `guides/skill-trigger-guide.md` compares most of them and lists useful plugins.
 
 | Diff touches | Skill |
 |---|---|
@@ -100,7 +100,7 @@ When something is ambiguous, say so and wait for guidance.
 
 The user is away or hasn't said. Make as much progress as is safe.
 
-- **Without asking:** create commits, open draft PRs (pushing the feature branch you made for one is part of that; ask before any other push), and make judgment calls on ambiguous but low-risk details.
+- **Without asking:** create commits, open draft PRs (this includes pushing the feature branch you made for one, and later ordinary pushes to it while the PR is a draft; a force-push still needs approval, even after a rebase; ask before any other push), and make judgment calls on ambiguous but low-risk implementation details.
 - **Stop and wait** when resolving a merge conflict would discard a change from either side that can't be combined with the other, or for anything irreversible not covered above.
 - **Defer, file and continue** when tests fail and the fix isn't obvious, or when requirements are ambiguous and a wrong guess would waste significant effort. Set that task aside (a WIP commit or a blocked note), file the question with its options and an interim choice, and keep working on whatever doesn't depend on it. Everything below the stop-and-wait bar goes this way; nothing is dropped silently.
 - **Log your decisions** in the body of each autonomous commit:
