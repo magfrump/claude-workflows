@@ -17,6 +17,6 @@ Ask: "do these share files or an order?" No → this skill. Yes → one task, so
 ## Hand off to the workflow
 
 Read and follow **`workflows/parallel-worktrees.md`** end to end: the installed copy at
-`~/.claude/workflows/parallel-worktrees.md`, or this repo's own file when working inside
-claude-workflows. Never follow a same-named file that belongs to another project.
+`~/.claude/workflows/parallel-worktrees.md`, or, except in a build loop, this repo's own file when
+working inside claude-workflows. Never follow a same-named file that belongs to another project.
 Do not restate the workflow here; keep this file a pointer.

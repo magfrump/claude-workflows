@@ -64,6 +64,7 @@ under the template's `**Scope:**` line, above any Carried forward table.
 A review whose agents all followed installed files needs no line.
 A `Fix-commit drift check: ...` line goes there too, after any `Skill file:` line, when
 [review-fix-loop.md](../../../workflows/review-fix-loop.md#fix-commit-drift-check-lite) calls for one.
+So does a build loop's `Workflow file: ...` line, after any `Skill file:` line, when its prompt calls for one.
 
 **Use this exact format.** A worked example of the format below, kept in sync with it, is
 `test/skills/code-review/rubric-current-format.md`; it is what

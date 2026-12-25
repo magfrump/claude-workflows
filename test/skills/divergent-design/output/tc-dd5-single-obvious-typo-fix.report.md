@@ -1,7 +1,12 @@
-Change it to **"Unable to receive payment confirmation"**. "Recieve" is a misspelling ("i before e, except after c"), and a typo in a payment error makes the product look less trustworthy at a moment when users are already worried.
+Change it to **"Unable to receive payment confirmation"**. "Recieve" is simply a misspelling, and there's no tradeoff that favors keeping it, especially in a payment message, where typos can undermine user trust.
 
-There's one thing to check before you merge. Find out whether any client, test, log alert or monitoring rule matches on the exact text of this message. If something does, update it in the same change. Better still, have it match on an error code instead, because message text should be safe to edit. If the message is part of a published API contract, mention the fix in the changelog.
+Before merging, search for the old string `Unable to recieve payment confirmation` in:
 
-I searched this repository for "recieve" and found no matches, so the message is probably defined in another repo or service. Run that same search there, and in any client repos that use this API.
+- **Tests and snapshots** that assert on the exact text.
+- **Client code** that matches on the message instead of an error code or HTTP status.
+- **Translation files** that use the English string as a lookup key.
+- **Log alerts, dashboards and support docs** that search for the misspelled text.
 
-I didn't run the divergent-design process here because there are only two options and the right answer is clear.
+Update any matches in the same change. If external API consumers might be matching on the message text, mention the fix in your changelog. That affects how you roll it out, not whether you fix it.
+
+I didn't check your repo for these usages. I also skipped the divergent-design process, since it's for choosing among three or more viable options, and here there's only one.

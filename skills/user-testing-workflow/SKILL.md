@@ -17,6 +17,6 @@ Designing a test, writing a moderator script, piloting, or turning session notes
 ## Hand off to the workflow
 
 Read and follow **`workflows/user-testing-workflow.md`** end to end: the installed copy at
-`~/.claude/workflows/user-testing-workflow.md`, or this repo's own file when working inside
-claude-workflows. Never follow a same-named file that belongs to another project.
+`~/.claude/workflows/user-testing-workflow.md`, or, except in a build loop, this repo's own file
+when working inside claude-workflows. Never follow a same-named file that belongs to another project.
 Do not restate the workflow here; keep this file a pointer.

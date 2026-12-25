@@ -17,6 +17,6 @@ Any feature or bug fix that touches more than one file, needs the codebase under
 ## Hand off to the workflow
 
 Read and follow **`workflows/research-plan-implement.md`** end to end: the installed copy at
-`~/.claude/workflows/research-plan-implement.md`, or this repo's own file when working inside
-claude-workflows. Never follow a same-named file that belongs to another project.
+`~/.claude/workflows/research-plan-implement.md`, or, except in a build loop, this repo's own file
+when working inside claude-workflows. Never follow a same-named file that belongs to another project.
 Do not restate the workflow here; keep this file a pointer.

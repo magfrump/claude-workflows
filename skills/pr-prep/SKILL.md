@@ -17,6 +17,6 @@ A branch's implementation is complete and it is about to merge locally or go up 
 ## Hand off to the workflow
 
 Read and follow **`workflows/pr-prep.md`** end to end: the installed copy at
-`~/.claude/workflows/pr-prep.md`, or this repo's own file when working inside
-claude-workflows. Never follow a same-named file that belongs to another project.
+`~/.claude/workflows/pr-prep.md`, or, except in a build loop, this repo's own file when
+working inside claude-workflows. Never follow a same-named file that belongs to another project.
 Do not restate the workflow here; keep this file a pointer.

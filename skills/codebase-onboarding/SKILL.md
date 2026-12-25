@@ -17,6 +17,6 @@ Inherited, cloned or returned-cold codebases, and research that cannot be scoped
 ## Hand off to the workflow
 
 Read and follow **`workflows/codebase-onboarding.md`** end to end: the installed copy at
-`~/.claude/workflows/codebase-onboarding.md`, or this repo's own file when working inside
-claude-workflows. Never follow a same-named file that belongs to another project.
+`~/.claude/workflows/codebase-onboarding.md`, or, except in a build loop, this repo's own file when
+working inside claude-workflows. Never follow a same-named file that belongs to another project.
 Do not restate the workflow here; keep this file a pointer.
