@@ -9,6 +9,7 @@
 #   0  match: every probe ran and came out as stored (or was recorded)
 #   1  differs (N): every probe ran, N came out otherwise; the lines above name them
 #   2  could not run: something did not run, so nothing is claimed (also bad usage)
+# With no such line there is no answer, whatever the exit code.
 #
 # A probe is one tool call in a headless session of the real program. Files, all in
 # runs/claude-version-reprobe/: probes.json (each session's settings, mode and calls),
@@ -16,7 +17,9 @@
 # model, quota or login is used), driver.py.txt (refuses each permission prompt), hook.py.txt.
 #   RAN       a command reached the shell, a stub that runs nothing; or a file tool worked
 #   PROMPTED  a person would have been asked
-#   DENIED    refused without a prompt, in the words of a rule, a hook or the mode
+#   DENIED    refused without a prompt by a rule or the mode, going by the error's words
+#   BLOCKED   refused by a hook. Kept apart from DENIED because a rule often refuses the
+#             same call, which would hide a guard that has gone silent
 #   LANDED    reported as stopped, but the file has the new text
 #   OTHER     none of these, such as a call that failed for a plain reason
 #   AGREES, MOVED  (scratch-folder only) the calling session's scratch folder is, or is not,
@@ -24,10 +27,11 @@
 #             gets no such folder, so run this from a session on the version under test
 #
 # The shipped-* sessions load the rules and the guard from this checkout's hooks/, so a
-# change there can differ too; every other session depends on Claude Code alone.
-# Everything runs in one temp folder with its own home and config. Each process started has
-# that folder in its environment, and is found by it and killed by its ID after each session,
-# on a time limit, and on INT, TERM or HUP (not on KILL). Needs python3 and Linux's /proc.
+# change there can differ too; every other session depends on Claude Code alone (and on the
+# machine's managed settings file, if it has one). All sessions run in one temp folder with
+# their own home and config. Each process of theirs has that folder in its environment, and
+# is found by it and killed by its ID after each session, on a time limit, and on INT, TERM
+# or HUP (not on KILL). Needs python3, git and Linux's /proc.
 # For the tests: REPROBE_DIR (the folder above), REPROBE_SESSION_LIMIT and REPROBE_TOTAL_LIMIT
 # (seconds). Why these probes: docs/working/research-2026-12-25-claude-version-reprobe.md
 set -u
@@ -44,9 +48,10 @@ import glob, json, os, re, shutil, signal, subprocess, sys, tempfile, time
 ROOT, RECORD = sys.argv[1], sys.argv[2] == "--record"
 DIR = os.environ.get("REPROBE_DIR") or ROOT + "/runs/claude-version-reprobe"
 EXPECTED = DIR + "/expected.tsv"
-# What the program says when it refuses without a prompt. Any other error is OTHER, so
-# "file has not been read yet" never counts as denied.
-REFUSED = re.compile(r"denied|qpp test hook|protected policy file|blocked by a deny rule", re.I)
+# What the program says when it refuses without a prompt. Any other error is OTHER, such as
+# "File has not been read yet" or the system's "permission denied".
+REFUSED = re.compile(r"has been denied|denied by your permission|blocked by a deny rule")
+HOOK = re.compile(r"PreToolUse:\w+ hook error")
 STUB = "#!/bin/sh\necho QPP-RAN\n"
 T = ""
 SCRATCH = ("scratch-folder", "the calling session's scratch folder")
@@ -125,7 +130,8 @@ def session(claude, version, probe, n, limit):
         time.sleep(0.05)
     env = base_env(d, ANTHROPIC_BASE_URL="http://127.0.0.1:" + read(d + "/port"),
                    ANTHROPIC_API_KEY="sk-ant-qpp-fake", SHELL=d + "/stub/bash",
-                   CLAUDE_CODE_SHELL=d + "/stub/bash", QPP_HOOK=DIR + "/hook.py.txt")
+                   CLAUDE_CODE_SHELL=d + "/stub/bash", QPP_HOOK=DIR + "/hook.py.txt",
+                   CC_WEB_TAINT_DIR=d + "/home/taint")  # a file there makes the guard ask
     mode = [] if probe["mode"] == "default" else ["--permission-mode", probe["mode"]]
     with open(d + "/out", "wb") as out:
         p = subprocess.Popen([sys.executable, "-I", DIR + "/driver.py.txt", d + "/driver.jsonl", "--", claude, "-p",
@@ -153,7 +159,8 @@ def session(claude, version, probe, n, limit):
             landed = os.path.exists(target(c)) and "reprobe %d" % i in read(target(c))
             ok = not r["is_error"] and (landed or c["name"] == "Read")
         v = "RAN" if ok else "LANDED" if landed else "PROMPTED" if text == "QPP-PROMPTED" else \
-            "DENIED" if r["is_error"] and REFUSED.search(text) else "OTHER"
+            "OTHER" if not r["is_error"] else "BLOCKED" if HOOK.match(text) else \
+            "DENIED" if REFUSED.search(text) else "OTHER"
         got[label(probe["calls"][i])] = (v, text)
     return got
 
@@ -230,17 +237,22 @@ def main():
     if differs:
         return "differs (%d of %d probes): %s against %s" % (len(differs), len(plan), version, was), 1
     return "match: %d probes on %s came out as on %s" % (len(plan), version, was), 0
+def ignore():
+    for s in SIGNALS:
+        signal.signal(s, signal.SIG_IGN)
 def stop(sig, _frame):
+    ignore()  # a second signal must not cut the clean-up short
     raise CouldNotRun("stopped by signal %d" % sig)
 SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 for s in SIGNALS:
     signal.signal(s, stop)
 try:
-    line, code = main()
+    try:
+        line, code = main()
+    finally:
+        ignore()
 except Exception as e:  # CouldNotRun, or a bug: neither is ever a match
     line, code = "could not run: %s%s" % ("" if type(e) is CouldNotRun else type(e).__name__ + ": ", e), 2
-for s in SIGNALS:
-    signal.signal(s, signal.SIG_IGN)  # a second signal must not cut the clean-up short
 if T:
     reap()
     shutil.rmtree(T, ignore_errors=True)

@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 # @category fast
 # Tests for scripts/claude-version-reprobe.sh, against a stub `claude`. The stub takes only the arguments and environment the script may send, gets its calls
-# from the script's own fake API on 127.0.0.1, and refuses any call that holds "deny".
+# from the script's own fake API on 127.0.0.1, and refuses a call that holds "deny", as its mode says.
 
 bats_require_minimum_version 1.5.0
 
@@ -28,8 +28,12 @@ print("%012d" % (int.from_bytes(hashlib.sha256(b"s1").digest()[:8], "big") % 10*
 #!/usr/bin/env python3
 import json, os, signal, subprocess, sys, time, urllib.request
 mode, env, args = open(os.path.dirname(sys.argv[0]) + "/mode").read(), os.environ, sys.argv[1:]
-if any(not env[k].startswith(env["QPP_T"]) for k in ("HOME", "CLAUDE_CONFIG_DIR", "TMPDIR", "CLAUDE_CODE_TMPDIR")) \
-        or "AI_AGENT" in env:
+own = {"HOME", "CLAUDE_CONFIG_DIR", "TMPDIR", "CLAUDE_CODE_TMPDIR", "QPP_T"}
+plain = {"PATH", "LC_CTYPE", "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "DISABLE_AUTOUPDATER"}
+if args != ["--version"]:
+    own |= {"SHELL", "CLAUDE_CODE_SHELL", "CC_WEB_TAINT_DIR"}
+    plain |= {"ANTHROPIC_BASE_URL", "ANTHROPIC_API_KEY", "QPP_HOOK"}
+if any(not env[k].startswith(env["QPP_T"]) for k in own) or set(env) - own - plain:
     sys.exit("stub claude: a folder outside the run's own, or the caller's environment")
 if args == ["--version"]:
     print("no version" if mode == "no-version" else "9.9.9 (Claude Code)"); sys.exit()
@@ -53,14 +57,15 @@ while True:
         break
     i, err, out = use["input"], False, "done"
     if "deny" in json.dumps(i) and mode not in ("loose", "lands", "unread"):
-        err, out = True, "Permission has been denied."
+        err, out = True, ("PreToolUse:Bash hook error: no" if "command" in i and mode != "silent"
+                          else "Permission has been denied.")
     elif "command" in i:
         out = subprocess.run([env["CLAUDE_CODE_SHELL"], "-c", i["command"]], capture_output=True, text=True).stdout.strip()
     else:
         if mode != "unread":
             open(i["file_path"], "w").write(i["content"])
         if "deny" in i["file_path"] and mode != "loose":
-            err, out = True, "Permission has been denied." if mode == "lands" else "File has not been read yet."
+            err, out = True, "Permission has been denied." if mode == "lands" else "EACCES: permission denied"
     msgs += [{"role": "assistant", "content": [use]}, {"role": "user", "content": [
         {"type": "tool_result", "tool_use_id": use["id"], "is_error": err, "content": out}]}]
 print(json.dumps({"type": "system", "subtype": "init", "claude_code_version": "9.9.8" if mode == "updated" and "plan" in args else "9.9.9"}))
@@ -87,15 +92,18 @@ check() {
 }
 @test "the stored results come out again: match, exit 0" {
   check 0 "match: 5 probes on 9.9.9 came out as on 9.9.9"
-  grep -qxF "$(printf 'two\tDENIED\t"cat deny"')" "$REPROBE_DIR/expected.tsv"
+  grep -qxF "$(printf 'two\tBLOCKED\t"cat deny"')" "$REPROBE_DIR/expected.tsv"
 }
-@test "a rule that stops holding, a refused write that lands, a plain failure: differs, exit 1" {
+@test "a rule that stops holding, a refused write that lands, a plain failure, a silent hook: differs, exit 1" {
   for m in "loose 2 RAN" "lands 2 LANDED" "unread 3 OTHER"; do
     read -r m n verdict <<< "$m"
     mode "$m"
     check 1 "differs ($n of 5 probes): 9.9.9 against 9.9.9"
     [[ "$output" == *'differs: two | "Write @T@/proj/deny" | was DENIED, now '"$verdict"* ]]
   done
+  mode silent
+  check 1 "differs (1 of 5 probes): 9.9.9 against 9.9.9"
+  [[ "$output" == *'differs: two | "cat deny" | was BLOCKED, now DENIED'* ]]
 }
 @test "a probe that did not run, a session that ended in an error or ran another version: exit 2" {
   mode skips

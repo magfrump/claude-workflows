@@ -7,8 +7,8 @@
 
 ## Summary
 
-1. `scripts/claude-version-reprobe.sh` runs 27 sessions with 236 tool calls, and one check of the calling session's scratch folder, in about 30 seconds. It uses no model, quota or login. [observed]
-2. **Nothing differs from 2.1.354 on 2.1.358** in the 149 calls both runs share, so no guard is weaker there. The other 88 rows are new, so 2.1.358 is their first measurement. [observed]
+1. `scripts/claude-version-reprobe.sh` runs 27 sessions with 242 tool calls, and one check of the calling session's scratch folder, in about 30 seconds. It uses no model, quota or login. [observed]
+2. **Nothing differs from 2.1.354 on 2.1.358** in the 149 calls both runs share, so no guard is weaker there. The other 94 rows are new, so 2.1.358 is their first measurement. [observed]
 3. **One old result was right for the wrong reason.** The 2.1.354 table counts a `NotebookEdit` in the re-test's P7 block as refused by the `Edit` rule. Claude Code had in fact said "File has not been read yet". The new probe reads the notebook first, and the rule does refuse it. The Edit-deny harness had already shown this with a read first, so nothing that was built on it changes.
 4. A headless session on the fake API gets no scratch folder, so that one row looks at the session that runs the script. It counts only when that session is on the version under test.
 
@@ -34,15 +34,15 @@ The test is whether this repo relies on the answer today.
 | P8, hook asks | An `Edit` deny on a shell write while a hook asks | 9 |
 | P9, no hook; P10, `//` deny | Writers and spellings of a denied path; `//` is the form the shipped rules use | 75 |
 | `mode-*` (new) | In each of the six modes: does a hook's ask hold, a hook's deny, a deny rule. The hook is a stand-in, so the guard's code plays no part | 40 |
-| `shipped-*` (new) | The rules and guard of `hooks/wiring.json` against their own targets, in `acceptEdits`, `auto` and `bypassPermissions` | 45 |
+| `shipped-*` (new) | The rules and guard of `hooks/wiring.json` against their own targets, in `acceptEdits`, `auto` and `bypassPermissions`. Four rows in each depend on the guard: three it refuses before a rule does, and a write to a project's root instruction file, which no rule covers | 51 |
 | `scratch-folder` (new) | The session's scratch folder is where the guard expects it | 1 |
 
-`mode-bypassPermissions` holds the first addition of the version watch: the ask on a skill file still does nothing there (RAN), and on a root instruction file it holds (PROMPTED). Since the guard now refuses in that mode, the row that matters more is the hook's deny, which holds.
+`mode-bypassPermissions` holds the first addition of the version watch: the ask on a skill file still does nothing there (RAN), and on a root instruction file it holds (PROMPTED). In that mode the guard now refuses where it would have asked, so the row that matters more is the hook's deny, which holds. `shipped-bypassPermissions` shows the guard itself doing it.
 
 **Left out:**
 - Every `*-realhook` row and the corpus of 168 calls: they test the auto-approve hook, removed at 07b3aea5.
 - Rows for a hook that answers `allow` (P2, P3, P4c, P4d, P8, P9), except P1's: no hook here answers `allow` any more. P4a and P4b, whose only point was that hook.
-- P1's project-tier twins, P8 without a hook, P9 without the deny, without the allow rules, and with a silent hook, and P10's `~/` form: each repeats a kept row or was a one-time control.
+- P1 with a hook's allow and no deny rule, P1's project-tier twins, P8 without a hook or without the deny rule, P9 without the deny, without the allow rules, and with a silent hook, and P10's `~/` form: each repeats a kept row or was a one-time control.
 - The mod probes: `scripts/cc-mod-check.sh` covers them.
 - The two `cr-*` stand-ins (which code-review skill loads): not about a guard.
 - The rest of the Edit-deny harness (links, three layouts, 1,145 output lines): it tests this guard's own path rules, which the guard's tests cover. `shipped-*` keeps its core.
@@ -55,7 +55,9 @@ No choice had three viable options left after the constraints, so divergent desi
 - The scratch row looks at the calling session, since no fake session has the folder. On a session that is older than the installed version it counts as not run: an old session says nothing about the new version (H2: a gate fails closed and says what it did not check).
 - Bash wrapper around one Python program: the work is JSON, processes and signals.
 - Leftover processes are found by the temp folder in their environment. Process groups were not enough: a child can start its own.
-- Only text that names a refusal counts as DENIED. The old harness took any error, which is how the notebook row above went unnoticed.
+- Only text that names a refusal counts as DENIED. The old harness took any error. The 2026-12-15 re-test noted that for the notebook row, and the 2.1.354 table lost the note.
+- A hook's refusal has its own word, BLOCKED. The first review showed why: with the guard taken out, a deny rule refused the same calls, and every row still matched.
+- To make the guard ask without a web fetch, each `shipped-*` session has a plain file where the guard's web-taint folder should be. The guard cannot read its marker then, and treats the session as tainted.
 - The fake API, driver and test hook live in `runs/claude-version-reprobe/`, beside the probe data they serve.
 
 ## Plan (as carried out)
@@ -69,19 +71,20 @@ Steps: 1 probe list from the stored inputs · 2 script · 3 tests with a stub `c
 | A stopped run leaves processes | Tests with a stub that ignores TERM and starts a detached child |
 | The version changes during the run | Each session's own version must be the one printed at the start |
 | The repo's guard changes and it looks like a version change | Only `shipped-*` and `scratch-folder` load it, and the header says so |
+| The guard goes silent and a deny rule hides it | BLOCKED apart from DENIED, and one row in each `shipped-*` session that only the guard minds |
 
 **Rollback:** revert this branch's merge commit. Nothing calls the script but the watch line below, and nothing is installed.
 
 ## Checks made
 
 - Real runs on 2.1.358: recorded once, and matched on each run after. [observed]
-- Negative control with the real program: a copy of the probes with two deny rules and one hook taken out gave `differs (5 of 237 probes)`. [observed]
+- Negative controls with the real program: a copy of the probes with two deny rules and one hook taken out gave `differs (5 of 237 probes)`, when there were 237. A copy of the repo with a guard that answers nothing gave `differs (12 of 243 probes)`. [observed]
 - Stopped by TERM after 6 seconds, and run with a 1-second limit per session: both exit 2, with no process or folder left. [observed]
 - `scripts/confine-tests.sh --probe` exits 3, first line: `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.` So the tests ran unconfined, with `scripts/run-tests.sh` and the hermeticity lint.
 
 ## Invariants
 
-- No real settings, home or login is used: home, config and temp folders are inside the run's own folder, and the environment is built from nothing but `PATH`. [observed]
+- No real settings, home or login is used: in every session, home, config and temp folders are inside the run's own folder, and only `PATH` is taken from the caller. The helper behind the scratch row does get the caller's environment, since it needs the caller's temp folder. A managed settings file of the machine applies to the sessions too; today's holds no rule or hook. [observed]
 - The scratch row only reads: it loads the guard as a module and looks for a folder. [observed]
 
 ## Prior art
@@ -91,9 +94,9 @@ Steps: 1 probe list from the stored inputs · 2 script · 3 tests with a stub `c
 ## Gotchas
 
 - Failure-pattern grep: FP-097, FP-150, FP-221 (see Prior failures)
-- A `NotebookEdit` or `Edit` on an unread file fails before any rule is looked at, unless a rule already covers the path for Write.
+- A `NotebookEdit` on an unread file fails before any rule is looked at. An `Edit` does not: the rules come first.
 - In `auto` and `plan` a call that needs the classifier makes the whole session end with `is_error: true`.
-- The shipped rules reach the settings with `//` before the path, which `{{CLAUDE_DIR}}` supplies.
+- The shipped rules for files below the config folder reach the settings with `//` before the path: one slash from the rule, one from `{{CLAUDE_DIR}}`.
 
 ### Prior failures
 
@@ -105,7 +108,7 @@ Steps: 1 probe list from the stored inputs · 2 script · 3 tests with a stub `c
 
 **The line for watch Q-492** (the entry in `docs/working/watching.md` that asks whether Claude Code has moved past the last measured version):
 
-> **Condition:** `claude --version` differs from the version in the first line of `runs/claude-version-reprobe/expected.tsv`. Then run `scripts/claude-version-reprobe.sh` from a session started on the new version, and act on its last line. `match`: run it again with `--record`, commit the new `expected.tsv`, done. `differs`: read the `differs:` lines; file one item for each that weakens a guard (DENIED or PROMPTED became RAN or LANDED, DENIED became PROMPTED, or the scratch folder MOVED), and record once they are understood. `could not run`: nothing is known; fix what it names and run again. If the only `did not run` line is `scratch-folder`, the session is older than the program: run it again from a new session.
+> **Condition:** `claude --version` differs from the version in the first line of `runs/claude-version-reprobe/expected.tsv`. Then run `scripts/claude-version-reprobe.sh` from a session started on the new version, and act on its last line. `match`: run it again with `--record`, commit the new `expected.tsv`, done. `differs`: read the `differs:` lines; file one item for each that weakens a guard (DENIED, BLOCKED or PROMPTED became RAN or LANDED, DENIED or BLOCKED became PROMPTED, BLOCKED became DENIED, which means the hook no longer answers, or the scratch folder MOVED), and record once they are understood. `could not run`: nothing is known; fix what it names and run again. If the only `did not run` line is `scratch-folder`, the script was not started from a session on that version: run it again from a new one. If it stays, Claude Code no longer names itself in `AI_AGENT` as it did, and `scratch()` in the script needs the new form.
 
 This replaces reading the changelog, and both additions of 2026-12-24 (the scratch folder, and the ask in `bypassPermissions`) are part of it.
 
