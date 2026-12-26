@@ -861,6 +861,20 @@ SHIM
   [[ "$output" != *"No semantic divergence detected"* ]]
 }
 
+@test "gate 13: a skill only the global file names is flagged; one only the siblings name is not" {
+  local root f; root="$(_fixture_repo)"
+  mkdir -p "$root/skills/only-global" "$root/skills/only-sibling"
+  for f in only-global only-sibling; do
+    printf -- '---\nname: %s\ndescription: x\n---\n' "$f" > "$root/skills/$f/SKILL.md"
+  done
+  printf 'Use `only-global`.\n' >> "$root/global-instructions/CLAUDE.md"
+  printf 'Use `only-sibling`.\n' | tee -a "$root/AGENTS.md" >> "$root/GEMINI.md"
+  HEALTH_CHECK_SKILLS_DIR="$root/skills" _run_gate "$root" check_md_semantic_divergence
+  [[ "$output" == *"but not AGENTS.md: only-global"* ]] || { echo "$output"; return 1; }
+  [[ "$output" == *"but not GEMINI.md: only-global"* ]] || { echo "$output"; return 1; }
+  [[ "$output" != *"only-sibling"* ]] || { echo "$output"; return 1; }
+}
+
 @test "gate 14: a duplicated question id fails the gate" {
   # The gate runs the real scripts/questions.sh; QUESTIONS_LIVE/_ARCHIVE (its
   # own env overrides, honoured by check_questions_doc) point it at a fixture.

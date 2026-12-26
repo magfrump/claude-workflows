@@ -119,3 +119,30 @@ check_no_imports() {
   [ "$status" -ne 0 ] || { echo "a missing file passed"; return 1; }
   [[ "$output" == *"$BATS_TEST_TMPDIR/absent.md is missing or unreadable"* ]] || { echo "$output"; return 1; }
 }
+
+# Every session and most subagents load the global instructions, and they grew
+# by about 9 KB in two months, one small rule at a time (decision-log row 98).
+# Prints nothing and succeeds when FILE is at most MAX bytes.
+check_size() {
+  local bytes
+  bytes=$(wc -c < "$1") || return 1
+  [ "$bytes" -le "$2" ] && return 0
+  echo "$1 is $bytes bytes, over $2. Every session loads it: move detail to a guide,"
+  echo "or raise the limit here and say why in the commit."
+  return 1
+}
+
+@test "the global instructions stay at or under 15000 bytes" {
+  check_size "$REPO_ROOT/global-instructions/CLAUDE.md" 15000
+}
+
+@test "the size check passes at the limit, and fails above it and on a missing file" {
+  local f="$BATS_TEST_TMPDIR/f"
+  printf '12345' > "$f"
+  check_size "$f" 5
+  run check_size "$f" 4
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"$f is 5 bytes, over 4"* ]]
+  run check_size "$BATS_TEST_TMPDIR/absent" 5
+  [ "$status" -ne 0 ]
+}

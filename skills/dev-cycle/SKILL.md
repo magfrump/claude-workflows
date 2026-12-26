@@ -121,9 +121,9 @@ stop (the Rules), and the final message says that the skill's text was cut.
   orchestrator files.
 - **Attention is the budget.** Mechanical findings get fixed or filed as agent work. Work goes
   to the roadmap; only real choices become `you: judgment` entries in
-  `docs/working/questions.md` (entry grammar: the global instructions' "Running questions
-  document"), and every such entry names the roadmap item it blocks, if any. Machine-only chores
-  become one `you: terminal` entry. Every entry and the final message follow that section's
+  `docs/working/questions.md` (entry grammar: `~/.claude/guides/owner-questions.md`,
+  read before filing), and every such entry names the roadmap item it blocks, if any. Machine-only chores
+  become one `you: terminal` entry. Every entry and the final message follow the global instructions'
   "Gloss every reference" rule. So an owner can read an entry cold, each one opens, right after
   its one-line question, with a line `**If you say no:** WHAT`: what happens if they decline
   or never answer. Links to the docs most worth opening go in each entry's `**Read:**` line
@@ -131,7 +131,7 @@ stop (the Rules), and the final message says that the skill's text was cut.
   (the owner finds links most valuable in `questions.md`, Q-327). An entry whose stakes are
   high (one reopening an `H` line, or following a misread) is reader-tested before it lands,
   where step 9 can run the test (step 9 names what it skips).
-- **One decision per entry** (the global instructions' "One judgment per entry", at every step
+- **One decision per entry** (`~/.claude/guides/owner-questions.md`, "One judgment per entry", at every step
   that files an entry). One whose options split on two independent axes, or that lists several
   items each with its own answer, is split before it is filed. When a step, a research doc or a
   loop proposes one entry for many items, file one entry for each item that needs the owner;
@@ -605,8 +605,8 @@ brief or dispatch:
   `--cycle-diff` refuses as a record, or another remedy): unless WT's questions files hold
   an open entry with slug `migrate-ID` for one of them, file one `you: terminal` entry, slug
   `migrate-ID` of the first, whose one paste runs every such remedy from the repo's root and
-  commits the files they changed (global instructions: terminal entries collect into a
-  single paste). When a remedy's destination already exists (`failure-patterns-out-of-thoughts`
+  commits the files they changed (`~/.claude/guides/owner-questions.md`: terminal entries
+  collect into a single paste). When a remedy's destination already exists (`failure-patterns-out-of-thoughts`
   with both `docs/thoughts/failure-patterns.md` and `docs/failure-patterns.md` on main), the
   paste merges the old file's entries into the new one and removes the old one instead.
   Interim: the iteration goes on, and every reader sees the old shape as before. An

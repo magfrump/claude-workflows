@@ -8,7 +8,7 @@ Build-loop policy: self-merge
 
 Build-loop slots: 3
 
-Self-merge never: workflows/
+Self-merge never: workflows/ guides/owner-questions.md
 
 The scripts read the three lines above, and the two reader lines below, from the default
 branch's commit, never from a working tree (a build loop can write any working tree); the
@@ -43,11 +43,13 @@ lines need a blank line or the file's end after them; a trailing CR is ignored.
   ready-for-review one, or a stalled one held, waits on you and is not counted.
 - **Never line.** Globs that self-merge never lands, even when a brief lists them: `*` and
   `?` match within one path part, a glob matches the path or any directory above it, and
-  paths compare lower-cased. A malformed line turns self-merge off. Here it holds only
+  paths compare lower-cased. A malformed line turns self-merge off. Here it holds
   `workflows/` (Q-149 [2], 2026-10-17: you chose not to have most merging wait on you),
-  since workflow changes steer every later session in this repo. Everything else a brief
+  since workflow changes steer every later session in this repo, and
+  `guides/owner-questions.md` (Q-545 [1], 2026-12-25), since it says what counts as your
+  answer and when an entry may be closed. Everything else a brief
   lists in its `Paths:` line and the floor allows can self-merge, and that has costs you
-  accepted: sessions here read `skills/` (beyond the floor's `SKILL.md`), `guides/` and
+  accepted: sessions here read `skills/` (beyond the floor's `SKILL.md`), the other `guides/` and
   `patterns/` from their own checkout; the health check the orchestrator runs every
   iteration executes `scripts/`, `test/` and `hooks/` from its worktree, so a self-merged
   script or test runs there unreviewed; and the release paste runs

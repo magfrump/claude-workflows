@@ -76,8 +76,8 @@ Worked example:
 **Who acts (required when the rubric has any 🔴 or 🟡 row):** Severity says how bad a
 finding is; it does not say who has to deal with it, and a reader who needs that answer has to
 read every row to get it. Close the synthesis with the open rubric rows partitioned by the
-resource that discharges them, using the same route names as the running-questions protocol
-in the global instructions:
+resource that discharges them, using the route names of `guides/owner-questions.md`, plus
+`agent` for work that does not need the user:
 
 - **`you: judgment`** — the fix changes behaviour, a threat model, a contract or a design
   boundary the user would hold an opinion about, *or* two findings' fixes pull in opposite

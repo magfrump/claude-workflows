@@ -35,7 +35,7 @@ per-repo profile adds what the owner knows of that project and links here for th
 
 **What an entry is for.** It gets one decision or one action from the owner, at the cost of one line:
 "a bare `[2]` is a complete instruction, and everything needed to act on it must already be in the
-entry" (global CLAUDE.md, "Answering costs one line"). The record it becomes is the answered entry in
+entry" (`guides/owner-questions.md`, "Answering costs one line"). The record it becomes is the answered entry in
 `questions-archive.md`, which a later agent acts on.
 
 **What a final message is for.** It tells a returning owner what needs them now and what can wait, and
@@ -49,8 +49,8 @@ reading cold (archetype 1, call 1). Test against all four archetypes. When they 
 decides, and the other need moves to a layer: the linked research doc, the commit body, or the paste
 block.
 
-**Register.** The global CLAUDE.md's "Running questions document" section is this venue's style guide:
-the entry shape, the options table ("the format, not a suggestion", confirmed by Q-020), "gloss every
+**Register.** `guides/owner-questions.md` is this venue's style guide, with the "Gloss every reference"
+rule in the global CLAUDE.md: the entry shape, the options table ("the format, not a suggestion", confirmed by Q-020), "gloss every
 reference" ("Clarity outranks length"), one judgment per entry, one paste for terminal entries. The dev
 cycle adds the `**If you say no:**` line (from trial T2, kept 2026-11-06) and, on merge entries, the
 `**Open points:**` line in place of `Why it's yours` (step 7 of `skills/dev-cycle/SKILL.md`). Don't
@@ -237,7 +237,7 @@ reach anything else with at most two links.
 - Did anything land without you that you'd want to look at?
 - Which trials are running, and what feedback would help them?
 
-**Real readers available.** The owner. Final messages aren't kept (`skills/dev-cycle/SKILL.md:805`), so
+**Real readers available.** The owner. Final messages aren't kept (`skills/dev-cycle/SKILL.md`, "final messages are not kept"), so
 the only evidence is what the owner says about them.
 
 ## Archetype 4: the acting agent (a test reader, never the write-for reader)
@@ -262,8 +262,8 @@ question to me"), because the entry's grammar has nowhere to put either.
 **What they do next.** Write a brief, commit a line, close the entry.
 
 **The worst misreading.** Inferring an answer the owner didn't give. Two variants: a "yes" taken as an
-option (`skills/dev-cycle/SKILL.md:876-880`), or an entry closed on an observation nobody made (global
-CLAUDE.md, "Never close an entry by inference").
+option (`skills/dev-cycle/SKILL.md`, "names its ID and an option"), or an entry closed on an observation nobody made
+(`guides/owner-questions.md`, "Never close an entry by inference").
 
 **Success test.** Given the entry and a bare answer, it can write the next action without asking anything.
 

@@ -10,7 +10,7 @@ When facing non-trivial tasks, check `workflows/` for applicable process docs be
 - **divergent-design.md** — Structured brainstorming for architectural, library, or design decisions. Use when the first idea is probably not the best idea.
 - **parallel-worktrees.md** — Batch fan-out: when one message bundles 2+ independent tasks, split them, route each item on its own, and implement independent items in parallel git worktrees, then review and merge each item on its own. Use when a request decomposes into tasks that share no files or state.
 - **task-decomposition.md** — Breaking large tasks into independent sub-investigations. Use when a task touches multiple subsystems.
-- **pr-prep.md** — Packaging work for async review across timezones. Use before opening any PR.
+- **pr-prep.md** — Packaging work for async review across timezones. Use before merging a branch or opening a PR.
 - **spike.md** — Quick timeboxed exploration of a library, approach, or proof-of-concept. Use when the question is "can this work?" not "build this."
 - **branch-strategy.md** — Branch management and dev integration branch workflow for high-throughput feature development with async review.
 - **user-testing-workflow.md** — Planning, running, and interpreting usability tests. Use when you need to design a user test, write moderator scripts, or analyze usability findings.
@@ -27,7 +27,7 @@ Skills are focused, single-purpose process docs in `skills/`. Unlike workflows (
 |---------|-------|------|
 | Diff touches **TSX, JSX, CSS, SCSS, Tailwind classes, Unity C# UI components**, or any visual rendering code | `ui-visual-review` | After implementation, before PR. Covers cross-resolution, overflow, sizing issues. |
 | Diff touches **auth, input handling, crypto, trust boundaries, file I/O, network calls, serialization** | `security-reviewer` | During implementation or review. Design-level flaws, not linter findings. |
-| **Opening or preparing a PR** (any codebase) | `code-review` | Orchestrates code-fact-check + security/performance/API-consistency critics in parallel. Integral to PR-prep's review-fix loop. |
+| **A branch about to merge or become a PR** (any codebase) | `code-review` | Orchestrates code-fact-check + security/performance/API-consistency critics in parallel. Integral to PR-prep's review-fix loop. |
 | Reviewing a draft document, blog post, or written argument | `draft-review` | Coordinates fact-check + persona critiques (`cowen-critique`, `yglesias-critique`, `ai-personas-critique`). |
 | Verifying factual claims in code, comments, docs, or written content | `fact-check` / `code-fact-check` | When claims need source-backed verification. |
 | Evaluating tradeoffs across many options | `matrix-analysis` / `what-if-analysis` | Sub-procedures for divergent-design when the option space is wide. |
