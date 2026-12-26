@@ -43,7 +43,7 @@ Install the release that carries the shorter global instructions and the wrong-b
 **A good moment, once two answers are in.** No build is running, so a new sandbox launch ends nothing. If you answer Q-550 (the workflows' push steps) and Q-551 (a warning when a question has no options table) first, one install carries all of it, and Q-551 helps most when it arrives with the shorter instructions. After those answers, run the dev cycle once before you install: it merges them and writes this paste again.
 
 - C (the image): `8e4c1ed17828d8b22f7f635bd4cf418d0217d3ea`; M (main): `924118ce4e7037b885f9de20c5166434a8fffab2`
-- **Not fully checked yet:** the full check (every test and lint in the repo) last passed on `35ccbc5e`: 3,034 tests, no failure. What merged after it, the Claude Code version check (`924118ce`), is not covered by that. A check of `924118ce`, the state this entry installs, is running as this is written; its result goes in the day's record, `docs/working/cycles/cycle-2026-12-25.md`.
+- **Fully checked:** the full check (every test and lint in the repo) passed on `924118ce`, the state this entry installs: 3,043 tests, no failure. It cannot build the image, so the install is the first test of that.
 - **Merged without your review:**
   - `befa95ff Merge branch 'docs/sub-agent-push-back' (build-loop self-merge)`: the briefing guide now says that "this brief looks wrong" is an acceptable answer from an agent. Two guides, 17 lines.
   - `4d2836c5 Merge branch 'review/post-hoc-slim-global' (build-loop self-merge)`: the review of those last edits, documents only. It found no lost approval, stop or secrets rule, and eight wording problems, whose fixes wait for your answer to Q-550.
