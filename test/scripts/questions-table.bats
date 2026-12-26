@@ -132,6 +132,7 @@ quiet() { check; [ "$status" -eq 0 ] && [[ "$stderr" != *"options table"* ]] || 
     local sub p
     for sub in next-id check; do
         run --separate-stderr bash "$BATS_TEST_TMPDIR/home/.claude/scripts/questions.sh" "$sub"
+        [ "$status" -eq 0 ] || { show; return 1; }
         p="$(grep -ao '/[^ ]*/owner-questions\.md' <<< "$stderr")" || { show; return 1; }
         [ -f "$p" ] && [ "$p" -ef "$REPO_ROOT/guides/owner-questions.md" ] || { echo "$sub: $p"; return 1; }
     done

@@ -34,8 +34,8 @@
 #                                             with no options table
 #   ~/.claude/scripts/questions.sh index      regenerate the index tables in place
 #   ~/.claude/scripts/questions.sh archive    move ANSWERED entries to the archive, reindex
-#   ~/.claude/scripts/questions.sh next-id    print the next free Q-NNN; where the rules for
-#                                             entries are goes to stderr
+#   ~/.claude/scripts/questions.sh next-id    print the next free Q-NNN (and, on stderr, the
+#                                             path of the rules for entries)
 #   ~/.claude/scripts/questions.sh open       list live entries and open watches, one per line (ID, route, slug)
 #   ~/.claude/scripts/questions.sh migrate    move agent/deferred/trigger entries out of questions.md
 #                                             (refused, with nothing written, when one holds a heading
@@ -95,9 +95,9 @@ export LC_ALL=C
 # shellcheck disable=SC2088  # a display string, deliberately not expanded
 QS_CMD='~/.claude/scripts/questions.sh'
 
-# The rules for entries. guides/ sits beside scripts/ in a checkout and in an
-# installed ~/.claude alike, so the path is found from this file.
-GUIDE="$(realpath -m -- "$(dirname -- "${BASH_SOURCE[0]}")/../guides/owner-questions.md")"
+# The path of the rules for entries. guides/ sits beside scripts/ in a checkout
+# and in an installed ~/.claude alike, so it is found from this file.
+guide() { realpath -m -- "$(dirname -- "${BASH_SOURCE[0]}")/../guides/owner-questions.md"; }
 
 die() { echo "  ✗ questions.sh: $*" >&2; exit 1; }
 
@@ -325,9 +325,9 @@ need_lib() {
     source "$lib"
 }
 
-# An options table is known by one row: its first cell starts with the option
-# the owner answers with, [1] or [A], bold or not, at column 0 (so not a table
-# quoted with "> "). The format is guides/owner-questions.md's.
+# An options table is known by one row, at column 0 (so not in a table quoted
+# with "> "), whose first cell starts with what the owner answers: the [1] of the
+# guide's format, bold or not, or a letter, as an older entry has (Q-170).
 OPTION_ROW='^\\|[ \\t]*[*]*\\[([0-9]+|[A-Za-z])\\]'
 
 # --- Each entry's section: "ID<TAB>h<TAB>heading" or "ID<TAB>u<TAB>why" ---
@@ -339,8 +339,8 @@ OPTION_ROW='^\\|[ \\t]*[*]*\\[([0-9]+|[A-Za-z])\\]'
 # CODE as oddwhy takes it; this reason wins when both apply), or inside a
 # fence that never closes ("open LINE", the fence's first line). An entry with
 # a section and no OPTION_ROW outside a fence also gets "ID<TAB>n<TAB>why": why
-# is empty, or one of those two reasons when the reader stopped inside the
-# entry, so a table may be there unread. Last comes
+# is empty, or one of those two reasons when the reader stopped before or at the
+# line that ends the entry, so a table may be there unread. Last comes
 # one line "*<TAB>f<TAB>why" when the dev cycle's answer reader would read no
 # entry of the file (check_answer in the lib): why is one of those two, or
 # "quoted LINE", the first `### Q-` line inside a fence. Needs need_lib first.
@@ -498,7 +498,7 @@ cmd_check() {
                 if [[ -n "$text" ]]; then
                     echo "  ⚠ $id: whether it has an options table is unchecked: $(unplaced_why "$text")" >&2
                 else
-                    echo "  ⚠ $id has no options table; the format, and when an entry needs none, is in $GUIDE" >&2
+                    echo "  ⚠ $id has no options table (no row starts like '| **[1] name**'); the format, and when an entry needs none: $(guide)" >&2
                 fi
             fi
             place="${sect[$id]-}"
@@ -654,7 +654,7 @@ cmd_next_id() {
     # octal, so a bare $((021 + 1)) yields 18 rather than 22 — and silently,
     # which would hand out an ID that is already in use.
     printf 'Q-%03d\n' $(( 10#${max:-0} + 1 ))
-    echo "  the rules for entries are in $GUIDE" >&2
+    echo "  → the rules for entries: $(guide)" >&2
 }
 
 # --- migrate: move every non-owner entry out of questions.md, losing no text ---

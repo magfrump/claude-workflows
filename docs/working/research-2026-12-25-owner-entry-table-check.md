@@ -20,7 +20,7 @@
 
 ## Callers of `next-id`
 
-`rg next-id` over the repo, `docs/`, `runs/` and saved transcripts aside: no script calls it. The callers are agents following `global-instructions/`, `guides/owner-questions.md`, `workflows/divergent-design.md`, `skills/constraints-builder/SKILL.md` and `skills/dev-cycle/SKILL.md`, and none of those texts merges the two streams. `scripts/d6.sh` runs `questions.sh` with both streams left apart. The tests that read the ID (`test/questions-doc.bats`, `test/scripts/build-loop-orchestrator.bats`) use `run --separate-stderr`. `scripts/harness-feedback.py next-id` is a different command. [observed]
+`rg next-id` over the repo, `docs/`, `runs/` and saved transcripts aside: no script calls it. The callers are agents following `guides/owner-questions.md`, `workflows/divergent-design.md`, `skills/constraints-builder/SKILL.md` and `skills/dev-cycle/SKILL.md`, and none of those texts merges the two streams. `scripts/d6.sh` runs `questions.sh` with both streams left apart. The tests that read the ID (`test/questions-doc.bats`, `test/scripts/build-loop-orchestrator.bats`) use `run --separate-stderr`. `scripts/harness-feedback.py next-id` is a different command. [observed]
 
 ## The pattern, measured
 
@@ -29,7 +29,7 @@ One pattern, `OPTION_ROW`: a table row at column 0, outside code fences, whose f
 Method: a copy of `docs/working/questions-archive.md` at d1f35fb1 with every status set to OPEN, given to the new `check` as the live file, so the shipped code does the reading. [observed]
 
 - 405 judgment entries, 13 flagged.
-- **Last 100 judgment entries (Q-404 to Q-547): 0 flagged, so no wrong flag.**
+- **Last 100 judgment entries (in file order, Q-404 to Q-547): 0 flagged, so no wrong flag.**
 - The 13, all right by the guide's format:
   - Q-001, Q-002, Q-003, Q-004, Q-007, Q-017, Q-018, Q-020, Q-021: options in prose, from before the table became the format (2026-09-17, Q-020).
   - Q-121: asks for a fact only the owner has, so it has no option space. The guide sends such an ask to another route.
@@ -63,7 +63,7 @@ All in this script or its readers: FP-194 (a guard that missed one source of tex
 
 **What would show it is noise?** An entry with a usable table that is flagged, or one flagged entry that stays open across cycles because it has no option space, so the line prints at every `check`. Two of either: narrow `OPTION_ROW`, or drop the warning. `next-id`'s line is noise if a session writes it into an entry or takes it for part of the ID.
 
-**Limit.** In other repos nothing runs `check` by itself, so there only `next-id`'s line reaches a session that does not follow the guide.
+**Limit.** In other repos no script runs `check`: a session does, when the global instructions, the guide or the dev-cycle skill tell it to. One that skips that step sees only `next-id`'s line.
 
 ## Files read
 

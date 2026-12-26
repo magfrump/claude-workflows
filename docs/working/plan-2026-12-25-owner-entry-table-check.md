@@ -11,7 +11,7 @@ Research: docs/working/research-2026-12-25-owner-entry-table-check.md
 **Steps.** Order: 1 → 2 → 3.
 
 1. Tests in a sibling file, `test/scripts/questions-table.bats` (~140 lines), since `test/questions-doc.bats` is past 1,000 lines.
-2. `scripts/questions.sh`: `GUIDE`, `OPTION_ROW`, the new row kind in `entry_sections`, the warning, `next-id`'s stderr line, the usage text (~40 lines). The file was already past 500 lines; splitting it is not this unit's work.
+2. `scripts/questions.sh`: `guide`, `OPTION_ROW`, the new row kind in `entry_sections`, the warning, `next-id`'s stderr line, the usage text (~40 lines). The file was already past 500 lines; splitting it is not this unit's work.
 3. One sentence in `guides/owner-questions.md`.
 
 **Estimated context cost**: research ~60k, implementation ~20k, review ~150k. **Actual (post-implementation)**: research and workflow reading ~150k, implementation ~20k; review is in the rubric.
