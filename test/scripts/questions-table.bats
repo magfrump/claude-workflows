@@ -26,6 +26,7 @@ live() {
 }
 
 check() { run --separate-stderr bash "$QS" check; }
+# shellcheck disable=SC2154  # stderr is set by run --separate-stderr
 show() { echo "status $status"; echo "$output"; echo "$stderr"; }
 # warned / quiet: check passed, with / without the warning about Q-001.
 warned() { check; [ "$status" -eq 0 ] && [[ "$stderr" == *"⚠ Q-001 $MISSING"*"'you: terminal'"*"$REPO_ROOT/guides/owner-questions.md"* && "$output" == *"✓ questions"* ]] || { show; return 1; }; }
