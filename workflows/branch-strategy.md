@@ -91,7 +91,10 @@ If a feature branch has conflicts with dev, resolve them during the merge into d
 - [ ] The feature branch itself has no merge commits from `dev`
 
 ### Opening a PR
-When ready for review, push the feature branch and open a PR targeting main:
+When ready for review, push the feature branch and open a PR targeting main. In /away mode, open it
+as a draft: only a draft PR, and ordinary pushes to it while it stays one, go without asking
+(Operating Modes). In /active mode, ask before either. If a rebase rewrote commits you had
+already pushed, the push is a force-push, which needs approval in either mode.
 
 ```bash
 git checkout feat/my-feature
@@ -226,15 +229,17 @@ in mind as you run the steps — every step exists to uphold one of them.
 
 ### Procedure
 
-**1. Enumerate all open PRs.** The open PRs — not your local branch list — are the source of truth for
-what's in flight. Local branches lie (deleted after a stale checkout, never fetched, renamed).
+**1. Enumerate all open PRs, except earlier refreshes' own.** The open PRs — not your local branch
+list — are the source of truth for what's in flight. Local branches lie (deleted after a stale checkout,
+never fetched, renamed).
 
 ```bash
 gh pr list --state open --json number,headRefName,baseRefName,title \
-  --jq '.[] | "\(.number)\t\(.headRefName)\t\(.title)"'
+  --jq '.[] | select(.headRefName | test("^dev-refresh-[0-9]{4}-") | not) | "\(.number)\t\(.headRefName)\t\(.title)"'
 ```
 
-Record the list. This is the set you are integrating.
+Record the list. This is the set you are integrating. The filter leaves out the draft PRs that earlier
+refreshes opened (step 7): merging one would bring that whole old branch back in.
 
 **2. Build on a fresh, reviewable branch — never in place.** Create a new integration branch off an
 up-to-date `main`, named so the *previous* integration branch is preserved untouched for reference
@@ -249,9 +254,9 @@ git checkout -b dev-refresh-<YYYY-MM-DD> main
 Building fresh means the entire conflict resolution lands as an inspectable diff against `main`. The
 existing shared `dev` is not touched, so nothing the team depends on moves until a human approves it.
 
-**3. Merge each open PR's head branch in.** Go oldest-first, or in dependency order if branch names
-encode it (`feat/auth-1-model` before `feat/auth-2-api`). Merge from the remote ref so you integrate
-exactly what's under review, not a stale local copy:
+**3. Merge in the head branch of each PR on the recorded list.** Go oldest-first, or in dependency
+order if branch names encode it (`feat/auth-1-model` before `feat/auth-2-api`). Merge from the remote
+ref so you integrate exactly what's under review, not a stale local copy:
 
 ```bash
 git fetch origin <headRef>
@@ -331,8 +336,18 @@ this push; in /active mode, ask before either:
 
 ```bash
 git push -u origin dev-refresh-<YYYY-MM-DD>
-gh pr create --draft --base main --head dev-refresh-<YYYY-MM-DD>
+gh pr create --draft --base main --head dev-refresh-<YYYY-MM-DD> \
+  --title "Integration refresh <YYYY-MM-DD>: do not merge" \
+  --body "Merges #<a>, #<b> for inspection only."
 ```
+
+Name the PRs by number, never by title: the shell would run a backtick or `$(…)` in a title. If the
+draft PR can't be created, the branch is on the remote without one, so tell the user, and ask before
+pushing to it again.
+
+This PR is for reading only: never merge it into `main`. Once the refresh is promoted to `dev`,
+tell the user it can be closed; so can an earlier refresh's draft PR that is still open. Deleting a
+branch still needs approval (Operating Modes).
 
 Do **not** force-push over the shared `dev` to swap it in. Replacing the team's integration branch
 pointer is an irreversible-for-others operation and requires explicit human approval per the Operating
@@ -344,18 +359,21 @@ Because that promotion is the most irreversible-for-others action in this workfl
 approval is not a bare "OK to swap `dev`?" — the prompt that asks for it must satisfy the
 [requesting-user-input checklist](../patterns/requesting-user-input.md#the-checklist). And because the
 action cannot be cleanly undone, its **error-recoverability** content is load-bearing (checklist §3,
-"Using this pattern"): the prompt must name the point of no return explicitly. A conforming prompt:
+"Using this pattern"): the prompt must name the point of no return explicitly. A conforming prompt
+(leave out the draft PR if there is none):
 
 > Integration refresh `dev-refresh-<YYYY-MM-DD>` is built and green: it merges the \<n> open PRs
 > (#\<a>, #\<b>, …) onto current `main`, and each conflict it resolved has an entry in
 > `docs/working/integration-conflicts.md`. Promoting it means force-pushing
 > over the shared `dev`, which moves the branch every teammate has checked out and discards the
 > resolution currently on `dev`. Pick one:
->   - **Promote now (force-push `dev`)** → I run `git push --force-with-lease origin dev` pointing
->     `dev` at the refresh; the old `dev` tip leaves the shared ref.
->   - **Keep as a separate ref** → nothing is force-pushed; `dev-refresh-<YYYY-MM-DD>` stays up for
->     review and the team's `dev` is left untouched.
->   - **Abort — something's off** → tell me what to change; nothing is pushed.
+>   - **Promote now (force-push `dev`)** → I run
+>     `git push --force-with-lease origin dev-refresh-<YYYY-MM-DD>:dev`, pointing `dev` at the refresh; the
+>     old `dev` tip leaves the shared ref.
+>   - **Keep as a separate ref** → nothing is force-pushed; `dev-refresh-<YYYY-MM-DD>`
+>     and its draft PR stay up for review and the team's `dev` is left untouched.
+>   - **Abort — something's off** → tell me what to change; nothing more is pushed, and
+>     the draft PR stays open until you say.
 >
 > This force-push cannot be cleanly undone: teammates with `dev` checked out must reset to the new
 > tip, and the previous `dev` history survives only in local reflogs. Capture the current tip
@@ -363,7 +381,7 @@ action cannot be cleanly undone, its **error-recoverability** content is load-be
 
 The prompt carries all four checklist properties: the opening sentence restating what the refresh
 contains and where its resolutions are logged is the **context continuity**; the three named options
-are the **signifier**; each option's "→ I run… / nothing is pushed" clause is the **conceptual model**;
+are the **signifier**; each option's "→ I run… / nothing more is pushed" clause is the **conceptual model**;
 and the closing "cannot be cleanly undone… capture the current tip first" sentence is the load-bearing
 **error-recoverability** content naming the point of no return. The human picking **Promote now** is the explicit approval the
 Operating Modes gate requires — the prompt is how that approval is solicited, not a relaxation of the
@@ -392,13 +410,13 @@ Each rule below exists because the naive version of this procedure has burned so
   rationale log are complements, keyed on the same `<path>`.
 
 **Done when...**
-- [ ] All open PRs were enumerated from `gh pr list` (not from the local branch list)
+- [ ] All open PRs, except earlier refreshes' own, were enumerated from `gh pr list` (not from the local branch list)
 - [ ] The refresh was built on a fresh, date-stamped branch off `main`; the previous integration branch is untouched and available for reference
-- [ ] Each open PR head was merged in; conflicts were resolved by re-verifying each hunk against both current sides, using the prior integration branch only as a reference
+- [ ] The head of each PR on the recorded list was merged in; conflicts were resolved by re-verifying each hunk against both current sides, using the prior integration branch only as a reference
 - [ ] Before resolving each conflict, `docs/working/integration-conflicts.md` was grepped for the path's prior rationale; after resolving, a new entry (path, resolution, why, staleness signal, origin) was appended (creating the file if absent)
 - [ ] PRs absent from the previous integration branch were folded in and resolved from first principles (their rationale entries marked `origin: first-principles`)
 - [ ] Build, lint, and tests pass on the fresh branch
-- [ ] The fresh branch was pushed as its own ref for inspection; the shared `dev` was **not** force-pushed without explicit human approval
+- [ ] The fresh branch was pushed as its own ref and opened as a draft PR, or the user approved the push without one or was told the PR could not be created; the shared `dev` was **not** force-pushed without explicit human approval
 - [ ] If promotion over the shared `dev` was requested, the approval prompt satisfied the [requesting-user-input checklist](../patterns/requesting-user-input.md#the-checklist) — it named the available actions (signifier), stated what force-pushing `dev` would change (conceptual model), and made the irreversibility load-bearing: that the force-push cannot be cleanly undone and how to capture a recovery point first (error recoverability), and restated which PRs the refresh integrates on top of which `main` (context continuity)
 
 ## Stale-branch triage (advisory)
@@ -415,7 +433,7 @@ For each branch past the 7-day mark, answer three questions:
 
 Pick one of three outcomes:
 
-- **Action** — Rebase onto main and either merge into dev or open the PR now. Activity resets the implicit clock. Use this when all three answers are yes.
+- **Action** — Rebase onto main and either merge into dev or open the PR now (as in [Opening a PR](#opening-a-pr)). Activity resets the implicit clock. Use this when all three answers are yes.
 - **Defer** — Close the PR (if open), delete the branch (with user approval — branch deletion is gated per Operating Modes), and capture the work as an issue or note so it isn't lost. Use this when "still relevant?" or "still owner?" is no. Deferring is not failure; it's freeing the branch list for the work you're actually doing.
 - **Mark watching** — Explicitly accept "do nothing this week." Refresh the date stamp with an empty commit so the branch's stalled state is documented as intentional, not forgotten:
   ```bash
@@ -431,14 +449,14 @@ The point of the third outcome is that "I checked and the right answer is to wai
 |---|---|
 | Start a feature | `git checkout -b feat/name main` |
 | Integrate feature for testing | `git checkout dev && git merge feat/name --no-edit` |
-| Open PR | Push feature branch, PR targets main |
+| Open PR | Push feature branch, PR targets main (/away: only a draft goes without asking; /active: ask first; a force-push after a rebase: ask first in either mode) |
 | After PRs merge to main | `git checkout dev && git merge main --no-edit` |
 | Delete merged branch (user approval required) | `git branch -d feat/name && git push origin --delete feat/name` |
 | Check dev divergence | `git log --oneline main..dev \| wc -l` |
 | Check branch subset | `git merge-base --is-ancestor feat/a feat/b` |
 | Reset dev (lightweight, gated force-push) | Delete dev, create from main, re-merge active features |
-| Integration branch refresh (PR-driven, reviewable) — triggers: "merge all open PRs", "build an integration branch", "integrate everything and resolve conflicts" | `gh pr list --state open`, fresh `dev-refresh-<date>` off main, merge each PR head, verify, push as new ref |
-| List open PRs to integrate | `gh pr list --state open --json number,headRefName,baseRefName,title` |
+| Integration branch refresh (PR-driven, reviewable) — triggers: "merge all open PRs", "build an integration branch", "integrate everything and resolve conflicts" | `gh pr list --state open`, fresh `dev-refresh-<date>` off main, merge each recorded PR head, verify, push as new ref with a draft PR |
+| List open PRs to integrate | `gh pr list --state open --json number,headRefName,baseRefName,title`, leaving out `dev-refresh-<date>` heads (refresh step 1 has the filter) |
 | Reference a prior conflict resolution | `git show <previous-integration-branch>:<path>` (the resolved *code* — reference only, re-verify each hunk) |
 | Recover *why* a hunk was resolved before | `grep -n -A8 '<path>' docs/working/integration-conflicts.md` (the *rationale* — pairs with `git show`) |
 | Record a conflict resolution's rationale | Append an entry to `docs/working/integration-conflicts.md` (path, resolution, why, staleness signal, origin — template in refresh step 4; create the file if absent) |
