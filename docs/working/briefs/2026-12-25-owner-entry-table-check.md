@@ -41,3 +41,5 @@ Do not name a skill or instruction file, or a path below a `.claude` folder, in 
 - The other `questions.sh` Ideas on the roadmap (one safe separator, an unclosed index marker).
 - Fetching or searching the web, by you or any agent you start.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`.
+
+Dispatched: 1

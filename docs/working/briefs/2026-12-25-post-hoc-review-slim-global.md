@@ -42,3 +42,5 @@ If what you find shows that this brief rests on something false, or looks wrong,
 - Whether the file should have been cut, and the choices in Q-543 to Q-545: the owner has made them.
 - Fetching or searching the web, by you or any agent you start.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`.
+
+Dispatched: 1
