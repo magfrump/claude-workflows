@@ -1856,3 +1856,45 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
     w="$(awk '/^Wait \(/ { on = 1 } on' "$REPO_ROOT/skills/dev-cycle/SKILL.md" | tr '\n' ' ' | tr -s ' ')"; q=$'\x60'
     [[ "$w" == *"Every wakeup's prompt is ${q}/loop /dev-cycle${q}, never bare ${q}/dev-cycle${q}"* ]] || { echo "missing in: $w"; return 1; }
 }
+
+@test "SKILL.md step 7 checks a loop's claim that its brief is wrong and rewrites, drops or sends back the brief itself, asking the owner only about a decision of theirs; the edits it prescribes pass the gate (brief 2026-12-25-loop-wrong-brief-stop)" {
+    q=$'\x60'
+    want() { [[ "$1" == *"$2"* ]] || { echo "missing: $2"; return 1; }; }
+    a="$(sect '### 7. Collect')"
+    for f in "- **blocked** or **stopped** (but for a wrong brief, next):" \
+        "- **stopped**, its REASON starting ${q}brief looks wrong:$q:" "merge nothing on its branch" "which of these followed, the first that fits:" \
+        "check each fact it rests on yourself, against the default branch, never on the loop's word" \
+        "Hard, long or tedious work, or an idea better than the brief's, is not a wrong brief." \
+        "**It does not hold**, which includes evidence missing from the research doc, evidence you cannot check (say what, and why)" \
+        "the brief's text stays as it is" \
+        "**It holds, work is left and DISPATCHED is under 4**: rewrite the brief in place" "in your own words, and keep every other criterion, ${q}Paths:$q and what is out of scope" "never turn ${q}Policy: review$q into ${q}self-merge$q" \
+        "**It holds otherwise**: drop the brief" "At DISPATCHED 4, where no run is left, file it here as step 10's ${q}capped-$q entry instead" \
+        "**It holds and puts an owner decision in doubt**" "This is the only case where the claim goes to the owner" \
+        "that is no pick. Check the claim, before any merge" "marked [3] when the claim fails, else as one [1] accepts and a bare [3] does not ask for" \
+        "A claim that fails is not merged: add ${q}auto@TIP12=redispatch$q" "never by the very decision in doubt" \
+        "its ${q}--check$q run from a GT as ${q}--merge$q is" "the loop left a criterion unmet, for a self-merge brief's entry filed for that" \
+        "work still worth doing becomes a roadmap item, as when step 7 drops one"; do want "$a" "$f" || return 1; done
+    # The first that fits wins, so the owner's case is read before the two that also hold.
+    [[ "$a" == *"**It does not hold**"*"**It holds and puts an owner decision in doubt**"*"**It holds, work is left"*"**It holds otherwise**"* ]] || { echo "the outcomes are out of order"; return 1; }
+    want "$(sect '### 6. Roadmap')" "step 7 applies a drop answer or drops a wrong brief → Ideas, with the reason" || return 1
+    a="$(sect '### 10. Dispatch')"
+    for f in "\"Sent back for you: your claim at TIP was checked: FOUND. The brief on the default branch is HOW.\"" "a wrong-brief stop's [1]" "${q}unchanged: leave that criterion unmet$q" \
+        "each brief or criterion a loop called wrong (step 7), with the claim, what the check found and what followed" \
+        "A brief still open, with no merge entry for TIP still open or not yet applied, that ${q}--status$q read with DISPATCHED 4"; do want "$a" "$f" || return 1; done
+    # The opening the skill matches is the one the prompt gives, and --status prints it as the reason's start.
+    grep -qF 'end with "handoff: stopped: brief looks wrong: WHAT IS FALSE"' "$BL" || { echo "the prompt's opening differs"; return 1; }
+    constraints "H1: small" "success: 400 lines"
+    brief x "Status: open" "" "## Goal" "" "the old goal" "" "Branch: feat/x" "Policy: review" "Dispatched: 1"
+    work feat/x; tip feat/x "handoff: stopped: brief looks wrong: the file it fixes is gone"; T="$(git rev-parse feat/x)"
+    bl --status "$B"; [[ "$output" == "ok $B open review feat/x stopped $T "*" 1 brief looks wrong: the file it fixes is gone" ]] || { show; return 1; }
+    # Rewritten in place and sent back: --cycle-diff takes it, and the loop is dispatched on its branch, the count running on.
+    git checkout -q -b chore/dev-cycle-2026-10-12
+    sed -i 's/the old goal/the new goal/' "$B"; echo "Applied: auto@${T:0:12}=redispatch" >> "$B"; git add -A; cd_is ok || return 1
+    git commit -q -m rewrite; git checkout -q main; git merge -q --ff-only chore/dev-cycle-2026-10-12
+    bl --prompt "$B" --steal; [ "$status" -eq 0 ] && [ "${lines[2]}" = "dispatched 2" ] && [[ "$output" == *"git show $(git rev-parse main):$B"* ]] || { show; return 1; }
+    # Dropped and closed: --cycle-diff takes it, and --status reads it as dropped.
+    git checkout -q chore/dev-cycle-2026-10-12; mkdir -p docs/working/briefs/closed
+    sed -i 's/^Status: open$/Status: dropped/' "$B"; git add -A; git mv "$B" docs/working/briefs/closed/; cd_is ok || return 1
+    git commit -q -m drop; git checkout -q main; git merge -q --ff-only chore/dev-cycle-2026-10-12
+    bl --status "docs/working/briefs/closed/${B##*/}"; [[ "$output" == "ok docs/working/briefs/closed/${B##*/} dropped "* ]] || { show; return 1; }
+}
