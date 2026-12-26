@@ -4,7 +4,7 @@ How to adopt workflows, skills, and conventions from this repo in other projects
 
 ## A) Full workflow section
 
-Copy the **Workflow & Skill Activation** section from this repo's global instructions file into your target project's `CLAUDE.md`. (In a checkout it is `global-instructions/CLAUDE.md`; in the installed `~/.claude` payload it is `CLAUDE.md` at the root.) This includes the workflow decision tree, debugging defaults and skill routing table. The composition notes are in `guides/workflow-selection.md`. The section refers to the approval rules in **Operating Modes**, so copy that section too, or remove the reference. Leave out its "Running questions document" part unless the project also has `scripts/questions.sh`.
+Copy the **Workflow & Skill Activation** section from this repo's global instructions file into your target project's `CLAUDE.md`. (In a checkout it is `global-instructions/CLAUDE.md`; in the installed `~/.claude` payload it is `CLAUDE.md` at the root.) This includes the workflow decision tree, debugging defaults and skill routing table. The composition notes are in `guides/workflow-selection.md`. The section refers to the approval rules in **Operating Modes**, so copy that section too, or remove the reference. Leave out its "Running questions document" part unless `~/.claude/scripts/questions.sh` is installed where the project's sessions run.
 
 **Dependencies:** Copy the `workflows/`, `skills/` and `guides/` directories in full, or selectively (see option B). Any workflow referenced in the decision tree that isn't present will silently fail to activate.
 

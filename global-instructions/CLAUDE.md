@@ -4,7 +4,7 @@ This file applies to all projects. Project-specific CLAUDE.md files supplement t
 
 ## Workflow & Skill Activation
 
-For a non-trivial task, use the table below and invoke the matching skill; it points at the workflow to follow. Answer a question directly, unless it is the kind row 3, 4 or 8 describes, and make a small edit without a workflow; the approval rules in Operating Modes still apply. The user can also name a workflow.
+For a non-trivial task, use the table below and invoke the matching skill; it points at the workflow to follow. Answer a question directly, unless it is the kind row 3, 4, 8 or 12 describes, and make a small edit without a workflow; the approval rules in Operating Modes still apply. The user can also name a workflow.
 
 ### Workflow decision tree
 

@@ -82,7 +82,7 @@ When sessions complete:
 
 This is where parallel sessions are most valuable:
 
-1. Before signing off: push all branches, open draft PRs with descriptions
+1. Before signing off: push each finished branch and open a draft PR for it, with a description
 2. Your coworker reviews during their day, leaves comments on each PR independently
 3. You address feedback when you wake up
 
