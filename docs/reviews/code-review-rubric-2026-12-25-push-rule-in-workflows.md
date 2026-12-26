@@ -39,7 +39,7 @@ None.
 | C1 | Step 7 told the later refresh to report on a PR that its own list hides | API consistency 3 | Minor | for-author | — | Fixed: the sentence now names an earlier refresh's PR |
 | C2 | The sample approval prompt assumes a draft PR, which "Done when" makes optional | API consistency 4 | Minor | for-author | — | Fixed: the lead-in says to leave it out |
 | C3 | The stale-branch step rebases, then links to a section silent on the force-push | API consistency 5 + security 3 | Minor | for-author | — | Fixed in "Opening a PR" |
-| C4 | The filter also dropped an ordinary PR from a branch such as `dev-refresh-docs` | API consistency 6 | Informational | for-author | — | Fixed: the filter needs a digit after the prefix |
+| C4 | The filter also dropped an ordinary PR from a branch such as `dev-refresh-docs` | API consistency 6 | Informational | for-author | — | Fixed: the filter no longer matches the bare prefix (C6 has its final form) |
 | C5 | "Done when" had no case for a draft PR that could not be created | Pass 2 API consistency 1 | Minor | for-author | — | Fixed |
 | C6 | The filter would drop a head such as `dev-refresh-2fa` | Pass 2 security 2 | Informational | for-author | — | Fixed: it now needs a year |
 | C7 | "The push is a force-push" holds only when the rebase rewrote pushed commits (`workflows/branch-strategy.md`, "Opening a PR") | Pass 2 fact-check caveat, 3 of 3 runs | Low | for-author | — | Fixed |
