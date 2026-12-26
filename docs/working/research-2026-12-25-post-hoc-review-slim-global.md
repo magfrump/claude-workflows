@@ -106,7 +106,7 @@ The six files that the dev cycle's digest listed:
 | `scripts/health-check.sh` | The file's path; section names it expects only there ("Operating Modes", "Review Artifacts", "Session Hygiene", "Tool Preferences (sandbox-aware)", "Workflow & Skill Activation"); "shared thoughts" | Yes, all headings exist |
 | `skills/code-review/references/chat-synthesis.md` | The route names in `guides/owner-questions.md` | Yes, under "Route, don't rank" |
 | `skills/dev-cycle/SKILL.md` | "Operating Modes", "Gloss every reference", the `git branch -d` exemption, and "One judgment per entry" and terminal entries in `guides/owner-questions.md` | Yes |
-| `workflows/branch-strategy.md` | "Operating Modes", six times | Yes; F1 to F3 are about its commands and summaries |
+| `workflows/branch-strategy.md` | "Operating Modes", in seven places | Yes; F1 to F3 are about its commands and summaries |
 | `workflows/codebase-onboarding.md` | The "Codebase onboarding → RPI" note in `guides/workflow-selection.md` | Yes |
 | `workflows/divergent-design.md` | "Debugging defaults"; the entry grammar in `guides/owner-questions.md` | Yes |
 
@@ -114,7 +114,7 @@ The other files that name a section or a rule:
 
 | File | What it points at | Resolves? |
 |---|---|---|
-| `workflows/research-plan-implement.md` | "Debugging defaults" with its handoff document; plan gates listed under /active only | Yes |
+| `workflows/research-plan-implement.md` | "Debugging defaults" with its handoff document; plan gates listed under /active only; the `Fresh session for implementation` rule | Yes; the last is no longer a named rule, but "Session Hygiene" keeps it as a preference |
 | `workflows/parallel-worktrees.md` | "Batch fan-out"; rows 2, 6, 7 and 11; the autonomous commit format | Yes; the format has no heading now, but is under "/away", "Log your decisions" |
 | `workflows/pr-prep.md` | "Operating Modes"; the autonomous commit format's `Notes:` line | Yes, same place |
 | `workflows/review-fix-loop.md` | The debugging defaults; the two modes | Yes |
@@ -167,10 +167,16 @@ The remaining hits name the file as a path to guard, scan, copy or leave unloade
 
 The branch's own three passes: `docs/reviews/code-review-rubric-2026-12-25-_feat..slim-global-instructions.md`. Its row A2 is Q-545, now applied.
 
+## Prior failures
+
+Searched `docs/failure-patterns.md` for `dangling|gh-pr|branch-strategy|cross-reference|stale-pointer`:
+
+- FP-008: a reference left behind after a removal. It is why the pointer check above also searches for the dropped headings.
+- FP-147 (an exit status lost through a process substitution) and FP-167 (a dangling symlink): neither applies to prose.
+
 ## Gotchas
 
-- Failure-pattern grep: FP-008, FP-167
-  - Searched `docs/failure-patterns.md` for `dangling|gh-pr|branch-strategy|cross-reference|stale-pointer`. FP-008 is a reference left behind after a removal, which is why the pointer check above also covers dropped headings. FP-167 is a dangling symlink and doesn't apply.
+- Failure-pattern grep: FP-008, FP-147, FP-167 (see Prior failures section)
 - An agent's shell has no terminal, so a workflow command that would prompt a person fails there. A command added to a workflow needs a run with standard input closed.
 
 ## Choices made in this loop
