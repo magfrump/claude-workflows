@@ -1,538 +1,496 @@
-Commit: 37cbd1b7
+Commit: c8f8fc14
 
 # Code Fact-Check Report
 
-**Repository:** claude-workflows (worktree wt-2026-12-25-post-hoc-review-slim-global, branch review/post-hoc-slim-global)
-**Scope:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md` ("the report") and `docs/reviews/code-review-rubric-2026-12-25-post-hoc-review-slim-global.md` ("the rubric")
+**Repository:** claude-workflows (worktree `wt-2026-12-25-post-hoc-review-slim-global`)
+**Scope:** the report `docs/working/research-2026-12-25-post-hoc-review-slim-global.md` and the rubric `docs/reviews/code-review-rubric-2026-12-25-post-hoc-review-slim-global.md`, at c8f8fc14
 **Checked:** 2026-12-25
 **Total claims checked:** 29
-**Summary:** 18 verified, 11 mostly accurate, 0 stale, 0 incorrect, 0 unverifiable
+**Summary:** 26 verified, 2 mostly accurate, 0 stale, 0 incorrect, 1 unverifiable
 
-Captured output is in `/tmp/claude-1000/s/537453374749/scratchpad/2026-12-25-post-hoc-review-slim-global/c2/`, written `C2/` below. No claim matches an entry in `docs/reviews/hallucination-patterns.md`.
+"The report" and "the rubric" below are those two files. Command output is in the run's scratch directory, `/tmp/claude-1000/s/537453374749/scratchpad/2026-12-25-post-hoc-review-slim-global/d2/` (the brief allows one file in the repository), named per claim. No claim matches an entry in `docs/reviews/hallucination-patterns.md`.
 
 ---
 
-## Claim 1: The rubric's rows map to the findings, line references and first-pass verdicts they cite; "Scan: pre-filter, 537 of 1192 rows"
+## Claim 1: The rubric's stamp, scope, status and the paragraph on where rows come from
 
-**Location:** `docs/reviews/code-review-rubric-2026-12-25-post-hoc-review-slim-global.md:16-60`
+**Location:** `docs/reviews/code-review-rubric-2026-12-25-post-hoc-review-slim-global.md:1-8`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers each row's finding number, file lines, cited fact-check claim numbers and verdicts, the two quoted lines under Confirmed Good, and the scan count; does not establish that none of the 537 pre-filtered rows matches a finding.
+**Verification mode:** static
+**Scope:** Covers the stamp, the pass counts, the a8557a03 pointer and that the status line follows from the rows; does not establish that the ready marker will carry the two units, since no marker exists yet.
 **Legibility-target:** for-orchestrator-synthesis
 
-The cited verdicts match the first pass: 17a Incorrect, 17c and 17d Stale, 7, 12, 14b and 18a Mostly accurate, 6 and 19b Unverifiable (paraphrased — no quote available because the match spans 25 claim headings in the first-pass report). The pre-filter prints "537 of 1192 rows".
+The template's status for all red and amber rows resolved is "`**Status: ✅ PASSES REVIEW** — single-sample review; absence of findings is not an attestation`" (`skills/code-review/references/rubric.md:655`), and a red row may close as `Split`: "A 🔴 closed by anything but `Fixed`, `Split` or `Carried` needs the owner's `Q-NNN`". The same table asks a `Split` cell for "the tracked follow-up (Q-ID, roadmap item or branch)". The rubric has none of those and says so: "until then they are tracked only there". The brief forbids editing the roadmap, so this is an open hand-over, not a false statement. The fact-check report at a8557a03 has 25 claims with `Commit: d1f35fb1`, and the one at HEAD has 38 with `Commit: 37cbd1b7` (paraphrased — no quote available because it compares the headers of two versions of one file).
 
-Command: `scripts/override-log-prefilter.py --range 80541c27..c9669a5f`; cwd: the worktree; exit 0 when read whole (the capture kept only the first line); 2026-12-26T02:11:37Z.
-
-**Evidence:** `docs/reviews/code-fact-check-report-2026-12-25-post-hoc-review-slim-global.md:11-454`, `global-instructions/CLAUDE.md:103`, `docs/dev-cycle.md:11`, `C2/prefilter.txt`
+**Evidence:** `skills/code-review/references/rubric.md:229-248`, `skills/code-review/references/rubric.md:651-655`, `git show a8557a03:docs/reviews/code-fact-check-report-2026-12-25-post-hoc-review-slim-global.md`
 
 ---
 
-## Claim 2: "Status: ✅ PASSES REVIEW", with R1 and A1 to A5 `Split` and C1 to C3 `Deferred`
+## Claim 2: Rows R1 and A1 to A6
 
-**Location:** `docs/reviews/code-review-rubric-2026-12-25-post-hoc-review-slim-global.md:6-39`
-**Type:** Configuration
-**Verdict:** Mostly accurate
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** Covers whether the status words and the status line fit the review skill's rubric rules; does not establish how the merge gate reads the file.
-**Legibility-target:** for-author
-
-The tier and status line follow the rules: "A 🔴 closed by anything but `Fixed`, `Split` or `Carried` needs the owner's `Q-NNN`" (`skills/code-review/references/rubric.md:245`). But a `Split` cell "must carry" "the tracked follow-up (Q-ID, roadmap item or branch)" (`:241`). The rubric names a section of the report instead, and says that it is "for the cycle to file" (`:8`). So the pass depends on a follow-up that nothing tracks yet. `Deferred` rows should carry an override-log row, or a reason where the log can't be edited (`:239`); C1 to C3 have neither.
-
-Precise version, added at the end of rubric line 8: "Until the cycle files that unit, the `Split` rows have no tracked follow-up. The brief doesn't let this branch edit the roadmap or the questions files."
-
-**Evidence:** `skills/code-review/references/rubric.md:229-248`, `skills/code-review/references/rubric.md:651-655`, `docs/working/briefs/2026-12-25-post-hoc-review-slim-global.md:39-44`
-
----
-
-## Claim 3: C4, "Three lines ask for approval to delete merged branches, which Operating Modes exempts ... errs on the safe side"
-
-**Location:** `docs/reviews/code-review-rubric-2026-12-25-post-hoc-review-slim-global.md:40`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
+**Location:** `docs/reviews/code-review-rubric-2026-12-25-post-hoc-review-slim-global.md:16-29`
+**Type:** Reference
+**Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the three cited lines against the exemption; does not establish what other lines say about deleting branches.
-**Legibility-target:** for-author
+**Scope:** Covers each row's finding, line reference, tier source and agreement with F1 to F4, F7 and F8; does not re-judge whether the tiers are the right ones.
+**Legibility-target:** for-orchestrator-synthesis
 
-The exemption is for the local command only: "deleting branches (except `git branch -d` of an already merged branch" (`global-instructions/CLAUDE.md:87`). Two of the three lines also delete the branch on the remote. `workflows/branch-strategy.md:120-122`:
+Each cited first-pass claim number has the verdict the row gives: 17a Incorrect, 17c and 17d Stale, 7, 12, 14b and 18a Mostly accurate. The critics' ratings match too: security finding 1 is "**Severity:** Low" (`docs/reviews/security-review-2026-12-25-post-hoc-review-slim-global.md:96`) and API finding F2 is "**Severity:** Inconsistent" (`docs/reviews/api-consistency-review-2026-12-25-post-hoc-review-slim-global.md:53`). The code lines are quoted under claims 10 to 19.
 
-```bash
-# Delete merged feature branches (needs user approval per Operating Modes)
-git branch -d feat/landed-feature
-git push origin --delete feat/landed-feature
-```
-
-`:436` pairs the same two commands. There the approval is required, not merely cautious. The first pass said so: "In `branch-strategy.md` the remote delete beside it does need approval." Only `workflows/parallel-worktrees.md:62` asks for more than the global file does.
-
-Precise version: "One line asks for approval to delete merged local branches, which Operating Modes exempts (`workflows/parallel-worktrees.md:62`; older text). `workflows/branch-strategy.md:120` and `:436` also delete the remote branch, so their approval is needed".
-
-**Evidence:** `global-instructions/CLAUDE.md:87`, `workflows/branch-strategy.md:120-122`, `workflows/branch-strategy.md:436`, `workflows/parallel-worktrees.md:62`, `docs/reviews/api-consistency-review-2026-12-25-post-hoc-review-slim-global.md:141-155`
+**Evidence:** `docs/reviews/security-review-2026-12-25-post-hoc-review-slim-global.md:92-157`, `docs/reviews/api-consistency-review-2026-12-25-post-hoc-review-slim-global.md:28-155`, `git show a8557a03`
 
 ---
 
-## Claim 4: "Nothing has to be fixed before the next image install. One command in `workflows/branch-strategy.md` fails as written"
+## Claim 3: Rows A7 to A17, each "Fixed in 6c8bff74"
+
+**Location:** `docs/reviews/code-review-rubric-2026-12-25-post-hoc-review-slim-global.md:30-40`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers that each row names the right second-pass claims and that 6c8bff74 changed the text; does not establish that A12's fix found every line of the same kind (claim 13).
+**Legibility-target:** for-orchestrator-synthesis
+
+The eleven rows cite claims 1, 3, 4, 8, 10, 14, 15, 16, 17, 20, 23, 24, 25, 29 and 34. Those are the 15 claims that the second pass did not verify, other than the one Unverifiable (36), and `git show 6c8bff74` has a matching edit for each (paraphrased — no quote available because it compares 15 verdicts with a multi-hunk diff).
+
+**Evidence:** `docs/reviews/code-fact-check-report-2026-12-25-post-hoc-review-slim-global.md`, `git show 6c8bff74`
+
+---
+
+## Claim 4: Rows C1 to C7
+
+**Location:** `docs/reviews/code-review-rubric-2026-12-25-post-hoc-review-slim-global.md:48-54`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers sources, line references and the changed C4; does not settle C5 to C7, which the rubric leaves open.
+**Legibility-target:** for-orchestrator-synthesis
+
+C4 now separates the lines correctly. `workflows/parallel-worktrees.md:62` reads "delete merged item branches (branch deletion needs user approval per Operating Modes)", while `workflows/branch-strategy.md:122` and `:436` also run `git push origin --delete`, which the exemption for `git branch -d` does not cover.
+
+**Evidence:** `workflows/parallel-worktrees.md:62`, `workflows/branch-strategy.md:120-122`, `workflows/branch-strategy.md:436`, `workflows/pr-prep.md:440`, `global-instructions/CLAUDE.md:87`
+
+---
+
+## Claim 5: The scan line, Confirmed Good, skipped critics and composition check
+
+**Location:** `docs/reviews/code-review-rubric-2026-12-25-post-hoc-review-slim-global.md:58-95`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the stated numbers and quotes; the scan count is for the first pass's range, and does not establish that the log was scanned for the second pass's range.
+**Legibility-target:** for-orchestrator-synthesis
+
+The saved scan output begins "# override-log-prefilter: 537 of 1192 rows" with range `80541c27..c9669a5f`. Both Confirmed Good quotes are in place: "ask before any other push" (`global-instructions/CLAUDE.md:103`) and "Self-merge never: workflows/ guides/owner-questions.md" (`docs/dev-cycle.md:11`). "Five files under `docs/`" is right for the second pass, which read 37cbd1b7; the branch diff at c8f8fc14 lists eight, because it also has the three replicate files that were since removed from the working tree.
+
+**Evidence:** `global-instructions/CLAUDE.md:103`, `docs/dev-cycle.md:11`, scratch `probe.txt`
+
+---
+
+## Claim 6: "Nothing has to be fixed before the next image install. One command ... fails as written"
 
 **Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:1`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers 16608b6f, a4c01bdb, the merge combinations and F1 to F8; does not establish anything about the parts of the 26 KB cut that this check did not read, or about how live sessions behave with the new file.
+**Scope:** Covers what 16608b6f, a4c01bdb and the merges changed, and F1 to F8; does not establish anything about the 26 KB cut itself, which was out of scope.
 **Legibility-target:** for-orchestrator-synthesis
 
-No finding, and nothing else seen in the two commits, loosens an approval, stop or secrets rule or breaks a session at start. The one failing command is in a procedure that runs only on request, and it fails with an error (Claim 8). The always-loaded text states the push rule correctly: "a force-push still needs approval, even after a rebase; ask before any other push" (`global-instructions/CLAUDE.md:103`).
+No finding, and nothing I saw in the two commits, contradicts this. The always-loaded file states the push rule in full: "a force-push still needs approval, even after a rebase; ask before any other push" (`global-instructions/CLAUDE.md:103`). The faulty command fails loudly and creates nothing (claim 10). The report's last section says plainly that the install delivers the faulty step, so the two statements agree.
 
-**Evidence:** `global-instructions/CLAUDE.md:1-144`, `workflows/branch-strategy.md:227-402`, `docs/dev-cycle.md:11-61`
-
----
-
-## Claim 5: 16608b6f changed "Four sentences of `global-instructions/CLAUDE.md`; wording in three guides, a test comment, the owner profile and decision-log row 98"
-
-**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:14`
-**Type:** Reference
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the list of files in the commit; does not establish that the omitted files hold nothing worth a finding.
-**Legibility-target:** for-author
-
-Every item listed is right. The commit also changed `docs/roadmap.md` (6 lines), `docs/working/rule-map-2026-12-25-slim-global-instructions.md` (21 lines, the reading aid the owner used) and eight review records (paraphrased — no quote available because this is the commit's file list, 17 files). The table doesn't say that these were left out.
-
-Precise version: add to the cell "; also `docs/roadmap.md`, the rule map and the branch's own review records, which were not reviewed here". If they were reviewed, say that instead.
-
-**Evidence:** `git show --stat 16608b6f`
+**Evidence:** `global-instructions/CLAUDE.md:81-119`, `workflows/branch-strategy.md:327-341`
 
 ---
 
-## Claim 6: The a4c01bdb and merge rows, and "ed887f00 also hand-edited `docs/decisions/log.md` and `docs/roadmap.md` ... Row 98 states Q-543, Q-544 and Q-545 correctly ... c9669a5f added nothing of its own"
+## Claim 7: What each commit and merge changed
 
-**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:15-20`
+**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:14-20`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers what a4c01bdb and the two merges changed and row 98 against the three answers; does not establish that the roadmap text ed887f00 wrote is right.
+**Scope:** Covers the file lists, the hand edits in ed887f00 and row 98's account of the three answers; does not review the roadmap, reading aid or review records, which the report also leaves out.
 **Legibility-target:** for-orchestrator-synthesis
 
-`git show --remerge-diff` of ed887f00 shows changes in those two files only, and the same command on c9669a5f prints nothing. `guides/sub-agent-briefing.md` is identical at befa95ff and c9669a5f, and `guides/README.md` differs from 16608b6f only by befa95ff's line. (Paraphrased — no quote available because the claim covers the absence of differences.) Row 98 reads "in /away mode a session pushes without asking only for a draft pull request (Q-544 [1]), and a build loop needs review to change `guides/owner-questions.md` (Q-545 [1]", which matches options [1] in the archive.
+16608b6f changes four sentences of the global file, three guides, a test comment, the owner profile, row 98, the roadmap, the reading aid and that branch's review records. `git show --remerge-diff --name-only` gives `docs/decisions/log.md` and `docs/roadmap.md` for ed887f00 and nothing for c9669a5f. `guides/sub-agent-briefing.md` does not differ between befa95ff and c9669a5f (paraphrased — no quote available because these are file lists and empty diffs). Row 98 says "in /away mode a session pushes without asking only for a draft pull request (Q-544 [1]), and a build loop needs review to change `guides/owner-questions.md` (Q-545 [1]". That matches the archived answers, and the row's last cell cites Q-543 [1].
 
-**Evidence:** `docs/decisions/log.md:121`, `docs/working/questions-archive.md:19518-19583`
+**Evidence:** `docs/decisions/log.md:121`, `docs/working/questions-archive.md` (Q-543 to Q-545), `git show 16608b6f`, `git show a4c01bdb`
 
 ---
 
-## Claim 7: "None of the reviewed files has changed on main since the merge [observed]"
+## Claim 8: "How: one `/code-review` pass with one fact-check run (k=1) ... The records are in `docs/reviews/`, under names ending in this brief's name"
 
 **Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:18`
-**Type:** Staleness
+**Type:** Reference
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers `git diff --stat c9669a5f main` at 091167bb; does not establish anything about later commits.
+**Scope:** Covers where that pass's records are at c8f8fc14; does not question that the pass ran as described.
 **Legibility-target:** for-author
 
-It holds for every file the table names. But main has since changed `docs/roadmap.md`, which 16608b6f and ed887f00 both edited, and `skills/dev-cycle/SKILL.md` (71 lines) and `scripts/build-loop.sh` (14 lines), which the pointer check covers. (Paraphrased — no quote available because this is a file list.) The pointer check is still good: it ran at d1f35fb1, and nothing under the six searched directories differs between d1f35fb1 and HEAD.
+The security and API-consistency records are that pass's. The fact-check record is not: 6c8bff74 replaced it. The file under that name now begins "Commit: 37cbd1b7", has "**Scope:** git diff main...HEAD (the report and the rubric)" and "**Replication:** k=3", and checks the report, not the reviewed commits. A reader who follows this sentence for the evidence behind F1, or for the rubric's "Fact-check 17a", finds a different document. The rubric says where the first one is (its line 8); the report does not.
 
-Precise version: "None of the files named in the table has changed on main since the merge [observed]. `docs/roadmap.md`, `skills/dev-cycle/SKILL.md` and `scripts/build-loop.sh` have; the pointer check below read the last two as they are at d1f35fb1."
+Replace "The records are in `docs/reviews/`, under names ending in this brief's name." with: "The records are in `docs/reviews/`, under names ending in this brief's name, except that pass's fact-check report: it is at a8557a03, because a later check of this report replaced it."
 
-**Evidence:** `git diff --stat c9669a5f main`, `git diff --stat d1f35fb1 HEAD`
+**Evidence:** `docs/reviews/code-fact-check-report-2026-12-25-post-hoc-review-slim-global.md:1-12`, `docs/reviews/code-review-rubric-2026-12-25-post-hoc-review-slim-global.md:8`
 
 ---
 
-## Claim 8: F1, the `gh pr create` line exits 1 with no terminal, after the push has gone out
+## Claim 9: "Of the files these commits changed, only `docs/roadmap.md` has changed on main since the merge"
+
+**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:18`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers every file in 16608b6f and a4c01bdb plus the merges' three files, against main at 091167bb; does not cover later commits on main.
+**Legibility-target:** for-orchestrator-synthesis
+
+`git diff --quiet c9669a5f main -- <file>` over those files printed one line: "CHANGED docs/roadmap.md".
+
+Provenance: `bash probe.sh`, cwd the worktree, exit 0, 2026-12-26 02:26:37 UTC.
+
+**Evidence:** scratch `probe.txt`
+
+---
+
+## Claim 10: F1: the command exits 1 with no terminal, after the push
 
 **Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:26-31`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers gh 2.23.0 with standard input closed, and that a4c01bdb added the line; does not establish the behavior of other gh versions.
+**Scope:** Covers gh 2.23.0 with standard input closed; does not establish other gh versions or an interactive run, where gh would ask for the title and body.
 **Legibility-target:** for-orchestrator-synthesis
 
-The output begins "must provide `--title` and `--body` (or `--fill`) when not running interactively". `git push -u origin dev-refresh-<YYYY-MM-DD>` is on the line above (`workflows/branch-strategy.md:333`). `git blame` gives line 334 to a4c01bdb.
+The lines are `git push -u origin dev-refresh-<YYYY-MM-DD>` and then `gh pr create --draft --base main --head dev-refresh-<YYYY-MM-DD>` (`workflows/branch-strategy.md:333-334`), added by a4c01bdb. In a throwaway repository gh printed "must provide `--title` and `--body` (or `--fill`) when not running interactively".
 
-Command: `timeout 20 gh pr create --draft --base main --head dev-refresh-2026-01-01 </dev/null`; cwd: `C2/gh3/r`; exit 1; 2026-12-26T02:11:03Z.
+Provenance: `timeout 20 gh pr create --draft --base main --head dev-refresh-2026-12-25 </dev/null` with `GH_TOKEN=x`, cwd scratch `t/`, exit 1, 2026-12-26 02:27:08 UTC.
 
-**Evidence:** `workflows/branch-strategy.md:327-335`, `C2/gh-a.txt`
+**Evidence:** `workflows/branch-strategy.md:327-335`, scratch `gh1.txt`
 
 ---
 
-## Claim 9: F1's replacement for line 334 and the sentence to add after the block
+## Claim 11: F1's replacement command and added sentence
 
 **Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:32-33`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers that the command is accepted and gets past the title and body check; does not establish that a pull request is created, which needs a real repository and credentials.
+**Scope:** Covers that the flags are valid and pass the title and body check; does not establish that a pull request is created, which needs a GitHub login.
 **Legibility-target:** for-orchestrator-synthesis
 
-With the two flags, `gh` goes on to the API and stops at "HTTP 401: Bad credentials", which the fake token explains. The `<...>` placeholders in the title and body are inside double quotes, so a shell doesn't read them as redirects.
+With the two flags, gh got past the check and stopped at the login: "HTTP 401: Bad credentials (https://api.github.com/graphql)". The added sentence fits below the block and agrees with step 7's own "so without one, ask before this push" (`workflows/branch-strategy.md:329-330`).
 
-Command: `timeout 20 gh pr create --draft --base main --head dev-refresh-2026-01-01 --title "Integration refresh 2026-01-01: do not merge" --body "#1, #2" </dev/null`; cwd: `C2/gh3/r`; exit 1 (the 401); 2026-12-26T02:11:35Z.
+Provenance: the same command with `--title "Integration refresh 2026-12-25: do not merge" --body "<the PRs it merges>"`, run from `probe.sh`, cwd scratch `t/`, exit 1 (the 401), 2026-12-26 02:26:37 UTC.
 
-**Evidence:** `C2/gh-b.txt`
+**Evidence:** `workflows/branch-strategy.md:327-335`, scratch `probe.txt`
 
 ---
 
-## Claim 10a: F2, the next refresh takes the last refresh's draft pull request as work to integrate and merges the old branch whole
+## Claim 12: F2: the next refresh takes the last refresh's draft as work
 
 **Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:35-40`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the procedure's text, the help text's draft filter and a local merge of an old refresh branch; does not establish the listing itself against a live repository, or that every such merge is free of conflicts.
+**Scope:** Covers the text of steps 1, 4 and 7, both pr-prep pointers and the merge result; that `gh pr list --state open` includes drafts rests on its help text, as the report says.
 **Legibility-target:** for-orchestrator-synthesis
 
-Step 1 says "Record the list. This is the set you are integrating." (`workflows/branch-strategy.md:237`) and step 3 "Merge each open PR's head branch in" (`:252`). `gh pr list --help` has "-d, --draft  Filter by draft state", so drafts are listed unless filtered. In the local run, merging the old refresh branch fast-forwarded and brought back `closed.txt`, the closed pull request's file. The quote "reference *only*" is at `:264`, and `workflows/pr-prep.md:105` does send sessions here. `workflows/pr-prep.md:500` does too, a second place that the report doesn't name.
+Step 1 says "Record the list. This is the set you are integrating." (`workflows/branch-strategy.md:237`), and step 7 opens a draft without saying to skip or close it. gh's help lists `-s, --state string` with `{open|closed|merged|all}` and a separate `-d, --draft   Filter by draft state`. In a local repository, the first refresh merged `feat/a` and `feat/b`. The second merged `feat/a` and the first refresh's branch, and `b.txt` came back with no conflict. `workflows/pr-prep.md:105` and `:500` both link to the refresh.
 
-Command: the merge sequence recorded in `C2/f2.txt`, ending `git merge --no-edit dev-refresh-1`; cwd: `C2/q2`; exit 0; 2026-12-26T02:11:35Z.
+Provenance: a scripted git reproduction, cwd scratch `r/w`, final merge exit 0, 2026-12-26 02:24:20 UTC.
 
-**Evidence:** `workflows/branch-strategy.md:229-264`, `workflows/pr-prep.md:105`, `workflows/pr-prep.md:500`, `C2/f2.txt`
+**Evidence:** `workflows/branch-strategy.md:229-237`, `workflows/branch-strategy.md:264`, `workflows/pr-prep.md:105`, `workflows/pr-prep.md:500`, scratch `repro.txt`
 
 ---
 
-## Claim 10b: "[inferred from its help text; no network here]"
+## Claim 13: F2's replacement texts for lines 237 and 397 and step 7
 
-**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:39`
-**Type:** Configuration
+**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:41-43`
+**Type:** Behavioral
 **Verdict:** Mostly accurate
 **Confidence:** Medium
-**Verification mode:** executed
-**Scope:** Covers one reply seen from this shell; does not establish what other hosts are reachable, or that the reply came from GitHub and not from a proxy.
+**Verification mode:** static
+**Scope:** Covers whether the three texts are true, fit their lines and remove the contradiction; does not judge whether the workflow should use a draft pull request at all.
 **Legibility-target:** for-author
 
-The inference tag is right, but the reason isn't quite. A `gh` call from this machine got "HTTP 401: Bad credentials (https://api.github.com/graphql)", so what stops a live test is the missing credentials and repository.
+Each text is right where it goes. "Each PR head on the recorded list was merged in" fits the start of `:397`, whose rest ("; conflicts were resolved by ...") still reads correctly. But line 397 was changed because it says every open pull request is merged, and the instruction itself still says so. Step 3 opens "**3. Merge each open PR's head branch in.**" (`workflows/branch-strategy.md:252`), and the quick reference says "`gh pr list --state open`, fresh `dev-refresh-<date>` off main, merge each PR head" (`:440`). Read literally, step 3 merges the `dev-refresh-*` pull request that the new line 237 leaves out. The risk is small, since step 1 defines the set, but step 3 is what a session acts on, while 397 is a checklist item.
 
-Precise version: "[inferred from its help text; not run against a real repository]"
+Add after the line-397 bullet: "**Change the start of line 252 to:** "**3. Merge the head branch of each PR on the recorded list.**", and in `:440` change "merge each PR head" to "merge each recorded PR head"."
 
-Command, cwd, exit code and time: as in Claim 9.
-
-**Evidence:** `C2/gh-b.txt`
+**Evidence:** `workflows/branch-strategy.md:237`, `workflows/branch-strategy.md:252-262`, `workflows/branch-strategy.md:397`, `workflows/branch-strategy.md:440`
 
 ---
 
-## Claim 11: F2's and F3's replacement texts, and F3's list of lines that "still describe a push alone"
+## Claim 14: F3: the lines that describe a push alone, and their replacements
 
-**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:41-51`
+**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:45-52`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the quoted words at `:356-358`, `:366`, `:401` and `:440` and the fit of each replacement; the new prompt text assumes a draft PR exists, so it does not cover the case, allowed by `:401`, where the user approved a push without one.
+**Legibility-target:** for-orchestrator-synthesis
+
+The prompt says "nothing is force-pushed; `dev-refresh-<YYYY-MM-DD>` stays up for" / "review and the team's `dev` is left untouched" (`:356-357`), so changing only "stays up for review" keeps both ends. `:358` ends "nothing is pushed.", and `:366` quotes it as "each option's "→ I run… / nothing is pushed" clause". The shorter "nothing more is pushed" is a true excerpt of the new `:358`. `:440` ends "push as new ref", and `:401` has "was pushed as its own ref for inspection".
+
+**Evidence:** `workflows/branch-strategy.md:349-370`, `workflows/branch-strategy.md:401`, `workflows/branch-strategy.md:440`
+
+---
+
+## Claim 15: F4: the direct-answer rule leaves out row 12, introduced by 16608b6f
+
+**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:54-58`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the text, its origin and the fit of the replacement; does not establish how often a session would misread it.
+**Legibility-target:** for-orchestrator-synthesis
+
+Before 16608b6f the sentence was "Answer a question directly unless a row matches it", which covered row 12. It is now "unless it is the kind row 3, 4 or 8 describes" (`global-instructions/CLAUDE.md:7`), and row 12's examples include "what should we work on next" (`:26`). `skills/dev-cycle/SKILL.md:4` has the same phrase as a trigger. "Row 3, 4, 8 or 12" fits the sentence.
+
+**Evidence:** `global-instructions/CLAUDE.md:7`, `global-instructions/CLAUDE.md:26`, `skills/dev-cycle/SKILL.md:4`, `git show 16608b6f -- global-instructions/CLAUDE.md`
+
+---
+
+## Claim 16: F5: "Opening a PR" is silent about drafts (older), and the added words
+
+**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:60-64`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the quoted lines, their age and whether the new words match Q-544 [1]; does not cover marking the draft ready, which no text settles.
+**Legibility-target:** for-orchestrator-synthesis
+
+`workflows/branch-strategy.md:94` reads "push the feature branch and open a PR targeting main:", and blame gives 9eaa04d9 and 394666e8, not the reviewed commits. The added words now allow what the answer allows: "It may push the feature branch it made for a draft pull request, and ordinary updates while that stays a draft" (Q-544, option [1]). The sentence on /active agrees with "creating commits, pushing, or creating or updating pull requests" (`global-instructions/CLAUDE.md:93`).
+
+**Evidence:** `workflows/branch-strategy.md:94-99`, `workflows/branch-strategy.md:434`, `global-instructions/CLAUDE.md:93`, `global-instructions/CLAUDE.md:103`, `docs/working/questions-archive.md` (Q-544)
+
+---
+
+## Claim 17: F6: pr-prep's push after a rebase is a force-push (older)
+
+**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:66-71`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers both lines, their age and the two replacements; a rebase that rewrites nothing leaves an ordinary push, which the report's text says and the replacement does not.
+**Legibility-target:** for-orchestrator-synthesis
+
+Step 4 runs `git rebase -i origin/main` (`workflows/pr-prep.md:281`), and step 5a says "If you opened a draft PR in step 2, push the rebased branch to trigger CI remotely." (`:314`). The quick reference says "Push to trigger remote CI if draft PR exists" (`guides/pr-prep-quick-ref.md:65`). Blame gives 24013120 and 2b51c2f9. "The local checks above" is right: the check commands are at `:302-312`.
+
+**Evidence:** `workflows/pr-prep.md:278-314`, `guides/pr-prep-quick-ref.md:65`, `global-instructions/CLAUDE.md:87`
+
+---
+
+## Claim 18: F7: the setup guide names the wrong script path, introduced by 16608b6f
+
+**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:73-77`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the condition, the copied text, the installer's payload and the fit of the replacement; does not test a project set up from the guide.
+**Legibility-target:** for-orchestrator-synthesis
+
+`guides/cross-project-setup.md:7` ends "unless the project also has `scripts/questions.sh`", a sentence 16608b6f added. The copied section says "Run `~/.claude/scripts/questions.sh check`" (`global-instructions/CLAUDE.md:117`). The installer's payload is `CLAUDE_HOME_SRC=(global-instructions/CLAUDE.md skills workflows guides patterns hooks scripts)` (`devcontainer-config/install.sh:146`), and `:44` of the guide lists `scripts/` under what not to copy.
+
+**Evidence:** `guides/cross-project-setup.md:7`, `guides/cross-project-setup.md:42-44`, `global-instructions/CLAUDE.md:117`, `devcontainer-config/install.sh:146`
+
+---
+
+## Claim 19: F8: two loose descriptions in the skill guide, and the guide's own check
+
+**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:79-82`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the count of 25 of 37, the check at `:189` and `:207`, the age of both texts and the two replacements; three unnamed skills are not routers and appear in neither guide, which "most" allows.
+**Legibility-target:** for-orchestrator-synthesis
+
+The guide says "This guide is a superset covering all skills including manually invoked ones" (`guides/skill-trigger-guide.md:5`, blame 53b9ab0c). A search for each of the 37 skill names finds 25. The check says "# Every skill in skills/ must appear in this guide" (`:189`) and "Both commands should produce no output when the guide is in sync." (`:207`), so it does need the rewording. The plugin's own file says "for clarity, consistency, and maintainability", where `:126` says "reuse, quality and efficiency". Those words came in with 24b8a144, and 16608b6f rewrote the line around them. The skills in neither guide are `audience-profiles`, `constraints-builder` and `reader-testing`.
+
+**Evidence:** `guides/skill-trigger-guide.md:5`, `guides/skill-trigger-guide.md:126`, `guides/skill-trigger-guide.md:184-207`, `guides/workflow-selection.md:121-134`
+
+---
+
+## Claim 20: The three notes with no change proposed
+
+**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:84-88`
 **Type:** Reference
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers whether each replacement fits the lines around it and whether the list is complete within the refresh section; does not establish wording in other workflows.
-**Legibility-target:** for-author
-
-The five lines named are right and each replacement is a true sentence. Two lines of the same section would become wrong once the edits are made:
-
-- `workflows/branch-strategy.md:366` quotes the text that F3 changes at `:358`: "each option's "→ I run… / nothing is pushed" clause is the **conceptual model**".
-- `workflows/branch-strategy.md:397`, a Done-when item: "Each open PR head was merged in". F2 tells the session to leave out `dev-refresh-*` PRs, so the item can't be ticked truthfully.
-
-Add to F3:
-
-- "**`:366`:** each option's "→ I run… / nothing more is pushed" clause"
-- "**`:397`:** Each open PR head in the recorded list was merged in" (the rest of the item stays)
-
-**Evidence:** `workflows/branch-strategy.md:229-237`, `workflows/branch-strategy.md:349-370`, `workflows/branch-strategy.md:394-402`, `workflows/branch-strategy.md:440`
-
----
-
-## Claim 12: F4, the direct-answer rule leaves out row 12; 16608b6f introduced it
-
-**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:53-57`
-**Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the text, its origin and the fit of "row 3, 4, 8 or 12"; does not establish how often a session would act on the literal reading.
+**Scope:** Covers the lines named; does not decide whether marking a draft ready should need approval.
 **Legibility-target:** for-orchestrator-synthesis
 
-At 80541c27 the line read "Answer a question directly unless a row matches it", which covered row 12. 16608b6f made it "unless it is the kind row 3, 4 or 8 describes". Row 12's example is "what should we work on next" (`global-instructions/CLAUDE.md:26`), and the dev-cycle skill's description has the same phrase.
+For the branch deletion lines, see claim 4. The owner profile's list reads "**Evidence read:** ... the global CLAUDE.md's "Running questions document" and "Returning to /active"" (`docs/audiences/owner.md:11-18`), which is a record of reading. Neither version of the global file mentions marking a draft ready (paraphrased — no quote available because the claim is about absent text).
 
-**Evidence:** `global-instructions/CLAUDE.md:7`, `global-instructions/CLAUDE.md:26`, `skills/dev-cycle/SKILL.md:1-15`
-
----
-
-## Claim 13a: F5, "Opening a PR" doesn't say that only a draft goes without asking (older)
-
-**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:59-61`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the section's text and age; does not establish that a session would read the silence as permission.
-**Legibility-target:** for-orchestrator-synthesis
-
-`workflows/branch-strategy.md:94` reads "When ready for review, push the feature branch and open a PR targeting main:", with nothing about approval through `:106`. The text is the same at ced3a885, before the merge.
-
-**Evidence:** `workflows/branch-strategy.md:93-106`
+**Evidence:** `docs/audiences/owner.md:10-18`, `global-instructions/CLAUDE.md:81-111`, `git show b0c72baf:global-instructions/CLAUDE.md`
 
 ---
 
-## Claim 13b: F5's added words, "In /away mode, open it as a draft; any other PR or push needs asking first (Operating Modes)"
+## Claim 21: "What does not resolve: none", with the two tables and the remaining hits
 
-**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:63`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the proposed sentence against the global rule; does not establish where in the section it reads best.
-**Legibility-target:** for-author
-
-The global rule also allows "later ordinary pushes to it while the PR is a draft" (`global-instructions/CLAUDE.md:103`), which is part of Q-544 [1]. Read literally, "any other PR or push needs asking first" takes that away.
-
-Replace with: "In /away mode, open it as a draft; you may then make ordinary pushes to that branch while the PR is a draft. Any other PR or push needs asking first (Operating Modes). In /active mode, ask before either."
-
-**Evidence:** `global-instructions/CLAUDE.md:103`, `docs/working/questions-archive.md:19555-19559`
-
----
-
-## Claim 14: F6, pr-prep tells a session to push a rebased branch without saying it is a force-push (older)
-
-**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:65-70`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers both lines, their age, steps 2 and 4, and the fit of both replacements; does not establish how a live session behaves at that step.
-**Legibility-target:** for-orchestrator-synthesis
-
-Step 2 says "Push the branch and open a draft PR" (`workflows/pr-prep.md:141`), step 4 runs `git rebase -i origin/main`, and `:314` says "push the rebased branch to trigger CI remotely." Neither commit under review touched these lines (`git blame`: 24013120 and 2b51c2f9). "The local checks above" in the replacement exist: step 5a opens with them (`:300-312`).
-
-**Evidence:** `workflows/pr-prep.md:137-152`, `workflows/pr-prep.md:278-314`, `guides/pr-prep-quick-ref.md:65`
-
----
-
-## Claim 15: F7, the setup guide names the wrong script path; 16608b6f introduced it
-
-**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:72-76`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the condition, the path the copied text runs, line 44, the installer's file list and the replacement; does not establish that an installed copy works in every project.
-**Legibility-target:** for-orchestrator-synthesis
-
-The copied section says "Run `~/.claude/scripts/questions.sh check`" (`global-instructions/CLAUDE.md:117`). The installer's list includes scripts: `CLAUDE_HOME_SRC=(global-instructions/CLAUDE.md skills workflows guides patterns hooks scripts)` (`devcontainer-config/install.sh:146`). Line 44 lists "**`scripts/`**" under what should not be copied.
-
-**Evidence:** `guides/cross-project-setup.md:7`, `guides/cross-project-setup.md:40-47`, `devcontainer-config/install.sh:146`
-
----
-
-## Claim 16a: F8, the trigger guide "says it covers "all skills"; it names 25 of 37", and its replacement sentence
-
-**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:80`
-**Type:** Reference
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the count, the replacement sentence and the rest of the guide; does not establish which skills the guide ought to cover.
-**Legibility-target:** for-author
-
-The count is right, and `guides/workflow-selection.md` does cover the eight workflow routers among the twelve that are missing. The edit is incomplete, though. The guide's own check still demands all of them: "# Every skill in skills/ must appear in this guide" (`guides/skill-trigger-guide.md:189`), and "Both commands should produce no output when the guide is in sync." (`:207`). After the change the guide would say "most" at the top and "every" at the bottom.
-
-Add to F8: "`:189`: change the comment to `# Skills in skills/ that this guide doesn't name (workflow routers are expected here)`. `:207`: change to "The first command should list only the workflow routers and skills left out on purpose; the second should produce no output.""
-
-(Run on this tree, the second command prints nothing, so it needs no change.)
-
-**Evidence:** `guides/skill-trigger-guide.md:5`, `guides/skill-trigger-guide.md:184-207`, `guides/workflow-selection.md:13-59`
-
----
-
-## Claim 16b: F8's `code-simplifier` point, headed "(older)"
-
-**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:78-81`
-**Type:** Reference
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the quoted words, the agent file's own words and where the line came from; does not establish what the agent does when run.
-**Legibility-target:** for-author
-
-The mismatch and the replacement words are right: the agent file says "Simplifies and refines code for clarity, consistency, and maintainability". "Older" is true of the wording only. The old global file had it at `:85`, but `guides/skill-trigger-guide.md` had no `code-simplifier` line before this merge (at ced3a885), and `git blame` gives line 126 to 16608b6f.
-
-Precise version: add to the bullet "The words are older; this merge moved them here from the global file."
-
-**Evidence:** `guides/skill-trigger-guide.md:126`, `git show b0c72baf:global-instructions/CLAUDE.md` line 85, `git show ced3a885:guides/skill-trigger-guide.md`
-
----
-
-## Claim 17: "Three lines ask for approval to delete merged branches ... though the global file lets `git branch -d` of a merged branch go without asking. Older, and it errs on the safe side."
-
-**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:85`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the three lines against the exemption; does not establish other branch-deletion text.
-**Legibility-target:** for-author
-
-Same evidence as Claim 3: `workflows/branch-strategy.md:120-122` and `:436` also run "git push origin --delete", which the exemption doesn't cover. A reader who took the note as leave to relax those two lines would drop a required approval.
-
-Replace with: "`workflows/parallel-worktrees.md:62` asks for approval to delete merged branches, though the global file lets `git branch -d` of a merged branch go without asking. Older, and it errs on the safe side. `workflows/branch-strategy.md:120` and `:436` ask too, and rightly: they also delete the branch on the remote."
-
-**Evidence:** `global-instructions/CLAUDE.md:87`, `workflows/branch-strategy.md:120-122`, `workflows/branch-strategy.md:436`, `workflows/parallel-worktrees.md:62`
-
----
-
-## Claim 18: The other two notes: no text on marking a draft ready; the owner profile names "Returning to /active" as evidence read
-
-**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:86-87`
-**Type:** Staleness
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the old and new global files and `docs/audiences/owner.md:10-18`; does not establish that no document outside the harness says it.
-**Legibility-target:** for-orchestrator-synthesis
-
-`docs/audiences/owner.md:17-18` reads "the global CLAUDE.md's "Running questions document" and "Returning to /active"", inside the "**Evidence read:**" list. Neither Operating Modes text mentions taking a pull request out of draft (paraphrased — no quote available because the claim covers absence of text).
-
-**Evidence:** `docs/audiences/owner.md:10-18`, `global-instructions/CLAUDE.md:81-111`
-
----
-
-## Claim 19a: "What does not resolve: none", with both tables
-
-**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:91-127`
+**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:90-131`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** Medium
 **Verification mode:** static
-**Scope:** Covers the report's own searches, repeated here, and each table row's target; does not establish a file that restates an old rule in different words without naming it, which the report also says.
+**Scope:** Covers every hit of the report's three searches plus one of mine; does not establish that no file restates an old rule in quite different words, a limit the report states.
 **Legibility-target:** for-orchestrator-synthesis
 
-Each named heading exists, and the seven dropped headings are named by no pointer. (Paraphrased — no quote available because the claim covers about 40 pointers in 25 files.) "Seven places" for "Operating Modes" in the branch-strategy workflow is right: `:120`, `:187`, `:329`, `:338-339`, `:369`, `:379`, `:419`. One pointer names a label that is gone: "per the global `Fresh session for implementation` rule" (`workflows/research-plan-implement.md:404`). The table says so, and the content is still there: "a fresh session for implementation that starts from the plan artifact" (`global-instructions/CLAUDE.md:67`).
+I reran the three searches (the first gives 233 lines in 42 files) and followed the pointers. Every section, row or rule they name is where the tables say. "Operating Modes" does appear in seven places in `workflows/branch-strategy.md`: `:120`, `:187`, `:329`, `:338-339`, `:369`, `:379` and `:419`. The least direct pointers still resolve. `workflows/research-plan-implement.md:404` names "the global `Fresh session for implementation` rule", now "a fresh session for implementation that starts from the plan artifact" (`global-instructions/CLAUDE.md:67`). `workflows/pr-prep.md:212` names the autonomous-commit format, now at `global-instructions/CLAUDE.md:106-109`. A further search (`the global|instructions file|stop-and-wait|failed.hypothes|commit trigger|precedence note` and others) found no pointer that the tables miss. Files with hits that the report does not name, such as `guides/doc-freshness.md`, `guides/sandbox-tool-map.md` and `hooks/web-taint-mark.py`, fall in its last group. Every guide, workflow and skill that the global file names exists.
 
-**Evidence:** `global-instructions/CLAUDE.md:5-136`, `guides/owner-questions.md:47-57`, `guides/workflow-selection.md:105-119`, `scripts/health-check.sh:1199-1203`, `workflows/research-plan-implement.md:404`
-
----
-
-## Claim 19b: "The remaining hits name the file as a path to guard, scan, copy or leave unloaded ... or only use a word such as "shared thoughts". None depends on a section."
-
-**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:129`
-**Type:** Reference
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers hits of the report's first search that are in neither table; does not establish hits outside the six directories.
-**Legibility-target:** for-author
-
-A few remaining hits point at a rule or a mode, and all of them resolve:
-
-- `guides/README.md:31`: "Three worked examples grounding the debugging defaults"
-- `guides/pr-prep-quick-ref.md:52`: "split the unit (in /away mode without asking)"
-- `patterns/requesting-user-input.md:111`: "implementation in /away mode"
-
-Precise version: add before "None depends on a section": "Three more use a mode or the debugging defaults and resolve: `guides/README.md:31`, `guides/pr-prep-quick-ref.md:52` and `patterns/requesting-user-input.md:111`." Then change the next sentence to "None of the others depends on a section."
-
-The last sentence, that every guide and workflow the global file names exists, is right (7 guides and 10 workflows, all present).
-
-**Evidence:** `guides/README.md:31`, `guides/pr-prep-quick-ref.md:52`, `patterns/requesting-user-input.md:111`
+**Evidence:** `global-instructions/CLAUDE.md:28-67`, `global-instructions/CLAUDE.md:99-119`, `guides/owner-questions.md:47-57`, `guides/workflow-selection.md:105-117`, `scripts/health-check.sh:1199-1203`, `hooks/batch-feedback-routing-reminder.sh:54`, `hooks/dd-routing-reminder.sh:7`, scratch `s1.txt`
 
 ---
 
-## Claim 20: The "Operating Modes" table: no approval, stop or secrets rule lost or looser, one stricter
+## Claim 22: The Operating Modes table: no rule lost or looser, one stricter
 
-**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:131-152`
+**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:133-154`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers all 16 rows against both files and the text of Q-544 [1]; does not establish that non-approval text is all kept (the old note on `/away` being intercepted as a command is gone) or how sessions behave.
+**Scope:** Covers all 16 rows against b0c72baf, the new file and Q-544; does not establish how sessions act on the text.
 **Legibility-target:** for-orchestrator-synthesis
 
-The old list "**Still require user approval (regardless of mode):**" and the new "**In either mode, get approval first:**" (`:87`) hold the same items. The old sample was "I will commit and push autonomously after each completed step." Q-544 [1] reads "It may push the feature branch it made for a draft pull request, and ordinary updates while that stays a draft", with "You are asked before any other push", and the new `:103` says the same. "No secrets in entries: the file leaves the project." is identical in both files.
+The old file had "Opening draft PRs" with no word on pushing, and the sample "I will commit and push autonomously after each completed step." The new one has "open draft PRs (this includes pushing the feature branch you made for one, and later ordinary pushes to it while the PR is a draft; a force-push still needs approval, even after a rebase; ask before any other push)" (`global-instructions/CLAUDE.md:103`), which is option [1] of Q-544. The approval list, the stop-and-wait list and the defer rule keep their content (`:87`, `:104`, `:105`). "No secrets in entries: the file leaves the project." is the same in both files.
 
-**Evidence:** `global-instructions/CLAUDE.md:77-119`, `git show b0c72baf:global-instructions/CLAUDE.md` lines 169-304, `docs/working/questions-archive.md:19543-19562`
+**Evidence:** `global-instructions/CLAUDE.md:79-117`, `git show b0c72baf:global-instructions/CLAUDE.md`, `docs/working/questions-archive.md` (Q-544)
 
 ---
 
-## Claim 21: "The command added to the branch-strategy workflow": order, branch name and the sentence about modes are right
+## Claim 23: The added command: order, branch name, sentence about modes
 
-**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:154-159`
+**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:156-161`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers gh's help text and steps 2 and 7; does not establish a run against a live remote.
+**Scope:** Covers the order and names against gh's help text and step 2; does not establish a successful run against GitHub.
 **Legibility-target:** for-orchestrator-synthesis
 
-`gh pr create --help` says "Use `--head` to explicitly skip any forking or pushing behavior." Step 2 creates the branch with `git checkout -b dev-refresh-<YYYY-MM-DD> main` (`workflows/branch-strategy.md:246`).
+gh's help says "Use `--head` to explicitly skip any forking or pushing behavior", so the push has to come first. Step 2 creates the branch with `git checkout -b dev-refresh-<YYYY-MM-DD> main` (`workflows/branch-strategy.md:246`).
 
-**Evidence:** `workflows/branch-strategy.md:239-250`, `workflows/branch-strategy.md:327-335`
+**Evidence:** `workflows/branch-strategy.md:239-247`, `workflows/branch-strategy.md:327-335`
 
 ---
 
-## Claim 22: "`scripts/build-loop.sh --settings` prints it as set, and the gate's own pattern matches `guides/owner-questions.md` and no other guide"
+## Claim 24: The never line is set, and matches no other guide
 
-**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:164`
+**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:163-166`
 **Type:** Configuration
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the settings output and `never_res` run over every `guides/*.md`; does not establish a full refused merge, as the report says.
+**Scope:** Covers the parsed setting and the pattern against every file in `guides/`; does not establish a full refused merge, as the report says.
 **Legibility-target:** for-orchestrator-synthesis
 
-The output is "never workflows/ guides/owner-questions.md set: line 11 of docs/dev-cycle.md on the default branch". The second pattern is `^guides/owner-questions\.md(/|$)`, and it is the only guide matched.
+`--settings` printed "never workflows/ guides/owner-questions.md set: line 11 of docs/dev-cycle.md on the default branch". The gate builds `"^$re(/|\$)"` with each dot escaped (`scripts/build-loop.sh:1695`). The two resulting patterns, tried on every guide, matched only `guides/owner-questions.md`.
 
-Commands: `scripts/build-loop.sh --settings`, exit 0, 2026-12-26T02:08:45Z; `bash C2/ro2.sh`, which loads the script's `never_res`, 2026-12-26T02:11:37Z (its last test is a non-match, so the script's own exit code is 1); cwd: the worktree.
+Provenance: `scripts/build-loop.sh --settings` and the match loop, run from `probe.sh`, cwd the worktree, exit 0, 2026-12-26 02:26:37 UTC.
 
-**Evidence:** `docs/dev-cycle.md:11`, `scripts/build-loop.sh:1682-1697`, `C2/settings.txt`, `C2/never.txt`
+**Evidence:** `docs/dev-cycle.md:11`, `scripts/build-loop.sh:1682-1712`, scratch `probe.txt`
 
 ---
 
-## Claim 23: Prior failures: the search and FP-008, FP-147 and FP-167
+## Claim 25: Prior art, prior failures and the choices made
 
-**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:170-175`
+**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:168-187`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the search's hits and what the three entries say; does not establish that no other entry applies under other words.
+**Scope:** Covers the cited row, the three failure patterns and the brief's scope; does not judge whether other patterns would have helped.
 **Legibility-target:** for-orchestrator-synthesis
 
-The search returns exactly these three. FP-008 is "symptom:dangling-reference-test-failure-after-removal", FP-147 "exit-status-read-through-process-substitution-is-lost" and FP-167 "tracked-symlink-to-absolute-host-path-is-dangling".
+Row A2 of the earlier rubric is about "The question-entry rules moved from a file a build loop can never merge by itself to one it can", which is Q-545. The search gives FP-008, FP-147 and FP-167 (FP-147 only because "through-process" contains "gh-pr"). The brief limits changes to "the report, the brief's status line and your own review records", as the corrected sentence says.
 
-**Evidence:** `docs/failure-patterns.md:151`, `docs/failure-patterns.md:290`, `docs/failure-patterns.md:310`
+**Evidence:** `docs/reviews/code-review-rubric-2026-12-25-_feat..slim-global-instructions.md:30`, `docs/failure-patterns.md:151`, `docs/failure-patterns.md:290`, `docs/failure-patterns.md:310`, `skills/code-review/SKILL.md:714`
 
 ---
 
-## Claim 24: The probe exits 3 with the quoted first line; "94 tests, all pass"; the hermeticity lint passes
+## Claim 26a: The probe's exit and first line, 94 tests, and the lint
 
-**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:189`
+**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:191`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the probe, the lint, the count and a pass of 27 of the 94 tests; does not establish that the 67 tests of `test/scripts/health-check.bats` pass, which the brief said not to re-run.
+**Scope:** Covers the probe, the test count, the lint, and a pass of 27 of the 94 tests; the other 67 are claim 26b.
 **Legibility-target:** for-orchestrator-synthesis
 
-The first line is "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." The counts are 6, 21 and 67, which make 94.
+The probe printed "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." and exited 3. `bats --count` over the three suites gives 94. The lint printed "147 test file(s) checked, no unstubbed network spawns." `test/agents-gemini-sync.bats` and `test/scripts/build-loop-read.bats` passed, 27 of 27.
 
-Commands, cwd the worktree: `scripts/confine-tests.sh --probe`, exit 3; `scripts/hermeticity-lint --root .`, exit 0; `bats test/agents-gemini-sync.bats test/scripts/build-loop-read.bats`, exit 0, 27 ok (all begun 2026-12-26T02:08:45Z); `bats --count` per file, 2026-12-26T02:11:37Z.
+Provenance: `probe.sh` (exit 0, 2026-12-26 02:26:37 UTC) and `timeout 300 bats test/agents-gemini-sync.bats test/scripts/build-loop-read.bats` (exit 0, 02:25:23 UTC), cwd the worktree.
 
-**Evidence:** `C2/probe.txt`, `C2/lint.txt`, `C2/bats.txt`, `C2/count.txt`
+**Evidence:** scratch `probe.txt`, scratch `two.txt`
 
 ---
 
-## Claim 25: "For the dev cycle": both units need the owner's approval; F7 and F8 could go alone in a brief that merges itself
+## Claim 26b: The three suites passed at d1f35fb1, "exit 0, 94 of 94 pass"
 
-**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:213-220`
+**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:191`
+**Type:** Behavioral
+**Verdict:** Unverifiable
+**Confidence:** Medium
+**Verification mode:** static
+**Scope:** Covers the 67 tests of `test/scripts/health-check.bats` and the recorded exit status; the brief told this run not to rerun that suite.
+**Legibility-target:** for-orchestrator-synthesis
+
+Execution is required and was ruled out by the brief. The author's saved log agrees with the sentence: 94 lines starting "ok", none starting "not ok", ending "ok 94". It records neither the exit status nor the commit. Rerunning the suite would settle it. No change of wording is needed.
+
+**Evidence:** `/tmp/claude-1000/s/537453374749/scratchpad/2026-12-25-post-hoc-review-slim-global/tests.txt`
+
+---
+
+## Claim 27: "For the dev cycle": which files need the owner's approval, and what can merge itself
+
+**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:215-220`
 **Type:** Configuration
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers each named file against the never line and the self-merge floor; does not establish that the unit's list of edits is complete (Claims 11, 13b and 16a add to it).
+**Scope:** Covers the never line and the self-merge floor for each file named, and the installed copy's lack of the command; does not establish a full gate run on a real branch.
 **Legibility-target:** for-orchestrator-synthesis
 
-The two workflow files match the never line. The floor refuses `global-instructions/CLAUDE.md` with the word `instr` ("an instruction or prompt file, which sessions load from the checkout"). It passes the three guides, and the never line doesn't match them, so a self-merge brief may change them.
+Two of unit 1's files are under `workflows/`, which the never line holds. `floor` refused `global-instructions/CLAUDE.md` with the word `instr` ("an instruction or prompt file, which sessions load from the checkout"), so unit 2 needs approval too. It allowed `guides/cross-project-setup.md`, `guides/skill-trigger-guide.md` and `guides/pr-prep-quick-ref.md`, and the never patterns match none of these, so F7 and F8 can go in a brief that merges itself. The installed `workflows/branch-strategy.md` has no `gh pr create` line (count 0).
 
-Command: `bash C2/ro3.sh`, which calls the library's `floor` on each path; cwd: the worktree; 2026-12-26T02:11:35Z; exit 0 for the first run (the captured run was cut to 8 lines).
+Provenance: `bash floor.sh` (sources `scripts/lib/dev-cycle-read.sh`, calls `floor` for each path against main 091167bb), cwd the worktree, exit 0, 2026-12-26 02:26:20 UTC.
 
-**Evidence:** `docs/dev-cycle.md:44-61`, `scripts/lib/dev-cycle-read.sh:1066-1129`, `C2/floor.txt`, `C2/never.txt`
+**Evidence:** `docs/dev-cycle.md:11`, `scripts/lib/dev-cycle-read.sh:1092-1109`, `scripts/build-loop.sh:1702-1720`, scratch `floor.txt`
+
+---
+
+## Claim 28: "a4c01bdb changed one sentence ... and left the summaries further down the same file as they were"
+
+**Location:** `docs/working/research-2026-12-25-post-hoc-review-slim-global.md:222`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers a4c01bdb's one hunk in the workflow; does not cover whether a whole-file search would have been enough.
+**Legibility-target:** for-orchestrator-synthesis
+
+The commit's only hunk in `workflows/branch-strategy.md` is at step 7, now `:327-335`. The lines at `:356-358`, `:401` and `:440` are unchanged by it.
+
+**Evidence:** `git show a4c01bdb -- workflows/branch-strategy.md`, `workflows/branch-strategy.md:356-358`, `workflows/branch-strategy.md:401`, `workflows/branch-strategy.md:440`
 
 ---
 
@@ -548,26 +506,17 @@ None.
 
 ### Mostly Accurate
 
-- **Claim 2** (`docs/reviews/code-review-rubric-2026-12-25-post-hoc-review-slim-global.md:8`): the `Split` rows have no tracked follow-up until the cycle files one; say so.
-- **Claim 3** (`docs/reviews/code-review-rubric-2026-12-25-post-hoc-review-slim-global.md:40`): two of the three lines also delete the remote branch, so their approval is needed.
-- **Claim 5** (`docs/working/research-2026-12-25-post-hoc-review-slim-global.md:14`): 16608b6f also changed the roadmap, the rule map and review records.
-- **Claim 7** (`docs/working/research-2026-12-25-post-hoc-review-slim-global.md:18`): true of the table's files; the roadmap, the dev-cycle skill and `scripts/build-loop.sh` have changed.
-- **Claim 10b** (`docs/working/research-2026-12-25-post-hoc-review-slim-global.md:39`): a call from here got a 401 from api.github.com, so "no network here" is not the reason.
-- **Claim 11** (`docs/working/research-2026-12-25-post-hoc-review-slim-global.md:41-51`): add `workflows/branch-strategy.md:366` and `:397`, which the proposed edits would make wrong.
-- **Claim 13b** (`docs/working/research-2026-12-25-post-hoc-review-slim-global.md:63`): the added words forbid the ordinary follow-up pushes that Q-544 [1] allows.
-- **Claim 16a** (`docs/working/research-2026-12-25-post-hoc-review-slim-global.md:80`): the guide's own check at `:189` and `:207` still demands every skill.
-- **Claim 16b** (`docs/working/research-2026-12-25-post-hoc-review-slim-global.md:81`): the wording is older; the line in this guide came with the merge.
-- **Claim 17** (`docs/working/research-2026-12-25-post-hoc-review-slim-global.md:85`): same as Claim 3.
-- **Claim 19b** (`docs/working/research-2026-12-25-post-hoc-review-slim-global.md:129`): three remaining hits do name a mode or the debugging defaults; all resolve.
+- **Claim 8** (`docs/working/research-2026-12-25-post-hoc-review-slim-global.md:18`): the first pass's fact-check report is no longer in `docs/reviews/`; say that it is at a8557a03.
+- **Claim 13** (`docs/working/research-2026-12-25-post-hoc-review-slim-global.md:41-43`): F2 changes line 397 but not `:252` or `:440`, which also say to merge each open PR's head; add both.
 
 ### Unverifiable
 
-None.
+- **Claim 26b** (`docs/working/research-2026-12-25-post-hoc-review-slim-global.md:191`): needs a rerun of `test/scripts/health-check.bats`, which the brief ruled out; the author's log agrees with the claim.
 
 ## Goal-Alignment Note
 
 - Success criterion: a report in the skill's format at the output path given to you, with a verdict, evidence and Scope line per claim.
-- Answered: all seven groups of claims. Nothing contradicts "nothing has to be fixed before the next image install".
-- Out of scope: the 26 KB cut itself, and the owner's choices in Q-543 to Q-545. `test/scripts/health-check.bats` was counted, not run.
-- Escalate: Claims 11, 13b and 16a change words that a later brief would copy, so correct them before the report is used. Claim 17 matters if anyone relaxes the branch-deletion lines.
-- Decisions I made: captured output stays in the scratch directory, since the brief allows one file in the repository. `docs/reviews/hallucination-patterns.md` was not touched; no claim was fabricated.
+- Answered: all eight checks in the brief; nothing contradicts "nothing has to be fixed before the next image install", and no pointer is broken.
+- Out of scope: the 26 KB cut, the owner's choices in Q-543 to Q-545, a rerun of the health-check suite, a run against GitHub.
+- Escalate: nothing.
+- Decisions I made: command output stays in the scratch directory, since the brief allows one file in the repository; the test sentence is split, because 67 of its 94 tests were not rerun.

@@ -15,7 +15,7 @@
 | a4c01bdb | The never line of `docs/dev-cycle.md` (the paths a build loop may not merge by itself), its test, and step 7 of `workflows/branch-strategy.md` |
 | ed887f00, c9669a5f | The merges. `guides/README.md` combined cleanly with befa95ff (the push-back line in the briefing guide), and `guides/sub-agent-briefing.md` came from befa95ff unchanged |
 
-How: one `/code-review` pass with one fact-check run (k=1), a security critic and an API-consistency critic. The performance critic was skipped, since the change is prose. The records are in `docs/reviews/`, under names ending in this brief's name. Of the files these commits changed, only `docs/roadmap.md` has changed on main since the merge [observed].
+How: one `/code-review` pass with one fact-check run (k=1), a security critic and an API-consistency critic. The performance critic was skipped, since the change is prose. The records are in `docs/reviews/`, under names ending in this brief's name, except that pass's fact-check report: it is at a8557a03, because later checks of this report replaced it. Of the files that 16608b6f and a4c01bdb changed, only `docs/roadmap.md` has changed on main since the merge [observed].
 
 ed887f00 also hand-edited `docs/decisions/log.md` and `docs/roadmap.md`, to record the owner's answers. Row 98 states Q-543, Q-544 and Q-545 correctly [observed]. c9669a5f added nothing of its own.
 
@@ -29,8 +29,8 @@ Severity is for a reader of this report; the rubric has the review's own tiers. 
 
 - **What happens:** `gh pr create --draft --base main --head dev-refresh-<YYYY-MM-DD>` has no title or body. With no terminal, as in an agent's shell, it exits 1 and creates nothing: "must provide `--title` and `--body` (or `--fill`) when not running interactively" [observed, gh 2.23.0, in a throwaway repo]. The `git push` on the line above has already run, so the branch is on the remote without a draft pull request.
 - **Why it matters:** that is the push the step itself, and Q-544 [1] (while the owner is away, push only for a draft pull request), say to ask about first. The failure is loud and an agent will usually retry with the flags, so the harm is small.
-- **Change line 334 to:** `gh pr create --draft --base main --head dev-refresh-<YYYY-MM-DD> --title "Integration refresh <YYYY-MM-DD>: do not merge" --body "<the PRs it merges>"`
-- **Add after the block:** "If the draft PR can't be created, push nothing more to the branch and tell the user it is on the remote without one."
+- **Change line 334 to:** `gh pr create --draft --base main --head dev-refresh-<YYYY-MM-DD> --title "Integration refresh <YYYY-MM-DD>: do not merge" --body "Merges #<a>, #<b> for inspection only."`
+- **Add after the block:** "Give PR numbers, not titles: the shell would run a backtick or `$(…)` in a title. If the draft PR can't be created, push nothing more to the branch and tell the user it is on the remote without one."
 
 ### F2. Medium: the next refresh picks up the last refresh's pull request
 
@@ -39,8 +39,8 @@ Severity is for a reader of this report; the rubric has the review's own tiers. 
 - **What happens:** step 1 takes every open pull request as the work to integrate, and `gh pr list --state open` includes drafts [inferred from its help text; not run, since this session has no GitHub login]. Step 7 now leaves one open, and nothing says to skip or close it. The next refresh would merge the old integration branch whole. In a local reproduction, a file from a closed pull request came back with no conflict [observed].
 - **Why it matters:** step 4 says the old branch is "reference *only*". `workflows/pr-prep.md:105` and `:500` send sessions to the same step. Nothing tells a person who approves pull requests in batches not to merge this one into `main`.
 - **Change line 237 to:** "Record the list, leaving out any `dev-refresh-*` PR: those are earlier refreshes, not work in flight. This is the set you are integrating."
-- **Change the start of line 397 to:** "Each PR head on the recorded list was merged in"
-- **Add to step 7:** "This PR is for reading only. Never merge it into `main`. Close it once `dev` is promoted, or when a later refresh replaces it."
+- **Change the start of line 397 to:** "Each PR head on the recorded list was merged in". Line 252 is then too wide as well: start it with "**3. Merge the head branch of each PR on the recorded list.**", and in `:440` change "merge each PR head" to "merge each recorded PR head"
+- **Add to step 7:** "This PR is for reading only. Never merge it into `main`. Once the refresh is promoted to `dev`, or a later refresh replaces it, ask the user whether to close it. Closing it does not include deleting its branch, which needs its own approval."
 
 ### F3. Low: other lines of the same workflow don't mention the draft pull request
 
@@ -59,15 +59,16 @@ Severity is for a reader of this report; the rubric has the review's own tiers. 
 
 ### F5. Low: "Opening a PR" doesn't say that only a draft goes without asking (older)
 
-`workflows/branch-strategy.md:94-99`, and the quick-reference row at `:434`: "push the feature branch and open a PR targeting main". Step 7 of the same file now states the limit, so silence here can read as permission. The global file still forbids it.
+`workflows/branch-strategy.md:94-99`: "push the feature branch and open a PR targeting main". The quick-reference row at `:434` says the same in fewer words. Step 7 of the same file now states the limit, so silence here can read as permission. The global file still forbids it.
 
-- **Add:** "In /away mode, open it as a draft, and push ordinary updates to it while it stays one; any other PR or push needs asking first (Operating Modes). In /active mode, ask before either."
+- **Change `:434` to:** "Push feature branch, PR targets main (/away: only a draft without asking; /active: ask first)"
+- **Add after the first sentence of `:94`:** "In /away mode, open it as a draft, and push ordinary updates to it while it stays one; any other PR or push needs asking first (Operating Modes). In /active mode, ask before either."
 
 ### F6. Low: pr-prep tells a session to push a rebased branch without saying it is a force-push (older)
 
 `workflows/pr-prep.md:314` and `guides/pr-prep-quick-ref.md:65`. Step 4 rebases a branch that step 2 already pushed. If that rewrites commits, only a force-push works, and it needs approval in either mode. The new global sentence says "even after a rebase", so the rule is clear there.
 
-- **Change `:314` to:** "If you opened a draft PR in step 2, push the rebased branch to trigger CI remotely. After a rebase that is a force-push, which needs the user's approval in either mode; until then, rely on the local checks above."
+- **Change `:314` to:** "If you opened a draft PR in step 2, push the rebased branch to trigger CI remotely. If the rebase rewrote commits, that is a force-push, which needs the user's approval in either mode; an ordinary push needs it in /active mode. Until you have it, rely on the local checks above."
 - **Change the quick reference to:** "Push to trigger remote CI if draft PR exists (a force-push after a rebase: ask first)"
 
 ### F7. Low: the setup guide names the wrong script path
@@ -185,6 +186,7 @@ Searched `docs/failure-patterns.md` for `dangling|gh-pr|branch-strategy|cross-re
 
 - No plan document: the brief is the plan, and its scope allows only this report, the brief's status line and the review records. No choice had three or more viable options, so divergent design was not run.
 - The critics ran although the fact-check had already found a blocking-tier item. The review skill allows skipping them then, because a later pass follows the fix. No fix follows here.
+- Three review passes, the most the loop allows: one on the merge, two on this report. The last pass's corrections to this report were not read by a further pass.
 
 ## Tests
 
@@ -216,7 +218,7 @@ Last verified: 2026-12-25
 
 Nothing here is fixed. The install does not need to wait, but it is what delivers the faulty step: the copy installed now has no `gh pr create` line. Two pieces of work to brief, both needing the owner's approval to merge:
 
-1. **Make the branch-strategy and pr-prep push steps match the push rule: F1, F2, F3, F5 and F6.** Files: `workflows/branch-strategy.md`, `workflows/pr-prep.md`, `guides/pr-prep-quick-ref.md`. The first two are on the never line. F1 and F2 are the reason to do it; the rest are one-line edits in the same files. Test: run the new `gh pr create` line in a throwaway repo with standard input closed, and see it get past the title and body check. F7 and F8 (`guides/cross-project-setup.md`, `guides/skill-trigger-guide.md`) are three wording fixes that can ride along, or go alone in a brief that merges itself.
+1. **Make the branch-strategy and pr-prep push steps match the push rule: F1, F2, F3, F5 and F6.** Files: `workflows/branch-strategy.md`, `workflows/pr-prep.md`, `guides/pr-prep-quick-ref.md`. The first two are on the never line. F1 and F2 are the reason to do it; the rest are one-line edits in the same files. Test: run the new `gh pr create` line in a throwaway repo with standard input closed, and see it get past the title and body check. F7 and F8 (`guides/cross-project-setup.md`, `guides/skill-trigger-guide.md`) are small wording fixes, the guide's own check at `:189` and `:207` included, that can ride along, or go alone in a brief that merges itself.
 2. **Add row 12 to the direct-answer sentence: F4.** One word in `global-instructions/CLAUDE.md`. It is not worth its own merge question; put it in the next change to that file.
 
 One pattern to watch for: a4c01bdb changed one sentence to match an owner's answer and left the summaries further down the same file as they were. A brief that applies an answer could ask for a search of the whole file for the changed step.

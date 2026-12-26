@@ -202,3 +202,18 @@ The change tightens the push rule as the owner chose and restores review over th
 - Answered: all three questions; nothing must be fixed before the next image install.
 - Out of scope: the cut itself, the owner's choices in Q-543 to Q-545, and hostile authors (constraint S1). Findings 2 to 4 are about older text that the brief asked me to compare.
 - Escalate: Findings 1 to 3 change `workflows/`, so they need the owner's review; whether a session may mark its draft PR ready in /away mode (Finding 4) is the owner's choice.
+
+---
+
+# Final pass: the report's proposed wording, at c8f8fc14
+
+A second security run read `docs/working/research-2026-12-25-post-hoc-review-slim-global.md` against "Operating Modes" and Q-544 [1]. This is a condensed record; line numbers are those of c8f8fc14.
+
+| # | Finding | Severity | Location | Confidence |
+|---|---|---|---|---|
+| 1 | F2's step 7 text said "Close it once `dev` is promoted" with no approval step. Updating a PR needs approval in /active mode, closing one is not on the /away list, and F3 says the PR stays open until the user says | Medium | `:43` | High on the contradiction |
+| 2 | F1's `--body "<the PRs it merges>"` invites PR titles into double quotes, where the shell runs a backtick or `$(…)`: a harmless test printed `#12 Fix RAN helper` | Medium | `:32` | High on the mechanism, Low on harm |
+| 3 | F5 names `workflows/branch-strategy.md:434` and gives no words for it | Informational | `:62-64` | High |
+| 4 | F6 names approval only for the force-push, not for an ordinary push in /active mode | Informational | `:70` | Medium |
+
+All four are fixed in the report. The other proposals agree with the approval rules, the "Operating Modes" table holds in every row, and no approval claim in the report is false in a way that would lead a reader to act without asking.

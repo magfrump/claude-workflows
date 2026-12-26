@@ -1,11 +1,12 @@
-Commit: 37cbd1b7
-Fact-check runs: 1, 3
+Commit: c8f8fc14
+Loop closed at c8f8fc14
+Fact-check runs: 1, 3, 3
 
 # Code Review Rubric
 
-**Scope:** `80541c27..c9669a5f`, limited to 16608b6f, a4c01bdb and the merge's own combination (pass 1: code already on main; its rows say what to change, and nothing is fixed on this branch), then this branch's report and records (pass 2, `git diff main...HEAD`) | **Reviewed:** 2026-12-25 | **Status: ✅ PASSES REVIEW** — single-sample review; absence of findings is not an attestation
+**Scope:** `80541c27..c9669a5f`, limited to 16608b6f, a4c01bdb and the merge's own combination (pass 1: code already on main; its rows say what to change, and nothing is fixed on this branch), then this branch's report and records (passes 2 and 3, `git diff main...HEAD`) | **Reviewed:** 2026-12-25 | **Status: ✅ PASSES REVIEW** — single-sample review; absence of findings is not an attestation
 
-F-numbers are the findings in `docs/working/research-2026-12-25-post-hoc-review-slim-global.md`. R1, A1 to A6 and C1 to C7 come from pass 1, whose fact-check report is at a8557a03 under the merged report's name; A7 to A17 come from pass 2. A `Split` row names follow-up unit 1 or 2 in that report's "For the dev cycle" section. The ready marker carries both units for the cycle to file on the roadmap, which this branch may not edit; until then they are tracked only there.
+F-numbers are the findings in `docs/working/research-2026-12-25-post-hoc-review-slim-global.md`. R1, A1 to A6, C1 to C7, the Confirmed Good rows and the composition check come from pass 1, whose fact-check report is at a8557a03 under the merged report's name; A7 to A17 come from pass 2, whose merged report is at 6c8bff74, and A18 to A26 and C8 from pass 3. The loop ended on exit 3 of the review-fix loop: the last pass's findings are fixed, and no pass read those fixes. A `Split` row names follow-up unit 1 or 2 in that report's "For the dev cycle" section. The ready marker carries both units for the cycle to file on the roadmap, which this branch may not edit; until then they are tracked only there.
 
 ---
 
@@ -38,6 +39,15 @@ F-numbers are the findings in `docs/working/research-2026-12-25-post-hoc-review-
 | A15 | Report: F8 missed the guide's own check, and that 16608b6f reworked the `code-simplifier` line | Docs | Mostly accurate | Pass 2 fact-check 23, 24 | for-author | — | ✅ Fixed in 6c8bff74 | — |
 | A16 | Report: the pointer tables missed three files that name a mode or the debugging defaults (all resolve) | Docs | Mostly accurate | Pass 2 fact-check 29 | for-author | — | ✅ Fixed in 6c8bff74 | — |
 | A17 | Report: the reason given for no plan document was wrong | Docs | Mostly accurate | Pass 2 fact-check 34 | for-author | — | ✅ Fixed in 6c8bff74 | — |
+| A18 | Report: F2 told a session to close the refresh PR without asking, which "Operating Modes" does not allow in /active mode and F3 contradicts | Approval rule | Medium | Pass 3 security 1 | for-author | — | ✅ Fixed after c8f8fc14, in the commit that closes the loop (not read by a further pass) | — |
+| A19 | Report: F1's `--body` placeholder invited PR titles into a double-quoted shell string | Shell safety | Medium | Pass 3 security 2 | for-author | — | ✅ Fixed after c8f8fc14, in the commit that closes the loop (not read by a further pass) | — |
+| A20 | Report: F2 said to close the PR "once `dev` is promoted"; the refresh is promoted to `dev` | Docs | Mostly accurate | Pass 3 fact-check 15 | for-author | — | ✅ Fixed after c8f8fc14, in the commit that closes the loop (not read by a further pass) | — |
+| A21 | Report: F2 left `workflows/branch-strategy.md:252` and `:440` saying every PR head is merged | Docs | Mostly accurate | Pass 3 fact-check 14 | for-author | — | ✅ Fixed after c8f8fc14, in the commit that closes the loop (not read by a further pass) | — |
+| A22 | Report: the k=1 fact-check report was said to be in `docs/reviews/`; it is only at a8557a03 | Docs | Stale | Pass 3 fact-check 9 | for-author | — | ✅ Fixed after c8f8fc14, in the commit that closes the loop (not read by a further pass) | — |
+| A23 | Report: "these commits" took in the merge, which also brought in `skills/dev-cycle/SKILL.md`, changed since | Docs | Mostly accurate | Pass 3 fact-check 10 | for-author | — | ✅ Fixed after c8f8fc14, in the commit that closes the loop (not read by a further pass) | — |
+| A24 | Report: F5 quoted `:94` for `:434` too, and gave no words for that row | Docs | Mostly accurate | Pass 3 fact-check 19 + security 3 | for-author | — | ✅ Fixed after c8f8fc14, in the commit that closes the loop (not read by a further pass) | — |
+| A25 | Report: F7 and F8 counted as three fixes; the guide's own check makes four | Docs | Mostly accurate | Pass 3 fact-check 32 | for-author | — | ✅ Fixed after c8f8fc14, in the commit that closes the loop (not read by a further pass) | — |
+| A26 | Rubric: the Confirmed Good rows and composition check also use pass 1's claim numbers | Docs | Mostly accurate | Pass 3 fact-check 1 | for-author | — | ✅ Fixed after c8f8fc14, in the commit that closes the loop (not read by a further pass) | — |
 
 ---
 
@@ -52,6 +62,7 @@ F-numbers are the findings in `docs/working/research-2026-12-25-post-hoc-review-
 | C5 | No text says whether a session may mark its draft PR ready in /away mode (`workflows/pr-prep.md:440`) | security 4 | Informational | for-orchestrator-synthesis | — | 🟢 Open |
 | C6 | "Most subagents" load the global file: no repo file records which (`global-instructions/CLAUDE.md:3`) | Fact-check 6 | Unverifiable | for-orchestrator-synthesis | — | 🟢 Open |
 | C7 | 16608b6f says the affected suites were rerun; no log is named. They pass on this tree | Fact-check 19b | Unverifiable | for-orchestrator-synthesis | — | 🟢 Open |
+| C8 | Report: F6's words for `workflows/pr-prep.md:314` named approval only for the force-push, not for an ordinary push in /active mode | Pass 3 security 4 | Informational | for-author | — | ✅ Fixed after c8f8fc14 |
 
 ---
 
@@ -82,7 +93,7 @@ All findings' evidence resolved.
 
 | Critic | Reason | Signal |
 |---|---|---|
-| security-reviewer, api-consistency-reviewer (pass 2 only) | The diff is a report and its records; both critics read the code it reports on in pass 1 | `git diff --stat main...HEAD`: five files under `docs/` |
+| security-reviewer (pass 2 only), api-consistency-reviewer (passes 2 and 3) | The diff is a report and its records; both critics read the code it reports on in pass 1 | `git diff --stat main...HEAD`: only files under `docs/` |
 | performance-reviewer | Prose, one settings value and one test string; no logic, loop or query | `git show --stat` of 16608b6f and a4c01bdb |
 
 ---
