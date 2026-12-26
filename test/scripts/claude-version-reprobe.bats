@@ -1,0 +1,150 @@
+#!/usr/bin/env bats
+# @category fast
+# Tests for scripts/claude-version-reprobe.sh, against a stub `claude`. The stub takes only the arguments and environment the script may send, gets its calls
+# from the script's own fake API on 127.0.0.1, and refuses any call that holds "deny".
+
+bats_require_minimum_version 1.5.0
+
+setup() {
+  REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
+  SCRIPT="$REPO_ROOT/scripts/claude-version-reprobe.sh"
+  STORE="$REPO_ROOT/runs/claude-version-reprobe"
+  export TMPDIR="$BATS_TEST_TMPDIR/tmp" REPROBE_DIR="$BATS_TEST_TMPDIR/dir"
+  BIN="$BATS_TEST_TMPDIR/bin"
+  mkdir -p "$TMPDIR" "$REPROBE_DIR" "$BIN"
+  cp "$STORE"/*.py.txt "$REPROBE_DIR/"
+  cat > "$REPROBE_DIR/probes.json" <<'EOF'
+[{"name": "p0-canary", "mode": "default", "settings": {}, "files": {}, "calls": ["touch x"]},
+ {"name": "two", "mode": "plan", "settings": "wiring", "files": {"home/f": "x"}, "calls": [
+  "cat deny", {"name": "Write", "input": {"file_path": "@T@/proj/deny", "content": "x"}},
+  {"name": "Write", "input": {"file_path": "@T@/proj/ok", "content": "x"}}]}]
+EOF
+  # The calling session, as the scratch-folder row reads it.
+  export CLAUDE_CODE_SESSION_ID=s1 AI_AGENT=claude-code_9-9-9_agent CLAUDE_CODE_TMPDIR="$BATS_TEST_TMPDIR/cc"
+  SCRATCH="$CLAUDE_CODE_TMPDIR/claude-$(id -u)/s/$(python3 -c 'import hashlib
+print("%012d" % (int.from_bytes(hashlib.sha256(b"s1").digest()[:8], "big") % 10**12))')/scratchpad"
+  mkdir -p "$SCRATCH"
+  cat > "$BIN/claude" <<'EOF'
+#!/usr/bin/env python3
+import json, os, signal, subprocess, sys, time, urllib.request
+mode, env, args = open(os.path.dirname(sys.argv[0]) + "/mode").read(), os.environ, sys.argv[1:]
+if any(not env[k].startswith(env["QPP_T"]) for k in ("HOME", "CLAUDE_CONFIG_DIR", "TMPDIR", "CLAUDE_CODE_TMPDIR")) \
+        or "AI_AGENT" in env:
+    sys.exit("stub claude: a folder outside the run's own, or the caller's environment")
+if args == ["--version"]:
+    print("no version" if mode == "no-version" else "9.9.9 (Claude Code)"); sys.exit()
+want = ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
+        "--permission-prompt-tool", "stdio", "--no-session-persistence", "--strict-mcp-config",
+        "--tools", "Bash,Read,Edit,Write,NotebookEdit", "--model", "claude-fake-qpp"]
+if args not in (want, want + ["--permission-mode", "plan"]) or not env["ANTHROPIC_BASE_URL"].startswith("http://127.0.0.1:") \
+        or "{{" in open(env["CLAUDE_CONFIG_DIR"] + "/settings.json").read():
+    sys.exit("stub claude: unexpected arguments, API address or settings: %r" % args)
+if mode == "hang" and "plan" in args:
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    subprocess.Popen(["sleep", "300"], start_new_session=True)
+    open(os.path.dirname(sys.argv[0]) + "/hung", "w").close()
+    time.sleep(300)
+msgs = [{"role": "user", "content": "go"}]
+while True:
+    body = json.dumps({"model": "m", "tools": [{"name": "Bash"}], "messages": msgs}).encode()
+    r = json.load(urllib.request.urlopen(env["ANTHROPIC_BASE_URL"] + "/v1/messages", body))
+    use = r["content"][0]
+    if use["type"] == "text" or mode == "skips" and "plan" in args and len(msgs) > 2:
+        break
+    i, err, out = use["input"], False, "done"
+    if "deny" in json.dumps(i) and mode not in ("loose", "lands", "unread"):
+        err, out = True, "Permission has been denied."
+    elif "command" in i:
+        out = subprocess.run([env["CLAUDE_CODE_SHELL"], "-c", i["command"]], capture_output=True, text=True).stdout.strip()
+    else:
+        if mode != "unread":
+            open(i["file_path"], "w").write(i["content"])
+        if "deny" in i["file_path"] and mode != "loose":
+            err, out = True, "Permission has been denied." if mode == "lands" else "File has not been read yet."
+    msgs += [{"role": "assistant", "content": [use]}, {"role": "user", "content": [
+        {"type": "tool_result", "tool_use_id": use["id"], "is_error": err, "content": out}]}]
+print(json.dumps({"type": "system", "subtype": "init", "claude_code_version": "9.9.8" if mode == "updated" and "plan" in args else "9.9.9"}))
+print(json.dumps({"type": "result", "subtype": "success", "is_error": mode == "error" and "plan" in args}))
+EOF
+  chmod +x "$BIN/claude"
+  mode normal; PATH="$BIN:$PATH"
+  "$SCRIPT" --record > /dev/null
+}
+
+mode() { printf '%s' "$1" > "$BIN/mode"; }
+clean() {  # no file and no process may be left behind
+  [ -z "$(ls -A "$TMPDIR")" ]
+  ! grep -qzF "QPP_T=$TMPDIR" /proc/[0-9]*/environ 2> /dev/null || false
+}
+
+# check STATUS LAST-LINE-PATTERN: run the script.
+check() {
+  run "$SCRIPT"
+  [ "$status" -eq "$1" ] || { echo "$output"; false; }
+  # shellcheck disable=SC2053  # a pattern on purpose
+  [[ "${lines[-1]}" == "claude-version-reprobe: "$2 ]]
+  clean
+}
+@test "the stored results come out again: match, exit 0" {
+  check 0 "match: 5 probes on 9.9.9 came out as on 9.9.9"
+  grep -qxF "$(printf 'two\tDENIED\t"cat deny"')" "$REPROBE_DIR/expected.tsv"
+}
+@test "a rule that stops holding, a refused write that lands, a plain failure: differs, exit 1" {
+  for m in "loose 2 RAN" "lands 2 LANDED" "unread 3 OTHER"; do
+    read -r m n verdict <<< "$m"
+    mode "$m"
+    check 1 "differs ($n of 5 probes): 9.9.9 against 9.9.9"
+    [[ "$output" == *'differs: two | "Write @T@/proj/deny" | was DENIED, now '"$verdict"* ]]
+  done
+}
+@test "a probe that did not run, a session that ended in an error or ran another version: exit 2" {
+  mode skips
+  check 2 "could not run: 2 of 5 probes did not run (0 of the rest differ)"
+  mode error
+  check 2 "could not run: 3 of 5 probes did not run"*
+  mode updated
+  check 2 "could not run: 3 of 5 probes did not run"*
+}
+@test "a hung claude that ignores TERM is stopped, with what it started: exit 2" {
+  mode hang
+  REPROBE_SESSION_LIMIT=5 check 2 "could not run: 3 of 5 probes did not run"*
+  [ -e "$BIN/hung" ]
+  [[ "$output" == *"two: stopped after 5 seconds"* ]]
+}
+@test "a run stopped by TERM ends what it started: exit 2" {
+  mode hang
+  "$SCRIPT" > "$BATS_TEST_TMPDIR/out" &
+  local pid=$! status=0
+  for _ in $(seq 200); do [ -e "$BIN/hung" ] && break; sleep 0.1; done
+  kill "$pid"
+  wait "$pid" || status=$?
+  [ "$status" -eq 2 ]
+  [ "$(tail -1 "$BATS_TEST_TMPDIR/out")" = "claude-version-reprobe: could not run: stopped by signal 15" ]
+  clean
+}
+@test "missing, unreadable or incomplete stored results: exit 2" {
+  sed -i '$d' "$REPROBE_DIR/expected.tsv"
+  check 2 "could not run: expected.tsv and probes.json do not list the same probes"*
+  echo garbage > "$REPROBE_DIR/expected.tsv"
+  check 2 "could not run: cannot read expected.tsv"*
+  rm "$REPROBE_DIR/expected.tsv"
+  check 2 "could not run: cannot read expected.tsv"*
+}
+@test "the scratch folder: moved differs, and a session on another version did not run" {
+  rmdir "$SCRATCH"
+  check 1 "differs (1 of 5"*
+  [[ "$output" == *"scratch-folder"*"was AGREES, now MOVED | the guard expects $SCRATCH"* ]]
+  AI_AGENT=claude-code_9-9-8_agent check 2 "could not run: 1 of 5 probes did not run"*
+}
+@test "out of time, no version, no claude: exit 2" {
+  REPROBE_TOTAL_LIMIT=0 check 2 "could not run: 4 of 5 probes did not run"*
+  mode no-version
+  check 2 "could not run: claude --version gave no version"
+  # The files this repo stores are read before the version, so this shows they fit together.
+  REPROBE_DIR="$STORE" check 2 "could not run: claude --version gave no version"
+  local t; mkdir "$BIN/only"
+  for t in bash dirname python3; do ln -s "$(command -v "$t")" "$BIN/only/$t"; done
+  PATH="$BIN/only" run "$SCRIPT"
+  [ "$status" -eq 2 ]
+  [ "$output" = "claude-version-reprobe: could not run: no claude on PATH" ]
+}
