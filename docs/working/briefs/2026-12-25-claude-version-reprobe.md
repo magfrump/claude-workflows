@@ -45,3 +45,5 @@ Do not name a skill or instruction file, or a path below a `.claude` folder, in 
 - Making the dev-cycle skill run the script by itself: the watch does that.
 - Fetching or searching the web, by you or any agent you start, the changelog included.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`.
+
+Dispatched: 1
