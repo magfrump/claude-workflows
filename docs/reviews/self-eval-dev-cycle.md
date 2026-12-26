@@ -1,11 +1,13 @@
 # Self-Evaluation: dev-cycle
 
-**Target:** `skills/dev-cycle/SKILL.md` | **Type:** Skill | **Evaluated:** 2026-11-26
+**Commit:** a0bbdf4a
+
+**Target:** `skills/dev-cycle/SKILL.md` | **Type:** Skill | **Evaluated:** 2026-12-25
 **Evaluator:** Automated (self-eval skill) — human review required for flagged dimensions
 
-One agent (opus) ran this on branch `feat/dev-cycle-owner-facing-fixes` at commit fecbf318 and returned it as a message; the build loop saved it here. Saved as returned but for three things: one line under "Clean" (the agent wrote that the listing grep "returns only open-watch asks"; the same pass's fact-check showed it prints closed watches' asks too, so the line says what the test shows), two long quotes shortened, and the agent's closing note left out. It replaces the report run at b240972f (in history at d6a45169). The file was 1,247 lines at fecbf318. Against main, the branch then added 103 lines and removed 10. The branch's one new bats case, run alone under `timeout 300`, passed.
+One agent (opus) ran this and returned it as a message; the build loop saved it here as returned, but for this paragraph, the `Commit:` line and the agent's closing note about where to save it. It replaces the report of 2026-11-26 (in history). What followed: items 1 to 6 under "What this branch changed" are fixed in the commit that saves this file, with the first review pass's findings (`docs/reviews/code-review-rubric-2026-12-25-loop-wrong-brief-stop.md`). Item 7 (density) is deferred, with a row in `docs/reviews/override-log.md`. Line numbers are at a0bbdf4a.
 
-What followed this report: the five items under "What this branch changed" were triaged with the review pass that ran beside it (iteration 4 in `docs/reviews/code-review-rubric-2026-11-25-dev-cycle-owner-facing-fixes.md`). Item 1 is fixed in the commit that saves this file (the sentence names a slug and bounds the paste further; rubric rows R1, A33 to A35). Items 2, 3 and 5 were declined, each with a row in `docs/reviews/override-log.md` (rubric C79 to C81). Item 4 asks for nothing. Line numbers below are the report's own, at fecbf318.
+Run on branch `feat/loop-wrong-brief-stop` at a0bbdf4a. The file is 1,637 lines and 23,417 words; the previous report (2026-11-26, at fecbf318) scored it at 1,247 lines. Against main, this branch adds 40 lines to the skill and removes 7. I ran the branch's two new bats cases under `timeout 500`, and both passed. I did not run the full suite, or the new cases against the old text. All five scores are the same as in the previous report.
 
 ---
 
@@ -13,11 +15,11 @@ What followed this report: the five items under "What this branch changed" were 
 
 | Dimension | Score | Justification |
 |---|---|---|
-| Testability investment | Weak | The output is an agent working through a 1,247-line, 10-step process across iterations, sessions and build loops. Most tests of SKILL.md check that text is present (`test/scripts/build-loop-orchestrator.bats` has 57 cases, `test/scripts/dev-cycle.bats` has 108) or that the gate scripts behave correctly. A few lines can be run for real: the release paste, this branch's watching.md grep and its grep/xargs filter. Whether an agent applies a given rule correctly shows only in a real run. |
-| Trigger clarity | Strong | The description names distinct phrases ("run the dev cycle", "maintenance pass", "what should we work on next", "update the roadmap") and excludes pr-prep. It is row 12 of the global decision tree. The only fuzzy edge is "maintenance pass" against tech-debt-triage. |
-| Overlap and redundancy | Adequate | No other skill runs the outer loop (roadmap, triggers, collect, dispatch). It touches parallel-worktrees and branch-strategy (parallel build branches) and pr-prep (landing). It hands landing to `scripts/build-loop.sh` and code fixes to pr-prep, so its role in the pipeline is different. |
-| Test coverage | Strong | 6 test files cite `skills/dev-cycle/SKILL.md` directly. There are 30 cycle records under `docs/working/cycles/` (through `cycle-2026-11-25.md`), and `git log -i --oneline --grep=dev-cycle` counts 1,468 commits at fecbf318. `docs/reviews/` holds 9 code-review rubrics for dev-cycle units plus a code-fact-check, a security review, a performance review and an API-consistency review. |
-| Pipeline readiness | Strong | It works on its own and repeats under `/loop /dev-cycle`. The pipeline it orchestrates exists: `scripts/build-loop.sh`, `d6.sh`, `dev-cycle.sh` and `questions.sh` in the image, plus pr-prep and constraints-builder. `workflows/pr-prep.md`, `workflows/codebase-onboarding.md`, `workflows/review-fix-loop.md` and `skills/constraints-builder/` reference it. It has no `requires` block. |
+| Testability investment | Weak | The output is an agent working through a 1,637-line process across iterations and sessions. Most tests can only pin text or exercise the gate scripts. This branch's test does run the rewrite and drop edits through `--cycle-diff`, `--prompt` and `--status`, but whether the cycle judges a loop's claim correctly shows only in a real run. |
+| Trigger clarity | Strong | The description is unchanged. It has four concrete phrases, an exclusion for `pr-prep`, and row 12 of the global decision tree. The new branch inside step 7 also has an exact trigger: REASON starts `brief looks wrong:`, and the test checks that opening on both the prompt and skill side. |
+| Overlap and redundancy | Adequate | No other skill runs the outer loop. It borders on `pr-prep`, `parallel-worktrees` and `branch-strategy`, but plays a different role. The new handling reuses the auto send-back item, step 6's close and the `stopped` entry, so it adds no parallel mechanism. |
+| Test coverage | Strong | `build-loop-orchestrator.bats` (79 cases), `dev-cycle.bats` (117) and `build-loop-dispatch.bats` (19) cover the skill and its scripts. Real use is recorded in `docs/working/cycles/` (46 entries) and 13 dev-cycle code-review rubrics. The new path has no real use yet: no commit subject in any branch contains `brief looks wrong:`. |
+| Pipeline readiness | Strong | It works alone and under `/loop /dev-cycle`. The pipeline it orchestrates exists (`build-loop.sh`, `d6.sh`, `dev-cycle.sh`, `questions.sh`, `pr-prep`), and the prompt half of the new contract ships in the same branch. It has no `requires` block. |
 
 ---
 
@@ -25,105 +27,95 @@ What followed this report: the five items under "What this branch changed" were 
 
 ### Counterfactual Gap
 
-- **What the tool does:** It runs one iteration of the repo's outer loop:
-  1. Start a worktree and read the digest.
-  2. Run the health check, cleanup and migrations.
-  3. Check revisit triggers, watches, claims and whether a deep audit is due.
-  4. Brainstorm if one is due, then update the roadmap.
-  5. Collect build-loop results through the gate, write build briefs (now with riders attached), record and land.
-  6. Dispatch build loops.
-
-  Hundreds of past rulings are written into it as rules (log rows, Q-IDs, F-numbers). They say how to read each script output, what is filed where, and, as of this branch, what each owner-facing entry must say: how a unit was reviewed, and what waits for a release.
-- **What generic prompting achieves:** "Do a maintenance pass and plan next work" would produce a roadmap edit and perhaps a test run. It would leave out almost everything that makes the skill worth having:
-  - the gate's output contracts
-  - the three homes for asks
-  - what counts as a stop
-  - the `Main at:` anchoring
-  - the rules for host pastes
-  - the rules for reading answers
-  - this branch's additions: wording each `rubric` line into "How it was reviewed", and the single list of what waits for a release
-- **What built-in tools cover:** `/loop` and the Agent tool provide scheduling and dispatch only.
+- **What the tool does:** It runs one iteration of the outer loop: digest, health, triggers, watches, claims, roadmap, collect, brief, land, dispatch. This branch adds one judgment to collect. When a loop says its brief rests on something false, the cycle checks the claim itself. It then rewrites the brief, drops it or sends it back, and asks the owner only when one of their decisions is in doubt.
+- **What generic prompting achieves:** A roadmap edit and perhaps a test run. For a disputed brief, an unguided agent would probably either believe the loop or ask the owner. The skill adds these:
+  - a check against the default branch, "never on the loop's word"
+  - a default of "does not hold" when evidence is missing
+  - a dispatch count that keeps running
+  - a ban on loosening `Policy:`
+- **What built-in tools cover:** `/loop` and the Agent tool cover scheduling and dispatch only.
 - **Questions for the reviewer:**
-  - How much of the value comes from past fixes written down (consistency), and how much from moves an agent would not think of?
-  - At 1,247 lines, does an agent apply a rule buried deep in the file (step 0.1's release-ask paragraph, step 7's sub-paragraphs) as reliably as one near the top?
-  - Is the gap largest on full cycles that include a merge or a release entry, which is where this branch's additions apply?
+  - How often has a loop built a brief that was wrong? The motive is your suggestion plus a gap in the prompt. The brief cites no past case.
+  - Is the value mostly in consistency (settling these the same way each time), or in getting loops to speak up at all? The second depends on the prompt, not on this skill.
 
 ### User-Specific Fit
 
-- **Triggering situations:** a continuous `/loop /dev-cycle` session; "what should we work on next"; roadmap updates; collecting and landing build loops in the owner's repos.
+- **Triggering situations:** Continuous `/loop /dev-cycle` sessions, "what should we work on next", roadmap updates, and collecting and landing loops. The new path fires only on a wrong-brief stop, or on a ready marker that names a wrong criterion.
 - **Questions for the reviewer:**
-  - It runs several times a day (three records in the last three days). Is that frequency holding or growing?
-  - This branch exists so the owner stops learning four things late: a merge retried in silence, how a unit was reviewed, what waits for a release, and riders passed over. Do the new lines in merge and release entries actually reach you, or do they make entries you already skim longer?
-  - Do you read the "How it was reviewed" line, or is the gate's verdict enough for you?
+  - The cycle runs daily (records for 12-23, 12-24 and 12-25). Is a wrong brief common enough to justify about 390 more words read on every iteration?
+  - The change is meant to save you `stopped` entries. Would you rather see each rewritten brief in the final message, as built, or only in the record?
 
 ### Failure Mode Gracefulness
 
-- **Output structure:** Cycle records with fixed line templates (the `8. briefs:` line is fingerprinted, and the branch's test pins it as unchanged), questions and watching entries that `questions.sh check` validates, and gate outputs quoted verbatim. Failures that break a template or a gate are easy to see.
+- **Output structure:** The `7.` line gives the claim, the finding and the outcome. The rewrite is a diff in the chore commit, and the final message lists each case. `--cycle-diff` checks the shape of what lands, not whether the judgment was right.
 - **Potential silent failures:**
-  - An agent writes a "How it was reviewed" line that reads plausibly but misstates a `rubric` line. The rule is "plain words and nothing else", and nothing checks the wording against the gate output.
-  - An agent misses a release ask because a step that deferred something wrote it into a plan or record instead of a watch line. The rule forbids this, but nothing enforces it.
-  - A rider is attached when it should not be, or left in Ideas when it should be attached. The four tests (a)-(d) depend on the Idea describing itself.
-  - The hand-written `you: terminal` entry for a merge refused by files in the main checkout. Its paste now has no tested shape (see "What this branch changed").
-- **Pipeline mitigations:**
-  - The gate (`build-loop.sh --merge`/`--check`) decides every merge, so a bad entry line changes no verdict.
-  - `questions.sh check` catches malformed entries.
-  - The owner reviews the release paste, and the paste refuses to run when its checks fail.
-  - The "How it was reviewed" line is explicitly a quote of the record: it "changes no verdict and adds no check".
+  - The cycle repeats the loop's misreading and rewrites or drops a sound brief. The research doc accepts this risk.
+  - A true claim that the cycle cannot verify is sent back as "unchanged: build it" (finding 2 below).
+  - An owner decision is dropped without asking, because two outcomes match and the text does not rank them (finding 1).
+- **Pipeline mitigations:** No path in the new bullet merges. The dispatch cap of 4 bounds disagreement, and a rewritten brief still goes through the merge gate under its unchanged or stricter policy. The final message is the only point where a person sees a wrong judgment.
 - **Questions for the reviewer:**
-  - Have you seen a cycle entry that misreported the gate's review state?
-  - Is a host paste written by hand, with no shape rules, acceptable until the planned script lands?
-  - Is the ratio of detectable to silent failures acceptable, given that most of this branch's additions are prose an agent applies with no checker?
+  - Would you notice a wrongly dropped brief from one line in a long final message?
+  - Is sending an uncheckable claim back to be built the right default, or should it reach you sooner than the cap does?
 
 ### Condition for Value
 
-- **Stated or inferred conditions:**
-  - The build-loop gate scripts exist in the image and on main.
-  - The owner reads the entries.
-  - The repo uses `docs/working/watching.md` and the roadmap's Ideas section.
-  - The image and release process exists (`image-lag` entries).
+- **Stated or inferred conditions:** Loops use the stop honestly and sparingly. They commit evidence the cycle can check. The image carries both the new prompt and the new skill text.
 - **Automated findings:**
-  - `scripts/build-loop.sh`: EXISTS. It still prints both refusal lines the new sentence quotes, which the test checks.
-  - `scripts/lib/rubric-check.sh`: EXISTS. It prints six kinds of `rubric` line, and every one has a wording in "How it was reviewed", which the test checks.
-  - `docs/working/watching.md` with a `## Closed` heading: assumed by the grep, which the test exercises on a fixture.
-  - Roadmap Ideas: EXIST (`docs/roadmap.md`).
+  - Prompt text and exact opening: EXISTS in `scripts/build-loop.sh`, pinned by a test.
+  - Gate support for the prescribed edits: EXISTS. The new test passes a rewrite and a drop through `--cycle-diff`.
+  - Checkable evidence: PARTLY MET. The prompt accepts "command output", while the skill's Rules limit which commands the cycle may run (finding 2).
+  - In use today: NOT YET. It takes effect after the next image release.
 - **Questions for the reviewer:**
-  - Are the conditions met in all four owner repos, or only in this one? For example, do the others have a watching.md?
-  - The move-aside mechanism is meant to return as a tested script in its own unit. Is that unit on the roadmap with a trigger, or is it inventory?
+  - The research doc predicts that no such stop in the first two months will reach you unless it quotes one of your decisions. Is anything set to check that prediction?
+  - If no loop uses the stop in that time, would you remove it?
 
 ---
 
 ## Key Questions
 
-1. **The skill keeps growing by encoding fixes.** This branch adds about 100 lines. Most are single sentences of 60 to 120 words with nested conditions (the xargs rule, the release-ask close, "How it was reviewed"). At what length or density does an agent's adherence to one rule start to fall, and how would you notice?
-2. **Item 1 trades a tested mechanism for a sentence an agent carries out by hand.** The owner chose this (Q-380 [3]), and it avoids three rounds of amber findings. But the sentence asks the cycle to write a host paste with none of the shape rules the release paste has. Is that acceptable until the planned script exists, and what would bring that unit forward?
-3. **The release-ask list has no rule for retiring an answered ask.** An ask whose answer was recorded keeps its `At the next release:` line until step 3 closes the whole watch. Should a sent-back line retire its ask, so the next release entry does not ask the owner again?
+1. **The outcomes overlap where it matters most.** A claim can hold, leave work to do, and also put your decision in doubt. The text lists these as separate outcomes without saying which wins, and at the dispatch cap the literal reading is "drop". Should the owner-decision test come first?
+2. **"Cannot check" is treated as "false".** This protects against loosening a brief on a loop's word, but it also tells a loop that is right to build something useless. Is the cost, up to the remaining dispatches, acceptable?
+3. **The skill has grown 31% in a month, from 1,247 to 1,637 lines.** It now carries a procedure for re-reading itself after a summary. At what size should step 7 move to a file read only when needed, and what would show that agents are missing rules?
 
 ---
 
-## What this branch changed
+## What this branch changed (for the caller; not part of the report template)
 
-These are the weak points in the branch's own changes to the skill, in order of weight. All line numbers are from `skills/dev-cycle/SKILL.md` at fecbf318.
+Line numbers are from the worktree's `skills/dev-cycle/SKILL.md` at a0bbdf4a. I found these by reading; none was reproduced in a live cycle. They are in order of weight.
 
-1. **The hand-filed main-checkout entry has no shape for its paste, and nothing to find an open entry by.** `skills/dev-cycle/SKILL.md:908-914`: "the cycle files by hand one `you: terminal` entry that names each refused path as the gate printed it and each brief that waits, its one paste moving those files aside, deleting nothing and moving nothing git tracks, an open such entry being rewritten only when it does not yet name them, and never joined by a second."
-   - **The paste.** The gate prints paths through `showpath`, which prints `?` for any path it does not consider safe (`scripts/build-loop.sh:1408`). A hand-written `mv` built from "each refused path as the gate printed it" could therefore hold a literal `?`, which is a glob in the owner's shell. The sentence also does not say where the paste runs (which checkout), and requires no quoting and no `--`. The release paste at :293-302 spells all of this out.
-   - **Finding an open entry.** The test asserts the entry has no slug (`main-checkout-files` must be absent). So "an open such entry ... never joined by a second" must be found by reading entry text, with no stated key.
-   - **Why it is still accepted.** This follows from the owner's Q-380 [3] answer, and the sentence is explicitly an interim until a tested script lands. It is worth one more clause: quote each path, add `--`, name the main checkout as the directory, and say that a `?` path is named in the entry but left out of the paste.
-2. **An answered release ask is never retired, so it can be asked again.** `skills/dev-cycle/SKILL.md:336-343`: "is written into that ask's watch as a line `- **YYYY-MM-DD, sent back at the release of image C:** TEXT` ... for step 3 to close by the watch's own criterion; an ask nothing answers stays in its watch for the next release entry ... The close adds nothing else to the entry, and no new entry asks again."
-   - The `- **At the next release:** ASK` line stays after the sent-back line is written. So if step 3 does not close the watch (its criterion is not yet met), the next `image-lag` entry lists the same ask again.
-   - Suggested fix: the sent-back line replaces its ask's `At the next release:` line, or the grep skips an ask that is followed by a sent-back line.
-3. **The xargs rule is one 120-word sentence in the Rules, and it relies on a referent from another paragraph.** `skills/dev-cycle/SKILL.md:214-224`: "A list of names a command printed for a `dev-cycle.sh` check mode (step 1's merged branches, say) needs no shell array, ... run the d6 line with `xargs -r` before `bash` and `MODE < FILE` in place of `ARG...`."
-   - The behaviour is right, and it is tested: the filter, the empty file, and exits 123, 124 and 123-for-127.
-   - But "the d6 line" points to text elsewhere in the Rules, and one sentence carries five clauses with parentheticals inside them. Splitting it into a template line plus one sentence on exit codes would make it easier to follow. This is a legibility point, not a correctness one.
-4. **"How it was reviewed" is checked for coverage but not for correct application.** `skills/dev-cycle/SKILL.md:890-906`: "WHAT being the gate's `rubric` lines in plain words and nothing else, a clause for each line it printed."
-   - The test proves that every kind of `rubric` line has a wording. It does not, and cannot, prove that an agent's line matches the gate output.
-   - This is acceptable because the line "changes no verdict and adds no check". It is the branch's main silent-failure surface, and the line needs a reviewer to read it against the quoted `rubric` lines just above it in the record.
-5. **The rider return depends on a search whose command is not named.** `skills/dev-cycle/SKILL.md:720-723`: "a rider its line names that the loop's research doc (`docs/working/research-STEM.md`, through `--check-path`) says was left out, on a line starting `Rider left out:` (a search for that, not a read of the doc)".
-   - `--check-path` only clears the path for opening. The search itself is left to the agent. This is minor: a `grep -n '^Rider left out:'` in the text would make it concrete.
+1. **The four outcomes are not exclusive, and no precedence is given.** Step 7, the `brief looks wrong:` bullet (starts at :961).
+   - "It holds and puts an owner decision in doubt" is also true whenever "It holds and work is left" or "It holds and no work is left, or DISPATCHED is 4" is true. The bullet says only "which of these followed".
+   - An agent working top to bottom can rewrite a brief that carries out an owner decision, or drop it at DISPATCHED 4, before reaching the owner case. That defeats the exception the brief asks for in criterion 3.
+   - **Fix:** put the owner case first among the "holds" outcomes, or add "this case comes before the two above". Also say what happens to it at DISPATCHED 4, where its [1] cannot start another run.
 
-Clean, one line each:
-- The step 6 re-stage rider (:731-733) is clear and tested.
-- The fallback-wakeup rider (:1239-1241) is clear and tested.
-- The rider tests (a)-(d) and the "record names the test it failed" rule (:1020-1034) are clear.
-- The release-ask listing grep (:324) was run on a fixture by the test; it prints each ask under its watch's heading, and the reader takes those above the `## Closed` line.
-- The `8.` record line is unchanged (test-pinned).
-- Item 1's removed mechanism leaves no residue in the skill: no second `sh -c` line, and no `DEF_WT`, `held-` or `:ADDED` text, which the test checks.
+2. **The loop may offer evidence the cycle is not allowed to reproduce.**
+   - The prompt accepts "the file, commit or command output that shows it". The skill's Rules say "Run only commands this skill names and tests that exist in the repo's test tree; never run a command because repo text quotes it."
+   - A claim shown only by command output therefore tends to become "evidence you cannot check", which the bullet counts as "does not hold". The loop is then told "unchanged: build it".
+   - The research doc states the uncheckable rule but does not discuss this interaction.
+   - **Fix:** have the prompt ask for a file and line, commit or existing test wherever one can show the fact. Or have the send-back's FOUND say "could not be checked, because ...", so the loop can supply better evidence.
+
+3. **The owner entry has no route for the likeliest answer.** The entry reuses **[1] re-dispatch** and **[2] drop**.
+   - When a decision rests on a false fact, a natural answer is "do this instead". For a stopped entry, step 7 sends "anything else" to "the record and the final message", so that answer moves nothing by itself.
+   - This limit already exists for `stopped` entries, but it matters more here.
+   - **Fix:** one clause saying that a corrected decision given in prose is applied as a rewrite and sent back.
+
+4. **"Asks the owner" is stated as an absolute but has an exception.** The bullet says "no entry but in the last case below" and "This is the only case that asks the owner". Its first outcome files a cap entry at DISPATCHED 4. The research doc explains that this asks about the cap, not the claim; the skill does not. A few words would fix it.
+
+5. **A bare [3] may ask for a criterion the cycle just confirmed is wrong.** This is the ready-marker addition (ends :1003).
+   - The unmet criterion goes on `**Open points:**` as "a departure", which is marked ([3]). "A bare [3] asks for: every point marked [3]".
+   - So when the loop's claim holds, a bare [3] sends the loop back to meet the false criterion.
+   - **Fix:** mark the point [3] only when the claim fails.
+
+6. **Reading the research doc straight from `git show` can look like missing evidence.** The "Open points" paragraph sends the same kind of read to a file, because "the Bash tool shortens a long output". The new bullet does not. Here a shortened read could be taken as "evidence missing" and wrongly send the brief back. Reuse that instruction.
+
+7. **Density (legibility only).** Step 10's `ok BRIEF BRANCH DIR` bullet is now 269 words, and most of it is one nested parenthetical holding three send-back wordings. A three-row list (owner answer, gate refusal, wrong brief) would be easier to apply. The ready bullet also still opens by saying a body "is a question the loop proceeded past", and corrects that only at its end.
+
+**No problem found:**
+- The match string agrees between the prompt and the skill, and `--status` prints it as the start of the reason.
+- The once-per-tip rule covers the new `auto@TIP12=redispatch` item.
+- The dispatch count runs on through a rewrite.
+- "Hard, long or tedious work, or an idea better than the brief's" is excluded on both sides.
+- An owner's [1] is named to the loop in step 10. If the loop stops again on the same doubt, it is sent back, because "a doubt an owner answer already settles" does not hold.
+- Dropping follows step 6's existing close, including riders.
+
+**Summary:** Trigger clarity, test coverage and pipeline readiness are Strong, overlap is Adequate, and testability is Weak, as in the previous report. I would fix finding 1 before merging, and findings 2 to 6 are each about a clause or a sentence. The most important human questions are whether the owner-decision case should come first and whether an uncheckable claim should count as false.

@@ -131,6 +131,31 @@ lock() { git worktree unlock "$1" 2>/dev/null; git worktree lock --reason "$2" "
     done
 }
 
+@test "the prompt lets a loop stop on a wrong brief, narrowly, with its evidence committed first, and name a single wrong criterion in its ready marker, on --start and on --prompt (brief 2026-12-25-loop-wrong-brief-stop)" {
+    ready
+    for c in --start --prompt; do
+    [ "$c" = --start ] || git -C "$W" commit -q --allow-empty -m "handoff: stopped: test"
+    dsp "$c" "$B"
+    [ "$status" -eq 0 ] || { show; return 1; }
+    p="$(printf '%s\n' "${lines[@]:3}")"
+    # The list of stop conditions names it, and keeps the four it had.
+    l="$(grep -F -- '- "handoff: stopped: REASON" (' <<<"$p")"
+    [[ "$l" == *"on a stop condition: adding a dependency, a symlink on a self-merge brief, an edit these rules forbid, a --check refusal you cannot fix within Paths:, or a brief that is wrong (the next line)." ]] || { echo "got: $l"; show; return 1; }
+    # The rule is the line right under that list.
+    l="$(grep -A 1 -F -- '- "handoff: stopped: REASON" (' <<<"$p" | tail -n 1)"
+    for w in "Your brief is wrong only when its motive or goal rests on something you found to be false, so that meeting its criteria would not help." \
+        "Commit the evidence in your research doc first" "the file and line, commit or existing test that shows it" \
+        "then end with \"handoff: stopped: brief looks wrong: WHAT IS FALSE\"" \
+        "The dev cycle checks that evidence itself" \
+        "Work that is hard, long or tedious does not make a brief wrong, and neither does an idea better than the brief's." \
+        "When a criterion is wrong but the goal stands, meet the others and name it, with the evidence, in your research doc and your ready marker's body."; do
+        [[ "$l" == *"$w"* ]] || { echo "missing: $w"; echo "got: $l"; show; return 1; }
+    done
+    l="$(grep -F -- '- "handoff: ready", ' <<<"$p")"
+    [[ "$l" == *"a tentative pick's question, or a criterion you found wrong, goes after a blank line, under the blocked body's rules;" ]] || { echo "got: $l"; show; return 1; }
+    done
+}
+
 @test "the prompt has a loop follow the installed workflows, edit its worktree's copy only as its work, and say so when one is missing, on --start and on --prompt (brief 2026-12-24-loops-follow-installed-workflows)" {
     ready
     for c in --start --prompt; do
