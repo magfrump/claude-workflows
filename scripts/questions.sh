@@ -31,7 +31,7 @@
 #                                             or with why it could not be placed (only warned if opened
 #                                             before 2026-10-30, LEGACY_BEFORE below); warns, and never
 #                                             fails, on an open `you: judgment` entry in questions.md
-#                                             with no options table, or none that could be looked for
+#                                             with no options table, or one the fence reader stopped inside
 #   ~/.claude/scripts/questions.sh index      regenerate the index tables in place
 #   ~/.claude/scripts/questions.sh archive    move ANSWERED entries to the archive, reindex
 #   ~/.claude/scripts/questions.sh next-id    print the next free Q-NNN (and, on stderr, the
@@ -495,9 +495,9 @@ cmd_check() {
             if [[ "$status" == OPEN && "$route" == "${ROUTES[0]}" && -n "${tableless[$id]-}" ]]; then
                 text="${tableless[$id]#n}"
                 if [[ -n "$text" ]]; then
-                    echo "  ⚠ $id: whether it has an options table is unchecked: $(unplaced_why "$text"); the format: $(guide)" >&2
+                    echo "  ⚠ $id: whether it has an options table is unchecked: $(unplaced_why "$text"); the format: $(guide)" >&2 || true
                 else
-                    echo "  ⚠ $id has no options table: no row outside a code fence starts like '| **[1] name**'. A question with no options to weigh goes to 'you: terminal' instead. The format: $(guide)" >&2
+                    echo "  ⚠ $id has no options table: no row outside a code fence starts like '| **[1] name**'. A question with no options to weigh goes to 'you: terminal' instead. The format: $(guide)" >&2 || true
                 fi
             fi
             place="${sect[$id]-}"
@@ -653,7 +653,7 @@ cmd_next_id() {
     # octal, so a bare $((021 + 1)) yields 18 rather than 22 — and silently,
     # which would hand out an ID that is already in use.
     printf 'Q-%03d\n' $(( 10#${max:-0} + 1 ))
-    # The ID is out: a stderr that cannot be written does not fail the command.
+    # The ID is out: a closed or full stderr does not fail the command.
     echo "  → the rules for entries: $(guide)" >&2 || true
 }
 

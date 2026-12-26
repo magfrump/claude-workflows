@@ -111,6 +111,13 @@ quiet() { check; [ "$status" -eq 0 ] && [[ "$stderr" != *"options table"* ]] || 
     quiet
 }
 
+@test "a warning that cannot be written does not fail the check" {
+    live 'Prose.'
+    run bash -c 'bash "$1" check 2>/dev/full' _ "$QS"
+    [ "$status" -eq 0 ] && [[ "$output" == *"✓ questions"* ]] || { show; return 1; }
+    warned
+}
+
 @test "the warning does not hide or change a refusal" {
     live 'Prose.'
     sed -i 's/2026-12-01/yesterday/' "$QUESTIONS_LIVE"

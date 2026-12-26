@@ -66,6 +66,8 @@ Three in this script or its readers and one, FP-194, in a dev-cycle rule whose d
 
 **Limit.** In other repos no script runs `check` and shows a session its output (the board runs it on the host, and drops the output of a pass): a session runs it when an instruction tells it to (the global instructions, the guide, and the dev-cycle and constraints-builder skills do). One that skips that step sees only `next-id`'s line.
 
+**Found on the way, not fixed here.** `next-id` puts the highest ID's text into bash arithmetic, so a malformed heading such as `### Q-001 + LIVE[$(touch M)] · a-slug` runs the command in it. `check` refuses that heading, but nothing makes `check` run first. It is older than this unit. A one-line fix would keep only the digits before the sum.
+
 ## Files read
 
 Last verified: 2026-12-25
