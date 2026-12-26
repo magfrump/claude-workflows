@@ -41,7 +41,7 @@ Install the release that carries the shorter global instructions, the wrong-brie
 **A good moment to install.** Everything you approved is merged, and no build is running, so a new sandbox launch ends nothing.
 
 - C (the image): `8e4c1ed17828d8b22f7f635bd4cf418d0217d3ea`; M (main): `c120f0c6a7a88b9910e710fb282df11a94500181`
-- **Not fully checked yet:** the full check (every test and lint in the repo) last passed on `924118ce`: 3,043 tests, no failure. The two changes merged after it, `07d589a6` and `c120f0c6`, are not covered by that. A check of `c120f0c6`, the state this entry installs, is running as this is written; its result goes in the day's record, `docs/working/cycles/cycle-2026-12-25.md`.
+- **Fully checked:** the full check (every test and lint in the repo) passed on `c120f0c6`, the state this entry installs: 3,055 tests, no failure. It cannot build the image, so the install is the first test of that.
 - **Merged without your review:**
   - `befa95ff Merge branch 'docs/sub-agent-push-back' (build-loop self-merge)`: the briefing guide now says that "this brief looks wrong" is an acceptable answer from an agent. Two guides, 17 lines.
   - `4d2836c5 Merge branch 'review/post-hoc-slim-global' (build-loop self-merge)`: the review of those last edits, documents only. It found no lost approval, stop or secrets rule, and eight wording problems, whose fixes you approved in Q-550.
