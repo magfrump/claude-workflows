@@ -1,428 +1,526 @@
 # Code Fact-Check Report
 
-**Commit:** f33239db
-**Replication:** k=1 (loop pass, decision 031)
-**Repository:** claude-workflows (worktree wt-2026-12-25-owner-entry-table-check)
-**Scope:** branch diff, `git diff main...HEAD` on feat/owner-entry-table-check, with its two commit messages
-**Checked:** 2026-12-25
-**Total claims checked:** 22
-**Summary:** 17 verified, 4 mostly accurate, 0 stale, 0 incorrect, 1 unverifiable
+**Repository:** claude-workflows (branch `feat/owner-entry-table-check`)
+**Scope:** `git diff main...HEAD` except `docs/reviews/`, plus the branch's commit messages
+**Checked:** 2026-12-26 (UTC)
+**Total claims checked:** 26
+**Summary:** 20 verified, 4 mostly accurate, 1 stale, 0 incorrect, 1 unverifiable
+**Commit:** a9a4feaf
+**Replication:** k=3
 
-No claim matched an entry in `docs/reviews/hallucination-patterns.md`.
-
-Captured output, named by the short label in the claims below. All are under `/tmp/claude-1000/s/537453374749/scratchpad/2026-12-25-owner-entry-table-check/fc1/` (this pass may write only this report into the repo, so the logs are not committed and will not outlive the scratch directory).
-
-| Label | Command | Working directory | Exit | Time (UTC) | Output |
-|---|---|---|---|---|---|
-| RUN-M | `bash measure.sh` (archive measurement, regex, reader edges, migrate, conventions) | `fc1/m.jm6W60` | 0 | 2026-12-26T02:03:40Z | `fc1/measure.log` |
-| RUN-T | `bash tests.sh` (new bats file on the branch, then on main's script) | `fc1/t.wwaZH6` | 0 (bats: 0, then 1) | 2026-12-26T02:03:45Z | `fc1/tests.log` |
-| RUN-Q | `timeout 170 bats test/questions-doc.bats` | the worktree | 0 | 2026-12-26T02:04:53Z (end) | `fc1/qdoc.log` |
-| RUN-P | `timeout 60 scripts/confine-tests.sh --probe` | the worktree | 3 | 2026-12-26T02:05:06Z | `fc1/probe.log` |
-| RUN-N | `questions.sh next-id 2>&1` on a two-file fixture | `fc1/nid` | 0 | 2026-12-26T02:05:06Z | `fc1/nextid.log` |
+Merged from the three replicate reports beside this one; the most severe verdict wins, and each section is the winning replicate's text. The run tables and log paths are in the replicate reports.
 
 ---
 
-## Claim 1: "Over the archive's 405 judgment entries the pattern flags 13, all rightly, and none of the last 100 ... all 176 in the archive have a table"
+## Claim 1: "Everything below the line was moved from there on 2026-12-25, unchanged except that a phrase about where the text sits is gone, another is reworded, and the code fence has a language tag."
 
-**Location:** commit `f33239db` (message body)
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the counts, and the message's statement that stdout of `next-id` is the ID alone; does not establish that the pattern is right on other repos' entries.
-**Legibility-target:** for-orchestrator-synthesis
-
-RUN-M (command, cwd, exit and time in the table above) gave the shipped `check` a copy of the archive at d1f35fb1 with every status OPEN. Its log reads `405`, `13`, `merge- 176`, `merge flagged: 0`, and `0` flagged among the last 100. The 13 are judged in Claim 8a, the bounds of "last 100" in Claim 8b.
-
-**Evidence:** `fc1/measure.log`, `fc1/nextid.log`, `scripts/questions.sh:331`
-
----
-
-## Claim 2: "All 11 fail on the script as it stands."
-
-**Location:** commit `700b2d57` (message body)
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers all 11 tests of `test/scripts/questions-table.bats` against `git show main:scripts/questions.sh` with `scripts/lib` and `guides/` beside it; does not establish that every later assertion in each test would fail alone, since bats stops at the first.
-**Legibility-target:** for-orchestrator-synthesis
-
-RUN-T (table above): on the branch `ok 1` to `ok 11`, rc 0; on main's script `not ok 1` to `not ok 11`, rc 1. Each fails for the missing behavior (no warning, or no guide path on stderr), not for a setup error. The first failing check in tests 1 to 7 is `warned`; tests 8 to 11 fail on their own first assertion about the new text.
-
-**Evidence:** `fc1/tests.log`, `test/scripts/questions-table.bats:34-138`
-
----
-
-## Claim 3: "The brief's criterion 6 lists the cases ... Each is a bats case that also asserts the exit status and that fails on the old script. Added to the brief's list: ..."
-
-**Location:** `docs/working/plan-2026-12-25-owner-entry-table-check.md:19`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the brief's criterion 6 cases (table present, missing, fenced, quoted, answered, each other route); does not extend to the added installed-layout case, which asserts no exit status.
-**Legibility-target:** for-orchestrator-synthesis
-
-The helpers carry the status check: `warned() { check; [ "$status" -eq 0 ] && ...` and `quiet() { check; [ "$status" -eq 0 ] && ...` (`test/scripts/questions-table.bats:31-32`), and the refused routes check `[ "$status" -eq 1 ]` (`test/scripts/questions-table.bats:87`). All fail on main's script (RUN-T, table above). The added installed-layout test runs `run --separate-stderr bash ... "$sub"` and then only reads the path (`test/scripts/questions-table.bats:134-136`), so it is outside this sentence's "each" only because it is in the "Added" list.
-
-**Evidence:** `fc1/tests.log`, `test/scripts/questions-table.bats:28-138`
-
----
-
-## Claim 4: the plan's sizes, failure-mode guards and trigger decisions ("already past 500 lines", "past 1,000 lines", "no enforcement file", "under 500 lines", "no file format, stored data or exit status changes")
-
-**Location:** `docs/working/plan-2026-12-25-owner-entry-table-check.md:13-36`
-**Type:** Configuration / Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers line counts, the named guards, the gate's path lists and the exit-status statement; does not establish the context-cost figures, which nothing in the repo records.
-**Legibility-target:** for-orchestrator-synthesis
-
-Counts (paraphrased — no quote available because they are `wc -l` and `git diff --numstat` results): main's `scripts/questions.sh` is 1,053 lines, `test/questions-doc.bats` 1,064 on main and 1,068 here, the new test file 138, and the script change 44 added and 9 removed. The gate's list is `enforcement='^devcontainer-config/(...)|^scripts/cc-mod-check\.sh$'` (`hooks/live-verify-gate.sh:119`; middle elided), which holds no changed file. The new branch in `cmd_check` only echoes and never sets `rc` (`scripts/questions.sh:496-503`). RUN-T and RUN-Q (table above) passed: 11 of 11 and 60 of 60.
-
-**Evidence:** `fc1/tests.log`, `fc1/qdoc.log`, `hooks/live-verify-gate.sh:119`, `scripts/questions.sh:496-503`
-
----
-
-## Claim 5: "Agents that run `next-id 2>&1` see two lines. The second starts with blanks and no `Q-`."
-
-**Location:** `docs/working/plan-2026-12-25-owner-entry-table-check.md:32`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the output of a successful run; does not establish that an installed path can never contain `Q-`.
-**Legibility-target:** for-orchestrator-synthesis
-
-RUN-N (table above) printed `Q-042$`, then `  the rules for entries are in /workspace/.worktrees/.../guides/owner-questions.md$`. The source is `echo "  the rules for entries are in $GUIDE" >&2` (`scripts/questions.sh:657`).
-
-**Evidence:** `fc1/nextid.log`, `scripts/questions.sh:648-658`
-
----
-
-## Claim 6: "The "Entry grammar" block ... and what `init` writes are hashed ... Neither changes here"; "`board.sh` ... ignores the output of one that passes ... `health-check.sh` prints the output either way."
-
-**Location:** `docs/working/research-2026-12-25-owner-entry-table-check.md:18-19`
-**Type:** Behavioral / Architectural
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the two conventions inputs, `board.sh`'s one `check` call and `health-check.sh`'s one call; does not establish behavior of an older installed `board.sh`.
-**Legibility-target:** for-orchestrator-synthesis
-
-`conv_source` hashes the header from `/^# Entry grammar/` up to `/^# Usage:/` plus the files `init` writes (`scripts/lib/migrations.sh:86-93`). RUN-M (table above): the questions fingerprint is `47e9bd8f3916be62`, equal to the newest registry line for it (`scripts/lib/migrations.sh:155`), `migrations.sh check` exits 0, and the grammar block is identical to main's.
-
-The board reads `check` output only on failure (`scripts/lib/board-collect.sh:86-88`):
-
-```bash
-if ! out="$(qs check 2>&1)"; then
-  WHY="UNREADABLE (questions.sh check: $(first_refusal "$out" "$d"))"; return 3
-fi
-```
-
-(excerpt ends inside `read_main()`, which continues for four more lines — read; `out` is not used again). `first_refusal` takes `grep -a -m1 '✗'`, and falls back to the first line when there is none (`scripts/lib/board-collect.sh`, its `l=` line). `check_questions_doc` has `echo "$out"` in both branches (`scripts/health-check.sh:1267`, `scripts/health-check.sh:1269`).
-
-**Evidence:** `fc1/measure.log`, `scripts/lib/migrations.sh:77-94`, `scripts/lib/migrations.sh:155`, `scripts/lib/board-collect.sh:60-92`, `scripts/health-check.sh:1258-1272`
-
----
-
-## Claim 7a: "no script calls it ... none of those texts merges the two streams. `scripts/d6.sh` runs `questions.sh` with both streams left apart. The tests that read the ID ... use `run --separate-stderr`."
-
-**Location:** `docs/working/research-2026-12-25-owner-entry-table-check.md:23`
-**Type:** Architectural
-**Verdict:** Verified
-**Confidence:** High
+**Location:** `guides/owner-questions.md:3`
+**Type:** Staleness
+**Verdict:** Stale
+**Confidence:** Medium
 **Verification mode:** static
-**Scope:** Covers every `next-id` mention outside `docs/`, `runs/` and saved transcripts; does not establish how an agent will actually word its shell command.
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers this branch's effect on the sentence; does not establish that it was exact before the branch, which I did not diff.
+**Legibility-target:** for-author
+**Replicate verdicts:** r1=Stale · r2=Stale · r3=—
+**Replicate annotations:** r2: "does not establish that the list was complete before it."
 
-Absence of a script caller, and of `2>&1` in the texts: paraphrased — no quote available because the claim covers the absence of matches in a repo-wide `rg`. `dev-cycle.sh` calls `questions.sh` only as `bash "$QS" open` (`scripts/dev-cycle.sh:485`). `d6.sh` ends in `exec env ... bash "$D6_OPT/scripts/$s" "$@" </dev/null` (last line; middle elided), which redirects stdin only. The ID-reading tests are `run --separate-stderr bash "$QS" next-id` (`test/questions-doc.bats:219`, `:228`, `:389`, `:632`; `test/scripts/build-loop-orchestrator.bats:182`).
+This branch adds a sentence below that line which was never in the global instructions:
 
-**Evidence:** `scripts/dev-cycle.sh:485`, `scripts/d6.sh:44-51`, `test/questions-doc.bats:219`, `test/scripts/build-loop-orchestrator.bats:182`
+> It also warns, without failing, about an open `you: judgment` entry in the questions doc that has no options table. (`guides/owner-questions.md:54`)
+
+So "everything below the line was moved ... unchanged except" three things no longer describes the text. Read strictly as an account of the move on that date it still holds, hence medium confidence. The doc line itself is not in the diff; the new sentence is what dates it. A fourth exception, or "later additions aside", would fix it.
+
+**Evidence:** `guides/owner-questions.md:3`, `guides/owner-questions.md:54`
 
 ---
 
-## Claim 7b: "The callers are agents following `global-instructions/`, `guides/owner-questions.md`, `workflows/divergent-design.md`, `skills/constraints-builder/SKILL.md` and `skills/dev-cycle/SKILL.md`"
+## Claim 2: "has no options table (no row starts like '| **[1] name**')"
 
-**Location:** `docs/working/research-2026-12-25-owner-entry-table-check.md:23`
+**Location:** `scripts/questions.sh:501`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the parenthesis when the entry's only table sits in a code fence; does not dispute the warning itself, which is intended there, nor the message for entries with no such row at all.
+**Legibility-target:** for-author
+**Replicate verdicts:** r1=Verified · r2=Mostly accurate · r3=Verified
+**Replicate annotations:** r1: "Covers which entries get which message, the exit status and what the guide holds; "no row starts like" means no row read as text, so it is also printed when such a row exists only inside a code fence." · r3: "does not establish that a flagged entry has no table of another shape (the parenthesis says which row was looked for)." · r1+r3: (compound)
+
+R3 gave `check` an entry whose table, `| **[1] a** | b |`, is inside a closed code fence. The message said no row starts like that, though one does, at column 0. The reader skips it: `!f && l ~ row { tabled = 1 }` (`scripts/questions.sh:356`). The precise version is "no row outside a code fence starts like …". For a missing or quoted table the wording is exact.
+
+**Evidence:** `S/fc2p.Fbp7/run3.log`, `scripts/questions.sh:356`, `scripts/questions.sh:501`
+
+---
+
+## Claim 3: "Failure-pattern skip: the fix commits reword messages, comments and records after review; none had a root cause worth an entry."
+
+**Location:** `docs/working/research-2026-12-25-owner-entry-table-check.md:53`
 **Type:** Reference
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers which of the five named texts mention `next-id`; does not change the conclusion that none merges the streams.
+**Scope:** Covers what the branch's fix commit changed; does not judge whether a failure-pattern entry was warranted.
 **Legibility-target:** for-author
+**Replicate verdicts:** r1=Mostly accurate · r2=— · r3=— · single-replicate detection
+**Replicate annotations:** none
 
-Four of the five name `next-id`. `global-instructions/` does not: `rg next-id` finds nothing there (paraphrased — no quote available because the claim covers absence of matches). It leads to the command only through the guide: "Before you write, answer or close an entry, read `guides/owner-questions.md`" (`global-instructions/CLAUDE.md:117`). The precise version: "agents following the guide (which `global-instructions/` sends them to), ...".
+The branch has one `fix(` commit, 35204076, and it did more than reword. It turned the load-time variable `GUIDE="$(realpath -m -- ...)"` into a function called only where the path is printed (`guide() { realpath -m -- ...; }`, `scripts/questions.sh:100`), and added an assertion, `[ "$status" -eq 0 ] || { show; return 1; }`, to the installed-copy test. The precise version: "the fix commit rewords messages, comments and records, computes the guide's path only where it is printed, and adds one test assertion".
 
-**Evidence:** `global-instructions/CLAUDE.md:117`, `guides/owner-questions.md:9`, `workflows/divergent-design.md:301`, `skills/constraints-builder/SKILL.md:345`, `skills/dev-cycle/SKILL.md:165`
-
----
-
-## Claim 8a: "405 judgment entries, 13 flagged"; the 13 and their reasons; "A pattern of numbers only gives 14 too: it adds Q-170"; "All 176 `merge-` entries have a table"
-
-**Location:** `docs/working/research-2026-12-25-owner-entry-table-check.md:31-38`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the counts, the 13 IDs, each entry's text and Q-170; does not establish that every "options in prose" entry lists its options explicitly, since several (Q-001 to Q-004, Q-007) are yes/no questions whose alternative sits in the "If the answer differs" bullet.
-**Legibility-target:** for-orchestrator-synthesis
-
-RUN-M (table above) flagged exactly `Q-001 Q-002 Q-003 Q-004 Q-007 Q-017 Q-018 Q-020 Q-021 Q-121 Q-254 Q-294 Q-295`. With `[0-9]+` as the only alternative it flagged 14, and the difference is `> Q-170`.
-
-- The first nine were opened 2026-09-12 or 2026-09-17 and hold no table row at all.
-- Q-121 has no table and its reason line reads "only you know where you start sessions". The guide sends such an ask to `you: terminal`: "Omit it only when the question has no option space ... and then the entry is a `you: terminal` paste instead" (`guides/owner-questions.md`, "The options table is the format").
-- In Q-254, Q-294 and Q-295 every table row starts with `> `. The skill's current rule for such an entry is "then the options table, then `--marker`'s lines verbatim" (`skills/dev-cycle/SKILL.md:1107`).
-- Q-170's rows start `| **[A] Keep Docker`, through `[D]`.
-
-**Evidence:** `fc1/measure.log`, `docs/working/questions-archive.md`, `skills/dev-cycle/SKILL.md:1100-1110`
+**Evidence:** `scripts/questions.sh:98-100`, `test/scripts/questions-table.bats:135`
 
 ---
 
-## Claim 8b: "Last 100 judgment entries (Q-404 to Q-547): 0 flagged"
+## Claim 4: "All in this script or its readers: FP-194 (a guard that missed one source of text), FP-202 ..., FP-205 ... and FP-206 ..."
 
-**Location:** `docs/working/research-2026-12-25-owner-entry-table-check.md:32`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the count of flags and the range's bounds; does not affect the result, which is 0 flagged under either reading.
-**Legibility-target:** for-author
-
-RUN-M (table above) and a follow-up count over its extracted ID list: the last 100 in file order do have Q-404 as their lowest ID and Q-547 as their highest. But the archive is in the order entries were answered, not in ID order, so that is not the whole range: 104 judgment entries have an ID of Q-404 or higher, and the last 100 by ID start at Q-408. The follow-up count is paraphrased — no quote available because it is an `awk` tally over `fc1/m.jm6W60/j`. Precise version: "the last 100 in file order (IDs between Q-404 and Q-547)". None of the 13 flagged IDs is above Q-295, so 0 holds either way.
-
-**Evidence:** `fc1/measure.log`, `docs/working/questions-archive.md`
-
----
-
-## Claim 9: "one test there asserts that a clean file draws no `⚠`. The fixture entry now has a table"; "`scripts/confine-tests.sh --probe` exits 3 here"; the FP-194, FP-202, FP-205 and FP-206 glosses
-
-**Location:** `docs/working/research-2026-12-25-owner-entry-table-check.md:52-58`
-**Type:** Behavioral / Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the fixture, the probe and the four library entries; does not establish that the full suite was run through `scripts/run-tests.sh`, which leaves no record on the branch.
-**Legibility-target:** for-orchestrator-synthesis
-
-The test is `[[ "$output" != *"⚠"* ]]` (`test/questions-doc.bats:678`), after a plain `run`, so stderr is included. RUN-P (table above) printed `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.` and exited 3. The four entries exist with matching symptoms (for example FP-205: "asked-a-reader-that-stops-at-the-first-line-it-refuses-so-nothing-after-that-line-was-checked", `docs/failure-patterns.md:348`).
-
-**Evidence:** `fc1/probe.log`, `fc1/qdoc.log`, `test/questions-doc.bats:35-37`, `test/questions-doc.bats:678`, `docs/failure-patterns.md:337-349`
-
----
-
-## Claim 10: "In other repos nothing runs `check` by itself, so there only `next-id`'s line reaches a session that does not follow the guide."
-
-**Location:** `docs/working/research-2026-12-25-owner-entry-table-check.md:66`
-**Type:** Architectural
+**Location:** `docs/working/research-2026-12-25-owner-entry-table-check.md:59`
+**Type:** Reference
 **Verdict:** Mostly accurate
 **Confidence:** Medium
 **Verification mode:** static
-**Scope:** Covers which instructions and scripts lead to `check` outside this repo; does not establish how often sessions obey them.
 **Legibility-target:** for-author
+**Replicate verdicts:** r1=Mostly accurate · r2=— · r3=Mostly accurate
+**Replicate annotations:** r1: "does not re-verify the original fixes."
+**Scope:** Covers where each of the four recorded defects sat and the one-phrase summaries; does not establish that these four are the only relevant entries.
 
-No hook or gate runs `check` in another repo and shows its output (paraphrased — no quote available because the claim covers absence of callers in a repo-wide `rg`). `board.sh` does run it on each registered repo, but drops a passing run's output (Claim 6). The second half is too strong, because two texts other than the guide tell a session to run it:
+All four entries exist and the summaries match their symptoms. FP-202, FP-205 and FP-206 are `migrate`'s in this script. FP-194 was not in the script or in something that reads its files: the rule that missed a source was the dev cycle's own instruction for copying text into them. Its source record says "**The owner's reply, copied into a watch, is held to the rule for subjects** ... Step 0.1 guarded an ask copied from a watch into the release entry". The script's `index` is where the damage showed: "made-questions-index-drop-the-rest-of-the-watch-file". Precise version: "in this script, or (FP-194) in the dev cycle's rule for text it writes into the files this script reads". Nothing in the branch rests on the difference.
 
-- The always-loaded file, in the same paragraph as the guide pointer: "Run `~/.claude/scripts/questions.sh check` before committing an entry" (`global-instructions/CLAUDE.md:117`).
-- The dev cycle, which runs in any repo: "after `questions.sh index` and `check` in WT when this iteration filed or edited entries" (`skills/dev-cycle/SKILL.md:1472-1473`).
-
-Precise version: "nothing runs `check` automatically and shows the output, so the warning reaches a session there only if it follows the global instructions' line, the guide or the dev cycle".
-
-**Evidence:** `global-instructions/CLAUDE.md:117`, `skills/dev-cycle/SKILL.md:1472-1473`, `scripts/lib/board-collect.sh:86-88`
+**Evidence:** `docs/failure-patterns.md:337`, `docs/failure-patterns.md:345-349`, `docs/working/research-2026-11-25-dev-cycle-owner-facing-fixes.md:629`
 
 ---
 
-## Claim 11: "complete (implemented; review record in docs/reviews/code-review-rubric-2026-12-25-owner-entry-table-check.md)"
+## Claim 5: "a session runs it when the global instructions, the guide or the dev-cycle skill tell it to. One that skips that step sees only `next-id`'s line."
 
-**Location:** `docs/working/research-2026-12-25-owner-entry-table-check.md:6`
+**Location:** `docs/working/research-2026-12-25-owner-entry-table-check.md:67`
+**Type:** Architectural
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers which installed texts tell a session to run `check`; does not establish that sessions comply.
+**Legibility-target:** for-author
+**Replicate verdicts:** r1=Mostly accurate · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "does not establish that sessions follow them, and the section's suggested `grep 'no options table'` does not match the separate "unchecked" warning." · r3: "does not establish what scripts of their own other repos have, nor the section's predictions about whether the warning will help." · r2+r3: (compound)
+
+The three named texts do say it, for example "Run `~/.claude/scripts/questions.sh check` before committing an entry" (`global-instructions/CLAUDE.md:117`). The list leaves one out: the constraints-builder skill, meant for other repos, says "Run its `index` and `check`, and leave `check` passing" (`skills/constraints-builder/SKILL.md:356`). Adding it makes the sentence exact.
+
+**Evidence:** `global-instructions/CLAUDE.md:117`, `guides/owner-questions.md:54`, `skills/dev-cycle/SKILL.md:1472`, `skills/constraints-builder/SKILL.md:339-356`
+
+---
+
+## Claim 6: "In other repos no script runs `check` and shows a session its output"
+
+**Location:** `docs/working/research-2026-12-25-owner-entry-table-check.md:67`
+**Type:** Architectural
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers every script in this repo that runs `questions.sh check`, and the three texts named; does not establish that sessions follow them, and the section's suggested `grep 'no options table'` does not match the separate "unchecked" warning.
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "does not cover scripts that live in the other repos." · r3: "does not establish what scripts of their own other repos have, nor the section's predictions about whether the warning will help." · r2+r3: (compound)
+
+Only `scripts/lib/board-collect.sh:86` and `scripts/health-check.sh:1266` run `check` (paraphrased — no quote available because the claim covers absence of other matches). `scripts/board.sh:2` says "Host only, no LLM." The three texts say so: "Run `~/.claude/scripts/questions.sh check` before c…" (`global-instructions/CLAUDE.md:117`, line continues, not quoted further), "`check` before committing them" (`guides/owner-questions.md:54`), "then `questions.sh check`" (`skills/dev-cycle/SKILL.md:590`).
+
+**Evidence:** `scripts/lib/board-collect.sh:86`, `scripts/health-check.sh:1266`, `scripts/board.sh:2`
+
+---
+
+## Claim 7: "The tests ran through `scripts/run-tests.sh`, unconfined, with the hermeticity lint."
+
+**Location:** `docs/working/research-2026-12-25-owner-entry-table-check.md:55`
 **Type:** Reference
 **Verdict:** Unverifiable
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the existence of the named file at f33239db; does not suggest the pointer will be wrong once this review finishes.
 **Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=— · r2=— · r3=Unverifiable · single-replicate detection
+**Replicate annotations:** none
+**Scope:** Covers only the statement about a past run; does not question that the tests pass (they do, claims 16 and 20).
 
-The file does not exist at this commit (paraphrased — no quote available because the claim is about a file's absence). This review is what would write it. To verify: check that the rubric is committed under exactly that name before the merge. The plan's "review is in the rubric" (`docs/working/plan-2026-12-25-owner-entry-table-check.md:17`) depends on the same file.
+This is a record of what the author did. No captured output of that run was among the material checked, and this pass was told not to run the full suite (paraphrased — no quote available because the claim is about a past action, not code). The gate output of that run would settle it.
 
-**Evidence:** `docs/working/research-2026-12-25-owner-entry-table-check.md:6`, `docs/working/plan-2026-12-25-owner-entry-table-check.md:17`
+**Evidence:** `docs/working/research-2026-12-25-owner-entry-table-check.md:55`
 
 ---
 
-## Claim 12: "It also warns, without failing, about an open `you: judgment` entry in the questions doc that has no options table."
+## Claim 8: "The check for one file is `questions.sh check 2>&1 | grep 'no options table'`" ... "the last 100 had none missing"
+
+**Location:** `docs/working/research-2026-12-25-owner-entry-table-check.md:63-65`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers that the grep finds each table-less entry in the live file; it does not match the "unchecked" wording, so an entry the fence reader stopped in does not show, and it does not see archived entries.
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=— · r3=— · single-replicate detection
+**Replicate annotations:** none
+
+On a fixture with two table-less entries, one the reader stopped in, one unplaced and one fenced, the grep printed exactly the two table-less ones. The message it relies on is ``⚠ $id has no options table`` (`scripts/questions.sh:501`); the other branch prints ``whether it has an options table is unchecked`` (`scripts/questions.sh:499`). The zero among the last 100 is from Claim 4's run.
+
+**Evidence:** `scripts/questions.sh:496-503`, `$S/fcr1.PGHX/err`
+
+---
+
+## Claim 9: "It also warns, without failing, about an open `you: judgment` entry in the questions doc that has no options table."
 
 **Location:** `guides/owner-questions.md:54`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the live file, OPEN status, that one route and an unchanged exit status; does not mention the second wording, "whether it has an options table is unchecked", for an entry the fence reader stops in.
 **Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "does not say so." · r2: "does not establish detection of every markdown table shape (Claim 13)."
+**Scope:** Covers the added sentence for entries placed in a section of the live file; does not establish that an entry inside a code fence or after a refused line gets this warning (it does not, see claims 4 and 6).
 
-The condition is `[[ "$status" == OPEN && "$route" == "${ROUTES[0]}" && -n "${tableless[$id]-}" ]]` (`scripts/questions.sh:496`), `ROUTES[0]` is `'you: judgment'` (`scripts/questions.sh:187`), and `tableless` is filled only when the file is `$LIVE` (`scripts/questions.sh:425`). RUN-T (table above) passes tests 1, 5, 6 and 9, which cover each limb.
+The condition is `if [[ "$status" == OPEN && "$route" == "${ROUTES[0]}" && -n "${tableless[$id]-}" ]]; then` (`scripts/questions.sh:496`), and `ROUTES=('you: judgment' ...` makes `ROUTES[0]` that route. `tableless` is filled only for the live file: `[[ "$file" != "$LIVE" ]] || tableless[$id]="$kind$text"`. The block sets no `rc`. The suite's "warned" cases exit 0 with the warning.
 
-**Evidence:** `fc1/tests.log`, `scripts/questions.sh:187`, `scripts/questions.sh:402-556`
+**Evidence:** `scripts/questions.sh:493-503`, `scripts/questions.sh:419-425`, `$D/log-table.txt`
 
 ---
 
-## Claim 13: "warns, and never fails, on an open `you: judgment` entry in questions.md with no options table"
+## Claim 10: "warns, and never fails, on an open `you: judgment` entry in questions.md with no options table"
 
 **Location:** `scripts/questions.sh:32-34`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the warning's effect on the exit status; does not mean `check` passes on such an entry that also breaks another rule.
 **Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers both subcommands' new output and streams on success; when the questions files are missing, `next-id` stops before the pointer line." · r2: "does not establish the rest of the usage block, which the branch leaves as it was."
+**Scope:** Covers the usage text of `check` against the new block's effect on the exit status; does not establish that `check` passes when another rule refuses the same entry (it exits 1, as test 9 shows).
 
-Neither `echo` in the block touches `rc` (`scripts/questions.sh:496-503`, whole block read). RUN-T (table above): test 1 expects exit 0 with the warning, and test 9 expects exit 1 from a bad date with the warning still printed. Both pass.
+Both branches of the block only `echo ... >&2`; neither assigns `rc` (paraphrased — no quote available because the claim is about the absence of an assignment in lines 493-503). Test 9, "the warning does not hide or change a refusal", shows exit 1 from a bad date with the warning still printed.
 
-**Evidence:** `fc1/tests.log`, `scripts/questions.sh:493-503`
+**Evidence:** `scripts/questions.sh:493-503`, `$D/log-table.txt`
 
 ---
 
-## Claim 14: "print the next free Q-NNN; where the rules for entries are goes to stderr"
+## Claim 11: "warns, and never fails, on an open `you: judgment` entry in questions.md with no options table … print the next free Q-NNN (and, on stderr, the path of the rules for entries)"
 
-**Location:** `scripts/questions.sh:37-38`
+**Location:** `scripts/questions.sh:32-38`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers a successful run; does not cover a run with no questions files, where `require_files` stops it before either line.
+**Scope:** Covers the two edited usage entries; does not establish the rest of the usage block, which the branch leaves as it was.
 **Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers both subcommands' new output and streams on success; when the questions files are missing, `next-id` stops before the pointer line." · r3: "does not establish anything for a caller that merges them (claim 11)."
 
-`printf 'Q-%03d\n' ...` goes to stdout and `echo "  the rules for entries are in $GUIDE" >&2` to stderr (`scripts/questions.sh:656-657`). RUN-T test 10 (table above) compares stdout exactly, `[ "$output" = Q-002 ]`, and passes.
+R3: `next-id`'s stdout is the six bytes `Q-002\n`, and its stderr is one line, `  → the rules for entries: <path>/guides/owner-questions.md`. The code is `printf 'Q-%03d\n' …` followed by `echo "  → the rules for entries: $(guide)" >&2` (`scripts/questions.sh:656-657`, the end of `cmd_next_id`). The `check` half is Claim 10.
 
-**Evidence:** `fc1/tests.log`, `scripts/questions.sh:648-658`
+**Evidence:** `S/fc2p.Fbp7/run3.log`, `scripts/questions.sh:648-658`
 
 ---
 
-## Claim 15: "guides/ sits beside scripts/ in a checkout and in an installed ~/.claude alike, so the path is found from this file."
+## Claim 12: "guides/ sits beside scripts/ in a checkout and in an installed ~/.claude alike, so it is found from this file."
 
-**Location:** `scripts/questions.sh:98-99`
+**Location:** `scripts/questions.sh:98-100`
 **Type:** Architectural
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers a checkout and the linked install; does not establish that the guide file is in the image installed today, which predates it.
 **Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "does not establish that the guide exists in an install older than the guide (this container's lacks it), nor a copy of the script run on its own." · r2: "does not establish a layout where `questions.sh` alone is linked elsewhere, since `BASH_SOURCE` is not resolved before `dirname`."
+**Scope:** Covers a checkout, the container's linked install, the installer's list and the image copy `d6.sh` runs; does not establish that an older install already holds `owner-questions.md` (this container's does not), nor the path when the single script file is itself a symlink.
 
-The install links both directories: `ENTRIES=(skills workflows guides patterns hooks scripts CLAUDE.md)` (`devcontainer-config/link-claude-home.sh:50`), and the payload holds both (`devcontainer-config/install.sh:146`). In this container `~/.claude/scripts` and `~/.claude/guides` link to `/opt/claude-workflows/scripts` and `/opt/claude-workflows/guides` (paraphrased — no quote available because this is directory layout). `realpath` follows the `scripts` link before `..`, so an installed copy prints the `/opt/claude-workflows/guides/` path, not a `~/.claude` one; that file is the same one. `d6.sh` runs the same `/opt` copy. RUN-T test 11 (table above) opens the printed path in a linked layout and passes. The guide is not in the current image, but neither is this version of the script, and one release installs both.
+The installer copies both directories: `CLAUDE_HOME_SRC=(global-instructions/CLAUDE.md skills workflows guides patterns hooks scripts)` (`devcontainer-config/install.sh:146`), and the container links both: `ENTRIES=(skills workflows guides patterns hooks scripts CLAUDE.md)` (`devcontainer-config/link-claude-home.sh:50`). In this container `guides` and `scripts` in the home directory are links to `/opt/claude-workflows/guides` and `/opt/claude-workflows/scripts` (paraphrased — no quote available because the claim is about directory layout). Test 11 builds the linked layout and opens the printed path.
 
-**Evidence:** `fc1/tests.log`, `scripts/questions.sh:100`, `devcontainer-config/link-claude-home.sh:50`, `devcontainer-config/install.sh:146`
+**Evidence:** `devcontainer-config/install.sh:146`, `devcontainer-config/link-claude-home.sh:50`, `$D/log-table.txt`
 
 ---
 
-## Claim 16: "its first cell starts with the option the owner answers with, [1] or [A], bold or not, at column 0 (so not a table quoted with "> ")"
+## Claim 13: "An options table is known by one row, at column 0 (so not in a table quoted with "> "), whose first cell starts with what the owner answers: the [1] of the guide's format, bold or not, or a letter, as an older entry has (Q-170)."
 
 **Location:** `scripts/questions.sh:328-331`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the regex as mawk receives it through `-v`; does not establish that only option rows match, since a first cell that is a link with one-letter or numeric text, such as `| [a](x.md) |`, matches too, as do lower-case letters.
 **Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "does not match." · r2: "does not establish that every row a renderer shows is matched: a row indented by one space is not, nor is `[1a]` or `[ab]`."
+**Scope:** Covers the pattern as mawk receives it through `-v`; does not establish that a matching row belongs to a real options table (a lone `| [1] footnote |` matches, an accepted limit) nor behavior under another awk.
 
-RUN-M (table above) printed the value awk holds after `-v` processes the escapes: `^\|[ \t]*[*]*\[([0-9]+|[A-Za-z])\]`. Matched: `| **[1] x** |`, `|[A] x|`, a tab before `[2]`, `| [12] |`, `| [a](x.md) |`. Not matched: `> | [1] |`, ` | [1] |` (indented), `| x | [1] |`, `| [docs](x) |`, `| [ab] |`. Awk here is mawk. The archive measurement shows no wrong pass or flag from the one-letter link case (Claim 8a covers flags only).
+The pattern is `OPTION_ROW='^\\|[ \\t]*[*]*\\[([0-9]+|[A-Za-z])\\]'`; `-v` turns `\\` into `\`. Matched: `| **[1] a** | b |`, `| [1] a | b |`, `|[12] a|`, a tab before `**[A] a**`, `| [b] x |`. Not matched: `| [AB] x |`, `| [docs](x.md) |`, `> | [1] a |`, a row with a leading space, `| Option [1] |`, `| 1 | a |`, `prose [1] |`. Q-170 in the archive has the row `| **[A] Keep Docker; amend 015; verify-before-merge** (recommended) | ...`.
 
-**Evidence:** `fc1/measure.log`, `scripts/questions.sh:331`, `scripts/questions.sh:348-356`
+**Evidence:** `scripts/questions.sh:331`, `$D/log-probe.txt`
 
 ---
 
-## Claim 17: "An entry with a section and no OPTION_ROW outside a fence also gets "ID<TAB>n<TAB>why": why is empty, or one of those two reasons when the reader stopped inside the entry, so a table may be there unread."
+## Claim 14: "An entry with a section and no OPTION_ROW outside a fence also gets "ID<TAB>n<TAB>why": why is empty, or one of those two reasons when the reader stopped before or at the line that ends the entry, so a table may be there unread."
 
 **Location:** `scripts/questions.sh:340-343`
 **Type:** Behavioral
-**Verdict:** Mostly accurate
+**Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers when an `n` line is printed, its three `why` forms, and their order before the `*` line; does not establish what other awk implementations print.
-**Legibility-target:** for-author
+**Scope:** Covers when the line is printed and each value of `why`, on 16 fixture files; does not cover a duplicated ID in the live file, where `check`'s map is keyed by ID alone (such a file is refused anyway).
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "does not establish anything for entries the reader cannot place or that sit in a closed fence, which get no `n` line." · r3: "does not establish that a table really is there when a reason is given."
 
-Right in the main cases. `ends()` prints when `cur != "" && !tabled`, and `cur` is set only on a placed heading (`scripts/questions.sh:349-352`, `scripts/questions.sh:359`). RUN-M (table above) shows an empty `why`, `open 5`, `odd 5 fence`, and `n` lines always before the `*` line. A row seen before the stop suppresses the line (RUN-T test 8).
-
-One case differs. When the refused line is itself the next entry's or section's heading, the reader stopped just after the entry, not inside it, and nothing of the entry is unread. RUN-M, with `### Q-002 · b <!-- x` after a table-less Q-001:
-
-```text
-Q-001^Ih^I## Open$
-Q-002^Iu^Iodd 6 comment$
-Q-001^In^Iodd 6 comment$
+```awk
+# scripts/questions.sh:349-352
+function ends() {   # the entry being read ends here
+    if (cur != "" && !tabled) print cur "\tn\t" (odd ? "odd " odd " " oddwhy : infence ? "open " fline : "")
+    cur = ""
+}
 ```
 
-The same happens for `## Notes <!-- x`. So `check` calls Q-001 "unchecked" where "has no options table" would be true. It is a warning either way, and the file already draws its own warning. The precise version: "when the reader stopped inside the entry or at the heading that ends it". The cause is that a refused heading makes `fence()` return 1, so `ends()` runs only at `END`, when `odd` is set.
+R5: a plain table-less entry gives an empty `why`; a refused line inside the entry gives `odd 3 fence`; a refused heading line that ends the entry gives `odd 5 cr` for the entry above it; a fence never closed gives `open 3`; both together give the `odd` reason. A refused line in the *next* entry leaves the first one's `why` empty. An unplaced entry gets `u` and no `n`. An entry with its table before the stop gets no `n` line.
 
-**Evidence:** `fc1/measure.log`, `fc1/tests.log`, `scripts/questions.sh:347-371`, `scripts/lib/dev-cycle-read.sh` (`fence()`)
+**Evidence:** `scripts/questions.sh:347-371`, `scripts/lib/dev-cycle-read.sh:288-319`, `$S/fcr1c.JOTF/probe.log`
 
 ---
 
-## Claim 18: "An entry that could not be placed is named below, and one inside a fence is an example."
+## Claim 15: "An entry that could not be placed is named below, and one inside a fence is an example."
 
 **Location:** `scripts/questions.sh:493-495`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the live file's unplaced entries and entries in a fence that closes; does not cover an entry inside a fence that never closes as an "example", since that one counts as unplaced.
+**Scope:** Covers a judgment entry inside a closed fence and one inside a fence that never closes; does not establish the design reasons in the same comment, which are not checkable.
 **Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers which entries get which message, the exit status and what the guide holds; "no row starts like" means no row read as text, so it is also printed when such a row exists only inside a code fence." · r3: "does not establish anything about a fenced example that reuses a real entry's ID."
 
-RUN-M (table above) used a live file with Q-001 in a closed fence and Q-002 in a fence that never closes, both OPEN judgment entries with no table. Q-001 drew nothing. Q-002 drew `✗ Q-002 in live.md: not placed in a section, so where it sits is unchecked: the code fence opened at line 21 is never closed`, and neither drew the table warning. The naming code is the `[[ "$place" == u* ]]` branch just below (`scripts/questions.sh:510-511`). An unplaced entry gets a `u` line and never becomes `cur`, so it has no `n` line.
+R3: the entry in a closed fence drew no line of its own. The one in an unclosed fence drew no table warning and was named by the later branch: `✗ Q-002 in live.md: not placed in a section, so where it sits is unchecked: the code fence opened at line 21 is never closed`. That branch is `elif [[ "$place" == u* ]]; then` (`scripts/questions.sh:510`).
 
-**Evidence:** `fc1/measure.log`, `scripts/questions.sh:347-371`, `scripts/questions.sh:496-520`
+**Evidence:** `S/fc2p.Fbp7/run3.log`, `scripts/questions.sh:493-520`
 
 ---
 
-## Claim 19: every other consumer of `entry_sections` is unaffected by the new line kind
+## Claim 16: "whether it has an options table is unchecked: ..."
 
-**Location:** `scripts/questions.sh:804-811` (`cmd_migrate`'s last loop; asserted by the task, not written in the diff)
-**Type:** Architectural
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers `cmd_migrate`, the only consumer besides `cmd_check`; does not cover other fence readers, which do not call this function.
-**Legibility-target:** for-orchestrator-synthesis
-
-`rg entry_sections` finds two callers, both in this script (paraphrased — no quote available because the claim covers absence of other matches). `cmd_migrate`'s loop starts `[[ "$kind" == h && ! "$h" =~ ^\#\#\ Open[[:space:]]*$ ]] || continue`, so an `n` line is skipped. RUN-M (table above) ran `migrate` with main's script and the branch's over the same file, holding a table-less owner entry under a wrong heading: same exit status, same messages, and the same hash over every file written.
-
-**Evidence:** `fc1/measure.log`, `scripts/questions.sh:421`, `scripts/questions.sh:804-811`
-
----
-
-## Claim 20: "Every test that expects no warning first changes one thing and expects one, so a check that never warns fails here too"; the 11 test names
-
-**Location:** `test/scripts/questions-table.bats:3-6`
+**Location:** `scripts/questions.sh:499-501`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers all 11 tests' bodies against their names and the header; does not establish that each `quiet` case would catch a check that warns too often in shapes not listed.
 **Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers which entries get which message, the exit status and what the guide holds; "no row starts like" means no row read as text, so it is also printed when such a row exists only inside a code fence." · r2: "does not establish the parenthesis judged in Claim 16."
+**Scope:** Covers when each message prints and that the guide holds what the first one promises; does not establish that a flagged entry has no table of another shape (the parenthesis says which row was looked for).
 
-Tests 1 to 6 call `warned` before their first `quiet` (for example `live 'Prose.'`, `warned`, then `live 'Prose.' 'you: judgment' ANSWERED`, `quiet`; `test/scripts/questions-table.bats:67-70`). Test 8's final `quiet` follows two assertions that expect the "unchecked" warning. RUN-T (table above) confirms the second half: main's script never warns, and all 11 fail on it. Each name matches its body.
+The guide has the format (`| **[1] <name>** | <what changes> | ...`) and the exception: "Omit it only when the question has no option space (a fact only they can supply), and then the entry is a `you: terminal` paste instead." The second message prints only when the reason is not empty: `if [[ -n "$text" ]]; then`. Its words come from `unplaced_why`, and the line numbers it printed matched the probes' refused lines.
 
-**Evidence:** `fc1/tests.log`, `test/scripts/questions-table.bats:1-138`
+**Evidence:** `scripts/questions.sh:496-503`, `guides/owner-questions.md:11-37`, `$D/log-probe.txt`, `$D/log-table.txt`
+
+---
+
+## Claim 17: every other consumer of `entry_sections` (`cmd_migrate`) is unaffected by the new line kind (from the brief for this pass)
+
+**Location:** `scripts/questions.sh:347`
+**Type:** Architectural
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the only other caller, by reading and by one old-against-new run; does not establish behavior on files `migrate` refuses, where the branch changes no code.
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers both consumers of the function; there is no third in the repo." · r3: "does not establish `migrate`'s behavior on inputs other than the one compared."
+
+`entry_sections` has two callers, `cmd_check` and the last loop of `cmd_migrate`; no other file under scripts, test, hooks, skills, workflows or guides names it (paraphrased — no quote available because the claim covers absence of matches). That loop drops any kind but `h`: `[[ "$kind" == h && ! "$h" =~ ^\#\#\ Open[[:space:]]*$ ]] || continue`. In R3, main's and HEAD's `migrate` gave byte-identical output and files on a live file with two table-less judgment entries, one of them outside `## Open`.
+
+**Evidence:** `S/fc2p.Fbp7/run3.log`, `scripts/questions.sh:347-371`
+
+---
+
+## Claim 18: "The 'Entry grammar' block … and what `init` writes are hashed … Neither changes here. … `board.sh` takes the first `✗` line of a failed `check` and ignores the output of one that passes … `health-check.sh` prints the output either way."
+
+**Location:** `docs/working/research-2026-12-25-owner-entry-table-check.md:18-19`
+**Type:** Architectural / Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the questions fingerprint and the two scripts that capture `check`'s output; does not establish what the board prints if `check` dies without a `✗` line (it then falls back to the first line).
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "does not establish what the host's installed `board.sh` does, since it may be an older release." · r3: "does not establish the other conventions' sources beyond the registry check passing."
+
+R2's fingerprint is `questions 47e9bd8f3916be62`, the value in the registry line `mig questions-owner-routes-040 questions 47e9bd8f3916be62` (`scripts/lib/migrations.sh:155`). The hashed range ends at `on && /^# Usage:/ { e = 1; exit }` (`scripts/lib/migrations.sh:86`), above the edited usage text.
+
+The board uses the output only on failure:
+
+```bash
+# scripts/lib/board-collect.sh:86-88 (excerpt ends :88; enclosing read_main() continues to its closing brace — read)
+  if ! out="$(qs check 2>&1)"; then
+    WHY="UNREADABLE (questions.sh check: $(first_refusal "$out" "$d"))"; return 3
+  fi
+```
+
+`first_refusal` picks `grep -a -m1 '✗' <<< "$1" || head -n1 <<< "$1"` (`scripts/lib/board-collect.sh:64`). `check_questions_doc` has `echo "$out"` in both branches (`scripts/health-check.sh:1259-1273`).
+
+**Evidence:** `S/fc2t.WXgR/run2.log`, `scripts/lib/migrations.sh:77-94`, `scripts/lib/board-collect.sh:61-92`, `scripts/health-check.sh:1259-1273`
+
+---
+
+## Claim 19: "`board.sh` takes the first `✗` line of a failed `check` and ignores the output of one that passes, so a `⚠` line changes nothing there. `health-check.sh` prints the output either way."
+
+**Location:** `docs/working/research-2026-12-25-owner-entry-table-check.md:19`
+**Type:** Architectural
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "does not establish what the host's installed `board.sh` does, since it may be an older release." · r2: "does not establish what the board prints if `check` dies without a `✗` line (it then falls back to the first line)."
+**Scope:** Covers both consumers' handling of `check`'s merged output; does not establish a run of the board. A failed `check` with no `✗` line would fall back to its first line, but `check` prints a `✗` wherever it sets `rc=1`.
+
+`read_main` has `if ! out="$(qs check 2>&1)"; then WHY="UNREADABLE (questions.sh check: $(first_refusal "$out" "$d"))"; return 3`, and `out` is not used after a pass. `first_refusal` is `grep -a -m1 '✗' <<< "$1" || head -n1 <<< "$1"`. In `check_questions_doc` both branches run `echo "$out"`.
+
+**Evidence:** `scripts/lib/board-collect.sh:61-92`, `scripts/health-check.sh:1258-1273`
+
+---
+
+## Claim 20: "no script calls it. The callers are agents following `guides/owner-questions.md`, `workflows/divergent-design.md`, `skills/constraints-builder/SKILL.md` and `skills/dev-cycle/SKILL.md`, and none of those texts merges the two streams."
+
+**Location:** `docs/working/research-2026-12-25-owner-entry-table-check.md:23`
+**Type:** Architectural
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers every text match of `next-id` in this repo outside docs/, runs/ and transcripts, plus `d6.sh` and the tests; does not establish how an agent types the command in practice, or callers in other repos.
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "does not establish how a live agent will redirect the command." · r3: "does not establish what an agent types, nor callers in other repos."
+
+`rg next-id` finds those four texts, the tests, the script itself and `harness-feedback` (paraphrased — no quote available because the claim covers absence of other matches). `d6.sh` ends with `… bash "$D6_OPT/scripts/$s" "$@" </dev/null`, its last line, with no output redirect. The tests that read the ID use `run --separate-stderr bash "$QS" next-id` (`test/questions-doc.bats:219`, `:228`, `:389`, `:632`; `test/scripts/build-loop-orchestrator.bats:182`).
+
+**Evidence:** `guides/owner-questions.md:9`, `workflows/divergent-design.md:301`, `skills/constraints-builder/SKILL.md:105`, `skills/constraints-builder/SKILL.md:345`, `skills/dev-cycle/SKILL.md:165`, `scripts/d6.sh`
+
+---
+
+## Claim 21: "405 judgment entries, 13 flagged"; "Last 100 ... (in file order, Q-404 to Q-547): 0 flagged"; "A pattern of numbers only gives 14 too: it adds Q-170"; "All 176 `merge-` entries have a table"
+
+**Location:** `docs/working/research-2026-12-25-owner-entry-table-check.md:27-38`
+**Type:** Configuration / Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers every count, the ID range and the pattern's description at d1f35fb1; does not establish that each unflagged entry's table is complete, only that it has an option row.
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "does not establish the brief's own "14 of 401", whose pattern is not recorded." · r3: "does not establish how the earlier 14-of-401 count was made (the brief states it)."
+
+I repeated the stated method (R1). It gave 405 judgment entries and 13 `has no options table` lines, with the same 13 IDs as the doc. The last 100 judgment entries in file order run from Q-404 to Q-547 and none is flagged. All 176 `merge-` entries are `you: judgment` and none is flagged. No entry drew the "unchecked" wording. The numbers-only copy (R2) flagged 14, the extra one being Q-170, whose rows read `| **[A] Keep Docker; amend 015; verify-before-merge** (recommended) |`. The brief does say "14 of 401".
+
+**Evidence:** `$S/fcr1.PGHX/err`, `$S/fcr1.PGHX/flagged`, `$S/fcr1.PGHX/f2`, `docs/working/briefs/2026-12-25-owner-entry-table-check.md:12`
+
+---
+
+## Claim 22: "The 13, all right by the guide's format: [Q-001 … Q-021] options in prose, from before the table became the format … Q-121: asks for a fact only the owner has … Q-254, Q-294, Q-295: the only table is inside a build loop's quoted (`> `) text."
+
+**Location:** `docs/working/research-2026-12-25-owner-entry-table-check.md:33-36`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers that none of the 13 has an unquoted options table and that each group's reason fits; does not establish that the first nine list options as such: several ask a yes/no question and say what changes "if the answer differs".
+**Legibility-target:** for-author
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers all 13 entries' text and the dev-cycle skill's present rule; for Q-017 and Q-018, "before the table became the format" is established only to the day." · r3: "does not establish that Q-017, Q-018 and Q-021 were written before Q-020's answer within the shared date 2026-09-17."
+
+The first nine were opened 2026-09-12 or 2026-09-17, the day the format was confirmed, and hold no table (paraphrased — no quote available because it covers nine entries; their text is in run1.log). Q-121 says "only you know where you start sessions". Q-254's option rows all start with `> |`, as in `> | [1] Fix the branch first (recommended) |`; Q-294's and Q-295's do too. The dev-cycle skill now puts "then the options table, then `--marker`'s lines verbatim" in such an entry (`skills/dev-cycle/SKILL.md:1107`).
+
+**Evidence:** `S/fc2.nBqb/run1.log`, `docs/working/questions-archive.md`, `skills/dev-cycle/SKILL.md:1105-1109`
+
+---
+
+## Claim 23: "A fixed `~/.claude/...` spelling would be false in a checkout whose install is older"; the shared fixture "had a judgment entry with no table, and one test there asserts that a clean file draws no `⚠`"; "`scripts/confine-tests.sh --probe` exits 3 here"
+
+**Location:** `docs/working/research-2026-12-25-owner-entry-table-check.md:44-55`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the path rationale, the fixture and the probe's exit and first line; does not establish that the author's own test runs went through `scripts/run-tests.sh`.
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "does not establish that the author's own runs went through `run-tests.sh`." · r3: "does not establish the design reasoning in those bullets, which is not checkable." · r3: "does not establish which runner the author used (claim 17)."
+
+In this container `ls ~/.claude/guides/owner-questions.md` fails: the installed release has no such guide yet. The no-warning assertion is ``[[ "$output" != *"⚠"* ]]`` (`test/questions-doc.bats:678`). With main's copy of `test/questions-doc.bats` beside the new script, the test that holds that line ("migrate moves every non-owner entry out without losing text, and is idempotent") fails; with the branch's fixture all 60 pass (R8). `timeout 60 scripts/confine-tests.sh --probe` exited 3 with the quoted first line.
+
+**Evidence:** `test/questions-doc.bats:33-37`, `test/questions-doc.bats:678`, `$S/fcr1d.EE1d/qd.log`
+
+---
+
+## Claim 24: The plan's checkable statements (step sizes, "Each is a bats case that also asserts the exit status and that fails on the old script", the guard table, the `/pre-mortem` reason, "The second starts with blanks and no `Q-`")
+
+**Location:** `docs/working/plan-2026-12-25-owner-entry-table-check.md:9-36`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "does not establish the context-cost figures or that `test-strategy` was not run." · r2: "does not establish the token-cost estimates, which leave no trace in the repo." · r2: "does not establish which assertion fails first in each case."
+**Scope:** Covers the statements about code and tests; does not establish the token costs, which have no record here, and reads "every warned case asserts exit 0" as the cases that use the `warned` helper (test 9 deliberately expects exit 1 beside the warning).
+
+The test file has 139 lines, `scripts/questions.sh` gains 44 lines and was 1,053 before, and `test/questions-doc.bats` is 1,068 (paraphrased — no quote available because these are line counts). `warned` and `quiet` both begin `check; [ "$status" -eq 0 ] &&`, and the cases that use neither assert `$status` themselves. The `next-id` case has `[ "$output" = Q-002 ]`; the installed-copy case has `[ -f "$p" ]`. The enforcement and host-tool patterns of `hooks/live-verify-gate.sh:119-127` name only `devcontainer-config/` files and `scripts/cc-mod-check.sh`. The stderr line is `  → the rules for entries: PATH`.
+
+**Evidence:** `test/scripts/questions-table.bats:31-32`, `test/scripts/questions-table.bats:121-139`, `hooks/live-verify-gate.sh:119-127`, `$D/log-table.txt`, `$D/log-old.txt`
+
+---
+
+## Claim 25: The commit messages: "All 11 fail on the script as it stands" (700b2d57); "the pattern flags 13, all rightly, and none of the last 100" (f33239db); the changes listed in 35204076 and a9a4feaf
+
+**Location:** `test/scripts/questions-table.bats:1-139`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "does not establish that the review pass or drift check ran as described." · r2: "does not establish anything about later commits." · r2: "Covers the commit's numbers and its fixture reason, measured with HEAD's script; that commit's own script was not run, but its `OPTION_ROW` line is unchanged since." · r2: "does not establish that the review findings they cite were judged rightly."
+**Scope:** Covers the four commits' factual statements; does not establish that each old-script failure is for the test's own reason beyond the four whose failure output was read (tests 1, 8, 10 and 11, each failing on the missing warning or missing guide line).
+
+Against main's script the test file of 700b2d57 gives `1..11` and 11 `not ok`. f33239db's counts are claim 12. 35204076's diff changes the message to name the row, the `next-id` line to start with `→`, and the load-time `GUIDE=` to the function `guide()`. It adds the two override-log rows for C6 and C7. a9a4feaf changes only the research doc's Limit and adds the "Failure-pattern skip" line (paraphrased — no quote available because these describe whole diffs).
+
+**Evidence:** `$D/log-old.txt`, `$D/log-archive.txt`, `scripts/questions.sh:100`, `scripts/questions.sh:501`, `scripts/questions.sh:657`, `docs/reviews/override-log.md:80-81`
+
+---
+
+## Claim 26: The test file's names and comments, including "Every test that expects no warning first changes one thing and expects one, so a check that never warns fails here too."
+
+**Location:** `test/scripts/questions-table.bats:3-7`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "Covers every test's name and body; the `quiet` helper is stricter than its comment, since it rejects any "options table" text and not only Q-001's." · r2: "does not establish that every single assertion would catch a mutation."
+**Scope:** Covers the guarantee (each test with a no-warning case also requires a warning, so a script that never warns fails all of them) and the test names; does not establish a strict "one thing" reading: test 2's two fixtures differ in header, row count and first cell, and test 8's contrast is the "unchecked" message.
+
+Tests 1 to 8 each reach a `warned` or an explicit warning assertion before their first `quiet`, and all fail against main's script, which never warns. "refused in this file, for their route alone" holds: with route `agent`, the only stderr line was `✗ Q-001: route 'agent' is refused in questions.md`. "The table comes before the line the reader stops at: seen, so no warning" passes as the last case of test 8.
+
+**Evidence:** `test/scripts/questions-table.bats:22-139`, `$D/log-table.txt`, `$D/log-old.txt`, `$D/log-probe.txt`
 
 ---
 
 ## Claims Requiring Attention
 
-### Incorrect
-None.
+- Claim 1: Stale, `guides/owner-questions.md:3`
+- Claim 2: Mostly accurate, `scripts/questions.sh:501`
+- Claim 3: Mostly accurate, `docs/working/research-2026-12-25-owner-entry-table-check.md:53`
+- Claim 4: Mostly accurate, `docs/working/research-2026-12-25-owner-entry-table-check.md:59`
+- Claim 5: Mostly accurate, `docs/working/research-2026-12-25-owner-entry-table-check.md:67`
+- Claim 7: Unverifiable, `docs/working/research-2026-12-25-owner-entry-table-check.md:55`
 
-### Stale
-None.
+## Escalations
 
-### Mostly Accurate
-- **Claim 7b** (`docs/working/research-2026-12-25-owner-entry-table-check.md:23`): `global-instructions/` never names `next-id`; it only points at the guide that does.
-- **Claim 8b** (`docs/working/research-2026-12-25-owner-entry-table-check.md:32`): "last 100 (Q-404 to Q-547)" is file order; that ID range holds 104 entries, and the last 100 by ID start at Q-408. Still 0 flagged.
-- **Claim 10** (`docs/working/research-2026-12-25-owner-entry-table-check.md:66`): `global-instructions/CLAUDE.md:117` and the dev cycle also tell a session to run `check`, so `next-id`'s line is not the only one that reaches a session that skips the guide.
-- **Claim 17** (`scripts/questions.sh:340-343`): the reason is also given when the refused line is the heading that ends the entry, not a line inside it, so `check` says "unchecked" where "no options table" is true.
+None: every replicate wrote `nothing`.
 
-### Unverifiable
-- **Claim 11** (`docs/working/research-2026-12-25-owner-entry-table-check.md:6`): the named rubric does not exist yet; check it is committed under that name before the merge.
+## Verdict stability
 
-## Goal-Alignment Note
-- Success criterion (restated verbatim): a report saved to /workspace/.worktrees/wt-2026-12-25-owner-entry-table-check/docs/reviews/code-fact-check-report-2026-12-25-owner-entry-table-check.md, structured per the code-fact-check skill.
-- Answered: yes, all eight listed areas checked, by running the code where it runs
-- Out of scope: code quality, the pattern's design, and the deferred items in the override log
-- Escalate: nothing
+- Clusters: 26
+- Reporting replicates agreed: 24
+- Disagreed: 2
+  - Claim 2: r1=Verified · r2=Mostly accurate · r3=Verified
+  - Claim 5: r1=Mostly accurate · r2=Verified · r3=Verified
+- Agreement rate: 92%

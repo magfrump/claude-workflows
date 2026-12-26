@@ -31,7 +31,7 @@
 #                                             or with why it could not be placed (only warned if opened
 #                                             before 2026-10-30, LEGACY_BEFORE below); warns, and never
 #                                             fails, on an open `you: judgment` entry in questions.md
-#                                             with no options table
+#                                             with no options table, or none that could be looked for
 #   ~/.claude/scripts/questions.sh index      regenerate the index tables in place
 #   ~/.claude/scripts/questions.sh archive    move ANSWERED entries to the archive, reindex
 #   ~/.claude/scripts/questions.sh next-id    print the next free Q-NNN (and, on stderr, the
@@ -490,15 +490,14 @@ cmd_check() {
                     echo "  ✗ $id: route '$route' is refused in questions.md; it belongs in $home — run: $QS_CMD migrate" >&2; rc=1
                 fi
             fi
-            # Only a warning: an entry may have no option space, and no session
-            # should stop on this. An entry that could not be placed is named
-            # below, and one inside a fence is an example.
+            # Only a warning: no session should stop on this. An entry that could
+            # not be placed is named below, and one inside a fence is an example.
             if [[ "$status" == OPEN && "$route" == "${ROUTES[0]}" && -n "${tableless[$id]-}" ]]; then
                 text="${tableless[$id]#n}"
                 if [[ -n "$text" ]]; then
-                    echo "  ⚠ $id: whether it has an options table is unchecked: $(unplaced_why "$text")" >&2
+                    echo "  ⚠ $id: whether it has an options table is unchecked: $(unplaced_why "$text"); the format: $(guide)" >&2
                 else
-                    echo "  ⚠ $id has no options table (no row starts like '| **[1] name**'); the format, and when an entry needs none: $(guide)" >&2
+                    echo "  ⚠ $id has no options table: no row outside a code fence starts like '| **[1] name**'. A question with no options to weigh goes to 'you: terminal' instead. The format: $(guide)" >&2
                 fi
             fi
             place="${sect[$id]-}"
@@ -654,7 +653,8 @@ cmd_next_id() {
     # octal, so a bare $((021 + 1)) yields 18 rather than 22 — and silently,
     # which would hand out an ID that is already in use.
     printf 'Q-%03d\n' $(( 10#${max:-0} + 1 ))
-    echo "  → the rules for entries: $(guide)" >&2
+    # The ID is out: a stderr that cannot be written does not fail the command.
+    echo "  → the rules for entries: $(guide)" >&2 || true
 }
 
 # --- migrate: move every non-owner entry out of questions.md, losing no text ---

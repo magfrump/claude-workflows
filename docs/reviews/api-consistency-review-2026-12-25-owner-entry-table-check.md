@@ -1,155 +1,165 @@
 # API Consistency Review — feat/owner-entry-table-check
 
-Commit: f33239db
+Commit: a9a4feaf
 
 **Scope:** `git diff main...HEAD`; the surface is the `scripts/questions.sh` command line (messages, streams, exit statuses, usage text) and `guides/owner-questions.md`
 **Date:** 2026-12-25
-**Based on:** docs/reviews/code-fact-check-report-2026-12-25-owner-entry-table-check.md
+**Based on:** docs/reviews/code-fact-check-report-r{1,2,3}-2026-12-25-owner-entry-table-check.md
 
 ### Baseline Conventions
 
-Read: `scripts/questions.sh` (`cmd_check`, `entry_sections`, `section_problem`, `cmd_archive`, `cmd_next_id`, `cmd_migrate`, `cmd_open`, the dispatcher, the usage block), and as siblings `scripts/harness-feedback.py` (`next-id`), `scripts/cc-mod-check.sh`, `scripts/d6.sh`, `scripts/board.sh`.
+Read from `scripts/questions.sh` (every message it prints) and its consumers `scripts/health-check.sh` and `scripts/lib/board-collect.sh`.
 
-- **Streams.** Results go to stdout; problems go to stderr. In `check`, `✗` lines set `rc=1` and `⚠` lines do not.
-- **Markers.** Every message `questions.sh` printed before this branch starts with two blanks and a marker: `✗` refusal, `⚠` warning, `✓` done, `→` one action, `!` follow-up work.
-- **Message shape.** Entry first (`$id is …` or `$id: …`), then the problem, then a remedy, usually `— run: $QS_CMD SUB`.
-- **Exit statuses.** 0 or 1. An unknown subcommand prints the usage block and exits 1.
-- **Remedy spelling.** `QS_CMD` is a fixed display string, `~/.claude/scripts/questions.sh`.
+- **Marks.** `✗` is a refusal, `⚠` a warning, `✓` success, `→` an informational line. All are indented two spaces.
+- **Streams.** `✗` and `⚠` go to stderr; `✓` and result data go to stdout. Before this branch every `→` line was on stdout.
+- **Exit status.** 1 for any refusal, 0 when there are only warnings.
+- **Entry messages.** `$id: <problem>` or `$id is <state>`, then the remedy after a dash (`— run: $QS_CMD archive`, `— move it there`).
+- **Unread input.** What a reader could not reach is called "unchecked", with the reason from `unplaced_why`.
+- **Usage text.** The script's header is what an unknown command prints, so a behaviour change belongs there.
+
+Probe: a live file with one entry without a table, one with a table and one with an unclosed fence. `check` exits 0 on this branch and with main's script. The only difference is the two new `⚠` lines on stderr. `next-id` prints `Q-004` alone on stdout in both.
 
 ### Name-Pattern Audit
 
-No new subcommand, flag, environment variable or exit status. The new names are script-internal, and the two that shape output are listed.
+No new command, flag, environment variable or file format. The new names are internal to the script; the messages are the public part.
 
 | New name | Category | Closest existing | Precedent path | Verdict |
 |---|---|---|---|---|
-| `GUIDE` | script constant | `QS_CMD`, `GUIDE` in cc-mod-check | `scripts/questions.sh:96`, `scripts/cc-mod-check.sh:35` | Consistent name; its value is a resolved path where both neighbors are display strings (finding 3) |
-| `OPTION_ROW` | script constant | `FENCE_AWK`, `ANSWER_AWK`, `VALID_ROUTES` | `scripts/questions.sh`, `scripts/lib/dev-cycle-read.sh` | Consistent: upper case, noun last |
-| `n` | row kind of `entry_sections` | `h`, `u`, `f` | `scripts/questions.sh:333-370` | Consistent: one letter, documented in the same header comment |
+| `⚠ $id has no options table (…)` | warning | `⚠ $id is ANSWERED but still in questions.md`, `✗ $id is OPEN but lives in the archive` | `scripts/questions.sh:480,483` | Consistent |
+| `⚠ $id: whether it has an options table is unchecked: <why>` | warning | `✗ $id in watching.md: not placed in a section, so whether it sits under ## Closed is unchecked: <why>` | `scripts/questions.sh:509` | Consistent |
+| `→ the rules for entries: <path>` | pointer line | `→ archived $id`, `→ moved $id` | `scripts/questions.sh:641,790` | Mark consistent; the stream is new for it (finding 4) |
+| `guide` | function | `route_home`, `unplaced_why`, `entry_text` | `scripts/questions.sh` | Consistent: a noun that prints its value |
+| `OPTION_ROW` | constant | `INDEX_START`, `WATCH_HOME`, `LEGACY_BEFORE` | `scripts/questions.sh` | Consistent |
+| `n` row kind | internal field | `h`, `u`, `f` | `scripts/questions.sh:234-248` | Consistent, and documented with them |
 
 ### Findings
 
-#### 1. "has no options table" is also said of an entry that has one, with unmarked rows
+#### 1. The missing-table warning says the guide tells when an entry needs no table; the guide sends such an entry to another route
 
 **Severity:** Minor
-**Location:** `scripts/questions.sh:501`
-**Move:** Verify error consistency (#4)
-**Confidence:** High
+**Location:** `scripts/questions.sh:501` (also the comment at `:493`)
+**Move:** 3, trace the consumer contract (documentation drift)
+**Confidence:** Medium
 **Legibility-target:** for-author
 
-Evidence:
+Evidence, `scripts/questions.sh:501` and `guides/owner-questions.md`:
 
 ```
-echo "  ⚠ $id has no options table; the format, and when an entry needs none, is in $GUIDE" >&2
+echo "  ⚠ $id has no options table (no row starts like '| **[1] name**'); the format, and when an entry needs none: $(guide)" >&2
+```
+```
+readily as four. Omit it only when the question has no option space (a fact
+only they can supply), and then the entry is a `you: terminal` paste instead.
 ```
 
-Probed: an entry with the guide's four columns and rows `| **keep** | a | b | c |` gets this line. So do rows marked `(1)`, a correct table indented two blanks under a bullet, and a table with a separate number column. The flag is right by the guide's format, but the stated fact is false to a reader looking at a table. Other `check` messages name the exact defect (`invalid Opened date '…'`, `malformed entry heading: …`). The guide shows the `[1]` form in its template but does not say that `check` looks for it, so the reader has to infer the cause.
+The warning is printed only for `you: judgment` entries. By the guide, a judgment entry always has a table, and a question with no option space changes route. The message reads as if this entry might be fine as it is. A session that stops at the message can leave the route wrong, and the warning then repeats at every `check`. Sibling messages end in the remedy; this one leaves it to the guide.
 
-**Recommendation:** Name what is looked for, for example `has no options table (no row starting "| **[1] …")`. No change to the pattern is needed.
+**Recommendation:** Name both remedies, for example `add one, or route it 'you: terminal' if it has no options; the format: <path>`.
 
-#### 2. `next-id`'s stderr line is the only `questions.sh` message with no marker
+#### 2. The "unchecked" warning does not name the guide, and no user-facing text mentions it
 
 **Severity:** Minor
-**Location:** `scripts/questions.sh:657`
-**Move:** Verify error consistency (#4)
-**Confidence:** High
-**Legibility-target:** for-author
-
-Evidence:
-
-```
-echo "  the rules for entries are in $GUIDE" >&2
-```
-
-Everything else the script says about its own work carries `✗`, `⚠`, `✓`, `→` or `!`. The nearest analog is `migrate`'s follow-up line, `  ! agent work waits in $LISTING: …`. A caller that merges the streams gets this line directly under the ID, where a marker would help show that it is not output. The effect is small: the research doc found no script that calls `next-id` or text that merges the streams, and stdout is exactly the ID (probed).
-
-**Recommendation:** Start it with an existing marker, such as `→`. Not `⚠`, since nothing is wrong.
-
-#### 3. The guide's path and the command's path are spelled two ways
-
-**Severity:** Informational
-**Location:** `scripts/questions.sh:96-100`
-**Move:** Check naming against the grain (#2)
-**Confidence:** High
-**Legibility-target:** for-orchestrator-synthesis
-
-Precedent: fixed display spelling of an installed path used in `scripts/questions.sh:96` (`QS_CMD`); also `scripts/harness-feedback.py:321` (`~/.claude/guides/harness-feedback.md`)
-
-Evidence:
-
-```
-QS_CMD='~/.claude/scripts/questions.sh'
-GUIDE="$(realpath -m -- "$(dirname -- "${BASH_SOURCE[0]}")/../guides/owner-questions.md")"
-```
-
-One `check` run can say `run: ~/.claude/scripts/questions.sh index` and also name `/opt/claude-workflows/guides/owner-questions.md`. The research doc records why: a fixed spelling would be false in a checkout whose install is older, which is brief criterion 4. In this container that is the case today: the installed `guides/` has no `owner-questions.md` yet. The deviation is deliberate and gives a path that opens.
-
-**Recommendation:** Keep it. The comment above `GUIDE` could say in half a line why it does not follow `QS_CMD`.
-
-#### 4. The pattern accepts lettered options, which the guide's format does not show
-
-**Severity:** Informational
-**Location:** `scripts/questions.sh:328-331`
-**Move:** Trace the consumer contract (#3)
-**Confidence:** High
-**Legibility-target:** for-author
-
-Evidence:
-
-```
-# An options table is known by one row: its first cell starts with the option
-# the owner answers with, [1] or [A], bold or not, at column 0 (so not a table
-# quoted with "> "). The format is guides/owner-questions.md's.
-OPTION_ROW='^\\|[ \\t]*[*]*\\[([0-9]+|[A-Za-z])\\]'
-```
-
-The guide's template has only `**[1] <name>**` rows, so the last sentence of the comment is slightly too strong. Accepting letters is the lenient direction and was measured: Q-170 uses `[A]` to `[D]`. The cost is the fact-check's caveat that a one-letter link, `| [a](x.md) |`, also passes (reproduced).
-
-**Recommendation:** Have the comment say that letters are accepted beyond the guide's template. No behavior change.
-
-#### 5. The `next-id` usage text is hard to parse
-
-**Severity:** Informational
-**Location:** `scripts/questions.sh:37-38`
-**Move:** Trace the consumer contract (#3), documentation
+**Location:** `scripts/questions.sh:499`; usage text `scripts/questions.sh:32-34`; `guides/owner-questions.md:54`
+**Move:** 7, look for the asymmetry
 **Confidence:** Medium
 **Legibility-target:** for-author
 
 Evidence:
 
 ```
-#   ~/.claude/scripts/questions.sh next-id    print the next free Q-NNN; where the rules for
-#                                             entries are goes to stderr
+echo "  ⚠ $id: whether it has an options table is unchecked: $(unplaced_why "$text")" >&2
+```
+```
+#                                             before 2026-10-30, LEGACY_BEFORE below); warns, and never
+#                                             fails, on an open `you: judgment` entry in questions.md
+#                                             with no options table
 ```
 
-"where the rules for entries are goes to stderr" needs a second reading. Sibling lines are verb-first. The content is correct.
+The usage text and the guide describe one warning, and `check` has two. An entry that has a table below an unclosed fence draws the second, which neither text covers. A search for `no options table`, the check the research doc gives, misses it. Leaving out the guide is reasonable, since the remedy is to fix the fence, but the brief's criterion 1 asks that the warning name the guide.
 
-**Recommendation:** For example, "print the next free Q-NNN (stdout), and name the guide with the rules for entries (stderr)".
+**Recommendation:** Add "or whose table could not be looked for" to the usage text. The message can stay as it is if the author reads criterion 1 as covering only the missing-table case.
+
+#### 3. The guide's header no longer describes the guide
+
+**Severity:** Minor
+**Location:** `guides/owner-questions.md:3`
+**Move:** 3, trace the consumer contract (documentation drift)
+**Confidence:** High
+**Legibility-target:** for-author
+
+Evidence:
+
+```
+Everything below the line was moved from there on 2026-12-25, unchanged except that a phrase about where the text sits is gone, another is reworded, and the code fence has a language tag.
+```
+
+This branch adds a sentence at line 54, which the list of exceptions does not name. The fact-check rated the header Stale (r1, r2). Both new messages send readers to this file. The effect is small: someone comparing the guide with the old text finds an unexplained difference.
+
+**Recommendation:** Add the new sentence to the list, or drop the "unchanged except" clause.
+
+#### 4. `next-id` is the first command to print a `→` line on stderr
+
+**Severity:** Informational
+**Location:** `scripts/questions.sh:657`
+**Move:** 4, verify error consistency (streams)
+**Confidence:** High
+**Legibility-target:** for-orchestrator-synthesis
+
+Evidence:
+
+```
+echo "  → the rules for entries: $(guide)" >&2
+```
+```
+echo "  → archived $id"
+```
+
+The other `→` lines (`:641`, `:790`, `:798`) go to stdout and report something done. This one is a pointer and must stay off stdout, because stdout is the ID. The stream is right and the usage text states it. A caller that merges the streams gets a second line; the research doc found no such caller.
+
+**Recommendation:** None needed.
+
+#### 5. "No row starts like" is also printed when such a row is only inside a code fence
+
+**Severity:** Informational
+**Location:** `scripts/questions.sh:501`
+**Move:** 4, verify error consistency (message accuracy)
+**Confidence:** High
+**Legibility-target:** for-author
+
+Evidence:
+
+```
+echo "  ⚠ $id has no options table (no row starts like '| **[1] name**'); the format, and when an entry needs none: $(guide)" >&2
+```
+
+The fact-check rated this Mostly accurate (r2). An author who put the table in a fence sees the row in the file and is told there is none. The warning is right, but its reason does not say why.
+
+**Recommendation:** If the line is edited for finding 1, write "no row outside a code fence starts like".
 
 ### What Looks Good
 
-- **Backward compatible.** `next-id` prints only the ID on stdout, with exit 0. When it fails, it exits 1 with the old messages and no pointer line. `check` keeps its exit statuses.
-- **Consumers hold.** `board-collect.sh` captures `check 2>&1` but uses the text only on failure, through `first_refusal`. `health-check.sh` prints the output and judges by status. `d6.sh` passes both streams through.
-- **The warning follows the file's shape:** two blanks, `⚠`, entry first, then where to go, on stderr, with `rc` untouched.
-- **The "unchecked" message** reuses `unplaced_why` and the existing "is unchecked: WHY" wording.
-- **Docs move with the behavior.** The usage block and the guide's maintenance bullet both say "warns, without failing", or the same in other words, and limit it to open `you: judgment` entries in the questions doc.
-- **The hashed "Entry grammar" block and `init`'s output are untouched**, so other repos see no convention change.
+- No contract breaks: the exit statuses and `next-id`'s stdout are unchanged, and nothing new is refused.
+- Consumers are safe. `board-collect.sh` reads `check`'s output only when it fails, and takes the first refusal. `health-check.sh` prints the output and judges by exit status.
+- `⚠` on stderr with exit 0 matches every existing warning.
+- "Unchecked" with a reason from `unplaced_why` reuses the script's wording for unread input.
+- The usage text covers both changed commands, including the stream of the new line.
 
 ### Summary Table
 
 | # | Finding | Severity | Location | Confidence |
-|---|---------|----------|----------|------------|
-| 1 | "has no options table" also said of a table with unmarked rows | Minor | `scripts/questions.sh:501` | High |
-| 2 | `next-id`'s stderr line has no marker | Minor | `scripts/questions.sh:657` | High |
-| 3 | Guide path resolved, command path a fixed string (deliberate) | Informational | `scripts/questions.sh:96-100` | High |
-| 4 | Letters accepted, guide shows numbers only | Informational | `scripts/questions.sh:328-331` | High |
-| 5 | `next-id` usage text hard to parse | Informational | `scripts/questions.sh:37-38` | Medium |
+|---|---|---|---|---|
+| 1 | Warning implies a judgment entry may need no table; the guide reroutes it | Minor | `scripts/questions.sh:501` | Medium |
+| 2 | "Unchecked" warning names no guide and is undocumented | Minor | `scripts/questions.sh:499` | Medium |
+| 3 | Guide header's "unchanged except" list is stale | Minor | `guides/owner-questions.md:3` | High |
+| 4 | First `→` line on stderr | Informational | `scripts/questions.sh:657` | High |
+| 5 | "No row starts like" is inexact for a fenced row | Informational | `scripts/questions.sh:501` | High |
 
 ### Overall Assessment
 
-The change is consistent with the script's command-line conventions and breaks no consumer: no exit status, stdout content, subcommand or file format changes. The two Minor findings are wording fixes on single lines, and the rest are notes. No versioning step is needed. Nothing here blocks the merge.
+The change is consistent with the command line's conventions and breaks no consumer. There are no Breaking or Inconsistent findings. The three Minor ones are wording fixes in place; finding 1 matters most, because it affects what a session does after reading the warning.
 
 ## Goal-Alignment Note
 - Success criterion (restated verbatim): a report saved to /workspace/.worktrees/wt-2026-12-25-owner-entry-table-check/docs/reviews/api-consistency-review-2026-12-25-owner-entry-table-check.md, structured per the api-consistency-reviewer skill.
-- Answered: yes, saved with every section the skill requires
-- Out of scope: test quality, performance and the deferred items in the override log
+- Answered: yes, the whole command-line surface and the guide were reviewed
+- Out of scope: the settled decisions in the shared material; `hooks/log-usage.sh`; the test suites, which were not run
 - Escalate: nothing

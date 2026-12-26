@@ -1,11 +1,12 @@
-Commit: f33239db
-Fact-check runs: 1
+Commit: a9a4feaf
+Fact-check runs: 1, 3
 
 # Code Review Rubric
 
-**Scope:** `main...HEAD` (full branch, first pass of the loop, `--loop-pass`) | **Reviewed:** 2026-12-25 | **Status: ✅ PASSES REVIEW** — single-sample review; absence of findings is not an attestation
+**Scope:** `main...HEAD` (full branch) | **Reviewed:** 2026-12-25 | **Status: ✅ PASSES REVIEW** — single-sample review; absence of findings is not an attestation
 
 Pass 1 (Iteration 1 of 3) at f33239db: fact-check k=1, security, API consistency, performance.
+Pass 2 (Iteration 2 of 3) at a9a4feaf, run as a confirming pass: fact-check k=3, the same critics. It raised A2 and A3, so a third pass follows; the critics' routed endorsement claims wait for that pass.
 
 ---
 
@@ -23,6 +24,8 @@ None.
 | # | Finding | Domain | Severity | Source | Legibility-target | Considered overrides | Status | Author note |
 |---|---|---|---|---|---|---|---|---|
 | A1 | `entry_sections`' comment in `scripts/questions.sh` says a reason is given "when the reader stopped inside the entry"; it is also given when the refused line is the heading that ends the entry | Docs | Mostly accurate | Fact-check claim 17 | for-author | — | ✅ Fixed | the comment now says "before or at the line that ends the entry" |
+| A2 | `guides/owner-questions.md:3` says the text below is "unchanged except" three edits; this branch adds a sentence there | Docs | Stale | Fact-check claim 1 (pass 2), api-consistency 3 | for-author | — | ✅ Fixed | "Later edits aside" added |
+| A3 | The warning says no row starts like the option row, also when one stands inside a code fence | Docs | Mostly accurate | Fact-check claim 2 (pass 2), api-consistency 5 | for-author | — | ✅ Fixed | the message says "no row outside a code fence" |
 
 ---
 
@@ -39,6 +42,11 @@ None.
 | C7 | A lone row such as `\| [1] footnote \|`, or a table whose first cell is a link named `a` or `1`, silences the warning | security (not raised as a finding), fact-check scope note | Informational | for-author | — | Won't-Fix: advisory, and no archived entry has such a row without a real table; override-log row |
 | C8 | Research doc: `global-instructions/` listed as naming `next-id`; "last 100 (Q-404 to Q-547)" is file order; "only `next-id`'s line reaches a session" too strong | Fact-check claims 7b, 8b, 10 | Mostly accurate (loop's own record) | for-author | — | ✅ Fixed |
 | C9 | The installed-layout test asserts no exit status | Fact-check scope note | Informational | for-author | — | ✅ Fixed |
+| C10 | The warning says the guide tells when an entry needs no table, but the guide gives such a question another route | api-consistency 1 (pass 2) | Minor | for-author | — | ✅ Fixed: the message names the route |
+| C11 | The "unchecked" warning does not name the guide; usage text and guide do not mention it | api-consistency 2 (pass 2) | Minor | for-author | — | ✅ Fixed |
+| C12 | `next-id` exits 1 when its stderr cannot be written | security 1 (pass 2) | Informational | for-author | — | ✅ Fixed, with a test |
+| C13 | Research doc: the skip line, the FP-194 line, the list of texts that name `check`, the test-run line, and a `grep` that misses the "unchecked" wording | Fact-check claims 3, 4, 5, 7, 8 (pass 2) | Mostly accurate, Unverifiable (loop's own record) | for-author | — | ✅ Fixed |
+| C14 | `next-id` prints the script's first `→` line on stderr | api-consistency 4 (pass 2) | Informational | for-author | — | No action: the critic asks for none |
 
 ---
 

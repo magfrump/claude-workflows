@@ -28,7 +28,7 @@ live() {
 check() { run --separate-stderr bash "$QS" check; }
 show() { echo "status $status"; echo "$output"; echo "$stderr"; }
 # warned / quiet: check passed, with / without the warning about Q-001.
-warned() { check; [ "$status" -eq 0 ] && [[ "$stderr" == *"⚠ Q-001 $MISSING"* && "$output" == *"✓ questions"* ]] || { show; return 1; }; }
+warned() { check; [ "$status" -eq 0 ] && [[ "$stderr" == *"⚠ Q-001 $MISSING"*"'you: terminal'"*"$REPO_ROOT/guides/owner-questions.md"* && "$output" == *"✓ questions"* ]] || { show; return 1; }; }
 quiet() { check; [ "$status" -eq 0 ] && [[ "$stderr" != *"options table"* ]] || { show; return 1; }; }
 
 @test "check warns, without refusing, about an open judgment entry with no options table, naming the entry and the guide" {
@@ -102,7 +102,7 @@ quiet() { check; [ "$status" -eq 0 ] && [[ "$stderr" != *"options table"* ]] || 
 @test "an entry the fence reader stops in is called unchecked, not table-less" {
     live $'  ```\n  x\n  ```\n\n'"$TABLE"
     check
-    [ "$status" -eq 0 ] && [[ "$stderr" == *"⚠ Q-001: whether it has an options table is unchecked: line "*" is a fence-like line"* && "$stderr" != *"$MISSING"* ]] || { show; return 1; }
+    [ "$status" -eq 0 ] && [[ "$stderr" == *"⚠ Q-001: whether it has an options table is unchecked: line "*" is a fence-like line"*"$REPO_ROOT/guides/owner-questions.md"* && "$stderr" != *"$MISSING"* ]] || { show; return 1; }
     live $'```\nnever closed\n\n'"$TABLE"
     check
     [ "$status" -eq 0 ] && [[ "$stderr" == *"⚠ Q-001: whether it has an options table is unchecked: the code fence opened at line "*" is never closed"* && "$stderr" != *"$MISSING"* ]] || { show; return 1; }
@@ -122,6 +122,8 @@ quiet() { check; [ "$status" -eq 0 ] && [[ "$stderr" != *"options table"* ]] || 
     live "$TABLE"
     run --separate-stderr bash "$QS" next-id
     [ "$status" -eq 0 ] && [ "$output" = Q-002 ] && [[ "$stderr" == *"$REPO_ROOT/guides/owner-questions.md"* ]] || { show; return 1; }
+    run bash -c 'bash "$1" next-id 2>&-' _ "$QS"
+    [ "$status" -eq 0 ] && [ "$output" = Q-002 ] || { show; return 1; }
 }
 
 @test "the guide's path is right for an installed copy too: scripts/ and guides/ linked into one directory" {

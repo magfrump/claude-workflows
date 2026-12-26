@@ -2,104 +2,111 @@
 
 **Scope:** whole branch, `git diff main...HEAD`
 **Date:** 2026-12-25
-**Based on:** docs/reviews/code-fact-check-report-2026-12-25-owner-entry-table-check.md
-Commit: f33239db
+**Based on:** docs/reviews/code-fact-check-report-r{1,2,3}-2026-12-25-owner-entry-table-check.md (as summarized in the review brief)
+Commit: a9a4feaf
 
 ### Trust Boundary Map
 
 ```
-B1: [questions file in any cloned repo] → [entry_sections / parse_entries (awk), read into bash arrays] → [check's exit status and stderr]
-B2: [the script's own location, BASH_SOURCE] → [realpath -m] → [guide path an agent is told to read]
-B3: [check's exit status and output] → [board.sh, health-check.sh] → [readable/unreadable verdict, gate result]
+B1: [questions files of any cloned repo]  → [entry_sections / parse_entries (awk)]  → [bash array keys, check's stderr]
+B2: [the script's own location]           → [guide(): dirname, realpath -m]          → [path an agent is told to read]
+B3: [check / next-id exit status, output] → [board.sh, health-check.sh, agents]      → [gate verdict, next ID]
 ```
 
 ```
 S1: text of questions.md, archive, watching.md — runtime-mutable — UNTRUSTED for exec, subscript evaluation and
                                                   exit-status decisions (the script runs in arbitrary cloned repos)
-S2: BASH_SOURCE[0]                             — deploy-time     — trusted as a displayed path: it is the script that is
+S2: BASH_SOURCE[0]                             — deploy-time     — trusted for path display: it names the script
                                                   already running
 S3: OPTION_ROW, FENCE_AWK                      — code-constant   — trusted (all sinks)
 ```
 
-The diff moves no boundary. It carries one more value from the questions file (S1), an entry's ID keyed to a "no table" mark, into bash, and prints it in a warning. It also prints a path built from the script's own location (S2), not from the project being checked. The warning changes no exit status, so B3 carries the same verdicts as before.
+No boundary is added, moved or removed. One more value derived from S1 (an entry's ID, marked "no table seen") enters bash as an associative-array key and is printed in a warning. The guide path comes from S2, not from the repository being checked.
 
 ### Findings
 
-#### 1. Every subcommand now needs `realpath`, including the read-only ones
+#### 1. `next-id` now exits 1 when its stderr cannot be written, after printing a valid ID
 
 **Severity:** Informational
-**Location:** `scripts/questions.sh:100`
-**Boundary:** B2
+**Location:** `scripts/questions.sh:657`
+**Boundary:** B3
 **Move:** Check the error path (#3)
 **Confidence:** High (executed)
 **Legibility-target:** for-author
 
 **Evidence:**
 ```
-GUIDE="$(realpath -m -- "$(dirname -- "${BASH_SOURCE[0]}")/../guides/owner-questions.md")"
+    printf 'Q-%03d\n' $(( 10#${max:-0} + 1 ))
+    echo "  → the rules for entries: $(guide)" >&2
 ```
 
-The path is computed at load time, under `set -e`, for a line that only `check` and `next-id` print. With `realpath` absent from PATH, `open` printed its entry and exited 0 on main's script; on this branch it stops with `realpath: command not found`, exit 127. A `realpath` without `-m` should fail the same way (not run). This is not an exploitable flaw: it fails closed and names the missing tool, as H2 asks, and writes to the default paths already needed `realpath -m`. The cost is availability on a host without GNU coreutils, for output that is advisory.
+The pointer line is the function's last command, so its write status becomes the command's status. With stderr closed (`2>&-`), this branch printed `Q-002` and exited 1, where main's script exited 0; with stderr on `/dev/full` this branch also exited 1. No attacker gains anything: the ID is right and the failure is in the refusing direction. The effect is limited to a caller that closes stderr and trusts the status. The research doc's search found no script that calls `next-id`. The normal `2>/dev/null` is not affected.
 
-**Recommendation:** Optional. Nothing is needed for the container. If other hosts matter, compute the path only where it is printed.
+**Recommendation:** Optional. Append `|| true` to the pointer line if advisory output should never decide the status.
 
 ### Guardrail bypasses (move #11)
 
-The diff's one matcher is the advisory table check. All candidates below were run against copies; none is left untested.
+The one matcher added is the advisory table check. Every candidate was run on copies.
 
 | Candidate input | Result | Disposition |
 |---|---|---|
-| A lone pipe row, `\| [1] footnote \|`, with no options table | no warning, exit 0 | a miss; harmless, since the check is advisory and question quality is out of scope |
-| A table indented two spaces | warned | errs toward warning |
-| A table row inside a one-line HTML comment | warned | as intended |
-| An unclosed HTML comment, or a NUL byte, above the table | reported "unchecked", with the line | fails loudly |
-| Two entries with one ID, only the first without a table | the warning prints for both, and the duplicate is refused | exit 1, as the duplicate rule requires |
-| A fenced copy of an entry whose real twin has a table | no false warning; duplicate refused | exit 1 |
-| A heading with tabs, to forge the reader's `n` row | heading refused as malformed | exit 1 |
+| Lone row `\| [1] footnote \|`, no real table | no warning, exit 0 | known miss, accepted in the override log |
+| Table indented two spaces | warned, exit 0 | errs toward warning |
+| Row `\| 1 \| keep \|`, no brackets | warned, exit 0 | as the format asks |
+| Unclosed HTML comment above the table | reported "unchecked", naming the line | loud, as H2 asks |
+| Two entries with one ID, only the first without a table | warning printed for both; duplicate refused | exit 1 |
+| Fenced copy without a table beside a real entry with one | no false warning; duplicate refused | exit 1 |
+| Tabs in the heading, to forge an `n` row | heading refused as malformed | exit 1 |
 
 ### Endorsement Claims
 
-- **Claim:** An entry ID holding `$(...)`, backticks or `x[$(...)]` runs no command when used as the `tableless` subscript or in the warning.
-  **Location:** `scripts/questions.sh:425`, `496-503`
+- **Claim:** Shell syntax in an entry ID (`$(...)`, backticks, `x[$(...)]`) is printed as text and not run when the ID is a `tableless` key or part of the warning.
+  **Location:** `scripts/questions.sh:425`, `496-502`
   **Evidence:** executed
-  **Verified:** `check` on three such payloads in two headings; each was printed as text, the headings were refused, and none of the marker files was created.
-  **Not verified:** the same payloads in `watching.md` or the archive, whose `n` rows line 425 drops.
+  **Verified:** `check` on such IDs in the live file, the watching file and the archive; the headings were refused and no marker file was created.
+  **Not verified:** bash versions other than the container's.
   **Legibility-target:** for-orchestrator-synthesis
   **route: code-fact-check**
-- **Claim:** The guide path comes from the script's location, so a repository being checked does not choose the file an agent is sent to.
-  **Location:** `scripts/questions.sh:98-100`, `501`, `657`
+- **Claim:** A repository being checked does not choose the guide path that is printed.
+  **Location:** `scripts/questions.sh:100`, `501`, `657`
   **Evidence:** executed
-  **Verified:** `next-id` and `check`, run in a scratch repository with its own planted `guides/owner-questions.md`, both named the guide beside the script.
-  **Not verified:** that the file exists. A copy of `scripts/` without `guides/` prints a path to nothing.
+  **Verified:** `check` and `next-id`, run inside a scratch repository holding its own `guides/owner-questions.md`, both named the guide beside the script.
+  **Not verified:** that the named file exists; a copy of `scripts/` without `guides/` prints a path to nothing.
   **Legibility-target:** for-orchestrator-synthesis
   **route: code-fact-check**
-- **Claim:** The new warning leaves `check`'s exit status alone: 0 when it is the only message, 1 when a refusal stands beside it.
+- **Claim:** The new warning does not change `check`'s exit status.
   **Location:** `scripts/questions.sh:493-503`
   **Evidence:** executed
-  **Verified:** the probes above, and `test/scripts/questions-table.bats` (11 of 11 passed).
-  **Not verified:** `board.sh` end to end. `read_main` and `first_refusal` in `scripts/lib/board-collect.sh` were read: they branch on the exit status, then look for the first `✗` line.
+  **Verified:** main's script and this branch's gave the same status on the ten inputs where both were run (exit 0 or 1), and `test/scripts/questions-table.bats` passed, 11 of 11.
+  **Not verified:** `board.sh` and `health-check.sh` end to end. Their callers were read: both branch on the exit status, and `first_refusal` looks for `✗`, not `⚠`.
   **Legibility-target:** for-orchestrator-synthesis
   **route: code-fact-check**
-- **Claim:** `migrate`, the other reader of `entry_sections`, skips the new `n` rows.
+- **Claim:** With `realpath` missing, `check` and `next-id` still finish with their usual status; the shell names the missing tool and the path is left blank.
+  **Location:** `scripts/questions.sh:100`
+  **Evidence:** executed
+  **Verified:** `next-id`, `check` and `open` under a PATH without `realpath`: all exited 0, and `open` printed no error.
+  **Not verified:** a `realpath` that exists but lacks `-m`.
+  **Legibility-target:** for-orchestrator-synthesis
+- **Claim:** `migrate`, the other reader of `entry_sections`, writes the same files as before when an entry has no table.
   **Location:** `scripts/questions.sh:808-811`
   **Evidence:** executed
-  **Verified:** main's script and this branch's wrote identical files from one input with a table-less judgment entry and an agent entry; the loop acts on kind `h` alone.
+  **Verified:** main's script and this branch's gave identical output files from one input holding a table-less judgment entry and an agent entry.
   **Not verified:** `migrate` on a file the fence reader refuses.
   **Legibility-target:** for-orchestrator-synthesis
 
 ### Primitive sweep
 
-Primitive sweep: no dangerous primitives in scope. The diff adds no `eval`, fetch, deserialization or file write. Its two new external calls are `realpath` and `dirname`, each given S2 as its own argument after `--`; the awk pattern passed with `-v` is the constant S3.
+Primitive sweep: no dangerous primitives in scope. The diff adds no `eval`, fetch, deserialization or file write. The new external calls, `dirname` and `realpath`, take S2 as an argument after `--`; the pattern given to awk with `-v` is the constant S3.
 
 ### Summary Table
 
 | # | Finding | Severity | Boundary | Location | Confidence |
 |---|---------|----------|----------|----------|------------|
-| 1 | Every subcommand now needs `realpath` | Informational | B2 | `scripts/questions.sh:100` | High |
+| 1 | `next-id` exits 1 when stderr cannot be written | Informational | B3 | `scripts/questions.sh:657` | High |
 
 ### Overall Assessment
 
-The change is safe to merge on security grounds, within the scope each endorsement claim states. It adds advisory output only: no new refusal, no new write, no change to what a gate concludes, and no logic taken from the checked repository, so S1, H1 and H2 are respected. Text from a questions file reaches only an associative-array key and a quoted `echo`. The one finding is an optional portability point and needs no architectural change.
+Safe to merge on security grounds, within the scope each endorsement claim states. The change adds advisory output: no new refusal, no new write, and no change to what `check` concludes in the inputs run. Its logic and the guide path come from the script's own copy, not from the checked repository (H1); input the fence reader refuses is reported as unchecked, not as clean (H2); and it adds no restriction (S1). The single finding is an optional one-line fix, not an architectural problem.
 
 ## Goal-Alignment Note
 - Success criterion (restated verbatim): a report saved to /workspace/.worktrees/wt-2026-12-25-owner-entry-table-check/docs/reviews/security-review-2026-12-25-owner-entry-table-check.md, structured per the security-reviewer skill.

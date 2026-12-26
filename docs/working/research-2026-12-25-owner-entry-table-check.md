@@ -50,21 +50,21 @@ Each has fewer than three viable options, so a note and no divergent design.
 ## Gotchas
 
 - Failure-pattern grep: FP-194, FP-202, FP-205, FP-206 (see Prior failures)
-- Failure-pattern skip: the fix commits reword messages, comments and records after review; none had a root cause worth an entry.
+- Failure-pattern skip: the fix commits follow review findings on wording, on where the guide's path is computed and on `next-id` with a closed stderr; none had a root cause worth an entry.
 - The shared fixture of `test/questions-doc.bats` had a judgment entry with no table, and one test there asserts that a clean file draws no `⚠`. The fixture entry now has a table.
-- `scripts/confine-tests.sh --probe` exits 3 here: `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.` The tests ran through `scripts/run-tests.sh`, unconfined, with the hermeticity lint.
+- `scripts/confine-tests.sh --probe` exits 3 here: `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.` So the tests are to be run through `scripts/run-tests.sh`, unconfined, with the hermeticity lint; the marker commit gives the result.
 
 ## Prior failures
 
-All in this script or its readers: FP-194 (a guard that missed one source of text), FP-202 (a fence-aware writer beside readers that ignore fences), FP-205 (a reader that stops at a line, so nothing after it was checked, behind a pass) and FP-206 (a second fence model that disagreed with the shared one). FP-205 is why the "unchecked" wording exists; FP-206 is why no second reader was added.
+Three in this script or its readers and one, FP-194, in a dev-cycle rule whose damage showed in `questions.sh index`: FP-194 (a guard that missed one source of text), FP-202 (a fence-aware writer beside readers that ignore fences), FP-205 (a reader that stops at a line, so nothing after it was checked, behind a pass) and FP-206 (a second fence model that disagreed with the shared one). FP-205 is why the "unchecked" wording exists; FP-206 is why no second reader was added.
 
 ## For the dev cycle
 
-**Does it help?** After the release that installs both this and the shorter instructions, for each new `you: judgment` entry, in this repo and in the others on the board: did it land on the default branch with an options table? The check for one file is `questions.sh check 2>&1 | grep 'no options table'`. It helps if a session's transcript or commit shows the warning, then a table added before the entry landed. It has done nothing if entries keep arriving with tables and nobody ever saw the warning; the last 100 had none missing, so that is the likely result here, and the test is in the other repos. It has failed if entries land without a table although `check` ran.
+**Does it help?** After the release that installs both this and the shorter instructions, for each new `you: judgment` entry, in this repo and in the others on the board: did it land on the default branch with an options table? The check for one file is `questions.sh check 2>&1 | grep 'options table'`. It helps if a session's transcript or commit shows the warning, then a table added before the entry landed. It has done nothing if entries keep arriving with tables and nobody ever saw the warning; the last 100 had none missing, so that is the likely result here, and the test is in the other repos. It has failed if entries land without a table although `check` ran.
 
 **What would show it is noise?** An entry with a usable table that is flagged, or one flagged entry that stays open across cycles because it has no option space, so the line prints at every `check`. Two of either: narrow `OPTION_ROW`, or drop the warning. `next-id`'s line is noise if a session writes it into an entry or takes it for part of the ID.
 
-**Limit.** In other repos no script runs `check` and shows a session its output (the board runs it on the host, and drops the output of a pass): a session runs it when the global instructions, the guide or the dev-cycle skill tell it to. One that skips that step sees only `next-id`'s line.
+**Limit.** In other repos no script runs `check` and shows a session its output (the board runs it on the host, and drops the output of a pass): a session runs it when an instruction tells it to (the global instructions, the guide, and the dev-cycle and constraints-builder skills do). One that skips that step sees only `next-id`'s line.
 
 ## Files read
 
