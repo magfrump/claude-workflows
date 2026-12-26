@@ -17,8 +17,9 @@
 #
 # A probe is one tool call in a headless session of the real program. Files, all in
 # runs/claude-version-reprobe/: probes.json (each session's settings, mode and calls),
-# expected.tsv (line 2 holds hashes of what else decides a result), fakeapi.py.txt (stands in for the Messages API and issues the calls, so no
-# model, quota or login is used), driver.py.txt (refuses each permission prompt), hook.py.txt.
+# expected.tsv (the version, a hash of the probe files, a hash of the guard and its rules, then
+# one result a line), fakeapi.py.txt (stands in for the Messages API and issues the calls, so
+# no model, quota or login is used), driver.py.txt (refuses each permission prompt), hook.py.txt.
 # The three .txt programs are live code, copied from a dated probe run; keep these current.
 #   RAN       a command reached the shell, a stub that runs nothing; or a file tool worked
 #   PROMPTED  a person would have been asked

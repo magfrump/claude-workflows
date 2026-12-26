@@ -82,7 +82,7 @@ Steps: 1 probe list from the stored inputs · 2 script · 3 tests with a stub `c
 ## Checks made
 
 - Real runs on 2.1.358: recorded once, and matched on each run after. [observed]
-- Negative controls with the real program: a copy of the probes with two deny rules and one hook taken out gave `differs (5 of 237 probes)`, when there were 237. A copy of the repo with a guard that answers nothing gave `differs (12 of 243 probes, 12 weaker)`. A copy without the shipped deny rules gave `could not run: 17 of 243 probes did not run (24 of the rest differ, 24 weaker)`: the 17 are the whole `auto` session. [observed]
+- Negative controls with the real program: a copy of the probes with two deny rules and one hook taken out differed in 5 of the 237 probes there were then (an earlier form of the script; today a changed probe list gives `could not run`). A copy of the repo with a guard that answers nothing gave `differs (12 of 243 probes, 12 weaker)`. A copy without the shipped deny rules gave `could not run: 17 of 243 probes did not run (24 of the rest differ, 24 weaker)`: the 17 are the whole `auto` session. [observed]
 - Stopped by TERM after 6 seconds, and run with a 1-second limit per session: both exit 2, with no process or folder left. [observed]
 - `scripts/confine-tests.sh --probe` exits 3, first line: `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.` So the tests ran unconfined, with `scripts/run-tests.sh` and the hermeticity lint.
 
