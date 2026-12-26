@@ -1,7 +1,7 @@
 # The push rule in the workflows and guides
 
 - **Goal**: Make the workflows and guides that tell a session to push or open a pull request say what the owner's rule says, with commands that work in an agent's shell.
-- **Problem framing**: Text around the rule is wrong or silent in eight places (F1 to F8 of the post-hoc review), so a session that follows the step breaks the rule or leaves a branch pushed with no pull request. Considered and discarded: "the rule itself needs clearer words" (the owner chose it in Q-544 [1], and the global instructions state it in full).
+- **Problem framing**: Text around the rule is wrong or silent in five places (F1, F2, F3, F5 and F6 of the post-hoc review), so a session that follows the step can break the rule or leave a branch pushed with no pull request. The review's other three findings (F4, F7, F8) are small wording fixes that ride along. Considered and discarded: "the rule itself needs clearer words" (the owner chose it in Q-544 [1], and the global instructions state it in full).
 - **Project state**: text fixes to seven files · follows the post-hoc review of the shorter global instructions · not blocked (cite: docs/working/research-2026-12-25-post-hoc-review-slim-global.md)
 - **Task status**: complete
 
@@ -14,7 +14,7 @@ The post-hoc review lists F1 to F8 with draft replacement words. This is what ea
 | Finding | Result | Where it differs from the review's draft words, and why |
 |---|---|---|
 | F1, `gh pr create` without title or body | Fixed | The command is the same. The sentence after it says to ask before pushing again, which is what the rule already requires, in place of "push nothing more" |
-| F2, a refresh picks up the last refresh's pull request | Fixed | The exclusion is a filter in step 1's `--jq`, so nobody has to remember it. "Ask the user whether to close it" became "tell the user it can be closed": asking would be an approval the rule does not have (criterion 5) |
+| F2, a refresh picks up the last refresh's pull request | Fixed | The exclusion is a filter in step 1's `--jq`, on a head named `dev-refresh-` and a digit, so nobody has to remember it. "Ask the user whether to close it" became "tell the user it can be closed": asking would be an approval the rule does not have (criterion 5) |
 | F3, summaries that describe a push alone | Fixed | As drafted |
 | F4, row 12 missing from the direct-answer sentence | Fixed | As drafted; the file is under its 15,000-byte limit |
 | F5, "Opening a PR" silent on the limit | Fixed | Same meaning, shorter |
@@ -22,7 +22,7 @@ The post-hoc review lists F1 to F8 with draft replacement words. This is what ea
 | F7, wrong script path in the setup guide | Fixed | As drafted |
 | F8, two loose descriptions in the skill guide | Fixed | The guide's own check now lists the skills left out, for a person to read, since 12 are |
 
-Two more lines turned up in the search below and were changed:
+Two places outside those findings turned up in the search below and were changed. (The step 2 line of `guides/pr-prep-quick-ref.md` and the "List open PRs" row of the branch-strategy quick reference also changed, as part of F6 and F2.)
 
 - `workflows/branch-strategy.md`, stale-branch triage: "open the PR now" now links to "Opening a PR", which has the limit.
 - `guides/parallel-sessions.md`, handoff across time zones: "push all branches, open draft PRs" now says to push each finished branch and open a draft PR for it. The old words also covered branches with no pull request.
@@ -40,7 +40,7 @@ rg -n -i 'push|pull request|\bPRs?\b' workflows/parallel-worktrees.md workflows/
 Every hit line was read, and these passages in context: `workflows/branch-strategy.md` and `workflows/pr-prep.md` whole, `guides/pr-prep-quick-ref.md` whole, the merging and handoff sections of `guides/parallel-sessions.md`. After the change none contradicts the rule. Left as they are:
 
 - `workflows/branch-strategy.md`, resetting `dev` and deleting merged branches: both already say they need approval.
-- `skills/pr-prep/SKILL.md` and `skills/branch-strategy/SKILL.md`: both already point at the approval rules.
+- `skills/pr-prep/SKILL.md` already points at the approval rules, and `skills/branch-strategy/SKILL.md` says replacing a shared branch always needs approval.
 - `guides/cc-isolated-usage.md`, `guides/devcontainer-setup.md`: `cc-push` is the user's own command on the host.
 - `skills/code-review/SKILL.md`: its `gh` calls only read.
 
@@ -103,4 +103,5 @@ Last verified: 2026-12-25
 
 - All eight findings are fixed. Rows R1 and A1 to A5 of `docs/reviews/code-review-rubric-2026-12-25-post-hoc-review-slim-global.md`, split off to this unit, are covered.
 - Merging needs the owner: the brief's policy is review, and the change touches the global instructions and two workflows.
+- For a follow-up, older than this work: steps 3 and 5 of the integration refresh paste each pull request's branch name into `git fetch` and `git merge`. Git allows `;` and `$(…)` in a branch name, so a name from outside could run a command. `git fetch origin pull/<n>/head` and `git merge FETCH_HEAD` use the number instead, and also work for a pull request from a fork. The security reviewer rated it Medium; it is deferred in `docs/reviews/override-log.md`.
 - One idea, not acted on: `gh pr list` stops at 30 pull requests by default, so step 1 of the integration refresh would miss some in a repo with more. Adding `--limit 1000` would fix it.
