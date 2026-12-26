@@ -13,7 +13,7 @@ Actionable checklist for [workflows/pr-prep.md](../workflows/pr-prep.md). Consul
 
 ### 2. Open Draft PR (optional)
 
-- [ ] Push branch and open draft PR to start CI and give async visibility
+- [ ] Push branch and open draft PR to start CI and give async visibility (/active: ask first)
 - Skip if no CI or sole contributor
 
 ### 3. Review-Fix Loop
@@ -62,7 +62,7 @@ For each finding:
 
 ### 5. Verify and Annotate (run concurrently)
 
-- [ ] **Verify CI passes** — lint, build, tests on the rebased code. Push to trigger remote CI if draft PR exists
+- [ ] **Verify CI passes** — lint, build, tests on the rebased code. Push to trigger remote CI if draft PR exists (/active: ask first; a force-push after a rebase: ask first in either mode)
 - [ ] **Annotate the diff** — add PR comments on non-obvious code sections for the reviewer
 
 ### 6. Write PR Description

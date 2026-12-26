@@ -2,7 +2,7 @@
 
 Which skill to invoke for a given task. Skills are agent-invocable prompts that produce analysis artifacts — they differ from workflows (which structure multi-phase human+agent collaboration) and from guides (which document conventions).
 
-> **Canonical source:** CLAUDE.md's "Skill routing" table defines the three auto-triggered skills (ui-visual-review, security-reviewer, code-review). This guide is a superset covering all skills including manually invoked ones. If auto-trigger rules diverge, CLAUDE.md wins.
+> **Canonical source:** CLAUDE.md's "Skill routing" table defines the three auto-triggered skills (ui-visual-review, security-reviewer, code-review). This guide also covers most of the other skills; the workflow routers are in [workflow-selection.md](workflow-selection.md). If auto-trigger rules diverge, CLAUDE.md wins.
 
 **Key distinction:** Workflows answer "how should I work on this?" Skills answer "what analysis should I run on this artifact?"
 
@@ -123,7 +123,7 @@ Installed plugins under `~/.claude/plugins/cache/` ship skills that trigger from
 - **`frontend-design:frontend-design`** — building distinctive frontend interfaces. Pairs with `ui-visual-review` (build, then review).
 - **`claude-md-management:claude-md-improver`** — auditing and editing CLAUDE.md files. `claude-md-management:revise-claude-md` is its slash-command form, for targeted edits.
 - **`skill-creator:skill-creator`** — creating new skills, after the "Tooling discovery" step in the global instructions finds nothing that fits.
-- **`code-simplifier:code-simplifier`** — an agent, not a skill: start it with the Agent tool. It sweeps a recently changed area for reuse, quality and efficiency. Useful after `code-review` on a large diff.
+- **`code-simplifier:code-simplifier`** — an agent, not a skill: start it with the Agent tool. It sweeps a recently changed area for clarity, consistency and maintainability. Useful after `code-review` on a large diff.
 
 If one of these isn't installed, install it rather than reimplementing it. `claude plugin install <name>@claude-plugins-official` works inside the cc-isolated sandbox, because the marketplace clone is local. The install lives in the project's own `~/.claude` volume and takes effect at the next session start.
 
@@ -186,11 +186,11 @@ security-reviewer ←── both touch ──► api-consistency-reviewer
 To verify that this guide stays in sync with the actual skills directory (skills live at `skills/<name>/SKILL.md`; flat files under `skills/` are not loaded as skills), run:
 
 ```bash
-# Every skill in skills/ must appear in this guide
+# Skills this guide does not name: workflow routers and a few others are left out on purpose
 for skill in skills/*/SKILL.md; do
   name=$(basename "$(dirname "$skill")")
   if ! grep -q "$name" guides/skill-trigger-guide.md; then
-    echo "MISSING from guide: $name"
+    echo "NOT in guide: $name"
   fi
 done
 
@@ -204,4 +204,4 @@ grep -oP '`([a-z][-a-z]*)`' guides/skill-trigger-guide.md | tr -d '`' | sort -u 
 done
 ```
 
-Both commands should produce no output when the guide is in sync.
+The first command lists the skills left out: check that a new name there is deliberate. The second should produce no output when the guide is in sync.

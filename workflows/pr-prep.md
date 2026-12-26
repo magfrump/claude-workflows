@@ -25,7 +25,7 @@ Pick the path before Step 0. The question is **does anyone other than you review
   - **Commit the review artifacts on the branch** (`docs/reviews/`, override-log rows) before merging, so they land with the change.
   - **Merge locally**: `git checkout main && git merge --no-ff <branch> -F <message-file>`. Merging into `main` follows the Operating Modes in the global instructions: in /active mode, ask first. This covers integration branches too (a branch carrying other reviewed branches, such as an `answers-*` batch): `main` is never fast-forwarded, and the merge message lists the known issues of every unit the branch carries. [Step 7](#step-7-post-merge-follow-up-optional) opens with the check that the landing was such a merge.
   - Step 4 rebases onto local `main` rather than `origin/main`. In Step 7, "CI on main" means re-running the checks on `main` after the merge.
-- **Yes → GitHub PR (the collaborative path).** Follow every step as written: push, open a draft PR, and publish the description on the PR.
+- **Yes → GitHub PR (the collaborative path).** Follow every step as written: push, open a draft PR, and publish the description on the PR. Pushes and PRs follow the Operating Modes in the global instructions: in /active mode, ask first; in /away mode, only a draft PR and ordinary pushes to it go without asking.
 
 Everything else, including the review-fix loop, is identical on both paths.
 
@@ -311,7 +311,7 @@ These two steps have no dependency on each other and can run concurrently.
 # .github/workflows/*.yml, Makefile, package.json scripts, etc.
 ```
 
-If you opened a draft PR in step 2, push the rebased branch to trigger CI remotely.
+If you opened a draft PR in step 2, push the rebased branch to trigger CI remotely. If the rebase rewrote commits you had already pushed, that is a force-push, which needs the user's approval in either mode; until you have it, rely on the local checks above.
 
 In claude-workflows the gate is `scripts/health-check.sh`, which runs the fast suite and then the slow one, each with `--jobs 8`, or nproc when lower (Q-102 [1]; one full-suite run took 140 s at `--jobs 8` against 451 s serial). `HEALTH_CHECK_JOBS=N` picks another N, and `HEALTH_CHECK_JOBS=1` runs serially; without GNU parallel the runner warns and runs serially. Do not run a standalone fast suite just before it.
 
