@@ -1,238 +1,169 @@
-Commit: c17bc193
+Commit: 282ac347
 
-# API Consistency Review — feat/claude-version-reprobe
+# API Consistency Review: feat/claude-version-reprobe
 
-**Scope:** `git diff main...HEAD` (3 commits), the surface of the new command `scripts/claude-version-reprobe.sh`, its stored files and its tests
+**Scope:** `git diff main...HEAD` at 282ac347: command line, exit codes, output lines, environment variables, `expected.tsv`, `probes.json`, and the documented reader (the Q-492 line in the research doc)
 **Date:** 2026-12-25
-**Based on:** the merged code fact-check in the shared review block (claims 1 to 14, not repeated here)
+**Based on:** the merged fact-check in the shared review block. Its 14 claims are not re-reported; I found no stated cause or fix among them to be wrong.
 
-No existing interface is changed or removed, so nothing here breaks a consumer. One finding should be fixed before merge: extra arguments are ignored, so `--record --help` overwrites the baseline. The other seven are small.
+There are no Breaking findings. Three are Minor and three Informational.
 
-I ran the script only against argument and setup errors. I did not run the real probes or the bats file.
+## Baseline Conventions
 
-### Baseline Conventions
+I read the headers and argument handling of `cc-mod-check.sh`, `confine-tests.sh`, `live-verify-trailer-scan.sh`, `approval-reask-scan.sh` and `dev-cycle.sh`. I grepped the rest of `scripts/`.
 
-Read: `cc-mod-check.sh`, `confine-tests.sh`, `dev-cycle.sh`, `questions.sh`, `run-tests.sh`, `test-run-report.sh`, `approval-reask-scan.sh`, `lite-review.py` and `harness-feedback.py`. Some I read only in the header and argument-parsing parts.
+- **Help:** `-h|--help` prints the header comment with `sed` or `awk`, exit 0.
+- **Messages:** `scriptname: text`, with usage errors on stderr.
+- **Exit codes:** there is no repo-wide table, so each header states its own.
+  - `cc-mod-check.sh`, the nearest sibling, uses 0 / 2 usage / 3 opposite / 4 cannot tell, and leaves 1 unused.
+  - `live-verify-trailer-scan.sh` uses 0/2.
+  - `dev-cycle.sh` and `approval-reask-scan.sh` use 1 for refusals.
+- **Environment knobs:** script-name prefix plus a noun suffix. The one directly comparable knob is `CC_MOD_CHECK_TIMEOUT`, which is validated and named in its error.
+- **Probe result files:** tab-separated `probe`, `VERDICT`, detail, call (`runs/probe-rerun-2-1-354-2026-12-22/expected/retest-verdicts.tsv`).
 
-- **Help:** every sibling with a `--help` case accepts `-h|--help` and prints its header comment.
-- **Bad arguments:** refused with a non-zero exit, usually naming the argument (`unknown argument: X`, `Unknown option: X`). `cc-mod-check.sh`, the closest sibling, also refuses a second argument and an empty one.
-- **Exit codes:** there is no repo-wide scheme.
-  - `harness-feedback.py`: 1 is a finding, 2 is usage or unreadable.
-  - `run-tests.sh` mostly uses 2 for usage.
-  - `cc-mod-check.sh` leaves 1 unused on purpose, uses 3 for "the opposite" and 4 for "cannot tell".
-- **Output prefix:** `<script-name>: ` on a script's own verdict lines (`cc-mod-check: `, `confine-tests: `).
-- **Environment variables:** named after the script (`CC_MOD_CHECK_TIMEOUT`, `DEV_CYCLE_TODAY`, `HEALTH_CHECK_JOBS`, `BOARD_TODAY`, `QUESTIONS_LIVE`). A bad `CC_MOD_CHECK_TIMEOUT` is refused by name, and its default is in the header.
-- **`runs/`:** mostly dated records of one experiment. Copied code ends in `.txt`.
-
-### Name-Pattern Audit
+## Name-Pattern Audit
 
 | New name | Category | Closest existing | Precedent path | Verdict |
 |---|---|---|---|---|
-| `claude-version-reprobe.sh` | command | `cc-mod-check.sh`, `skill-usage-report.sh`, `approval-reask-scan.sh` | `scripts/*.sh` | Consistent: kebab-case, ends in what it does |
-| `--record` | flag | `--control`, `--probe`, `--git-exec-baseline` | `scripts/{cc-mod-check,confine-tests,dev-cycle}.sh` | Consistent: one word, a mode |
-| `--help` without `-h` | flag | `-h\|--help` | `scripts/{cc-mod-check,confine-tests,dev-cycle,run-tests,build-loop}.sh` | Inconsistent, finding 2 |
-| `REPROBE_DIR` | env | `QUESTIONS_LIVE`, `BOARD_REGISTRY`, `PAPER_QUEUE` | `scripts/{questions,board,paper-queue}.sh` | Acceptable short form |
-| `REPROBE_SESSION_LIMIT`, `REPROBE_TOTAL_LIMIT` | env | `CC_MOD_CHECK_TIMEOUT`, `HEALTH_CHECK_LOCK_WAIT` | `scripts/{cc-mod-check,health-check}.sh` | Acceptable names; their handling is finding 3 |
-| `claude-version-reprobe: ` | prefix | `cc-mod-check: `, `confine-tests: ` | same scripts | Consistent |
-| `match`, `differs`, `could not run` | verdict line | `cannot tell`, `refusing to run` | same scripts | As the brief asks |
-| `RAN`, `PROMPTED`, `DENIED` | verdict | the same three words | `runs/probe-rerun-2-1-354-2026-12-22/expected/retest-verdicts.tsv` | Consistent, kept |
-| `BLOCKED`, `LANDED`, `OTHER`, `AGREES`, `MOVED` | verdict | the three above | same file | Consistent shape; explained in the header |
-| `expected.tsv` | file | `expected/retest-verdicts.tsv`, `recorded-verdicts.tsv` | `runs/**/*.tsv` | Consistent name |
-| `probes.json` | file | `p9-cmds.json.txt`, `p10-cmds.json.txt` | `runs/probe-rerun-2-1-354-2026-12-22/harness/` | Acceptable |
-| `driver.py.txt`, `fakeapi.py.txt`, `hook.py.txt` | file | `fakeapi.py.txt`, `replay.py.txt` | `runs/**/*.py.txt` | Consistent |
-| `runs/claude-version-reprobe/` | folder | `runs/probe-rerun-2-1-354-2026-12-22/`, `runs/cross-model/`, `runs/review-arms/` | `runs/` | Mostly dated siblings, finding 8 |
-| `claude-version-reprobe.bats` | test | `cc-mod-check.bats` | `test/scripts/*.bats` | Consistent, with its `@category` tag |
+| `claude-version-reprobe.sh` | command | `cc-mod-check.sh`, `live-verify-trailer-scan.sh` | `scripts/*.sh` | Consistent: kebab-case noun phrase |
+| `--record` | flag | `--control`, `--probe` | `scripts/cc-mod-check.sh`, `scripts/confine-tests.sh` | Consistent: single bare-word mode flag |
+| `REPROBE_DIR` | env | `SKILLS_DIR`, `WORKFLOWS_DIR`, `CC_WEB_TAINT_DIR` | `scripts/`, `hooks/` | Consistent |
+| `REPROBE_SESSION_LIMIT`, `REPROBE_TOTAL_LIMIT` | env | `CC_MOD_CHECK_TIMEOUT`, `FO_TIMEOUT` | `scripts/cc-mod-check.sh` and other files under `scripts`, `hooks`, `test`, `devcontainer-config` | Suffix differs (`_LIMIT`, not `_TIMEOUT`). Two test-only knobs with stated units; not worth a finding |
+| `note:` | output prefix | `note:` | `scripts/live-verify-trailer-scan.sh:195-198` | Consistent |
+| `weaker:`, `differs:`, `did not run:` | output prefix | none | none: searched echo/print/printf/say lines in `scripts/` | New vocabulary (finding 5) |
+| `RAN`, `PROMPTED`, `DENIED`, `OTHER` | verdict | same words | `runs/probe-rerun-2-1-354-2026-12-22/expected/*.tsv` and the research doc | Consistent; `RAN` seen directly, the others not opened |
+| `BLOCKED`, `LANDED`, `AGREES`, `MOVED` | verdict | upper-case words above | as above | Consistent in form, each defined in the header |
+| `# Claude Code`, `# probes`, `# hooks` | file header | plain column-name row, or none | `runs/**/*.tsv` | New, documented at header lines 20-21, validated by the reader |
+| `name`, `mode`, `settings`, `files`, `calls` | JSON fields | none | none: searched JSON inputs only as far as the older harness's `CMDS.json` list | New format (finding 3) |
 
-### Findings
+## Findings
 
-#### 1. Extra arguments are ignored, so `--record --help` overwrites the baseline
-
-**Severity:** Inconsistent
-**Location:** `scripts/claude-version-reprobe.sh:39-45`
-**Move:** 4 (error consistency), 9 (safety)
-**Confidence:** High
-**Legibility-target:** for-author
-
-Evidence:
-```
-case "${1:-}" in
-...
-  ''|--record) ;;
-```
-```
-exec python3 -I /dev/fd/3 "$ROOT" "${1:-}" 3<<'PY' < /dev/null
-```
-
-Only `$1` is read. With `REPROBE_DIR` at an empty folder, both `--record --help` and `"" junk` went past the argument check and failed only at the missing `probes.json`. With the real folder, `--record --help` or `--record --dry-run` would run all probes and replace `expected.tsv`.
-
-The closest sibling refuses this: `[ $# -le 1 ] || usage "takes at most one argument"` and `"") [ $# -eq 0 ] || usage "empty argument"` (`scripts/cc-mod-check.sh:40-42`). It matters more here, because `--record` is the one mode that writes. Git can restore the file.
-
-**Recommendation:** Add `[ $# -le 1 ]` before the `case`, going to the same usage line and exit 2. Add one test line for it, since the tests have no bad-usage case at all.
-
-#### 2. `-h` is refused, and a bad argument is not named
+#### 1. A bad time limit gives an error that does not name the variable
 
 **Severity:** Minor
-**Location:** `scripts/claude-version-reprobe.sh:40-42`
-**Move:** 2 (naming), 4 (error consistency)
-**Confidence:** High
+**Location:** `scripts/claude-version-reprobe.sh:216-217`
+**Move:** 4, error consistency
+**Confidence:** High (ran it with a stub `claude`)
 **Legibility-target:** for-author
 
-Precedent: `-h|--help` used in `scripts/{cc-mod-check,confine-tests,dev-cycle,run-tests,build-loop,test-run-report,approval-reask-scan}.sh`
-
-Evidence:
-```
-  --help) sed -n '2,/^set -u/{/^set -u/d;s/^# \{0,1\}//;p}' "$0"; exit 0 ;;
-```
-
-All seven shell siblings with a help case take both forms. Here `-h` gives the usage line and exit 2. A wrong option prints only the usage line, where most siblings name the argument.
-
-**Recommendation:** Write `-h|--help)`, and put `unknown argument: $1` in the message.
-
-#### 3. A bad time limit is reported as a Python error that does not name the variable, and the defaults are undocumented
-
-**Severity:** Minor
-**Location:** `scripts/claude-version-reprobe.sh:186-187`, header `:35-36`
-**Move:** 4 (error consistency)
-**Confidence:** High
-**Legibility-target:** for-author
-
-Evidence:
+**Evidence:**
 ```
     limit = int(os.environ.get("REPROBE_SESSION_LIMIT") or 60)
     end = time.monotonic() + int(os.environ.get("REPROBE_TOTAL_LIMIT") or 300)
 ```
-Output with `REPROBE_SESSION_LIMIT=abc`:
-```
-claude-version-reprobe: could not run: ValueError: invalid literal for int() with base 10: 'abc'
-```
+`REPROBE_SESSION_LIMIT=abc` printed `could not run: ValueError: invalid literal for int() with base 10: 'abc'`. With `-5` it printed `TimeoutExpired: Command '[.../claude', '--version']' timed out after -5 seconds`, which blames `claude`. `cc-mod-check.sh` checks its own limit and says `CC_MOD_CHECK_TIMEOUT is not a number of seconds from 1 to 9999: ...`. The exit code (2) and the last line are correct, so this can never pass for a match. The variables are documented as being for the tests.
 
-It fails closed with exit 2, which is right. `cc-mod-check.sh:48` names the variable and the allowed range, and its header gives the default. Here the reader learns neither, and the header does not give 60 and 300. The variables are described as being for the tests, so few people will meet this.
+**Recommendation:** Optional. One `CouldNotRun` that names the variable would do. Given the size limit, leaving it is reasonable.
 
-**Recommendation:** Put "(seconds, default 60 and 300)" in the header. Naming the variable in the error is optional.
-
-#### 4. The installed copy of this script cannot run, and nothing says so
+#### 2. Usage errors differ from the sibling, and from the header's own promise about the last line
 
 **Severity:** Minor
-**Location:** `scripts/claude-version-reprobe.sh:38`, `:188`; header `:14-36`
-**Move:** 3 (consumer contract)
-**Confidence:** High
+**Location:** `scripts/claude-version-reprobe.sh:47-52`, header lines 9-15
+**Move:** 4, error consistency
+**Confidence:** High (ran it)
 **Legibility-target:** for-author
 
-Evidence: `devcontainer-config/install.sh:146` ships the whole `scripts` folder but not `runs`:
+**Evidence:**
 ```
-CLAUDE_HOME_SRC=(global-instructions/CLAUDE.md skills workflows guides patterns hooks scripts)
+[ $# -le 1 ] || set -- "$*"
+...
+  ''|--record) ;;
+  *) echo "claude-version-reprobe: unknown argument: $1 (usage: [--record | --help])" >&2; exit 2 ;;
 ```
-A copy with no `runs/` beside it printed:
-```
-claude-version-reprobe: could not run: FileNotFoundError: [Errno 2] No such file or directory: '.../runs/claude-version-reprobe/probes.json'
-```
+- **Too many arguments:** `--record --help` is reported as one unknown argument, `--record --help`. `cc-mod-check.sh` says `takes at most one argument`.
+- **Empty argument:** a lone `""` starts a full run. `cc-mod-check.sh` refuses it as `empty argument`.
+- **Last line:** the header lists bad usage under `2  could not run`, but this line does not contain `could not run`, and it goes to stderr. The other exit-2 paths I ran print that phrase on stdout.
 
-After the next image build, `~/.claude/scripts/claude-version-reprobe.sh` will exist and always exit 2. `questions.sh` and `dev-cycle.sh` say in their headers that the installed copy serves any project, and `cc-mod-check.sh` has a "WHERE THIS RUNS" paragraph. The proposed watch line uses the repo path, so the planned caller is not affected. The wrong conclusion would be that the probes are broken.
+A caller who follows "With no such line there is no answer" still reaches the right conclusion. The effect is confusion, not a wrong answer.
 
-**Recommendation:** One header sentence: "Run it from a checkout of this repo; the installed copy has no `runs/` folder and says it could not run."
+**Recommendation:** The smallest fix is to change "(also bad usage)" in the header to "(also bad usage, with a usage line on stderr instead)". The other two points can stay.
 
-#### 5. A missing `probes.json` and a missing `expected.tsv` are reported in different forms
+#### 3. `probes.json` is meant to be edited by hand, but its special values are not documented
 
 **Severity:** Minor
-**Location:** `scripts/claude-version-reprobe.sh:188`, `:202-203`
-**Move:** 7 (asymmetry)
-**Confidence:** High
+**Location:** `scripts/claude-version-reprobe.sh:19`, `:93`, `:139`, `:151-154`; `docs/working/research-2026-12-25-claude-version-reprobe.md:123`
+**Move:** 3, consumer contract
+**Confidence:** High on the missing documentation, Medium on impact
 **Legibility-target:** for-author
 
-Evidence:
-```
-    probes = json.loads(read(DIR + "/probes.json"))
-```
-```
-            raise CouldNotRun("cannot read expected.tsv: %s" % e)
-```
+**Evidence:** The research doc says: "**To add or change a probe**, edit `probes.json` by hand; it is the source." The script header describes the file only as "each session's settings, mode and calls". These rules appear only in the code:
+- `if settings == "wiring":` loads the shipped rules and guard. Any other string is written to `settings.json` as it is, with no error from the script.
+- `if text.startswith("-> "):` makes a link instead of a file.
+- `@T@` stands for the session folder.
+- `c["input"][key] = "reprobe %d\n" % i` overwrites every `content`, `new_string` and `new_source`, so an editor's text there never reaches the call.
+- The same tool and path twice in one session is refused, even when the contents differ, because `label()` ignores content.
 
-The two files are a pair in the same folder. One gives `cannot read expected.tsv: ...`, the other an exception class name, which the script's own comment calls "a bug". For broken JSON, the message would not name the file at all. The exit code is right in both cases.
+The last two are likely to surprise an editor. A mistyped `"wiring"` in a shipped session should show as `weaker:` rows, but only after someone has already run `--record`, because the probe hash forces that step first.
 
-**Recommendation:** Read both files under the same `cannot read ...` message. This also improves the text in finding 4.
+**Recommendation:** Add one sentence to the "To add or change a probe" bullet. It costs no code lines: `"settings": "wiring"` loads `hooks/`, `@T@` is the session folder, a file text of `-> x` makes a link, and the script supplies the text of every write.
 
-#### 6. `--record` says there are no stored results, and does not say what it replaces
-
-**Severity:** Minor
-**Location:** `scripts/claude-version-reprobe.sh:192-193`, `:211`, `:233-236`
-**Move:** 7 (asymmetry)
-**Confidence:** High on the code, read and not run
-**Legibility-target:** for-author
-
-Evidence:
-```
-    want, was = {}, "none"
-    if not RECORD:
-```
-```
-    print("Claude Code %s; stored results are from %s" % (version, was), flush=True)
-```
-
-In record mode the old file is never read, so the first line says `stored results are from none` even when `expected.tsv` exists. The last line gives no count of changed rows. The research doc's procedure runs `--record` right after a `match`. If a row came out differently on that second run, it would be stored with exit 0, and only `git diff` would show it.
-
-**Recommendation:** At least do not print the "stored results are from none" part in record mode. Better, if it stays small: read the old file when it can be read, print the `differs:` lines, and end with `recorded 243 probes on X (N changed)`.
-
-#### 7. The repo's list of live headless `claude -p` callers does not name this script
-
-**Severity:** Minor
-**Location:** `CLAUDE.md:10` (not in the diff); new caller at `scripts/claude-version-reprobe.sh:137-141`
-**Move:** 3 (documentation drift)
-**Confidence:** High
-**Legibility-target:** for-orchestrator-synthesis
-
-Evidence: ``- A headless `claude -p` call (live ones: `scripts/lite-review.py`, `scripts/cc-mod-check.sh`, `test/skills/generate-reports.bash`) never passes `--bare` ``
-
-This branch adds a fourth live caller. It follows the rule: no `--bare`, `--strict-mcp-config` passed, an explicit `--tools` list, and results judged by the envelope. The list goes stale on merge. The instruction file is outside the brief's `Paths:`, so the loop should not edit it.
-
-**Recommendation:** Name it in the marker body as a one-line follow-up for the dev cycle.
-
-#### 8. `runs/` now holds live inputs of a script
+#### 4. Exit code 1 means "differs", where the sibling keeps 1 free
 
 **Severity:** Informational
-**Location:** `runs/claude-version-reprobe/`
-**Move:** 2 (naming)
-**Confidence:** Medium
+**Location:** `scripts/claude-version-reprobe.sh:11`, `:15`
+**Move:** 4, error consistency
+**Confidence:** High on the difference, Low on impact
 **Legibility-target:** for-orchestrator-synthesis
 
-No existing precedent in `scripts/*` for a script that reads its required inputs from `runs/` (searched for `runs/` in every script and bats file)
+**Evidence:** `#   1  differs (N): every probe ran, N came out otherwise.` against `cc-mod-check.sh:18`: `#       1 not used, so that an ordinary error cannot pass for a verdict`.
 
-Evidence: `DIR = os.environ.get("REPROBE_DIR") or ROOT + "/runs/claude-version-reprobe"`
+An ordinary failure before the Python program's own handler, such as an interpreter that cannot start, can also exit 1. The header covers this: "With no such line there is no answer, whatever the exit code". The only documented reader acts on the last line. The 0/1/2 scheme also matches `diff` and `cmp`, and the error direction is a false alarm, never a false match.
 
-Other scripts only write there or mention it. One test, `test/lever-measurement-drift.bats`, reads a record from it. Most folders there are dated and finished. The undated name does signal that this one is current, and the brief chose the place. The risk is that a later cleanup archives it as an old run. Severity was dropped one tier for lack of precedent.
+**Recommendation:** No change. A future caller in the dev cycle should read the last line, not the exit code alone.
 
-**Recommendation:** None required. The header already names the folder and its files.
+#### 5. Several line kinds the reader depends on are not in the header
 
-### What Looks Good
+**Severity:** Informational (Minor, lowered one tier for no precedent)
+**Location:** `scripts/claude-version-reprobe.sh:9-15`, `:242`, `:264`, `:268`
+**Move:** 2, naming, and 3, consumer contract
+**Confidence:** High
+**Legibility-target:** for-author
 
-- The last line and the exit code agree and match the brief: 0, 1 and 2. A crash also becomes `could not run`, exit 2.
-- The header deals with the reason `cc-mod-check.sh` avoids exit 1: "With no such line there is no answer, whatever the exit code."
-- `could not run` goes to stdout, where `cc-mod-check.sh` and `confine-tests.sh` use stderr for the same case. Here the last line is the contract, so one stream is the better choice, and it is documented.
-- `--help` prints the whole header, 35 lines, and stops at the right place.
-- The three old verdict words are kept with their meaning, and each new one is defined in the header.
-- `expected.tsv` holds its version in its first line, which is what the proposed watch condition compares. Calls are stored as JSON, and a bad or repeated row is refused.
-- The stub `claude` refuses arguments and environment names the script should not send, as the repo's test rules ask.
-- The `.txt` endings, test location and `@category` tag follow the house rules.
+No existing precedent in echo/print/printf/say lines of `scripts/` for `weaker:`, `differs:` or `did not run:`
 
-### Summary Table
+**Evidence:** `print("did not run: %s | %s" % (name, json.dumps(call)))` and `print("note: hooks/ changed since expected.tsv was stored; ...` The header explains only `weaker:` and `differs:`. The Q-492 line tells its reader to look for `did not run`, and a later bullet names the `note:` line. The words are clear when read. Separately, the ` | ` separator is not safe to split on: 8 stored calls contain ` | ` themselves. This harms nobody today, since the documented reader is an agent reading text.
+
+**Recommendation:** Optional. Name `did not run:` and `note:` in the header. Any future parser should match on the prefix and the final counts, not split fields.
+
+#### 6. `--record` has already replaced the file when its count is not zero
+
+**Severity:** Informational
+**Location:** `docs/working/research-2026-12-25-claude-version-reprobe.md:116`; `scripts/claude-version-reprobe.sh:273-276`
+**Move:** 9, safety of writes
+**Confidence:** High on the behaviour (by reading), Low on how often it happens
+**Legibility-target:** for-author
+
+**Evidence:** "`match`: run it again with `--record`; if it ends in `(0 changed, 0 weaker)`, commit the new `expected.tsv`, done." The line does not say what to do otherwise. By then `put(EXPECTED, ...)` has overwritten the stored results, and the exit code is 0. A rerun would compare against the new results and report a match. The changed rows are listed and git holds the old file, so nothing is lost.
+
+**Recommendation:** Add a short clause: "otherwise restore it with `git checkout` and treat it as `differs`".
+
+## What Looks Good
+
+- The script name, the flag shape, `-h|--help` printing the header, the `scriptname:` message prefix and the `note:` prefix all match the siblings.
+- The strings quoted in the Q-492 line match what the code prints: `match`, `differs`, `could not run`, `(0 changed, 0 weaker)`, `weaker:`, `did not run` and `scratch-folder`.
+- The version in the first line of `expected.tsv` is directly comparable with `claude --version`.
+- Writing and reading `expected.tsv` are symmetric. The reader rejects malformed and repeated rows, and JSON-encoding the call keeps tabs out of the columns.
+- The verdict counts appear in both the `differs` and the `could not run` last lines, so partial results stay visible.
+- This is a new command with no callers, so nothing breaks and no version change is needed.
+
+## Summary Table
 
 | # | Finding | Severity | Location | Confidence |
 |---|---|---|---|---|
-| 1 | Extra arguments ignored; `--record --help` records | Inconsistent | `scripts/claude-version-reprobe.sh:39-45` | High |
-| 2 | `-h` refused, bad argument not named | Minor | `scripts/claude-version-reprobe.sh:40-42` | High |
-| 3 | Bad time limit not named, defaults undocumented | Minor | `scripts/claude-version-reprobe.sh:186-187` | High |
-| 4 | Installed copy cannot run, not stated | Minor | `scripts/claude-version-reprobe.sh:38` | High |
-| 5 | Missing `probes.json` reported unlike `expected.tsv` | Minor | `scripts/claude-version-reprobe.sh:188` | High |
-| 6 | `--record` says stored results are from "none" | Minor | `scripts/claude-version-reprobe.sh:192-211` | High |
-| 7 | List of live `claude -p` callers goes stale | Minor | `CLAUDE.md:10` | High |
-| 8 | `runs/` holds live script inputs | Informational | `runs/claude-version-reprobe/` | Medium |
+| 1 | Bad time limit does not name the variable | Minor | `scripts/claude-version-reprobe.sh:216-217` | High |
+| 2 | Usage errors differ from the sibling and the header | Minor | `scripts/claude-version-reprobe.sh:47-52` | High |
+| 3 | Special values in `probes.json` undocumented | Minor | `docs/working/research-2026-12-25-claude-version-reprobe.md:123` | High / Medium |
+| 4 | Exit 1 is a verdict here, unused in the sibling | Informational | `scripts/claude-version-reprobe.sh:11` | High / Low |
+| 5 | `did not run:` and `note:` not in the header | Informational | `scripts/claude-version-reprobe.sh:9-15` | High |
+| 6 | No instruction for a `--record` with changes | Informational | `docs/working/research-2026-12-25-claude-version-reprobe.md:116` | High / Low |
 
-### Overall Assessment
+## Overall Assessment
 
-The command fits the repo's conventions in its name, prefix, header, verdict words, file endings and tests. The gaps are at the argument boundary, where `cc-mod-check.sh` already has the pattern to copy. Findings 1 and 2 take about two script lines and one test line; findings 3 and 4 are header text. Findings 5 and 6 are optional given the size limit (419 lines against about 400). Finding 7 belongs to a follow-up outside this branch.
+The command is consistent with the repo's other scripts, and its documented reader matches its output. Nothing here should hold the merge. If the author is editing anyway for the fact-check's items, findings 2, 3 and 6 are one sentence each. Finding 1 needs code and can be left. No claim needs routing to code-fact-check: I ran the error cases myself with a stub `claude`, and did not use the one allowed real run. My probes left no files in their temp folder.
 
 ## Goal-Alignment Note
 
-- **Success criterion:** "a markdown report, first line `Commit: c17bc193`, structured per the api-consistency-reviewer skill."
-- **Answered:** options, exit codes, last line, output prefix, environment variables, file formats, and file names and places, each compared with existing scripts and tests.
-- **Out of scope:** the fact-check's claims 1 to 14, and the correctness of the probe verdicts. I did not run the real probes or the bats file.
-- **Escalate:** finding 1 before merge; finding 7 needs a file outside the brief's paths, so it goes to the dev cycle.
+- **Success criterion:** "a markdown report, first line `Commit: 282ac347`, structured per the api-consistency-reviewer skill."
+- **Answered:** command line, exit codes, output lines, environment variables, both file formats, and the Q-492 reader line, each against sibling scripts.
+- **Out of scope:** the fact-check's 14 claims, already being fixed; security, performance and test coverage.
+- **Escalate:** none.

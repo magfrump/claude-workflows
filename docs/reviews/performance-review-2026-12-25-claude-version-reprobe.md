@@ -1,120 +1,107 @@
-Commit: c17bc193
+Commit: 282ac347
 
 # Performance Review — feat/claude-version-reprobe
 
-**Scope:** `git diff main...HEAD` (script, fake API, driver, hook, bats file)
+**Scope:** `git diff main...HEAD` at 282ac347
 **Date:** 2026-12-25
-**Based on:** the merged three-run fact-check in the shared review block
+**Based on:** the merged fact-check in `shared2.md` (its listed claims are not re-reported)
 
 ### Data Flow and Hot Paths
-This is a command run by hand, or later by the dev cycle, about once per Claude Code version. Everything in it is a **cold path**. It runs 27 sessions one after another, and each starts `git init`, a fake API, a driver and a real `claude`. N is fixed by `probes.json`: 242 calls, at most 40 in one session. The bats file is the only part that runs often, because it is tagged `fast`.
+This is a cold path: a person or the dev cycle runs the script once per new Claude Code version. It runs 27 sessions one after another, each with a fake API, a driver and a `claude`. After each session it scans `/proc` and removes that session's folder. N is fixed by `probes.json` (242 calls), so nothing grows with use. The bats file belongs to the slow suite, so its cost and its limits recur on every such run.
 
-What I measured on this 16-core machine:
+Timings below are from a 16-core machine. Load is the 1-minute / 5-minute average.
 
-| Measurement | Result |
-|---|---|
-| One real run, load average about 25–30 | 23.5 s wall, exit 0, `match: 243 probes`; temp folder empty afterwards |
-| Slowest and fastest session in that run | 1.52 s (`p9-nohook`, 40 calls) and 0.45 s. The limit is 60 s |
-| From the session's result line to its folder being gone, including `reap()` | 0.06–0.16 s per session |
-| CPU for the whole run (children waited for) | about 22 s (16.6 user + 5.3 system); processes `reap()` kills may not all be counted |
-| One `/proc/[0-9]*/environ` walk, about 35 processes, 150 kB | 0.5–1.4 ms |
-| Bats file, normal | 23.2 s wall, 8 of 8 pass |
-| Bats file pinned to one core, alone / with 3 / with 7 busy loops on that core | 22 / 63 / 131 s wall, 8 of 8 pass each time |
+| What | Time | Load |
+|---|---|---|
+| Whole bats file, 9 of 9 pass | 25.8 s wall, 13 s CPU | 23 / 106 at start, 18 / 98 at end |
+| Longest tests: hung session / four guard modes | 6.1 s / 4.8 s | same run |
+| Real script, 243 probes, `match` (a scratch copy with timing lines added) | 37.2 s wall, 29 s CPU | 20 / 93 at start, 25 / 86 at end |
+| One real session, slowest and fastest | 2.26 s and 0.70 s | 20 to 25 |
+| One stub session in the tests | 0.29 to 0.39 s | about 26 |
+| `reap()` after a session | 0.05 to 0.07 s, about 1.5 s over 27 sessions | 20 to 27 |
 
-I did not run the real script under the one-core squeeze, only the bats file.
+I saw no 1-minute load above 27 while measuring, so nothing here is a direct measurement at load 100.
 
 ### Findings
 
-#### The bats file is tagged `fast`, but seven of its eight tests take over a second
+#### 1. The hung-session test can fail only because the machine is slow
 
 **Severity:** Low
-**Location:** `test/scripts/claude-version-reprobe.bats:2` (tag) and `:76` (the `--record` run in `setup()`)
-**Evidence:**
-```
-# @category fast
-  "$SCRIPT" --record > /dev/null
-```
-`scripts/run-tests.sh:27` defines the tag: `--fast    Run only fast tests (pure function tests, <1s each)`. The next line gives `--slow` as `integration tests, script execution / file I/O`.
-**Move:** Hidden multiplications
-**Classification:** Micro (fixed cost per test) / Hot path for the developer loop (runs in every fast suite)
-**Confidence:** High on the timings. Medium on whether it matters, since the tag is already used loosely: `cc-mod-check.bats` is also `fast` and has one 2.2 s test, though its other 20 tests are each under 0.7 s.
-**Baseline:** 23.2 s wall for the file, measured with `bats --timing` at load average about 30, 2026-12-25
+**Classification:** Micro (fixed limit) / Cold path (slow test suite)
+**Location:** `test/scripts/claude-version-reprobe.bats:125-126`
+**Move:** Price the deployment environment
+**Confidence:** High on the mechanism (reproduced), Low on how often it will happen
+**Baseline:** 0.39 s for the slowest of three canary stub sessions, measured at load 26.7 with a timing line added to a scratch copy
 **Legibility-target:** for-author
 
-The tests took 0.9 to 6.2 s each. `setup()` runs the whole script once per test to record expected results, so eight tests pay for eight extra runs. Test 6 bounds that cost: it took 0.93 s in all, including setup. Test 4 also waits out a fixed 5 s limit. In a serial fast suite this adds about 23 s, and 1 to 2 minutes on a starved core.
+Evidence:
+```
+  REPROBE_SESSION_LIMIT=5 check 2 "could not run: 3 of 5 probes did not run"*
+  [ -e "$BIN/hung" ]
+```
+The 5 s limit is meant for the hung `plan` session, but it applies to the whole run. It also caps the healthy canary session, the start of the fake API (`min(limit, 15)`) and `claude --version` (`min(limit, 30)`). I reproduced two failures by delay injection in scratch copies, at load 25 to 27:
+- Canary stub 5.5 s late: `not ok` at the `check` line.
+- `plan` stub 5.5 s late: `not ok` at `[ -e "$BIN/hung" ]`.
 
-**Recommendation:** Change the tag to `slow`, a one-word fix that matches the definition. If it should stay `fast`, record once in `setup_file` and copy `expected.tsv` into each test. The stored rows hold `@T@`, not real paths, so one copy should fit every test. That saves at most about 6 s.
+The margin is about 13 times (5 / 0.39). That is comfortable at the loads I saw but not guaranteed when load is above 100. It is the same shape as FP-221, a short limit that fails only on a loaded machine, which the research doc cites as the reason for the script's own 60 s limit. The result is a false red, never a false pass.
 
-#### The header gives no run time or upper bound for a caller to plan with
+**Recommendation:** Raise the limit to 15, and change the `stopped after 5 seconds` pattern with it. That triples the margin and adds 10 s to the file. If 10 s is too much, 10 doubles the margin for 5 s.
+
+#### 2. On a slow machine the TERM test passes without testing its case
+
+**Severity:** Low
+**Classification:** Micro (fixed wait) / Cold path (slow test suite)
+**Location:** `test/scripts/claude-version-reprobe.bats:133-134`
+**Move:** Price the deployment environment
+**Confidence:** High on the mechanism (reproduced), Low on how often it will happen
+**Baseline:** 24.3 s and `ok` for this test with the `plan` stub made 30 s late, measured at load 26 in a scratch copy
+**Legibility-target:** for-author
+
+Evidence:
+```
+  for _ in $(seq 200); do [ -e "$BIN/hung" ] && break; sleep 0.1; done
+  kill "$pid"
+```
+The loop waits about 20 s for the stub to have started its TERM-ignoring child, then goes on whether or not the marker exists. If the wait runs out, the script is stopped before that child exists. All later assertions still hold, so the test reports `ok` without exercising the clean-up it is named for. This needs a far larger slowdown than finding 1.
+
+**Recommendation:** Add `[ -e "$BIN/hung" ]` after the loop, as the hung-session test does. If that assertion can fail before the `kill`, end the background script first, so a failed test leaves no run behind.
+
+#### 3. The total limit leaves about eight times today's run time
 
 **Severity:** Informational
-**Location:** `scripts/claude-version-reprobe.sh:32-36`; limits at `:186-187`, `:123`, `:126`
-**Evidence:**
-```
-# is found by it and killed by its ID after each session, on a time limit, and on INT, TERM
-# or HUP (not on KILL). Needs python3, git and Linux's /proc.
-# For the tests: REPROBE_DIR (the folder above), REPROBE_SESSION_LIMIT and REPROBE_TOTAL_LIMIT
-```
-**Move:** Price the deployment environment
 **Classification:** Micro / Cold path
-**Confidence:** High on the arithmetic, Medium on the consequence
-**Baseline:** 23.5 s wall for one real run at load average about 25–30, 2026-12-25
+**Location:** `scripts/claude-version-reprobe.sh:217`
+**Move:** Price the deployment environment
+**Confidence:** High
+**Baseline:** 37.2 s wall for one full real run, measured at 1-minute load 20 to 25
 **Legibility-target:** for-orchestrator-synthesis
 
-A normal run fits easily in a 120 s foreground command. A slow one may not: the total limit is 300 s. A session's limit is also fixed before its `git init` (up to 20 s) and fake API start (up to 15 s). A session starting with 60 s left can therefore end about 35 s past the total, near 335 s plus clean-up. That still meets "about 5 minutes". A caller that uses KILL at a shorter limit leaves the fake API behind, because `fakeapi.py.txt:136` is a bare `serve_forever()`. The header admits the KILL gap but not the time to allow.
+Evidence: `end = time.monotonic() + int(os.environ.get("REPROBE_TOTAL_LIMIT") or 300)`
 
-**Recommendation:** Add one header line, such as "Takes about 30 seconds, at most about 6 minutes; give it that long". The later dev-cycle change should use a limit of at least 400 s and send TERM first.
+A machine about eight times slower than during my run would use up the 300 s. By my reading, the script then prints `out of time after N of 27 sessions`, lists the missing probes and exits 2. That is the honest outcome, and the slowest single session (2.26 s) is about 26 times under its own 60 s limit. The total limit therefore binds first under general load.
 
-#### `reap()` gives up silently after 100 rounds
-
-**Severity:** Informational
-**Location:** `scripts/claude-version-reprobe.sh:61-75`
-**Evidence:**
-```
-    for _ in range(100):
-...
-        if not found:
-            return
-        time.sleep(0.05)
-```
-(the quote skips the walk itself; I read the whole function)
-**Move:** Trace the memory lifecycle (processes)
-**Classification:** Micro / Cold path
-**Confidence:** High on the code, Low that it ever happens
-**Baseline:** no baseline available — flagged as speculative
-**Legibility-target:** for-author
-
-If a killed process is still visible after about 5 s, for example stuck in disk wait, the function returns as if it had succeeded. The folder is then deleted and the run can still say `match`. The verdict stays right, but the promise of no leftover processes fails without a word. In my real run the whole step ended within 0.16 s, so the margin is large.
-
-**Recommendation:** Optional: print one line when the loop runs out. Not worth a fix round alone.
-
-**Considered and not filed:**
-- **The `/proc` walk.** It costs about 1 ms, at least twice per session. Its cost grows with the number of processes on the machine and is far below the cost of starting `claude`.
-- **The fake API re-reading the whole message history on each request.** This is quadratic, but N is at most 40.
-- **Running sessions in parallel.** It would shorten a 24 s cold job at the price of more code and more load, against S8 (keep it small).
-- **The 5 s limit in the hung-session test.** It also covers that test's canary session, but it passed with about one eighth of a core.
+**Recommendation:** No change needed. If exit 2 with `out of time` appears on a busy day, run it again when the load is lower.
 
 ### Endorsements (evidence-gated)
-- The 50 ms wait for the fake API's port ends when the API exits or after at most 15 s, so it is bounded. `[read: scripts/claude-version-reprobe.sh:126-130]`
-- Each session's folder is removed before the next session starts, so disk use follows one session, not 27. `[read: scripts/claude-version-reprobe.sh:213-222]`
-- A broken setup should cost one session, not 27, because the canary stops the run when it fails. `[unverified — submitted as claim]`
-- The real script should still finish inside its 300 s total on a core shared with seven busy processes, since it needs about 22 s of CPU. `[unverified — submitted as claim]`
+- The per-session limit is cut to the time left in the run, so late sessions cannot each add a full 60 s. `[read: scripts/claude-version-reprobe.sh:251-256]`
+- The documented maximum of about 6 minutes holds. `[fact-check: claim 11 — mostly accurate; "the maximum holds"]`
+- Each session's folder is removed before the next one starts, so disk use stays at about one session's files. `[unverified — submitted as claim]`
 
 ### Summary Table
 
 | # | Finding | Severity | Location | Confidence |
 |---|---------|----------|----------|------------|
-| 1 | Bats file tagged `fast` takes 23 s | Low | `test/scripts/claude-version-reprobe.bats:2`, `:76` | High |
-| 2 | No run time or upper bound in the header | Informational | `scripts/claude-version-reprobe.sh:32-36` | High |
-| 3 | `reap()` gives up silently | Informational | `scripts/claude-version-reprobe.sh:61-75` | High (code), Low (likelihood) |
+| 1 | Hung-session test can fail only because the machine is slow | Low | `test/scripts/claude-version-reprobe.bats:125` | High (mechanism) |
+| 2 | TERM test passes without testing its case when the wait runs out | Low | `test/scripts/claude-version-reprobe.bats:133` | High (mechanism) |
+| 3 | Total limit leaves about eight times today's run time | Informational | `scripts/claude-version-reprobe.sh:217` | High |
 
 ### Overall Assessment
-Nothing here blocks the merge on performance grounds. The run is short and its size is fixed. At a load average of 25–30, the slowest session used about 1.5 s of its 60 s. The bats file passed even with roughly one eighth of a core, so I found no load-related flake. The one change worth making is the test tag. No further profiling is needed.
+Nothing here should block the merge on performance grounds. The script does a small, fixed amount of work on a cold path. The bats file adds about 26 s to a serial slow run, and 5 s of that is the deliberate hang. The two test findings are small edits in place, and finding 1 matters more because it can turn a gate red for no real reason. I found no other test that a moderate slowdown would break: the rest use the script's default limits (60 s a session, 300 s in total, 15 s for the fake API, 20 s for `git init`, 30 s for `--version`). How often finding 1 would occur at load above 100 is unmeasured.
 
-My probes left nothing behind: the busy loops were ended by recorded PID, both temp folders are empty, and no re-probe process was running at the last check. The worktree already held uncommitted files under `docs/reviews/` when I started; I changed nothing in it.
+**Clean-up:** the scan after my runs found no process with my scratch path in its environment and no `sleep 300`. I wrote only in my scratch folder. `git status` in the worktree shows modified files under `docs/reviews/`, which are not mine.
 
 ## Goal-Alignment Note
-- **Success criterion:** "a markdown report, first line `Commit: c17bc193`, structured per the performance-reviewer skill."
-- **Answered:** run time and limits under load, the `/proc` walk, waits and polling, resource lifecycle, and the bats file's cost.
-- **Out of scope:** the fact-check's 14 claims (not re-reported), the correctness of verdicts, and the real script under one-core starvation (not run; one real run was allowed).
-- **Escalate:** none.
+- **Success criterion:** "a markdown report, first line `Commit: 282ac347`, structured per the performance-reviewer skill."
+- **Answered:** time limits, behaviour under load (measured to load 27, reasoned beyond), resource lifecycle, waits, bats file cost, and which tests can fail or pass wrongly only because the machine is slow.
+- **Out of scope:** the fact-check's listed claims. I found no stated cause or fix among them to be wrong, but I did not re-test them.
+- **Escalate:** none. Findings 1 and 2 are for the author and do not block.

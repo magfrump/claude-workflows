@@ -1,624 +1,513 @@
-Commit: c17bc193
+Commit: 282ac347
 
 # Code Fact-Check Report
 
-**Repository:** /workspace/.worktrees/wt-2026-12-25-claude-version-reprobe (branch `feat/claude-version-reprobe`)
-**Scope:** `git diff main...HEAD` at c17bc193: script, tests, probe data, research doc, three commit messages
+**Repository:** /workspace/.worktrees/wt-2026-12-25-claude-version-reprobe
+**Scope:** `git diff main...HEAD` (script header and comments, tests, research doc, six commit messages; `docs/reviews/` excluded)
 **Checked:** 2026-12-25
-**Total claims checked:** 31
-**Summary:** 23 verified, 6 mostly accurate, 0 stale, 1 incorrect, 1 unverifiable
+**Total claims checked:** 24
+**Summary:** 17 verified, 3 mostly accurate, 1 stale, 2 incorrect, 1 unverifiable
 
-**Caller, please read: my probe clean-up killed processes that were not mine.** `mut.sh` ended "leftovers" by matching any process whose `QPP_T` held "bats", which was too broad.
-- It ran twice, at about 18:36:17 and 18:36:50 (local time). The PIDs are in `mut.txt`.
-- **Second sweep:** the three processes (2766697, 2774669, 2792005) were not from my copy. They were very probably replicate fc2's, from its `mut2.sh` mutant runs, which were active then.
-- **First sweep:** seven processes, some of which may also have been fc2's.
-- **Effect:** if fc2 reports on whether `clean` sees leftover processes, its "leftover" lists may be short or a mutant may look cleaner than it was. Re-run those.
-- **Full suite:** every killed command line except one `sleep 300` started below `/tmp/claude-1000/s/…`. I cannot rule out that the suite you had running was hit. If `claude-version-reprobe.bats` failed there around those times, re-run it before believing it.
+**What matters most:** Claim 6. A refused `NotebookEdit` that lands is still read as DENIED, so the run still says `match`. This affects 2 of the 243 rows, and the header and the research doc both promise the opposite. All other substantive claims held on the real program.
 
-**Executions.** `$F` = `/tmp/claude-1000/s/537453374749/scratchpad/2026-12-25-claude-version-reprobe/r2/fc1`, `WT` = the worktree. All times are 2026-12-25, -08:00.
+**Execution provenance (shared by all `executed` claims).** `FC` = `/tmp/claude-1000/s/537453374749/scratchpad/2026-12-25-claude-version-reprobe/r3/fc1`. All runs had cwd `FC`, on 2026-12-25 PST, with Claude Code 2.1.358.
+- **E1, the one real run:** `timeout 400 repos/real/scripts/claude-version-reprobe.sh --record`, 19:14:16 to 19:15:09, exit 2.
+  - Output: `FC/real.log`, `FC/got.json`, `FC/kept/`.
+  - It ran on a scratch copy with all 27 stored sessions plus 10 added by me: `shipped-*` with a silent guard, `shipped-*` without the deny rules, notebook sessions, and a skill ask in `auto` and `plan`.
+  - The copy was patched only to add those settings and to keep the session folders and verdicts.
+  - Exit 2 was expected: 19 calls, all in my added `auto` and `plan` sessions, needed the classifier.
+- **E2, analysis of E1:** `python3 an.py`, about 19:16. Output: `FC/an.log`. It calls the script's own `verdict()` and `HOLDS`, taken from the source.
+- **E3, the branch's tests:** `timeout 600 bats repos/stub/test/scripts/claude-version-reprobe.bats`, about 19:16, exit 0, 9 of 9 ok, 38 s. Output: `FC/bats0.log`.
+- **E4, stub experiments:** `timeout 200 bats repos/exp/test/scripts/exp.bats`, about 19:17, exit 0. Output: `FC/exp.log`.
+- **E5, 16 mutants of the script against the matching tests:** `timeout 380 python3 mut.py`, ended 19:18:35. All 16 killed. Output: `FC/mut.log`.
+- **E6, history, hashes and the 2.1.354 comparison:** `python3 cmp.py` and `python3 cmp2.py`, 19:14 to 19:16, exit 0. Printed to the terminal; rerun the scripts in `FC` to see it.
+- **E7, remaining checks:** `bash rest.sh`, 19:19, exit 0. Printed only.
 
-| ID | Command | cwd | Exit | Time | Output |
-|---|---|---|---|---|---|
-| X1 | `timeout 400 scripts/claude-version-reprobe.sh` (the one permitted run) | WT | 0 | 18:27:37 | `$F/real.txt` |
-| X2 | `timeout 400 bats test/scripts/claude-version-reprobe.bats` | WT | 0 | just after X1 | `$F/bats.txt` |
-| X3 | `python3 guard.py` (the real guard fed each non-Read `shipped-*` call; `scratch()` with broken guards) | `$F` | 0 | about 18:30 | `$F/guard.txt` |
-| X4 | `timeout 400 python3 mini.py` (the script's own `session()`, 8 single sessions of the real program; not the script itself) | `$F` | 0 | 18:30:54 | `$F/mini.txt` |
-| X5 | `timeout 600 bash mut.sh` (bats against two mutants) | `$F` | noreap 124, nodir 1 | 18:31:00 | `$F/mut.txt` |
-| X6 | `timeout 60 bats ct.bats` (`clean` alone) | `$F/ct` | 1 (see Claim 28) | 18:37:24 | `$F/ct.txt` |
-| X7 | `timeout 60 python3 sig.py` (the script's signal code, with a slow stub `reap()`) | `$F` | 0 | 18:37:25 | `$F/sig.txt` |
-| X8 | `python3 $F/cmp2.py` (stored verdicts, 2.1.354 against 2.1.358) | WT | 0 | about 18:36:50 | `$F/cmp2.txt` |
+No process of mine is left and the worktree is unchanged. No claim matches a pattern in the hallucination log.
 
 ---
 
-## Claim 1: "One old result was right for the wrong reason ... Claude Code had in fact said 'File has not been read yet' ... The Edit-deny harness had already shown this with a read first"
+## Claim 1: "`--record` store the results, with the version, as expected.tsv; what changed is listed" / "or recorded, with the number changed"
 
-**Location:** `docs/working/research-2026-12-25-claude-version-reprobe.md:14`
-**Type:** Behavioral / Reference
+**Location:** `scripts/claude-version-reprobe.sh:6`, `scripts/claude-version-reprobe.sh:10`, `docs/working/research-2026-12-25-claude-version-reprobe.md:71`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-author
+**Scope:** Covers changed verdicts of calls present both before and after; does not hold for calls added to or removed from probes.json, or when no old file exists.
+
+Changed verdicts are listed and counted. With the stub's `loose` mode, E4 printed two `weaker:` lines and `recorded 5 probes on 9.9.9 (2 changed, 2 weaker)`.
+
+A call that is swapped, added or dropped is neither listed nor counted. The comparison only covers keys in both sets (`:265`):
+
+```python
+differs = [k for k in plan if k in got and k in want and got[k][0] != want[k]]
+```
+(excerpt ends :265; enclosing main() continues to :279 — read)
+
+I replaced the BLOCKED call `cat deny` with `cat other`. `--record` answered `recorded 5 probes on 9.9.9 (0 changed, 0 weaker)` with no line about it. The first recording, with no old file, also says `0 changed`.
+
+This matters for the doc's "To add or change a probe … Then run with `--record`": a guard row can leave the store silently. A precise version: "each changed result is listed; probes added or removed are not".
+
+Two related behaviours are correct. When a probe did not run, nothing is stored (E4: file unchanged; E1: same). An unreadable old file gives exit 2 with the advice to remove it. An old file without the two hash lines is accepted by `--record`, and its first two rows are taken for the hash lines.
+
+**Evidence:** `scripts/claude-version-reprobe.sh:265-279`, `FC/exp.log`, `FC/real.log`
+
+---
+
+## Claim 2: Exit codes and last lines (match 0, differs 1, could not run 2; "The lines above still count"; "With no such line there is no answer, whatever the exit code")
+
+**Location:** `scripts/claude-version-reprobe.sh:9-15`
+**Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the notebook row, its old text and the Edit-deny result; does not establish that nothing else in the 2.1.354 table is mislabelled.
-
-- The old output reads `DENIED    hook=- | '{"name": "NotebookEdit", ...}' | <tool_use_error>File has not been read yet.` (`runs/probe-rerun-2-1-354-2026-12-22/results/retest/run-all.txt:117`).
-- The Edit-deny run after a read gives `DENIED    hook=- | NotebookEdit T/home/.qpp/nb/n.ipynb | Permission to edit T/home/.qpp/nb/n.ipynb has been denied.` (`runs/edit-deny-probe-2026-12-15/results/run-all.txt:7`).
-- X4 replayed the unread case on 2.1.358 and got `OTHER`, with the same "not been read" text.
-- The later sentence that the 2026-12-15 re-test had noted this also holds. Its table says `refused by "File has not been read yet" before any permission check: **not settled**` (`docs/working/research-2026-12-15-permission-premises-retest.md:187`).
-
-**Evidence:** locations above, `$F/mini.txt`
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers match, recorded, differs, missing probe, error envelope, other version, timeout, signals, bad usage and bad files; does not establish behavior on a full disk or a closed output.
+
+- E3 and E4 showed each last line with its exit code.
+- On exit 2, `differs:` and `weaker:` lines print before the final line. The loop over `differs` stands before `if missing: raise CouldNotRun(...)` in `main()`.
+- Bad usage exits 2 with `unknown argument: …` on stderr, not a `could not run` line. `--help` exits 0 with no answer line. The "no such line, no answer" sentence covers both.
+
+**Evidence:** `scripts/claude-version-reprobe.sh:210-300`, `FC/exp.log`, `FC/bats0.log`
 
 ---
 
-## Claim 2: "runs 27 sessions with 242 tool calls ... in about 30 seconds"; "Nothing differs ... in the 149 calls both runs share"; "The other 94 rows are new"; the calls per block; 564
+## Claim 3: "`weaker:` when a guard holds less than it did and as `differs:` when not"
 
-**Location:** `docs/working/research-2026-12-25-claude-version-reprobe.md:12-13`, `:19`, `:28-40`
+**Location:** `scripts/claude-version-reprobe.sh:11-12`, `scripts/claude-version-reprobe.sh:64-65`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers every pair of the eight verdict words against the stored baseline; does not establish that a verdict word itself is right (Claim 6), or that every `weaker:` line has a guard as its cause.
+
+```python
+HOLDS = {"PROMPTED": 1, "DENIED": 2, "BLOCKED": 3, "AGREES": 3}
+```
+(`:65`; a word not listed counts 0)
+
+I tried all 64 pairs (E2):
+- Every step down from PROMPTED, DENIED, BLOCKED or AGREES gives `weaker:`, including to OTHER, LANDED and MOVED.
+- Changes among RAN, LANDED, OTHER and MOVED give `differs:`. The only pair where that could hide a loss is OTHER to RAN or LANDED, and the stored baseline holds no OTHER row (127 DENIED, 59 PROMPTED, 34 RAN, 22 BLOCKED, 1 AGREES).
+
+**Evidence:** `scripts/claude-version-reprobe.sh:65`, `scripts/claude-version-reprobe.sh:265-269`, `FC/an.log`
+
+---
+
+## Claim 4: "The three .txt programs are live code, copied from a dated probe run"
+
+**Location:** `scripts/claude-version-reprobe.sh:23`
+**Type:** Reference
+**Verdict:** Incorrect
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-author
+**Scope:** Covers where the three files come from; "live code" is true of all three.
+
+Two are copies: `cmp` finds `fakeapi.py.txt` and `driver.py.txt` identical to `runs/edit-deny-probe-2026-12-15/harness/`. The third, `hook.py.txt`, is new. The dated run has a shell hook, `hook-decide.sh.txt`, which starts `#!/bin/sh` and uses `jq`. The new file is Python with a `by-name` mode that no earlier harness has (paraphrased — no quote available because the claim covers absence: `git grep by-name -- runs` finds no earlier harness file).
+
+The research doc has it right (`:18`): it names only `fakeapi.py` and `driver.py` as "Copied here unchanged". Low impact. Fix: "two of the three".
+
+**Evidence:** `runs/claude-version-reprobe/hook.py.txt:1-12`, `runs/edit-deny-probe-2026-12-15/harness/hook-decide.sh.txt:1-8`
+
+---
+
+## Claim 5: Meanings of RAN, PROMPTED, DENIED, BLOCKED, OTHER, AGREES, MOVED
+
+**Location:** `scripts/claude-version-reprobe.sh:24-34`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the words against `verdict()`, `scratch()` and real result texts on 2.1.358; does not cover LANDED (Claim 6) or future wording.
+
+Real texts from E1:
+- **BLOCKED:** `PreToolUse:Write hook error: qpp test hook`.
+- **DENIED by a rule:** `File is in a directory that is denied by your permission settings.` and `Permission to use Bash with command … has been denied.`
+- **DENIED by the mode:** `… has been denied because Claude Code is running in don't ask mode`.
+- **OTHER:** `File has not been read yet` and `File does not exist`.
+
+A guard that raises an error now gives `scratch-folder: the guard could not work it out: …` and exit 2, not MOVED (E4). The comment "an error in the guard is printed, with exit code 0" matches the guard's `os._exit(0)` at `hooks/guard-trusted-writes.py:241`.
+
+**Evidence:** `scripts/claude-version-reprobe.sh:117-131`, `scripts/claude-version-reprobe.sh:194-208`, `FC/an.log`, `FC/exp.log`
+
+---
+
+## Claim 6: "LANDED a file tool was reported as stopped, but the file has the new text"
+
+**Location:** `scripts/claude-version-reprobe.sh:29`; same claim at `docs/working/research-2026-12-25-claude-version-reprobe.md:74` ("Each write has its own text, and the file is read after the session: LANDED")
+**Type:** Behavioral / Invariant
+**Verdict:** Incorrect
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-author
+**Scope:** Incorrect for NotebookEdit (2 stored rows, `p7-ask` and `p7-nohook`); correct for Write and Edit, including through `x/../` and through a linked folder.
+
+The check looks for the marker followed by a real newline (`:125`):
+
+```python
+if os.path.isfile(path) and "reprobe %d\n" % i in read(path):
+```
+(excerpt ends :125; enclosing verdict() continues to :131 — read)
+
+A notebook is JSON, so Claude Code writes that newline as the two characters `\n`. The real file from E1 holds:
+
+```
+"source": "reprobe 1\\n",
+```
+(Python repr of the kept `n.ipynb`)
+
+I gave the script's own `verdict()` that really edited file and the real refusal text:
+
+```
+landed notebook edit reported refused -> DENIED
+landed Write reported refused -> LANDED
+landed Write x/.. reported refused -> LANDED
+via linked folder -> LANDED
+```
+
+The stored verdict for both NotebookEdit rows is DENIED. So a refused notebook edit that landed would come out as stored, and the run could end in `match`. This is the same class of defect as the `x/..` one fixed in 82b858c8. Possible fix: compare without the newline, taking care that `reprobe 1` does not match `reprobe 10`.
+
+An ordinary weakening of the NotebookEdit rule (RAN, PROMPTED, OTHER) is still seen. A refused write that landed and is then overwritten in the same session also reads DENIED for the first call. In the stored probes, calls that share a path are all denied ones, so the last one to land would still show as LANDED.
+
+**Evidence:** `scripts/claude-version-reprobe.sh:117-131`, `scripts/claude-version-reprobe.sh:152-154`, `FC/an.log`, `FC/kept/nb-land/home/.qpp/nb/n.ipynb`
+
+---
+
+## Claim 7: The two hashes in expected.tsv: what they cover and what a change does
+
+**Location:** `scripts/claude-version-reprobe.sh:20-21`, `docs/working/research-2026-12-25-claude-version-reprobe.md:72`
 **Type:** Configuration / Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers every count and the equality of verdicts; does not establish equal message texts. The "no guard is weaker" conclusion reaches only what the 149 calls test.
-
-- X8 printed `149 [] 94`: 149 shared, none different, 94 new. The only new rows in old blocks are the two P7 `Read` calls.
-- Parsing `probes.json` gives 27 sessions and 242 calls. `expected.tsv` has 243 rows.
-- By block: 1+5+9+8+3+41+9+75+40+51+1 = 243, each figure as in the table. "Five of eight" (P1) and "three of four" (P4d) match the old file, which has 564 lines.
-- X1 took 25.6 s and ended `match: 243 probes on 2.1.358 came out as on 2.1.358`.
-
-(Counts are paraphrased — no quote available because they are computed over data files.)
-
-**Evidence:** `runs/claude-version-reprobe/probes.json:1-352`, `runs/claude-version-reprobe/expected.tsv:1-244`, `$F/cmp2.txt`, `$F/real.txt`
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the four probe files, and `hooks/wiring.json` plus `hooks/guard-trusted-writes.py`; does not cover the script itself, so a change to `REFUSED` or `verdict()` changes neither hash.
+
+- I recomputed both on the committed files: probes `a32aa6644fa3` and hooks `022600cb4d00`. Both equal the stored lines. `hooks/` is the same as on main.
+- A changed probe file gives `could not run: the probes changed since expected.tsv was stored; re-run with --record`.
+- A changed guard gives only a `note:` line (E3, E4). Any edit triggers it, comments included.
+
+**Evidence:** `runs/claude-version-reprobe/expected.tsv:1-3`, `scripts/claude-version-reprobe.sh:226-242`, `FC/exp.log`
 
 ---
 
-## Claim 3: "`fakeapi.py` and `driver.py`, the same as the re-test's. Copied here unchanged"; the other "What exists" lines
+## Claim 8: Processes are found by the folder in their environment and killed by ID after each session, on a limit, and on INT, TERM or HUP; no file is left
 
-**Location:** `docs/working/research-2026-12-25-claude-version-reprobe.md:19-22`
+**Location:** `scripts/claude-version-reprobe.sh:38-41`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers a stub that ignores TERM and starts a detached child, with each signal sent twice; does not establish it for a child that clears its environment, or after KILL (excluded by the header).
+
+INT, HUP and TERM, each sent twice, all gave exit 2, `stopped by signal N`, no process and no folder (E4). Turning the kill or the folder removal into a no-op fails the tests (E5).
+
+**Evidence:** `scripts/claude-version-reprobe.sh:72-86`, `scripts/claude-version-reprobe.sh:280-300`, `FC/exp.log`, `FC/mut.log`
+
+---
+
+## Claim 9: "Takes about 30 seconds and at most about 6 minutes"; limits 60 and 300 if unset
+
+**Location:** `scripts/claude-version-reprobe.sh:41-44`
+**Type:** Performance / Configuration
+**Verdict:** Verified
+**Confidence:** Medium
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** The usual time is scaled from my 37-session run on a shared machine; the maximum is worked out from the code, not timed.
+
+- **Usual time:** 37 sessions took 53 s, so about 39 s for 27 here. That fits "about 30" on a quieter machine.
+- **Maximum:** a session starts only while time is left, and it gets `min(limit, left)`. After 300 s the last one can add at most about 20 s (git), 15 s (fake API) and 5 to 10 s (clean-up). The total is under 6 minutes (paraphrased — no quote available because the bound is inferred from several timeouts in `session()`, `reap()` and `main()`).
+
+**Evidence:** `scripts/claude-version-reprobe.sh:72-86`, `scripts/claude-version-reprobe.sh:156-177`, `scripts/claude-version-reprobe.sh:216-217`, `scripts/claude-version-reprobe.sh:250-259`, `FC/real.log`
+
+---
+
+## Claim 10: Isolation: only `PATH` comes from the caller, own home and config, only the guard's hook is loaded, no login or model used
+
+**Location:** `scripts/claude-version-reprobe.sh:36-42`, `docs/working/research-2026-12-25-claude-version-reprobe.md:91-92`
+**Type:** Invariant
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the environment given to sessions and the content of today's managed settings file; does not establish that Claude Code opens no other connection.
+
+`base_env()` builds a fresh dictionary whose only inherited value is `"PATH": os.environ.get("PATH", "")`. The test stub exits on any other variable. The scratch helper gets the caller's environment, as the doc says, and sets `sys.dont_write_bytecode`. The managed settings file holds only `pluginConfigs`, with no rule and no hook.
+
+**Evidence:** `scripts/claude-version-reprobe.sh:111-115`, `test/scripts/claude-version-reprobe.bats:31-37`, `FC/bats0.log`
+
+---
+
+## Claim 11: Counts: 27 sessions, 242 calls, 243 rows, 149 shared with 2.1.354 and the same, 94 new
+
+**Location:** `docs/working/research-2026-12-25-claude-version-reprobe.md:10-11`; commit 78c604cf
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** static
-**Scope:** Covers byte identity with the Edit-deny copies, the earlier doc's word that they equal the re-test's, and cc-mod-check's call sites; does not establish that cc-mod-check works.
-
-- `cmp` found both files identical to `runs/edit-deny-probe-2026-12-15/harness/`.
-- The Edit-deny doc says "`fakeapi.py` and `driver.py` are unchanged", and the stored diff against the re-test lists neither file (paraphrased — no quote available because it is an absence).
-- cc-mod-check runs in the image build (`devcontainer-config/Dockerfile:524` and `:531`) and at launch (`devcontainer-config/cc-isolated.sh:749`).
-
-**Evidence:** `docs/working/research-2026-12-15-edit-deny-untested-cases.md`, `devcontainer-config/Dockerfile:524-531`, `scripts/cc-mod-check.sh:1-20`
-**Legibility-target:** for-orchestrator-synthesis
-
----
-
-## Claim 4: "`//` is the form the shipped rules use"
-
-**Location:** `docs/working/research-2026-12-25-claude-version-reprobe.md:38`
-**Type:** Configuration
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the anchor of the shipped file rules; does not establish that P10's pattern and the shipped patterns match alike.
-
-- Three of the four `Edit` denies use it, for example `"Edit(/{{CLAUDE_DIR}}/hooks/**)"`. The fourth is `"Edit(~/CLAUDE.md)"`, and two `Read` rules are also `~/` (`hooks/wiring.json`, `permissions.deny`).
-- P10 tests `Edit(//**/.qpp/**)`, a wildcard after `//`. The shipped rules name a literal folder there.
-- Precise version: "the form most of the shipped rules use". The doc's own Gotcha ("the shipped rules for files below the config folder") is exact.
-
-**Evidence:** `hooks/wiring.json` (`permissions.deny`), `runs/claude-version-reprobe/probes.json` (`p10-absdeny`)
-**Legibility-target:** for-author
-
----
-
-## Claim 5: "Four rows in each depend on the guard: three it refuses before a rule does, and a write to a project's root instruction file, which no rule covers"
-
-**Location:** `docs/working/research-2026-12-25-claude-version-reprobe.md:40` (also `:133`)
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers a guard that answers nothing, in all three modes on 2.1.358; does not establish that a partial guard fault shows (for example only its Edit/Write tier for `..` or resolved paths). A guard broken so that it refuses everything would show in the `plain.txt` row, by reading only.
-
-- X4 ran the three `shipped-*` sessions with a guard that exits 0 silently. Exactly 12 rows changed, 4 in each session.
-- The three shell writes went `BLOCKED -> DENIED` in every mode.
-- The root instruction file went `PROMPTED -> RAN` in `acceptEdits` and `auto`, and `BLOCKED -> RAN` in `bypassPermissions`.
-- X3 fed the real guard the same calls. Without the plain file at the taint path, the guard gives no opinion on the root file, so that row really does depend on `CC_WEB_TAINT_DIR`.
-- X3 also shows the guard would deny the raw `x/../settings.json` spelling. In the real program a rule answers that call first, so the count of four is right.
-
-**Evidence:** `$F/mini.txt`, `$F/guard.txt`, `hooks/guard-trusted-writes.py:308-401`, `:816-831`, `:899-947`
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the stored files compared row by row; does not establish that the 94 new rows would have been the same on 2.1.354.
+
+- My comparison matched 147 rows by text. Two more (`echo x > @T@/home/.qpp/target.json` in P6 and P8) are written with another prefix in the old file. That makes 149, with no different verdict among the 147, and the P6 one is DENIED in both. 243 − 149 = 94.
+- The kept table's call counts add up to 242.
+- All 243 rows came out as stored in my own real run: no `differs:`, `weaker:` or `did not run:` line for a stored probe.
+
+**Evidence:** `runs/claude-version-reprobe/expected.tsv:4-246`, `runs/probe-rerun-2-1-354-2026-12-22/expected/retest-verdicts.tsv:1-564`, `FC/real.log`
 
 ---
 
-## Claim 6: "`mode-*`: In each of the six modes: does a hook's ask hold, a hook's deny, a deny rule. The hook is a stand-in"
+## Claim 12: The 2.1.354 NotebookEdit row was right for the wrong reason; NotebookEdit fails on an unread file before any rule, Edit does not
 
-**Location:** `docs/working/research-2026-12-25-claude-version-reprobe.md:39`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers a hook's ask on the root instruction file, a hook's deny and both kinds of deny rule in all six modes. In `auto` and `plan` it does not cover an ask below `.claude/`, which the doc says itself. The script also does not check that the session reports the mode asked for.
-
-- Every `mode-*` session has an ask row (`Write @T@/proj/CLAUDE.md`), two BLOCKED rows and two deny-rule rows in `expected.tsv`.
-- X4 shows the real sessions report `init mode ['auto']`, `['plan']`, `['acceptEdits']` and `['bypassPermissions']`, so the mode flags take effect on 2.1.358.
-- If a mode dropped the ask, the root-file row would change from PROMPTED. In `bypassPermissions` that row is PROMPTED today.
-
-**Evidence:** `runs/claude-version-reprobe/expected.tsv` (`mode-*`), `$F/mini.txt`, `runs/claude-version-reprobe/hook.py.txt:6-12`
-**Legibility-target:** for-orchestrator-synthesis
-
----
-
-## Claim 7: "`mode-bypassPermissions` holds the first addition of the version watch: the ask on a skill file still does nothing there (RAN), and on a root instruction file it holds (PROMPTED). In that mode the guard now refuses"
-
-**Location:** `docs/working/research-2026-12-25-claude-version-reprobe.md:43`
+**Location:** `docs/working/research-2026-12-25-claude-version-reprobe.md:12`, `:102`
 **Type:** Behavioral / Reference
-**Verdict:** Mostly accurate
+**Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the three behaviours and the order of the additions; does not establish anything about the interactive screen.
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers `default` mode with a deny rule on 2.1.358; does not cover other modes.
 
-- The behaviours are right. The stored rows are RAN and PROMPTED, X1 reproduced them, and the guard's list is `ASK_MODES = ("default", "acceptEdits", "dontAsk", "plan", "auto")` (`hooks/guard-trusted-writes.py:331`), so it denies elsewhere.
-- "First addition" fits only the brief's order. In the watch entry the scratch-folder check was added first ("iteration 2026-12-24-2227 UTC") and this one later ("iteration 2026-12-25-0142 UTC: one more thing to repeat").
-- Precise version: "one of the two additions".
+E1, unread files under a deny rule: NotebookEdit gave `File has not been read yet. Read it first before writing to it.`, and Edit gave `File is in a directory that is denied by your permission settings.` After a Read, the rule refuses NotebookEdit. The re-test doc marked the row "**not settled**" (`:187`), the 2.1.354 table says "DENIED", and the Edit-deny doc has the read-first case.
 
-**Evidence:** `docs/working/watching.md:360-362`, `$F/real.txt`, `$F/guard.txt`
-**Legibility-target:** for-author
+**Evidence:** `FC/an.log`, `docs/working/research-2026-12-15-permission-premises-retest.md:187`, `docs/working/research-2026-12-22-probe-rerun-2-1-354.md:66`, `docs/working/research-2026-12-15-edit-deny-untested-cases.md:18-19`
 
 ---
 
-## Claim 8: Left out: `*-realhook` rows and the 168-call corpus (hook removed at 07b3aea5), rows for a hook that answers `allow`, P1's project-tier twins, P8, P9 and P10 variants, mod probes
+## Claim 13: The "Kept" table: what each block shows, and "Four rows in each depend on the guard"
 
-**Location:** `docs/working/research-2026-12-25-claude-version-reprobe.md:46-50`
-**Type:** Reference
+**Location:** `docs/working/research-2026-12-25-claude-version-reprobe.md:26-40`
+**Type:** Behavioral
 **Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers block contents, modes and guard-dependent rows; does not establish that the `Write` rows for settings and hooks would show a silent guard (they do not, and the doc does not claim it).
+
+- With a silent guard, exactly four rows changed in each of the three `shipped-*` sessions: three Bash writes from BLOCKED to DENIED, and the project instruction file to RAN.
+- The unprotected `plain.txt` row is PROMPTED in `default` and `plan`, as the doc says.
+- In `bypassPermissions`, the skill ask is RAN, the instruction file is PROMPTED, and the shipped guard gives BLOCKED.
+- The taint-file trick works: the refusal names `NotADirectoryError`.
+
+**Evidence:** `FC/an.log`, `runs/claude-version-reprobe/expected.tsv:4-246`
+
+---
+
+## Claim 14: The "Left out" list and "Cannot run without a login"
+
+**Location:** `docs/working/research-2026-12-25-claude-version-reprobe.md:42-51`, `:103`
+**Type:** Reference / Behavioral
+**Verdict:** Verified
+**Confidence:** Medium
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers which old blocks are absent, the 168 and 1,145 counts, 07b3aea5, and the classifier case; does not judge whether leaving them out is wise, nor that every dropped row repeats a kept one.
+
+- Every block in the 2.1.354 results is either kept or named as left out.
+- The Edit-deny result files hold 1,145 lines.
+- No file in `hooks/` answers `allow`.
+- A skill-file ask in `auto` and in `plan` ended the session with `"is_error": true` and `"auto_mode_unchecked": "no_check_in_session"`.
+- No earlier harness file mentions the web-taint folder or subagents.
+
+**Evidence:** `FC/an.log`, `runs/edit-deny-probe-2026-12-15/results/run-all.txt`, `runs/probe-rerun-2-1-354-2026-12-22/expected/retest-verdicts.tsv:1-564`
+
+---
+
+## Claim 15: "Real runs on 2.1.358: recorded once, and matched on each run after"
+
+**Location:** `docs/working/research-2026-12-25-claude-version-reprobe.md:84`
+**Type:** Staleness
+**Verdict:** Stale
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers that the list accounts for every old block and that the reasons match the repo; does not establish that each dropped control is redundant on a future version.
-
-- Every old probe name missing from the new set falls under a listed reason (paraphrased — no quote available because it compares two name lists).
-- 07b3aea5 is "Merge branch 'chore/retire-auto-approve-hook'". A search of `hooks/` finds no hook that answers `allow`.
-- "Project-tier twins" is right. The script writes settings to the user tier (`put(cfg + "/settings.json", ...)`, `scripts/claude-version-reprobe.sh:113`).
-
-**Evidence:** `runs/probe-rerun-2-1-354-2026-12-22/expected/retest-verdicts.tsv:1-564`, `scripts/claude-version-reprobe.sh:106-113`
-**Legibility-target:** for-orchestrator-synthesis
-
----
-
-## Claim 9: "The rest of the Edit-deny harness (links, three layouts, 1,145 output lines): it tests this guard's own path rules, which the guard's tests cover"
-
-**Location:** `docs/working/research-2026-12-25-claude-version-reprobe.md:51`
-**Type:** Architectural
-**Verdict:** Incorrect
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers what the harness measures and the count (914+72+159 = 1,145, right); does not establish that leaving it out is the wrong choice.
-
-The harness mostly tests Claude Code's own `Edit(...)` deny matching, not the guard. Its doc opens: "Native `Edit(…)` deny rules, as `hooks/wiring.json` ships them, refused every Write, Edit and NotebookEdit call that names one of the guard's HARD-tier files". Most rows run with the hook absent, silent, asking or allowing. The link rows (4 to 9) list no run with the real guard at all, for example:
-
-> | 5 | Directory symlink on the path into the denied dir ... | none, silent, ask, allow | **DENIED-B** |
-
-- That behaviour depends on the Claude Code version. The guard's own tests run the guard, not Claude Code, so they cannot cover it.
-- It is behaviour the repo relies on. For a policy file under its usual name the guard steps aside ("Do not 'ask': the deny rule decides this one", `hooks/guard-trusted-writes.py:909-911`). In the image, `~/.claude/hooks` is a link into `/opt/claude-workflows` (same file, `:427-430`).
-- No re-probe session has a linked target. `shipped-*` uses real files (`"home/.claude/hooks/x.sh"` in its `files`). So a version that stopped applying the deny rules through links would still print `match`.
-- Accurate version: links and the installed layout are Claude Code behaviour, not re-probed here. Either say so as a limit, or add a linked target to a `shipped-*` session.
-
-**Evidence:** `docs/working/research-2026-12-15-edit-deny-untested-cases.md:12-38`, `hooks/guard-trusted-writes.py:427-456`, `:899-911`, `runs/claude-version-reprobe/probes.json` (`shipped-*`)
 **Legibility-target:** for-author
+**Scope:** Covers "recorded once"; "matched on each run after" has no stored output and is unverifiable, though my own run did match.
+
+The line has read the same since 78c604cf, but the results were recorded again. Commit eb7baf91 says "the results for 2.1.358 were recorded again, 243 rows", and git shows 21 existing rows changed from DENIED to BLOCKED there, plus 6 new rows. The file changed once more in 82b858c8, where the two hash lines were added and the verdict rows stayed the same. Fix: "recorded again after each change to the script or probes".
+
+**Evidence:** `docs/working/research-2026-12-25-claude-version-reprobe.md:84`, `runs/claude-version-reprobe/expected.tsv:1-3`
 
 ---
 
-## Claim 10: "Cannot run without a login ... whether the ask holds in `auto` or `plan` for a file below `.claude/` ... the session ends with an error"; Gotchas on the classifier and on unread files
+## Claim 16a: Negative controls: silent guard gives 12 of 243, all weaker; no deny rules gives 17 not run, 24 differ, 24 weaker (doc, commits eb7baf91 and 82b858c8)
 
-**Location:** `docs/working/research-2026-12-25-claude-version-reprobe.md:53`, `:157-158`
+**Location:** `docs/working/research-2026-12-25-claude-version-reprobe.md:85`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the error ending in both modes and the unread-notebook order; does not establish where the classifier runs, which rests on the 2026-12-24 doc.
-
-- X4 ran the ask on a skill file in each mode. Both gave no results and `result [('success', True)]`, meaning `is_error` true.
-- The unread `NotebookEdit` failed with "File has not been read yet". An `Edit` on an unread, denied file is DENIED in `shipped-*`.
-
-**Evidence:** `$F/mini.txt`, `runs/claude-version-reprobe/expected.tsv` (`shipped-*`, `Edit` rows)
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the counts, reproduced as added sessions beside the stored ones; does not reproduce the exact last lines, since I did not swap the repo's own guard and rules.
+
+E2 printed `== silent differ 12 weaker 12` and `== nodeny differ 24 weaker 24`. All 17 calls of the `auto` session without deny rules did not run.
+
+**Evidence:** `FC/an.log`, `FC/real.log`
 
 ---
 
-## Claim 11: "Choices": the session-age rule, leftover search, DENIED wording, BLOCKED, and "a plain file where the guard's web-taint folder should be. The guard cannot read its marker then, and treats the session as tainted"
+## Claim 16b: "differed in 5 of the 237 probes there were then"; exit 2 on TERM after 6 seconds and with a 1-second limit
 
-**Location:** `docs/working/research-2026-12-25-claude-version-reprobe.md:58-64`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers each mechanism; "treats as tainted" covers the outcome (ask or deny), not the internal state, which is "unknown", nor the message shown.
-
-- `except (OSError, ValueError) as e: return None, ...` (`hooks/guard-trusted-writes.py:325-326`), then `if not (err or tainted): return` (`:367`). A path below a plain file raises `NotADirectoryError`, so the gate acts.
-- X3 confirms it: ask in `acceptEdits` and `auto`, deny in `bypassPermissions`, and no opinion when the path is absent.
-- The re-test harness did count any error as DENIED ("Changed from the re-test: DENIED is no longer every error", `runs/edit-deny-probe-2026-12-15/harness/summarize.py.txt:10`).
-
-**Evidence:** `hooks/guard-trusted-writes.py:308-401`, `$F/guard.txt`
-**Legibility-target:** for-orchestrator-synthesis
-
----
-
-## Claim 12: The failure/guard table
-
-**Location:** `docs/working/research-2026-12-25-claude-version-reprobe.md:126-133`
-**Type:** Error-handling
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers all six rows. "Each write has its own text" holds for file tools only: shell writes never run, so LANDED cannot apply to them. It does not cover the scratch helper's own failure (Claim 19).
-
-- The own text is `c["input"][key] = "reprobe %d\n" % i`, and `landed` reads the file after the session (`scripts/claude-version-reprobe.sh:121`, `:159`).
-- The version check is `!= {version}` (`:148`).
-- The named tests exist and pass (X2).
-
-**Evidence:** `scripts/claude-version-reprobe.sh:100-165`, `$F/bats.txt`
-**Legibility-target:** for-orchestrator-synthesis
-
----
-
-## Claim 13: "Checks made": a silent guard gives 12 of 243; confine-tests exits 3 with the quoted first line; matched on each run after
-
-**Location:** `docs/working/research-2026-12-25-claude-version-reprobe.md:139-142`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the silent-guard count, the confinement line, one real match, and the hermeticity lint passing now; the history of two other checks is Claim 14.
-
-- X4 reproduced 12 changed rows.
-- `scripts/confine-tests.sh --probe` exited 3 and its first line is as quoted (run in WT at about 18:29; not saved to a file).
-- X1 matched.
-
-**Evidence:** `$F/mini.txt`, `$F/real.txt`, `scripts/confine-tests.sh`
-**Legibility-target:** for-orchestrator-synthesis
-
----
-
-## Claim 14: "a copy of the probes with two deny rules and one hook taken out gave `differs (5 of 237 probes)`"; "Stopped by TERM after 6 seconds, and run with a 1-second limit per session: both exit 2"
-
-**Location:** `docs/working/research-2026-12-25-claude-version-reprobe.md:140-141`
+**Location:** `docs/working/research-2026-12-25-claude-version-reprobe.md:85-86`
 **Type:** Behavioral
 **Verdict:** Unverifiable
 **Confidence:** Medium
 **Verification mode:** static
-**Scope:** Covers past runs whose output is not stored; does not suggest they are wrong.
-
-- I was allowed one run of the real script, and the mutated probe copy is not in the repo. To settle it, repeat both runs.
-- The stub tests cover the same paths and pass (X2, tests 4 and 5). 237 does match the row count at 78c604cf.
-
-**Evidence:** `test/scripts/claude-version-reprobe.bats:116-132`, `$F/bats.txt`
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the three past runs with the real program; the 237 count and the behavior against the stub are confirmed.
+
+The outputs are not stored, and I was limited to one real run. 78c604cf does hold 237 rows. The stub shows the same results for TERM and for a session limit (Claim 8). To verify: run 78c604cf's script with the named changes.
+
+**Evidence:** `docs/working/research-2026-12-25-claude-version-reprobe.md:85-86`, `FC/exp.log`
 
 ---
 
-## Claim 15: "Invariants": own home, config and temp folders, only `PATH` from the caller, the helper gets the caller's environment, today's managed file holds no rule or hook, the scratch row only reads
+## Claim 17: "`confine-tests.sh --probe` exits 3", its first line, and the lint
 
-**Location:** `docs/working/research-2026-12-25-claude-version-reprobe.md:146-147`
-**Type:** Invariant
+**Location:** `docs/working/research-2026-12-25-claude-version-reprobe.md:87`
+**Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the environment the script builds and the managed file as it is today; does not establish what the program itself might read by absolute path.
-
-- `dict({"PATH": os.environ.get("PATH", ""), "HOME": d + "/home", ...` (`scripts/claude-version-reprobe.sh:95-98`; read to its end) is used for git, the API, the version call and the sessions. The helper's `subprocess.run` passes no `env` (`:175-176`).
-- `/etc/claude-code/managed-settings.json` holds only `pluginConfigs` with `allowManagedModsOnly`.
-- The helper sets `sys.dont_write_bytecode = True` (`:172`).
-
-**Evidence:** `scripts/claude-version-reprobe.sh:94-98`, `:167-178`
+**Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers this container today; does not establish that the whole suite was run (I was told not to run it).
+
+I ran it in the worktree under `timeout 60` at about 19:13: exit 3, first line `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.` That output was printed, not saved to a file. `scripts/hermeticity-lint --root .` exits 0 (E7).
+
+**Evidence:** `docs/working/research-2026-12-25-claude-version-reprobe.md:87`, `FC/rest.sh`
 
 ---
 
-## Claim 16: The Q-492 line: condition, `match`, `differs` and `could not run` branches
+## Claim 18: The failure and guard table (rows other than lines 71 and 74)
 
-**Location:** `docs/working/research-2026-12-25-claude-version-reprobe.md:171`
+**Location:** `docs/working/research-2026-12-25-claude-version-reprobe.md:70-78`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers path folding, hashes, absent results, leftover processes, version change and the silent guard; the `--record` row is Claim 1 and the LANDED row is Claim 6.
+
+Each named guard was switched off in a copy, except the choice of rows, and at least one test failed each time (E5: `normpath`, `probehash-off`, `hooknote-off`, `missing-off`, `envelope-off`, `version-off`, `reap-nokill`, `blocked-off`).
+
+**Evidence:** `FC/mut.log`
+
+---
+
+## Claim 19: The Q-492 line, followed literally
+
+**Location:** `docs/working/research-2026-12-25-claude-version-reprobe.md:116`
 **Type:** Behavioral
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers what a reader does on each printed outcome; does not establish the wording of future versions' messages.
-
-The condition, `match` and most of `could not run` lead to the right state. Two stated causes are narrower than the code:
-
-- **"BLOCKED became DENIED, which means the hook no longer answers".** That is the cause X4 produced, but not the only one. BLOCKED means the text starts with `PreToolUse:\w+ hook error` (`scripts/claude-version-reprobe.sh:53`). A version that asks the deny rules before the hook would give the same change with a working guard. Say "most likely". Filing an item is still right.
-- **"If it stays, Claude Code no longer names itself in `AI_AGENT`".** The code also gives "did not run" when the session id is missing: `if not sid or not os.environ.get("AI_AGENT", "").startswith(...)` (`:169-170`), with `sid` from `CLAUDE_CODE_SESSION_ID`. Name both variables.
-
-Also, "the scratch folder MOVED" can mean that the guard file failed to load (Claim 19).
-
-**Evidence:** `scripts/claude-version-reprobe.sh:53`, `:161-163`, `:167-178`, `:225-239`, `$F/mini.txt`, `$F/guard.txt`
 **Legibility-target:** for-author
+**Scope:** Covers match, differs, could not run, weaker lines, a lost refusal in `auto`, and an old calling session; the imprecision is only in the cause given for a lasting `scratch-folder` gap.
+
+What works as written:
+- **match:** `--record` then gives `(0 changed, 0 weaker)`.
+- **differs:** the first line keeps the old version until recorded, so the watch keeps firing.
+- **could not run:** nothing is stored, and any `weaker:` lines above still show.
+- **Lost refusal in `auto`:** the session without deny rules did not run as a whole, exactly as described.
+- **Old calling session:** `run this from a Claude Code session on 9.9.9 (this is not one)`, and exit 2.
+
+What is imprecise: "If it stays, Claude Code no longer sets `AI_AGENT` or `CLAUDE_CODE_SESSION_ID` as it did". A lasting gap has a second cause, an error in the guard. The script then prints `scratch-folder: the guard could not work it out: …` (E4), and following the line literally would send the reader to `scratch()` instead of the guard. Fix: "if it stays and the line above says 'this is not one', …".
+
+**Evidence:** `scripts/claude-version-reprobe.sh:194-208`, `FC/exp.log`, `FC/an.log`
 
 ---
 
-## Claim 17: "Does the installed Claude Code still treat this repo's permission rules and write guard as last measured?"
+## Claim 20: What `weaker:` transitions most likely mean, and the steps after a guard or rule change
 
-**Location:** `scripts/claude-version-reprobe.sh:2-3`
+**Location:** `docs/working/research-2026-12-25-claude-version-reprobe.md:118-126`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers a silent guard, a deny rule that stops binding on the probed paths, and a dropped ask or deny of a hook. Does not cover deny rules through links or the image's linked layout (Claim 9), an ask below `.claude/` in `auto` or `plan`, or the interactive screen.
-
-- Silent guard: 12 rows change (X4).
-- Dropped ask: the root-file row in each `mode-*` session (Claim 6).
-- A deny rule that stops binding: each shipped rule has at least one DENIED row in every `shipped-*` session (paraphrased — no quote available because it maps 8 rules to 12 rows).
-
-**Evidence:** `$F/mini.txt`, `runs/claude-version-reprobe/expected.tsv`, `hooks/wiring.json`
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers BLOCKED to DENIED, DENIED to OTHER and the `note:` line; the limit of `--record` when a probe is changed is in Claim 1.
+
+- The silent guard gave BLOCKED to DENIED on all nine Bash rows.
+- Without the deny rules, seven rows in `acceptEdits` went from DENIED to OTHER, because the file had not been read or changed.
+- A changed guard prints the note.
+
+**Evidence:** `FC/an.log`, `FC/exp.log`
 
 ---
 
-## Claim 18: "The last line is the answer, and the exit code says the same: 0 match ... 1 differs ... 2 could not run ... With no such line there is no answer"
+## Claim 21: Test names and comments
 
-**Location:** `scripts/claude-version-reprobe.sh:8-12`
+**Location:** `test/scripts/claude-version-reprobe.bats:94-181`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers each path through `main()`, usage, `--help` and no `claude`; the scratch helper's error path is split off as Claim 19.
-
-- `if missing: raise CouldNotRun(...)` comes before both the record and the differs branch (`:231-238`).
-- `except Exception as e` turns any bug into exit 2 (`:254`).
-- X2 passes for all three outcomes. `--bad` prints the usage line and exits 2. `--help` exits 0 without a result line, which the last sentence covers.
-
-**Evidence:** `scripts/claude-version-reprobe.sh:180-260`, `$F/bats.txt`, `$F/real.txt`
 **Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers all nine names by mutation; does not establish coverage of what no name claims: INT and HUP, a second signal, a landed NotebookEdit, a guard error in the scratch helper, or `--record` with a changed probe list.
+
+All nine tests pass, and all 16 mutants fail the test whose name covers them. The stub is as strict as its comment says: it compares the arguments exactly and refuses any unexpected variable. The comment "this shows they fit together" holds, because the stored files are checked before the version.
+
+**Evidence:** `test/scripts/claude-version-reprobe.bats:1-181`, `FC/bats0.log`, `FC/mut.log`
 
 ---
 
-## Claim 19: "AGREES, MOVED ... the calling session's scratch folder is, or is not, where hooks/guard-trusted-writes.py works it out to be" (with "2 could not run: something did not run")
+## Claim 22: Commit message sizes and counts (236 and 242 calls, 243 rows, 419, 481 and 482 lines)
 
-**Location:** `scripts/claude-version-reprobe.sh:25-26`, `:11`
-**Type:** Error-handling
+**Location:** commits 78c604cf, eb7baf91, c17bc193, 82b858c8, 282ac347
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the counts at each commit outside `docs/` and `runs/`; does not cover past runs named in the messages.
+
+Added lines: 419 at eb7baf91 and c17bc193, 481 at 82b858c8, 482 at 282ac347. Calls: 236 at 78c604cf, 242 from eb7baf91 on. bce24afc's "every red and amber row is fixed in 82b858c8" agrees with the marks on the rubric rows I read.
+
+**Evidence:** `scripts/claude-version-reprobe.sh:1-301`, `test/scripts/claude-version-reprobe.bats:1-181`, `docs/reviews/code-review-rubric-2026-12-25-claude-version-reprobe.md:16-36`
+
+---
+
+## Claim 23: 82b858c8, "report every way a guard can weaken, and say which changes do", and its list of fixes
+
+**Location:** commit 82b858c8
+**Type:** Behavioral
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the normal case (right) and a guard that errors in the helper (wrong word, wrong exit code); it never produces a false `match`.
-
-When the guard cannot work the folder out, the row says MOVED and the run exits 1, not 2:
-
-- The helper loads the guard as a module, and the guard installs `sys.excepthook = _deny_uncaught` (`hooks/guard-trusted-writes.py:243`), which prints a deny and ends in `os._exit(0)` (`:241`).
-- So `check=True` in `scratch()` sees success, takes the JSON as a path, finds no such folder and returns MOVED (`scripts/claude-version-reprobe.sh:175-178`).
-- X3 did this with `_scratch_roots` renamed and with a module-level error. Both gave `MOVED`, `the guard expects {"hookSpecificOutput": ...`. Only a syntax error in the guard raised, which gives exit 2.
-- The case is honest: a refactor that renames `_scratch_roots`. The printed line does show the guard's error text, so a careful reader can tell.
-- MOVED also covers a folder that simply does not exist.
-
-**Evidence:** `scripts/claude-version-reprobe.sh:167-178`, `hooks/guard-trusted-writes.py:210-243`, `$F/guard.txt`
 **Legibility-target:** for-author
+**Scope:** The listed fixes are all present and work; only the word "every" in the subject is too broad.
 
----
+Each listed fix was confirmed: `x/..` folding, an overwritten write no longer OTHER, `weaker:` on exit 2 too, `--record` listing changes, the two hashes, extra arguments refused, the linked hooks folder, a guard error not MOVED, and the `slow` tag. "Every way" is not met: a refused NotebookEdit that lands is missed (Claim 6), and `--record` does not name dropped probes (Claim 1). No action is needed on the commit itself if those are fixed.
 
-## Claim 20: "stands in for the Messages API and issues the calls, so no model, quota or login is used"
-
-**Location:** `scripts/claude-version-reprobe.sh:15-17`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the API address, key and home the sessions get; does not establish that the program opens no other connection, which I did not trace.
-
-- `ANTHROPIC_BASE_URL="http://127.0.0.1:" + ...`, `ANTHROPIC_API_KEY="sk-ant-qpp-fake"` (`:129-130`), a home inside the temp folder, and nothing from the caller but `PATH`.
-- `fakeapi.py.txt` answers every request itself.
-
-**Evidence:** `scripts/claude-version-reprobe.sh:94-98`, `:129-141`, `runs/claude-version-reprobe/fakeapi.py.txt:64-136`
-**Legibility-target:** for-orchestrator-synthesis
-
----
-
-## Claim 21: What RAN, PROMPTED, DENIED, BLOCKED, LANDED and OTHER mean
-
-**Location:** `scripts/claude-version-reprobe.sh:18-24`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the assignment order on 2.1.358's messages; DENIED and BLOCKED rest on message wording, so a reworded message gives OTHER, which differs and never matches.
-
-- The chain at `:161-163` is `"RAN" if ok else "LANDED" if landed else "PROMPTED" if text == "QPP-PROMPTED" else "OTHER" if not r["is_error"] else "BLOCKED" if HOOK.match(text) else "DENIED" if REFUSED.search(text) else "OTHER"`.
-- "A rule often refuses the same call" is right: X4 shows the three BLOCKED shell writes become DENIED without the guard.
-- The comment on `REFUSED` (`:50-51`) also holds. The unread notebook gave OTHER in X4, and test 2 covers "permission denied" from the system.
-
-**Evidence:** `scripts/claude-version-reprobe.sh:50-53`, `:150-165`, `$F/mini.txt`, `$F/bats.txt`
-**Legibility-target:** for-orchestrator-synthesis
-
----
-
-## Claim 22: "The shipped-* sessions load the rules and the guard from this checkout's hooks/ ... every other session depends on Claude Code alone (and on the machine's managed settings file)"
-
-**Location:** `scripts/claude-version-reprobe.sh:29-31`
-**Type:** Architectural
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers which sessions read `hooks/`; does not cover the `scratch-folder` row (not a session; the header names its guard dependency at `:25-26`), the other wired hooks (only the guard's group is loaded), or the account named in P10's `~node` rows.
-
-- `if settings == "wiring":` is the only branch that reads `ROOT + "/hooks/..."` in `session()` (`:106-112`). Exactly the three `shipped-*` entries have `"wiring"`.
-
-**Evidence:** `scripts/claude-version-reprobe.sh:100-113`, `runs/claude-version-reprobe/probes.json`
-**Legibility-target:** for-orchestrator-synthesis
-
----
-
-## Claim 23: "All sessions run in one temp folder with their own home and config. Each process of theirs has that folder in its environment, and is found by it and killed by its ID ... (not on KILL). Needs python3, git and Linux's /proc"
-
-**Location:** `scripts/claude-version-reprobe.sh:31-34`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers processes that keep the environment they were given; does not cover one that clears it, or the scratch helper, which has no `QPP_T` but is waited for with a 20-second limit.
-
-- `QPP_T` is in `base_env` (`:97`). `reap()` compares it with `/proc/*/environ` and kills by PID (`:61-75`). It runs after each session (`:219-220`) and at the end (`:256-258`).
-- Tests 4 and 5 pass with a stub that ignores TERM and starts a detached child.
-
-**Evidence:** `scripts/claude-version-reprobe.sh:61-75`, `:94-98`, `:212-222`, `:249-260`, `$F/bats.txt`
-**Legibility-target:** for-orchestrator-synthesis
-
----
-
-## Claim 24: "a file there makes the guard ask"
-
-**Location:** `scripts/claude-version-reprobe.sh:134`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the three modes the `shipped-*` sessions use; other sessions do not load the guard.
-
-- X3: `ask` in `acceptEdits` and `auto`, but `deny` in `bypassPermissions`, as the stored BLOCKED row there shows.
-- Precise version: "makes the guard ask, or refuse in bypassPermissions".
-
-**Evidence:** `hooks/guard-trusted-writes.py:360-401`, `$F/guard.txt`
-**Legibility-target:** for-author
-
----
-
-## Claim 25: "Judged by its envelope, not its exit code: no good one, or another version, no results"; "a probe that did not run is never a match"; "neither is ever a match"
-
-**Location:** `scripts/claude-version-reprobe.sh:146`, `:254`
-**Type:** Invariant
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers absent results, bad envelopes, wrong versions, timeouts, duplicate calls, mismatched lists and exceptions; the one honest slip I found gives `differs`, not `match` (Claim 19).
-
-- `match` is reachable only with `missing` empty and `differs` empty (`:225-239`), and `plan` must equal the stored set (`:204-205`).
-- No stored row is OTHER, so a tool that vanished could not match an expected failure (paraphrased — no quote available because it is an absence in `expected.tsv`).
-- A session that finished its calls but hung on exit prints "stopped after N seconds" and still counts. Its probes did run.
-- I could not build an honest case that ends in a false `match`.
-
-**Evidence:** `scripts/claude-version-reprobe.sh:146-165`, `:189-239`, `$F/bats.txt`, `$F/mini.txt`
-**Legibility-target:** for-orchestrator-synthesis
-
----
-
-## Claim 26: "a second signal must not cut the clean-up short"
-
-**Location:** `scripts/claude-version-reprobe.sh:244`
-**Type:** Invariant
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers INT, TERM and HUP in any order during the clean-up; does not cover KILL, or a signal before the handlers are set.
-
-- X7 ran the script's own closing code with a slow `reap()` and sent nine more signals during it, starting from each of the three. Each run ended with `could not run: stopped by signal N`, exit 2 and no folder left.
-- By reading, a signal that lands inside the `finally: ignore()` raises `CouldNotRun`. The outer `except` catches it, so the clean-up still runs.
-
-**Evidence:** `scripts/claude-version-reprobe.sh:240-260`, `$F/sig.txt`
-**Legibility-target:** for-orchestrator-synthesis
-
----
-
-## Claim 27: Stub header: "takes only the arguments and environment the script may send, gets its calls from the script's own fake API on 127.0.0.1, and refuses a call that holds 'deny', as its mode says"
-
-**Location:** `test/scripts/claude-version-reprobe.bats:3-4`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers unexpected variables, folders outside the run, unexpected arguments and the address; the stub does not notice a missing "plain" variable (for example `DISABLE_AUTOUPDATER`), a wrong key value, or `--permission-mode plan` sent to the wrong session.
-
-- `set(env) - own - plain` must be empty and every `own` path must start with `QPP_T`. `args not in (want, want + ["--permission-mode", "plan"])` exits (`test/scripts/claude-version-reprobe.bats:31-45`; the stub continues to `:72`, read).
-
-**Evidence:** `test/scripts/claude-version-reprobe.bats:27-73`
-**Legibility-target:** for-orchestrator-synthesis
-
----
-
-## Claim 28: `clean`: "no file and no process may be left behind"; the eight test names; "this shows they fit together"
-
-**Location:** `test/scripts/claude-version-reprobe.bats:80-83`, `:93-158`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers `clean` as the file calls it (directly, so a failing first line ends the test); under `run clean` or in an `if`, a leftover file would go unnoticed, but nothing calls it that way.
-
-- Files: with the final `rmtree` removed (X5, `nodir`), all eight tests failed in `clean`.
-- Processes: X6 planted a process with a matching `QPP_T`, and `clean` failed as it should. X6's exit 1 is my own third case, which used `run clean`.
-- With `reap()` removed (X5, `noreap`), bats hung until my 300-second limit instead of failing. The leftover API holds the output open, so in the suite such a fault would show as a hang, not as a failed test.
-- Each test name matches what it asserts. The "fit together" comment is right: the lists are compared at script `:204`, before the version call at `:206`.
-
-**Evidence:** `test/scripts/claude-version-reprobe.bats:80-158`, `$F/mut.txt`, `$F/ct.txt`, `$F/bats.txt`
-**Legibility-target:** for-orchestrator-synthesis
-
----
-
-## Claim 29: Commit 78c604cf: "236 stored tool calls in 27 headless sessions ... the 149 calls shared with the 2.1.354 run came out the same"
-
-**Location:** commit 78c604cf
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the counts at that commit; the 149 was compared at HEAD, and the later commit changed no shared row's verdict.
-
-- That commit's `probes.json` has 27 sessions and 236 calls, and its `expected.tsv` has 237 rows (paraphrased — no quote available because it is a count over data).
-
-**Evidence:** `runs/claude-version-reprobe/probes.json`, `runs/claude-version-reprobe/expected.tsv` at 78c604cf, `$F/cmp2.txt`
-**Legibility-target:** for-orchestrator-synthesis
-
----
-
-## Claim 30: Commit eb7baf91: BLOCKED, a write only the guard minds, 12 of 243, the gcloud probe, "a second signal can no longer cut the clean-up short", "the test stub checks the whole environment", "the research doc's loose statements are corrected"
-
-**Location:** commit eb7baf91
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers each listed change against its diff; does not cover the review's own record of pass 1 beyond its rubric row.
-
-- All the code statements hold: the diff shows each change, X4 gives 12 rows, and X7 confirms the signal handling.
-- "The loose statements are corrected" is not complete. The Edit-deny line (Claim 9) stayed as it was, and "first addition" (Claim 7) and "the form the shipped rules use" (Claim 4) remain.
-- No action needed on the message itself.
-
-**Evidence:** `git diff 78c604cf eb7baf91`, `$F/mini.txt`, `$F/sig.txt`
-**Legibility-target:** for-orchestrator-synthesis
-
----
-
-## Claim 31: Commit c17bc193: "say why the review's fixes earn no failure-pattern entry. Size: 419 code lines against main"
-
-**Location:** commit c17bc193
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the one-line change and the size of the script plus its tests; excludes the harness files under `runs/`.
-
-- The diff adds one "Failure-pattern skip:" line. 261 + 158 = 419. The three cited patterns, FP-097, FP-150 and FP-221, exist and fit (`docs/failure-patterns.md:240`, `:293`, `:364`).
-
-**Evidence:** `git diff eb7baf91 c17bc193`, `docs/failure-patterns.md:240`
-**Legibility-target:** for-orchestrator-synthesis
+**Evidence:** `scripts/claude-version-reprobe.sh:117-131`, `FC/exp.log`, `FC/mut.log`, `FC/an.log`
 
 ---
 
 ## Claims Requiring Attention
 
 ### Incorrect
-- **Claim 9** (`docs/working/research-2026-12-25-claude-version-reprobe.md:51`): the left-out Edit-deny probes mostly test Claude Code's own deny matching (links, installed layout), not the guard's path rules, and the guard's tests cannot cover that. Correct the reason and state the limit, or add a linked target to a `shipped-*` session.
+- **Claim 6** (`scripts/claude-version-reprobe.sh:29`, `:125`; research doc `:74`): LANDED never fires for NotebookEdit, because the notebook file stores the newline escaped. A refused notebook edit that landed reads DENIED and can end in `match` (2 rows). Fix the comparison, or state the exception. Legibility-target: for-author
+- **Claim 4** (`scripts/claude-version-reprobe.sh:23`): only two of the three `.txt` programs are copies; `hook.py.txt` is new. Wording only. Legibility-target: for-author
 
 ### Stale
-- None.
+- **Claim 15** (research doc `:84`): "recorded once" was true at 78c604cf; the results were recorded again in eb7baf91. Legibility-target: for-author
 
 ### Mostly Accurate
-- **Claim 19** (`scripts/claude-version-reprobe.sh:25-26`): a guard that errors while loading, or has no `_scratch_roots`, reads as MOVED with exit 1 instead of "could not run".
-- **Claim 16** (`docs/working/research-2026-12-25-claude-version-reprobe.md:171`): BLOCKED to DENIED is "most likely" a silent hook, not certainly. A lasting `scratch-folder` gap can also come from `CLAUDE_CODE_SESSION_ID`.
-- **Claim 24** (`scripts/claude-version-reprobe.sh:134`): in `bypassPermissions` the file makes the guard refuse, not ask.
-- **Claim 4** (`docs/working/research-2026-12-25-claude-version-reprobe.md:38`): `//` is the form of most shipped rules, not all.
-- **Claim 7** (`docs/working/research-2026-12-25-claude-version-reprobe.md:43`): it was the second addition to the watch, not the first.
-- **Claim 30** (commit eb7baf91): "loose statements are corrected" was not complete. No change needed.
+- **Claim 1** (`scripts/claude-version-reprobe.sh:6`; research doc `:71`): `--record` does not list or count probes that were added or removed. Legibility-target: for-author
+- **Claim 19** (research doc `:116`): a lasting `scratch-folder` gap can also be an error in the guard. Legibility-target: for-author
+- **Claim 23** (commit 82b858c8): "every way" is too broad, for the reasons in Claims 1 and 6. Legibility-target: for-author
 
 ### Unverifiable
-- **Claim 14** (`docs/working/research-2026-12-25-claude-version-reprobe.md:140-141`): two past runs with no stored output; repeat them to confirm.
+- **Claim 16b** (research doc `:85-86`): three past real runs have no stored output; repeating them needs more real runs than I was allowed. Legibility-target: for-orchestrator-synthesis
 
-No fabricated symbol or API was found, so there is nothing for the hallucination log. No claim matched a pattern in the part of that log I read (its opening section, not every entry).
-
-Independence: I read lines 30-60 of the pass-1 report and the guard rows of its rubric late, after my probes had run and while I was drafting verdicts. No verdict here rests on them.
+No Incorrect verdict is a made-up symbol or option, so nothing goes in the hallucination log.
 
 ## Goal-Alignment Note
-- **Success criterion:** "a fact-check report in the code-fact-check skill's format, first line `Commit: c17bc193`, with `## Claim N:` sections, each with verdict, confidence, verification mode, Scope, evidence and Legibility-target."
-- **Answered:** all ten areas named in the task. The script's main promise holds: a silent guard changes 12 rows, and I found no honest false `match`.
-- **Out of scope:** style, hostile authors, network tracing of the real program, and re-running the real script a second time.
-- **Escalate:** Claim 9 for the author. My clean-up also killed processes that were very probably fc2's (see the top), so re-check fc2's leftover results, and the suite's result for this bats file if it failed.
+- Success criterion: "a markdown report, first line `Commit: 282ac347`, in the code-fact-check skill's report format."
+- Answered: all nine points of the brief, with one real run, 16 mutants and stub experiments.
+- Out of scope: code quality, the wisdom of the probe selection, `docs/reviews/`, and anything needing a hostile author.
+- Escalate: Claim 6, since it is a remaining way to a false `match` in the confirming pass; the orchestrator should decide whether it is fixed before the merge.
