@@ -42,8 +42,8 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 ## In flight
 
-- **Agent: the workflows' push steps match the owner's push rule** (filed 2026-12-25, step 7): `docs/working/briefs/2026-12-25-push-rule-in-workflows.md`, review (`workflows/` and the global instructions). It carries the eight findings (F1 to F8) of the review of c9669a5f: among them a pull request command that fails after the push has gone out, and one missing word in the global instructions. 2026-12-25 (iteration 2026-12-26-0346 UTC): finished; waits for the owner's answer to Q-550.
-- **Agent: a question for the owner with no options table gets a warning** (filed 2026-12-25, step 5): `docs/working/briefs/2026-12-25-owner-entry-table-check.md`, review (gate code: `scripts/questions.sh`). From an Idea; best landed before the release in Q-548. 2026-12-25 (iteration 2026-12-26-0349 UTC): finished; waits for the owner's answer to Q-551.
+- **Agent: the workflows' push steps match the owner's push rule** (filed 2026-12-25, step 7): `docs/working/briefs/2026-12-25-push-rule-in-workflows.md`, review (`workflows/` and the global instructions). It carries the eight findings (F1 to F8) of the review of c9669a5f: among them a pull request command that fails after the push has gone out, and one missing word in the global instructions. 2026-12-25 (iteration 2026-12-26-0346 UTC): finished; waits for the owner's answer to Q-550. 2026-12-25 (iteration 2026-12-26-0545 UTC): merged 07d589a6 (Q-550 [1]). The next iteration moves this line to Done.
+- **Agent: a question for the owner with no options table gets a warning** (filed 2026-12-25, step 5): `docs/working/briefs/2026-12-25-owner-entry-table-check.md`, review (gate code: `scripts/questions.sh`). From an Idea; best landed before the release in Q-548. 2026-12-25 (iteration 2026-12-26-0349 UTC): finished; waits for the owner's answer to Q-551. 2026-12-25 (iteration 2026-12-26-0545 UTC): merged c120f0c6 (Q-551 [1]). The next iteration moves this line to Done.
 
 ## Next
 

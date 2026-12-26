@@ -35,6 +35,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-540](#q-540--installed-review-rules-after-release) | deferred | A month after the release, do build loops judge their work by the installed review rules, not by their own ... | 2026-12-24 |
 | [Q-546](#q-546--push-back-line-in-use) | deferred | A month after a release carries it, does any agent prompt use the new line that lets an agent say "this bri... | 2026-12-25 |
 | [Q-549](#q-549--wrong-brief-stop-after-release) | deferred | After a release carries it, does a build ever stop because its brief is wrong, and does the cycle settle th... | 2026-12-25 |
+| [Q-552](#q-552--options-table-warning-after-release) | deferred | After the release that installs the shorter global instructions and the options-table warning (Q-548), do q... | 2026-12-25 |
 | [Q-161](#q-161--revive-hermeticity-layer2-after-q125) | trigger | When Q-125's sandbox merges (bwrap in the cc-isolated image), decision 017's T2 fires: revive hermeticity l... | 2026-10-14 |
 | [Q-262](#q-262--merge-approval-revisit) | trigger | Q-262: met — merge entries exceeded 11 a week in 3 of the 4 weekly digests after 2026-11-06: 8 (2026-11-1... | 2026-11-06 |
 | [Q-264](#q-264--gloss-rule-falsifier) | trigger | Q-264: met — counted on 2026-11-11 at five entries opened since the install (Q-269 to Q-273): the falsifi... | 2026-11-06 |
@@ -562,6 +563,15 @@ After a release carries it, does a build ever stop because its brief is wrong, a
 - **Wrong:** any of that doc's signs of a mistake, such as loops stopping over work that was only hard, one brief stopped this way twice, or a rewritten brief that lost a sound criterion. Then file agent work naming the case.
 - **Closes unmet:** at the first cycle from 2027-04-01 with no such stop: file agent work to move or remove the text if briefs were still found wrong at merge in that time.
 - **Interim:** the running image has no such stop; a wrong brief comes to the owner as a stopped build.
+
+### Q-552 · options-table-warning-after-release
+**Needs:** deferred · **Opened:** 2026-12-25 · **Status:** OPEN
+
+After the release that installs the shorter global instructions and the options-table warning (Q-548), do questions for the owner still arrive with their options?
+
+- **Read:** `docs/working/research-2026-12-25-owner-entry-table-check.md`, "For the dev cycle" · decision-log row 98, whose revisit trigger names "question entries arrive without their options table".
+- **Condition:** the image holds c120f0c6 and ten `you: judgment` entries have been opened since, here or in the other repos whose files reach this one. For each: did it land with an options table? Two that landed without one although `check` ran: the warning fails, and row 98's trigger has fired. Two wrong or lasting flags on entries that need no table: the warning is noise, so narrow its pattern or drop it. Neither: close as met.
+- **Interim:** the warning and the guide stand.
 
 ## Closed
 
