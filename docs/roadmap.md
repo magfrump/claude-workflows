@@ -42,7 +42,8 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 ## In flight
 
-- **Agent: post-hoc review of c9669a5f7a34** (filed 2026-12-25, step 4): `docs/working/briefs/2026-12-25-post-hoc-review-slim-global.md`, self-merge (a report only). The shorter global instructions reached main by hand; no review pass read the last two commits.
+- **Agent: post-hoc review of c9669a5f7a34** (filed 2026-12-25, step 4): `docs/working/briefs/2026-12-25-post-hoc-review-slim-global.md`, self-merge (a report only). The shorter global instructions reached main by hand; no review pass read the last two commits. 2026-12-25 (iteration 2026-12-26-0246 UTC): merged 4d2836c5. The next iteration moves this line to Done.
+- **Agent: the workflows' push steps match the owner's push rule** (filed 2026-12-25, step 7): `docs/working/briefs/2026-12-25-push-rule-in-workflows.md`, review (`workflows/` and the global instructions). It carries the eight findings (F1 to F8) of the review of c9669a5f: among them a pull request command that fails after the push has gone out, and one missing word in the global instructions.
 - **Agent: a question for the owner with no options table gets a warning** (filed 2026-12-25, step 5): `docs/working/briefs/2026-12-25-owner-entry-table-check.md`, review (gate code: `scripts/questions.sh`). From an Idea; best landed before the release in Q-548.
 - **Agent: one command re-checks a new Claude Code version** (filed 2026-12-25, step 5): `docs/working/briefs/2026-12-25-claude-version-reprobe.md`, self-merge. From an Idea; the version has moved four releases since the last measurement (watch Q-492).
 
