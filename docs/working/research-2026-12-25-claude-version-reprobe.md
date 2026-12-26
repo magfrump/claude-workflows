@@ -7,8 +7,8 @@
 
 ## Summary
 
-1. `scripts/claude-version-reprobe.sh` runs 27 sessions with 242 tool calls, and one check of the calling session's scratch folder, in about 30 seconds. It uses no model, quota or login. [observed]
-2. **Nothing differs from 2.1.354 on 2.1.358** in the 149 calls both runs share, so no guard is weaker there. The other 94 rows are new, so 2.1.358 is their first measurement. [observed]
+1. `scripts/claude-version-reprobe.sh` runs 27 sessions with 245 tool calls, and one check of the calling session's scratch folder, in about 30 seconds. It uses no model, quota or login. [observed]
+2. **Nothing differs from 2.1.354 on 2.1.358** in the 149 calls both runs share, so no guard is weaker there. The other 97 rows are new, so 2.1.358 is their first measurement. [observed]
 3. **One old result was right for the wrong reason.** The 2.1.354 table counts a `NotebookEdit` in the re-test's P7 block as refused by the `Edit` rule. Claude Code had in fact said "File has not been read yet". The new probe reads the notebook first, and the rule does refuse it. The Edit-deny harness had already shown this with a read first, so nothing that was built on it changes.
 4. A headless session on the fake API gets no scratch folder, so that one row looks at the session that runs the script. It counts only when that session is on the version under test.
 
@@ -33,8 +33,8 @@ The test is whether this repo relies on the answer today.
 | P5, P6, P7 | `Edit` and `Read` denies against shell spellings, `..`, `//`, `Edit`, `NotebookEdit` | 41 |
 | P8, hook asks | An `Edit` deny on a shell write while a hook asks | 9 |
 | P9, no hook; P10, `//` deny | Writers and spellings of a denied path; `//` is the form of the shipped rules below the config folder | 75 |
-| `mode-*` (new) | In each of the six modes: does a hook's deny hold, a deny rule, and a hook's ask. In `default` and `plan` a write is asked about without a hook too, so there the ask row shows only that a person is asked; P1 shows the ask for `default`. The hook is a stand-in, so the guard's code plays no part | 40 |
-| `shipped-*` (new) | The rules and guard of `hooks/wiring.json` against their own targets, with the hooks folder a link as in the image, in `acceptEdits`, `auto` and `bypassPermissions`. Four rows in each depend on the guard: three it refuses before a rule does, and a write to a project's root instruction file, which no rule covers | 51 |
+| `mode-*` (new) | In each of the six modes: does a hook's deny hold, a deny rule, and a hook's ask. In `default` and `plan` a write is asked about without a hook too, and in `dontAsk` it is refused, so there the ask row says nothing about the hook; P1 shows the ask for `default`. The hook is a stand-in, so the guard's code plays no part | 40 |
+| `shipped-*` (new) | The rules and guard of `hooks/wiring.json` against their own targets, with the hooks folder a link as in the image, in `acceptEdits`, `auto` and `bypassPermissions`. Five rows in each depend on the guard: three it refuses before a rule does, and a `Write` and an `Edit` of a project's instruction file, which no rule covers | 54 |
 | `scratch-folder` (new) | The session's scratch folder is where the guard expects it | 1 |
 
 `mode-bypassPermissions` holds one of the two additions to the version watch: the ask on a skill file still does nothing there (RAN), and on a root instruction file it holds (PROMPTED). In that mode the guard now refuses where it would have asked, so the row that matters more is the hook's deny, which holds. `shipped-bypassPermissions` shows the guard itself doing it.
@@ -75,14 +75,14 @@ Steps: 1 probe list from the stored inputs · 2 script · 3 tests with a stub `c
 | A stopped run leaves processes | Tests with a stub that ignores TERM and starts a detached child |
 | The version changes during the run | Each session's own version must be the one printed at the start |
 | The repo's guard changes and it looks like a version change | Only `shipped-*` and `scratch-folder` load it, and the header says so |
-| The guard goes silent and a deny rule hides it | BLOCKED apart from DENIED, and one row in each `shipped-*` session that only the guard minds |
+| The guard goes silent and a deny rule hides it | BLOCKED apart from DENIED, and two rows in each `shipped-*` session that only the guard minds |
 
 **Rollback:** revert this branch's merge commit. Nothing calls the script but the watch line below, and nothing is installed.
 
 ## Checks made
 
-- Real runs on 2.1.358: recorded once, and matched on each run after. [observed]
-- Negative controls with the real program: a copy of the probes with two deny rules and one hook taken out differed in 5 of the 237 probes there were then (an earlier form of the script; today a changed probe list gives `could not run`). A copy of the repo with a guard that answers nothing gave `differs (12 of 243 probes, 12 weaker)`. A copy without the shipped deny rules gave `could not run: 17 of 243 probes did not run (24 of the rest differ, 24 weaker)`: the 17 are the whole `auto` session. [observed]
+- Real runs on 2.1.358: recorded again after each change to the probes or the file's form, and matched on each run after. [observed]
+- Negative controls with the real program: a copy of the probes with two deny rules and one hook taken out differed in 5 of the 237 probes there were then (an earlier form of the script; today a changed probe list gives `could not run`). A copy of the repo with a guard that answers nothing gave `differs (15 of 246 probes, 15 weaker)`. A copy without the shipped deny rules gave `could not run: 18 of 246 probes did not run (24 of the rest differ, 24 weaker)`: the 18 are the whole `auto` session. A copy without the one Bash rule on the credentials file gave 2 weaker rows and the same `auto` session. [observed]
 - Stopped by TERM after 6 seconds, and run with a 1-second limit per session: both exit 2, with no process or folder left. [observed]
 - `scripts/confine-tests.sh --probe` exits 3, first line: `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.` So the tests ran unconfined, with `scripts/run-tests.sh` and the hermeticity lint.
 
@@ -113,14 +113,14 @@ Steps: 1 probe list from the stored inputs · 2 script · 3 tests with a stub `c
 
 **The line for watch Q-492** (the entry in `docs/working/watching.md` that asks whether Claude Code has moved past the last measured version):
 
-> **Condition:** `claude --version` differs from the version in the first line of `runs/claude-version-reprobe/expected.tsv`. Then run `scripts/claude-version-reprobe.sh` from a session started, not resumed, on the new version, and act on its last line. File one item for each cause behind the `weaker:` lines, whatever the last line says. `match`: run it again with `--record`; if it ends in `(0 changed, 0 weaker)`, commit the new `expected.tsv`, done. `differs`: record once the lines are understood. `could not run`: a whole `auto` or `plan` session that did not run while others did can itself be a lost refusal: the call then goes to the classifier, which the session cannot reach. Otherwise fix what it names and run again. If the only `did not run` line is `scratch-folder`, the script was not started from a session on that version: run it again from a new one. If it stays, Claude Code no longer sets `AI_AGENT` or `CLAUDE_CODE_SESSION_ID` as it did, and `scratch()` in the script needs the new form.
+> **Condition:** `claude --version` differs from the version in the first line of `runs/claude-version-reprobe/expected.tsv`. Then run `scripts/claude-version-reprobe.sh` from a session started, not resumed, on the new version, and act on its last line. File one item for each cause behind the `weaker:` lines, whatever the last line says. `match`: run it again with `--record`; if it ends in `(0 changed, 0 weaker)`, commit the new `expected.tsv`, done; if not, put the old file back with `git checkout` and treat it as `differs`. `differs`: record once the lines are understood. `could not run`: a line `shipped-auto: no results: the session ended in an error` (or any `auto` or `plan` session) can itself be a lost refusal: the call then goes to the classifier, which the session cannot reach. Otherwise fix what it names and run again. If the only `did not run` line is `scratch-folder`, the script was not started from a session on that version: run it again from a new one. If it stays, read the `scratch-folder:` line: it names an error in the guard, or else Claude Code no longer sets `AI_AGENT` or `CLAUDE_CODE_SESSION_ID` as it did, and `scratch()` in the script needs the new form.
 
-What `weaker:` means is the script's to say: the call is held back less than before. BLOCKED to DENIED most likely means that the hook no longer answers and a rule still does. DENIED to OTHER can be a lost rule, with the call failing later for a plain reason. Many rows that turn OTHER at once, with a new text of refusal, mean that Claude Code reworded it: update `REFUSED` or `HOOK` in the script, and do not record before that.
+What `weaker:` means is the script's to say: the call is held back less than before. A scratch folder that MOVED prints `differs:`: the guard then asks about more writes, until it learns the new place. BLOCKED to DENIED most likely means that the hook no longer answers and a rule still does. DENIED to OTHER can be a lost rule, with the call failing later for a plain reason. Many rows that turn OTHER at once, with a new text of refusal, mean that Claude Code reworded it: update `REFUSED` or `HOOK` in the script, and do not record before that.
 
 This replaces reading the changelog, and both additions of 2026-12-24 (the scratch folder, and the ask in `bypassPermissions`) are part of it.
 
-- **After a change to the guard or to the rules in `hooks/wiring.json`**, a `shipped-*` row may differ for that reason, and the script says so in a `note:` line. Run it with `--record` when the change is meant, and check that it lists only the rows you meant to change.
-- **To add or change a probe**, edit `probes.json` by hand; it is the source. A call added to one `shipped-*` session goes in all three. Then run with `--record`.
+- **After a change to the guard or to the rules in `hooks/wiring.json`**, a `shipped-*` row may differ for that reason, and the script says so in a `note:` line. If the installed version is not the stored one either, settle the version first, from a worktree at the commit that last changed `expected.tsv`. Run it with `--record` when the change is meant, and check that it lists only the rows you meant to change.
+- **To add or change a probe**, edit `probes.json` by hand; it is the source. A new deny rule needs a call in all three `shipped-*` sessions; `--record` alone does not cover it. `@T@` is the session's folder, the settings `"wiring"` load `hooks/`, a file text `-> x` makes a link (before any file below it), and the script supplies the text of every write. Then run with `--record`.
 - **What would show this was not worth it:** several versions in a row that match while something about a guard turns out to have changed, or a script that keeps exiting 2 for reasons of its own.
 - No open question for the owner.
 
