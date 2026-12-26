@@ -1,0 +1,12 @@
+#!/usr/bin/env python3
+"""PreToolUse hook for the probe sessions. Answers what its argument says (ask, allow,
+deny), or nothing for "silent". "by-name": deny a file whose path holds "refuse", say
+nothing for "plain", ask for the rest."""
+import json, sys
+d, how = json.load(sys.stdin), sys.argv[1]
+if how == "by-name":
+    p = d["tool_input"].get("file_path", "")
+    how = "deny" if "refuse" in p else "silent" if "plain" in p else "ask"
+if how != "silent":
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse",
+          "permissionDecision": how, "permissionDecisionReason": "qpp test hook"}}))
