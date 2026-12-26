@@ -1,81 +1,76 @@
-Commit: 06464e1f
+Commit: 0c69bc8a
 
-# API Consistency Review: docs/push-rule-in-workflows (confirming pass)
+# API Consistency Review — docs/push-rule-in-workflows (confirming pass)
 
-**Scope:** `git diff main...HEAD`, full branch. `workflows/branch-strategy.md` was read from line 60 to the end. The push/PR passages of `workflows/pr-prep.md` and all of `guides/pr-prep-quick-ref.md` were also read.
+**Scope:** `git diff main...HEAD`; the "API" is the workflow and guide text sessions follow
 **Date:** 2026-12-25
-**Based on:** `fc-findings.md` (three merged fact-check replicates)
+**Based on:** `fc-findings.md` (three fact-check replicates, merged)
 
 ### Baseline Conventions
 
-- The rule lives in one place, "Operating Modes" in `global-instructions/CLAUDE.md`. Workflows restate it briefly and name it in brackets.
-- A step's facts are repeated in its "Done when" items and quick-reference rows, so all of these must change together.
-- Quick-reference rows are shorter than the step, but may not say something different.
-- Gated operations say "in either mode" or an equivalent.
+- The approval rule lives once, in "Operating Modes" (`global-instructions/CLAUDE.md:81`). Workflows restate only the part they need and name the section.
+- A step is echoed in its "Done when" items and in a quick-reference row. The echoes are shorter, but must not permit more than the step does.
+- Gated actions carry their gate in the quick-reference row, e.g. `workflows/branch-strategy.md:454` "(user approval required)" and `:457` "(lightweight, gated force-push)".
 
 ### Name-Pattern Audit
 
-The diff adds no command, flag, file or heading names. Two literals come closest:
-
-| New name | Category | Closest existing | Precedent path | Verdict |
-|---|---|---|---|---|
-| `^dev-refresh-[0-9]` | filter pattern | `dev-refresh-<YYYY-MM-DD>`, `dev-refresh-<date>` | `workflows/branch-strategy.md:251`, `:338`, `:457` | Consistent: matches the name step 2 creates |
-| `NOT in guide: <name>` | check output | `MISSING from guide:` (replaced), `REFERENCED but not in skills/:` | `guides/skill-trigger-guide.md` "Health-Check Validation" | Consistent: a search of `scripts`, `test`, `hooks`, `skills`, `workflows` and `guides` found no reader of the old string |
+The diff introduces no new public names: no command, flag, file, heading or placeholder. `dev-refresh-<YYYY-MM-DD>` and `#<a>, #<b>` were already in use.
 
 ### Findings
 
-#### 1. The "Done when" item has no branch for a draft PR that could not be created
+#### 1. The "Open PR" row leaves out the force-push limit that its step and its sibling quick reference state
 
 **Severity:** Minor
-**Location:** `workflows/branch-strategy.md:418`, against `:344-346`
-**Move:** 7 (asymmetry between a step and its completion check)
-**Confidence:** Medium
+**Location:** `workflows/branch-strategy.md:452` (step at `:94-97`)
+**Move:** 7, asymmetry (summary against step)
+**Confidence:** High that the text differs; Low that a session would act wrongly, since the step and the global rule both state the limit
 **Legibility-target:** for-author
 
-Evidence, step 7 (`:344-346`):
-> If the
-> draft PR can't be created, the branch is on the remote without one, so tell the user, and ask before
-> pushing to it again.
+**Evidence:**
+- Row, `workflows/branch-strategy.md:452`: `| Open PR | Push feature branch, PR targets main (/away: only a draft goes without asking; /active: ask first) |`
+- Step, `workflows/branch-strategy.md:96-97`: `If a rebase rewrote commits you had / already pushed, the push is a force-push, which needs approval in either mode.`
+- Sibling, `guides/pr-prep-quick-ref.md:65`: `(/active: ask first; a force-push after a rebase: ask first in either mode)`
 
-Evidence, "Done when" (`:418`):
-> - [ ] The fresh branch was pushed as its own ref and opened as a draft PR, or the user approved the push without one; the shared `dev` was **not** force-pushed without explicit human approval
+This branch added the force-push sentence to the step and to the pr-prep quick reference, but not to this row. Read alone, the row could suggest that a rebased draft branch may be pushed again in /away mode without asking. The brief's criterion 6 asks that this table say the same as the steps it summarises. The fix adds no approval, because the rule already requires it.
 
-The step allows a third outcome. In /away mode, the push went out for a draft PR, `gh pr create` failed, and the user was told. The first push needed no approval, and the step asks only before the *next* push. Neither half of the item is then true. A session working from the checklist would either leave it unticked or ask for approval of a push already made. The owner's rule does not require that approval, and brief criterion 5 forbids adding one. The impact is small, because the user has been told either way.
-
-**Recommendation:** replace the first clause with: "The fresh branch was pushed as its own ref and opened as a draft PR, or the user approved the push without one, or the draft PR could not be created and the user was told;". This adds no step or stop.
+**Recommendation:** Replace the row's bracket with: `(/away: only a draft goes without asking; /active: ask first; a force-push after a rebase: ask first in either mode)`. This is optional and should not hold the merge.
 
 ### What Looks Good
 
-All items here are for-orchestrator-synthesis.
+I read each of these against the whole step or section.
 
-- **Strength of the rule.** These places agree with one another and with the rule:
-  - `workflows/branch-strategy.md:94-97`: "only a draft PR, and ordinary pushes to it while it stays one, go without asking"
-  - `workflows/pr-prep.md:28`: "only a draft PR, and ordinary pushes to it while it stays one, go without asking"
-  - `workflows/branch-strategy.md:451`: a shorter form that does not loosen it
-  - `guides/pr-prep-quick-ref.md:16`: "(/active: ask first)", which is enough because the line is only about a draft PR
-- **Force-push.** `branch-strategy.md:96-97`, `pr-prep.md:314` and `pr-prep-quick-ref.md:65` all require approval in either mode.
-- **Enumeration.** Step 1, step 3, the "Done when" items (`:412`, `:414`), the rows at `:457` and `:458`, and `pr-prep.md:105` agree on the reduced set. I ran the filter on sample JSON. It dropped `dev-refresh-2026-12-18` and kept `feat/dev-refresh-x` and `dev-refresh-docs`.
-- **Sample prompt.** Its "nothing more is pushed" matches the paragraph that quotes it (`:383`). No stale "nothing is pushed" remains in this workflow. The lead-in covers a refresh with no draft PR.
-- **Links.** The stale-branch "Action" outcome links to `#opening-a-pr`, which now covers the force-push that its rebase can cause.
-- **Skill guide.** The first check lists 12 names, as the research doc says. The guide's new comment and closing sentence both describe that output as expected.
+- **The rule's strength matches everywhere it is stated.** `workflows/branch-strategy.md:94-97` and `workflows/pr-prep.md:28` both say "only a draft PR, and ordinary pushes to it while it stays one, go without asking". `workflows/pr-prep.md:314` and `guides/pr-prep-quick-ref.md:16`, `:65` agree. None is looser or stricter than "Operating Modes".
+- **The refresh list is consistent.** These all describe the same set:
+  - step 1 (`:232-242`) and step 3 ("on the recorded list", `:257`)
+  - "Done when" (`:413`, `:415`) and the quick-reference rows (`:458-459`)
+  - `workflows/pr-prep.md:105`
 
-Seen and not filed:
-- The "all open PRs" purpose statements (`branch-strategy.md:197`, `:202`, `:221`; `guides/workflow-selection.md:133`) describe the aim, and step 1 governs what a session does.
-- `guides/parallel-sessions.md:85` does not mention modes, but it does not contradict the rule.
-- The stale "Same meaning, shorter" row in the research doc is already in the fact-check results.
+  I ran the filter with `jq -r`. It dropped `dev-refresh-2026-12-01` and kept `feat/dev-refresh-x` and `dev-refresh-2fa`.
+- **Step 7 and its "Done when" item cover the same cases.** `:419` allows a draft PR, an approved push without one, or a user told that the PR could not be created. Those are the cases at `:332-346`.
+- **The sample prompt matches its lead-in and the paragraph that quotes it.**
+  - `:384` quotes "nothing more is pushed", the wording at `:375`.
+  - "Promote now" (`:371`) names the refresh branch the user is approving.
+  - The reset procedure's `git push --force-with-lease origin dev` (`:185`) is correctly different, because local `dev` has just been replaced there.
+  - `patterns/requesting-user-input.md:143` still describes this gate correctly.
+- **Pointers hold.** Row 12 in `global-instructions/CLAUDE.md:7` is the dev-cycle row, which includes a question form ("what should we work on next"). The skill guide's first check lists 12 skills, matching its new "left out on purpose" comment.
+
+**Considered, not filed**
+- "All open PRs" in the purpose sentences (`workflows/branch-strategy.md:197`, `:202`, `:221`; `workflows/pr-prep.md:500`; `guides/workflow-selection.md:133`) is a description. Step 1 governs, and no session would act wrongly on it.
+- After "Promote now", the session's own local `dev` is still the old one. The prompt's "teammates with `dev` checked out must reset to the new tip" already covers that.
+- The three record-only fact-check items belong to the orchestrator.
 
 ### Summary Table
 
 | # | Finding | Severity | Location | Confidence |
-|---|---|---|---|---|
-| 1 | "Done when" has no branch for a draft PR that could not be created | Minor | `workflows/branch-strategy.md:418` | Medium |
+|---|---------|----------|----------|------------|
+| 1 | "Open PR" row omits the force-push limit its step states | Minor | `workflows/branch-strategy.md:452` | High (text), Low (impact) |
 
 ### Overall Assessment
 
-The changed text is consistent with the owner's rule, and the steps, summaries and quick references agree with one another. The first pass's consistency fixes (A1, A2, C1 to C4) are present in the text. The one new finding is a missing case in a checklist item, fixable in one clause. It does not lead a session to push anything it should not. Nothing here breaks an existing reader of these workflows.
+The changed text is consistent with the owner's rule and with itself. Steps, "Done when" items, the sample prompt and the cross-file summaries agree in meaning and strength. The one gap is a summary row that is shorter than its step, fixable in place with one clause. Nothing breaks an existing reader, and nothing here should block the merge.
 
 ## Goal-Alignment Note
 - Success criterion (restated verbatim): every claim or finding is checked against the actual text or by execution, with verbatim evidence and `path:line`, in the format your skill file sets.
-- Answered: yes, one Minor finding with evidence and replacement words
-- Out of scope: the rule itself, rubric row A6, the override-log rows, and record-only wording already in the fact-check results
+- Answered: yes, one Minor finding
+- Out of scope: the rule's own wording; settled rows A6 and A9; other reports in `docs/reviews/`
 - Escalate: nothing

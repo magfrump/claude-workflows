@@ -15,7 +15,7 @@ The post-hoc review lists F1 to F8 with draft replacement words. This is what ea
 |---|---|---|
 | F1, `gh pr create` without title or body | Fixed | The command is the same. The sentence after it says to ask before pushing again, which is what the rule already requires, in place of "push nothing more" |
 | F2, a refresh picks up the last refresh's pull request | Fixed | The exclusion is a filter in step 1's `--jq`, on a head named `dev-refresh-` and a year, so nobody has to remember it. "Ask the user whether to close it" became "tell the user it can be closed": asking would be an approval the rule does not have (criterion 5) |
-| F3, summaries that describe a push alone | Fixed | As drafted |
+| F3, summaries that describe a push alone | Fixed | As drafted, plus two cases: a draft pull request that could not be created, and a prompt without one |
 | F4, row 12 missing from the direct-answer sentence | Fixed | As drafted; the file is under its 15,000-byte limit |
 | F5, "Opening a PR" silent on the limit | Fixed | Same meaning, plus a sentence on the force-push after a rebase |
 | F6, a push after a rebase | Fixed | The /active half moved to one sentence in pr-prep's "GitHub PR" path, which covers steps 2, 5a and 6 too. The local-merge path already had such a sentence |
@@ -74,7 +74,7 @@ Searched `docs/failure-patterns.md` for `branch-strategy|gh-pr|non-interactive|c
 
 ## Checks
 
-The two commands were cut out of the workflow file and run in a throwaway repository with standard input closed [observed]:
+The three commands were cut out of the workflow file and run in a throwaway repository with standard input closed [observed]:
 
 | Command | Before | After |
 |---|---|---|
@@ -82,6 +82,8 @@ The two commands were cut out of the workflow file and run in a throwaway reposi
 | `gh pr create`, strict stub | exit 1 | exit 0, title and body arrive as one argument each |
 | `gh pr list` filter, stub that feeds the filter to `jq` | lists the old `dev-refresh-…` pull request | leaves it out and keeps `feat/dev-refresh-x`; a title with backticks and `$(…)` is printed, not run |
 | "Promote now" push, from the refresh branch to a local bare remote | "Everything up-to-date" and `dev` unchanged; with an unpushed commit on local `dev`, that commit is published | the remote `dev` is the refresh branch's tip in both cases |
+
+Tests: twelve suites that read these files, `test/agents-gemini-sync.bats` and `test/skills/workflow-routers.bats` among them, pass through `scripts/run-tests.sh`, and `scripts/hermeticity-lint --root .` exits 0 [observed]. They ran unconfined: `scripts/confine-tests.sh --probe` exits 3 with "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run."
 
 ## Files read
 
@@ -107,3 +109,4 @@ Last verified: 2026-12-25
 - Merging needs the owner: the brief's policy is review, and the change touches the global instructions and two workflows.
 - For a follow-up, older than this work: steps 3 and 5 of the integration refresh paste each pull request's branch name into `git fetch` and `git merge`. Git allows `;` and `$(…)` in a branch name, so a name from outside could run a command. `git fetch origin pull/<n>/head` and `git merge FETCH_HEAD` use the number instead, and also work for a pull request from a fork. The security reviewer rated it Medium; it is deferred in `docs/reviews/override-log.md`.
 - One idea, not acted on: `gh pr list` stops at 30 pull requests by default, so step 1 of the integration refresh would miss some in a repo with more. Adding `--limit 1000` would fix it.
+- Another, from the last security pass (Informational): the "Promote now" push is refused if the shared `dev` moved, but not after a fresh `git fetch`. `--force-with-lease=dev:<sha>`, with the tip the user was shown, would refuse it then too.

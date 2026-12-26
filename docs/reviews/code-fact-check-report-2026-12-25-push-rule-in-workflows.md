@@ -1,92 +1,78 @@
-Commit: 06464e1f
+Commit: 0c69bc8a
 
 # Code Fact-Check Report
 
-**Commit:** 06464e1f
+**Commit:** 0c69bc8a
 **Replication:** k=3
 **Repository:** claude-workflows, branch `docs/push-rule-in-workflows`
 **Scope:** full branch, `git diff main...HEAD`
 **Checked:** 2026-12-25
-**Total claims checked:** 5
-**Summary:** 1 verified (the shared verdict on all workflow and guide text), 2 mostly accurate, 1 stale, 1 incorrect
+**Total claims checked:** 4
+**Summary:** 1 verified (the shared verdict on all workflow and guide text), 1 mostly accurate, 2 stale, 0 incorrect
 
-This is the merge of the three replicate reports beside it, most severe verdict first. The claims every replicate verified are one entry here; each is spelled out in the replicates.
+This is the merge of the three replicate reports beside it, most severe verdict first. The claims every replicate verified are one entry here; each is spelled out in the replicates. Annotations are shortened.
 
-## Claim 1: "Size: about 60 changed lines outside docs/ against main"
+## Claim 1: F3 row, "As drafted"
 
-**Location:** commit 06464e1f (message body)
-**Type:** Configuration
-**Verdict:** Incorrect
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the figure against pr-prep step 1a's count; does not affect the size gate, which passes either way.
-**Legibility-target:** for-author
-**Replicate verdicts:** r1=Incorrect · r2=Mostly accurate · r3=Mostly accurate
-**Replicate annotations:** r1+r2+r3: "the message can't be edited; put 85 in the next record"
-
-Step 1a's command prints 85: 51 added, 34 removed.
-
-**Evidence:** `workflows/pr-prep.md:91`
-
-## Claim 2: F5 row, "Same meaning, shorter"
-
-**Location:** `docs/working/research-2026-12-25-push-rule-in-workflows.md:20`
+**Location:** `docs/working/research-2026-12-25-push-rule-in-workflows.md:18`
 **Type:** Staleness
 **Verdict:** Stale
 **Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the comparison with the review's draft words; does not question the text itself, which states the rule correctly.
+**Verification mode:** static
+**Scope:** Covers the F3 row only; does not dispute that F3 is fixed.
 **Legibility-target:** for-author
 **Replicate verdicts:** r1=Stale · r2=Stale · r3=Stale
 **Replicate annotations:** none
 
-True at 8f652e9f (32 words against the draft's 34). 06464e1f added a sentence, so the passage has 52.
+Later fixes added "or was told the PR could not be created" to the "Done when" item and "(leave out the draft PR if there is none)" to the prompt's lead-in. Neither is in the review's draft.
 
-**Evidence:** `workflows/branch-strategy.md:94-97`
+**Evidence:** `workflows/branch-strategy.md:362-363`, `:419`
 
-## Claim 3: "(The step 2 line … and the 'List open PRs' row … also changed, as part of F6 and F2.)"
+## Claim 2: "The two commands were cut out of the workflow file"
 
-**Location:** `docs/working/research-2026-12-25-push-rule-in-workflows.md:25`
-**Type:** Reference
-**Verdict:** Mostly accurate
+**Location:** `docs/working/research-2026-12-25-push-rule-in-workflows.md:77`
+**Type:** Staleness
+**Verdict:** Stale
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers whether the list is complete; does not question the changes.
+**Scope:** Covers the count only; does not dispute the table's results.
 **Legibility-target:** for-author
-**Replicate verdicts:** r1=Verified (compound) · r2=Mostly accurate · r3=Verified (compound)
+**Replicate verdicts:** r1=Stale · r2=Stale · r3=Stale
 **Replicate annotations:** none
 
-It leaves out `workflows/pr-prep.md:105` and `workflows/branch-strategy.md:412`.
+The table covers three commands since 21db8349 added the "Promote now" row.
 
-**Evidence:** `workflows/pr-prep.md:105`, `workflows/branch-strategy.md:412`
+**Evidence:** `docs/working/research-2026-12-25-push-rule-in-workflows.md:77-84`
 
-## Claim 4: "the filter needs a digit after dev-refresh-, so it drops only dated refresh branches"
+## Claim 3: "The other changes tighten wording and this unit's own records."
 
-**Location:** commit 06464e1f (message body)
+**Location:** commit 21db8349 (message body)
 **Type:** Behavioral
 **Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the word "only"; the workflow's own prose does not make this claim.
+**Confidence:** Medium
+**Verification mode:** static
+**Scope:** Covers the commit's other workflow edits; its subject line does list C5 to C7.
 **Legibility-target:** for-author
-**Replicate verdicts:** r1=Mostly accurate · r2=Mostly accurate · r3=Mostly accurate
-**Replicate annotations:** r1+r2+r3: "any head starting `dev-refresh-` and a digit goes, such as `dev-refresh-2fa`"
+**Replicate verdicts:** r1=Mostly accurate · r2=Verified (compound) · r3=Verified (compound)
+**Replicate annotations:** r1: the message is immutable and the effect is negligible
 
-**Evidence:** `workflows/branch-strategy.md:238`
+The filter was also narrowed to a year, and a "Done when" case was added.
 
-## Claim 5: The changed workflow and guide text states the owner's rule, its commands run as described, and its summaries agree
+**Evidence:** `workflows/branch-strategy.md:238`, `:419`
+
+## Claim 4: The changed workflow and guide text states the owner's rule, its commands run as described, and its summaries agree
 
 **Location:** `workflows/branch-strategy.md`, `workflows/pr-prep.md`, `guides/`, `global-instructions/CLAUDE.md:7`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the changed passages in both modes, the `gh pr create` command up to gh's network call, and the filter on sample JSON; does not establish a pull request created on GitHub, or gh's built-in jq.
+**Scope:** Covers the changed passages in both modes, `gh pr create` up to gh's network call, the filter on sample JSON, and the "Promote now" push against a local bare remote; does not establish a pull request created on GitHub, gh's built-in jq, or a protected `dev`.
 **Legibility-target:** for-orchestrator-synthesis
 **Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** r1+r2+r3: "'the push is a force-push' assumes the rebase rewrote commits" · r1+r2+r3: "purpose statements still say 'all open PRs'; step 1 governs"
+**Replicate annotations:** r1+r2+r3: the filter matches the name only, so a head like `dev-refresh-1234-ticket` is dropped · r1+r2: purpose statements still say "all open PRs"; step 1 governs · r1+r2+r3: `guides/parallel-sessions.md:85` does not restate the /active approval · r2+r3: the approval at `workflows/branch-strategy.md:188-191` names the force-push, not the local `git branch -D dev` above it
 
-**Evidence:** `workflows/branch-strategy.md:94-97`, `:232-242`, `:332-350`, `workflows/pr-prep.md:28`, `:314`
+**Evidence:** `workflows/branch-strategy.md:94-97`, `:232-242`, `:332-388`, `workflows/pr-prep.md:28`, `:314`
 
 ## Escalations
 
@@ -94,10 +80,9 @@ None.
 
 ## Verdict stability
 
-5 clusters. All replicates agreed on 3 (claims 2, 4, 5). They disagreed on 2: claim 1 (Incorrect, Mostly accurate, Mostly accurate) and claim 3 (Verified, Mostly accurate, Verified). Counting the claims behind entry 5 one by one (about 20), agreement is about 92%.
+4 clusters. All replicates agreed on 3 and disagreed on 1, claim 3 (Mostly accurate, Verified, Verified). Counting the claims behind entry 4 one by one (about 20), agreement is about 96%.
 
 ## Claims Requiring Attention
 
-- **Incorrect:** claim 1.
-- **Stale:** claim 2.
-- **Mostly Accurate:** claims 3 and 4.
+- **Stale:** claims 1 and 2.
+- **Mostly Accurate:** claim 3.

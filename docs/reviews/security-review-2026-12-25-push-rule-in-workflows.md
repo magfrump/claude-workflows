@@ -1,147 +1,134 @@
-Commit: 06464e1f
+Commit: 0c69bc8a
 
 # Security Review: docs/push-rule-in-workflows (confirming pass)
 
-**Scope:** `git diff main...HEAD`, the workflow, guide and global-instruction text, with the enclosing sections read in full
+**Scope:** `git diff main...HEAD` at 0c69bc8a
 **Date:** 2026-12-25
-**Based on:** `fc-findings.md` (three replicates merged); threat model S1 and H1 from `git show main:docs/constraints.md`
+**Based on:** fc-findings.md (three fact-check replicates, merged)
 
-**User goal:** land text fixes so that the workflows and guides say what the owner's push rule says, with commands that work in an agent's shell.
-
-**Result:** one Medium finding, in older text, and one Informational note. No changed sentence loosens the push rule or adds an approval it doesn't have.
+Result: one Informational finding, nothing at Low or above, no HALT block. No changed sentence loosens the owner's push rule or adds an approval to it. `docs/constraints.md` is unchanged on this branch.
 
 ## Trust Boundary Map
 
 ```
-B1: [PR title / head branch from GitHub] → [jq filter, agent reads the list]     → [agent's shell: fetch, merge, gh pr create]
-B2: [session's local refs]               → [Operating Modes: draft PR or ask]    → [remote feature / dev-refresh branch]
-B3: [session's local refs]               → [approval prompt, user picks Promote] → [shared `dev` on the remote]
+B1: [outside PR title / head name]   → [gh pr list --jq filter]                → [text the session reads and records]
+B2: [recorded PR list]               → [agent fills in the step 7 command]     → [shell: gh pr create --title/--body]
+B3: [recorded PR head name]          → [agent fills in steps 3 and 5]          → [shell: git fetch / git merge]  (older text, row A6)
+B4: [session's local commits]        → [Operating Modes: ask, or draft PR only] → [remote branch / draft PR]
+B5: [refresh branch + user approval] → [Promote now, --force-with-lease]       → [shared remote dev]
 ```
 
-| Label | Source | Mutability | Trust by sink |
-|---|---|---|---|
-| S1 | PR title | request-time, outside text | UNTRUSTED for shell; the new step 7 text keeps it out of the command |
-| S2 | PR head branch name | request-time, outside text | UNTRUSTED for shell; settled as rubric row A6 |
-| S3 | PR number | assigned by GitHub | trusted for shell (digits) |
-| S4 | Local `dev` ref | runtime-mutable by any session | UNTRUSTED as the content of an approved force-push, because it may not be what the user approved |
-| S5 | `<YYYY-MM-DD>` | supplied by the session | trusted for shell |
+```
+S1: PR title              request-time     UNTRUSTED for shell; printed as data by the filter
+S2: PR head name          request-time     UNTRUSTED for shell; the filter only tests it
+S3: PR number, date       request-time     trusted for shell (digits; the date is supplied by the caller)
+S4: local origin/dev ref  runtime-mutable  trusted for a lease only as fresh as the last fetch
+S5: user's approval       request-time     trusted for the action and refs the prompt names
+```
 
-The diff adds one shell command, `gh pr create` with a title and body. It fills that command only from S3 and S5. The remaining risk is at B3, where the approved action and the documented command differ.
+Outside text enters through titles and head names. The new step 7 command takes only numbers and a date, so B2 carries no outside text if followed. B3 is the settled row A6 and is not filed again.
 
 ## Findings
 
-#### 1. The "Promote now" command does not push the branch the user approved
-
-**Severity:** Medium
-**Location:** `workflows/branch-strategy.md:370-371`. This line is the same on main (line 354 there). The branch edits the prompt around it and adds line 348, which acts on its result.
-**Boundary:** B3
-**Move:** 4 (check versus use) and 5
-**Confidence:** High on the behaviour (executed). Medium that a session copies the command without moving local `dev` first.
-**Legibility-target:** for-orchestrator-synthesis
-
-**Evidence (verbatim):**
-```
->   - **Promote now (force-push `dev`)** → I run `git push --force-with-lease origin dev` pointing
->     `dev` at the refresh; the old `dev` tip leaves the shared ref.
-```
-`git push … origin dev` pushes the session's **local `dev`**, not `dev-refresh-<YYYY-MM-DD>`. No refresh step moves local `dev`: step 2 creates `dev-refresh-…`, and nothing later renames it. The lightweight reset at `:182-185` does rename (`git branch -m dev-new dev`) before the same command, so the command works there and not here.
-
-I ran it in a throwaway repo, from the refresh branch:
-- **Local `dev` equal to `origin/dev`:** it prints `Everything up-to-date`, and remote `dev` is unchanged.
-- **Local `dev` holding an unpushed commit:** remote `dev` was force-updated to that commit (`remote dev now: local only, unreviewed`). The user had approved publishing the refresh.
-
-This needs no hostile party. Merging features into local `dev` is this workflow's daily step (`:80-84`), so unpushed commits there are normal.
-
-New line 348 then builds on the result: "Once the refresh is promoted to `dev`, tell the user it can be closed". After the no-op case, a session could say that when nothing was promoted.
-
-**Recommendation:** name the source branch and pin the lease to the tip the user was shown. This adds no approval or step. Replacement for lines 370-371:
-
-```
->   - **Promote now (force-push `dev`)** → I run
->     `git push --force-with-lease=dev:<current origin/dev sha> origin dev-refresh-<YYYY-MM-DD>:dev`,
->     which points `dev` at the refresh; the old `dev` tip leaves the shared ref.
-```
-I ran this form too, and it moved remote `dev` to the refresh tip. The line predates the branch and is not one of F1 to F8, so deferring it with an override-log row is also reasonable. Of the two, I'd fix it here: it is one line, inside a prompt this branch already edits.
-
-#### 2. The refresh filter drops a head by name without saying so
+#### 1. The promote command's lease can move past the `dev` tip the user was shown
 
 **Severity:** Informational
-**Location:** `workflows/branch-strategy.md:236-243`
-**Boundary:** B1
-**Move:** 11
-**Confidence:** High
+**Location:** `workflows/branch-strategy.md:371-380`
+**Boundary:** B5
+**Move:** 4 (time of check to time of use)
+**Confidence:** High on the git behaviour (executed). Low that a session hits it, because no step tells it to fetch between the prompt and the push.
 **Legibility-target:** for-author
 
-**Evidence (verbatim):** `select(.headRefName | test("^dev-refresh-[0-9]") | not)`
+**Evidence:**
+> `git push --force-with-lease origin dev-refresh-<YYYY-MM-DD>:dev`, pointing `dev` at the refresh; the
 
-The fact-check already notes that a head such as `dev-refresh-2fa` is dropped. The security effect is small, because the filter fails toward leaving a PR out of a test branch and never toward merging or publishing one. Someone choosing such a name on purpose is out of scope (constraints S1).
+> (`git rev-parse origin/dev`) first if you want a recovery point.
 
-**Recommendation:** no change needed. If the line is edited anyway, use `test("^dev-refresh-[0-9]{4}-[0-9]{2}-[0-9]{2}")`.
+A bare `--force-with-lease` compares remote `dev` with the local `origin/dev`, not with the tip that stood when the user approved. In a throwaway repo, a teammate pushed to `dev` after the prompt:
 
-## Untested bypass candidates
-
-For the filter, as a guard against re-merging an old refresh. I read these against the pattern and did not run them:
-- A refresh branch given another name, such as `dev-refresh2-…` or `integration-…`, is not filtered. Step 2 fixes the name, so this needs a departure from the procedure.
-- A feature branch cut from an old refresh branch carries its commits under a different name. No name filter can catch that.
-- A capitalised `Dev-Refresh-…` is not filtered.
-
-## Push-rule check
-
-I compared each changed sentence with `global-instructions/CLAUDE.md:87, 93, 103`.
-
-| Location | Against the rule |
+| Push | Result |
 |---|---|
-| `branch-strategy.md:94-97` | Matches in both modes, including the force-push after a rebase |
-| `branch-strategy.md:332-346` (step 7) | Matches. "Ask before pushing to it again" follows from "ask before any other push", because no draft PR exists |
-| `branch-strategy.md:348-350` | Matches. It tells the user the PR can be closed and does not let the session close it; branch deletion stays gated |
-| `branch-strategy.md:372-376` | Matches. "Nothing more is pushed" is true now that the branch is already up |
-| `branch-strategy.md` "Done when", quick-reference rows, stale-branch **Action** | Match; **Action** now links to the rule |
-| `pr-prep.md:28` and `:314` | Match. `:314` doesn't repeat "ask first" for /active, but `:28` covers every push on that path |
-| `pr-prep-quick-ref.md:16`, `:65` | Match in both modes |
-| `parallel-sessions.md:85` | Narrower than before ("each finished branch" with a draft PR, not "all branches"). It doesn't repeat the /active approval, and it doesn't waive it |
+| Bare lease, no fetch since the prompt | rejected, "stale info" |
+| Bare lease, after `git fetch origin` | `+ 8471575...6ad8dc9 … (forced update)`; the teammate's commit left `dev` |
+| `--force-with-lease=dev:<sha seen at the prompt>`, after the same fetch | rejected, "stale info" |
 
-`branch-strategy.md:437` ("Close the PR (if open), delete the branch (with user approval…") can be read as gating only the deletion. It is older text, untouched here, so I did not file it.
+The likely slip is a session that sees "stale info", fetches and retries under the old approval.
+
+This is not rated higher for two reasons:
+- The prompt already says promotion discards what is on `dev`, so the approval arguably covers it.
+- The bare lease is older than this branch, which corrected only the source ref.
+
+It should not block the merge.
+
+**Recommendation (optional):** pin the lease. This adds no approval or step for the user. Replace the command with:
+
+`git push --force-with-lease=dev:<sha> origin dev-refresh-<YYYY-MM-DD>:dev`
+
+and replace the closing sentence with: "The current tip is `<sha>` (from `git rev-parse origin/dev`); keep it if you want a recovery point." If the author prefers no more edits on this pass, a line under "For the dev cycle" in the research doc is enough.
+
+## Approval check: each changed sentence against "Operating Modes"
+
+| Location | Looser? | Stricter? | Basis |
+|---|---|---|---|
+| `workflows/branch-strategy.md:94-97` "Opening a PR" | no | no | Covers draft only, ordinary pushes while it is a draft, /active asks, and force-push in either mode |
+| `workflows/branch-strategy.md:344-346` asks before pushing again when no draft PR exists | no | no | The rule's "ask before any other push" |
+| `workflows/branch-strategy.md:348-350` closing the draft PR | no | no | "tell the user it can be closed" neither closes it nor asks |
+| `workflows/branch-strategy.md:375` Abort option | no | no | "nothing more is pushed" is accurate, since the refresh branch is already up |
+| `workflows/branch-strategy.md:419` "Done when" | no | no | `dev` still needs explicit approval |
+| Stale-branch "Action" and the quick-reference rows | no | no | They link to, or shorten, the text above |
+| `workflows/pr-prep.md:28`, `:314` | no | no | `:28` sets the mode rule for every step on that path; `:314` adds the force-push case |
+| `guides/pr-prep-quick-ref.md` steps 2 and 5 | no | no | Same as above |
+| `guides/parallel-sessions.md:85` | no | no | Narrower than the old "push all branches". It does not restate the /active approval, but the rule still loads |
 
 ## Endorsement Claims
 
-- **Claim:** the new `gh pr create` example takes no outside text; its placeholders are dates and PR numbers.
-  **Location:** `workflows/branch-strategy.md:337-346`
+The execution results in fc-findings.md are not routed again.
+
+- **Claim:** The step 7 `gh pr create` template has no slot for a PR title or head name from another PR.
+  **Location:** `workflows/branch-strategy.md:338-346`
   **Evidence:** read-static
-  **Verified:** I read the command and the "by number, never by title" sentence after it. The fact-check already ran the command without a terminal and showed that a double-quoted title would execute.
+  **Verified:** its placeholders are the date and PR numbers, and the next paragraph says to use numbers, not titles.
   **Not verified:** what a session writes if it expands the body beyond the template.
-- **Claim:** the changed sentences I read contain no instruction to push, force-push, close or delete without an approval that `global-instructions/CLAUDE.md:87-103` requires.
-  **Location:** the rows in the table above
+  **Legibility-target:** for-orchestrator-synthesis
+- **Claim:** The changed check loop in the skill guide passes skill names to `grep` and `echo` as quoted values.
+  **Location:** `guides/skill-trigger-guide.md`, first check command
   **Evidence:** read-static
-  **Verified:** each row compared with the rule text on this branch.
-  **Not verified:** `workflows/review-fix-loop.md`, which `pr-prep.md` step 3 runs; I did not read it for push wording.
+  **Verified:** `"$name"` and `"$(dirname "$skill")"` are quoted; the change touched only a comment and the printed label.
+  **Not verified:** a skill directory whose name starts with `-`.
+  **Legibility-target:** for-orchestrator-synthesis
+
+## Untested bypass candidates
+
+The step 1 filter is a selection aid, not a security guard. These heads were read against the pattern, not run:
+- `dev-refresh-1234-ticket` is dropped (already a fact-check caveat).
+- An outside PR whose head is named `dev-refresh-2026-x` is left out of the integration without a message. The effect is an omitted PR, not extra access.
+- `Dev-Refresh-2026-01-01` is kept, because the match is case-sensitive. The documented command never creates that name.
 
 ## Primitive sweep
 
-Primitive: shell or remote-write commands in the refresh procedure and its prompt
+Primitive: shell commands an agent fills in and runs (changed lines, plus siblings in the same procedure)
 
 | Call site | Source | Guard | Disposition |
 |---|---|---|---|
-| `:236` `gh pr list … --jq` | S1, S2 (output only) | jq prints text, runs nothing | cleared (executed by the fact-check) |
-| Step 3 `git fetch` / `git merge` | S2 | none | settled, rubric row A6 |
-| Step 5 `git merge origin/<new-headRef>` | S2 | none | settled, rubric row A6 |
-| Step 4 `git show`, `grep` | repo paths | `grep` pattern single-quoted; `git show` argument unquoted | cleared: older text, and paths come from the session's own conflict list |
-| `:338` `git push -u origin dev-refresh-…` | S5 | Operating Modes | cleared |
-| `:339` `gh pr create` | S3, S5 | numbers only | cleared |
-| `:370` `git push --force-with-lease origin dev` | S4 | user approval, but of different content | Finding 1 |
+| `workflows/branch-strategy.md:237-238` `gh pr list --jq` | S1, S2 | single-quoted filter; values are output only | cleared |
+| `workflows/branch-strategy.md:262-263`, `:319` fetch and merge | S2 | none | settled, row A6 |
+| `workflows/branch-strategy.md:338` push of the refresh branch | S3 | Operating Modes | cleared |
+| `workflows/branch-strategy.md:339-341` `gh pr create` | S3 | double quotes; numbers only | cleared |
+| `workflows/branch-strategy.md:371` promote push | S3, S4, S5 | explicit approval and lease | Finding 1 |
+| `guides/skill-trigger-guide.md` first check command | local directory names | quoted | cleared |
 
 ## Summary Table
 
 | # | Finding | Severity | Boundary | Location | Confidence |
 |---|---|---|---|---|---|
-| 1 | "Promote now" pushes local `dev`, not the approved refresh | Medium | B3 | `workflows/branch-strategy.md:370-371` | High / Medium |
-| 2 | Filter drops a head by name without saying so | Informational | B1 | `workflows/branch-strategy.md:236-243` | High |
+| 1 | The promote command's lease can move past the `dev` tip the user was shown | Informational | B5 | `workflows/branch-strategy.md:371-380` | High (behaviour), Low (likelihood) |
 
 ## Overall Assessment
 
-The changes tighten the text to the owner's rule, and the new command keeps outside text out of the shell. The most important item is Finding 1: the approval prompt promises one push and names a command that does another. It predates the branch and has a one-line fix that adds no approval. Beyond the two findings, there are no findings within the text read; endorsement claims are read-static, scoped as stated.
+The change tightens the text around pushes and matches the owner's rule in both modes. The new commands carry no outside text into a shell. The "Promote now" command now pushes the branch the user is approving. Finding 1 is optional hardening of an older weakness. No blocking findings within the text read and commands run; the two endorsement claims rest on reading.
 
 ## Goal-Alignment Note
 - Success criterion (restated verbatim): every claim or finding is checked against the actual text or by execution, with verbatim evidence and `path:line`, in the format your skill file sets.
-- Answered: yes, for the security focus
-- Out of scope: rubric row A6 (settled); deliberately hostile authors (constraints S1); the factual accuracy of the research doc, rubric and commit messages (fact-check)
-- Escalate: nothing. The orchestrator decides whether to fix Finding 1 here or defer it as older text.
+- Answered: yes, one Informational finding, executed in a throwaway repo
+- Out of scope: branch names in refresh steps 3 and 5 (row A6, settled); commit 06464e1f's message (row A9)
+- Escalate: nothing

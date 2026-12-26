@@ -449,7 +449,7 @@ The point of the third outcome is that "I checked and the right answer is to wai
 |---|---|
 | Start a feature | `git checkout -b feat/name main` |
 | Integrate feature for testing | `git checkout dev && git merge feat/name --no-edit` |
-| Open PR | Push feature branch, PR targets main (/away: only a draft goes without asking; /active: ask first) |
+| Open PR | Push feature branch, PR targets main (/away: only a draft goes without asking; /active: ask first; a force-push after a rebase: ask first in either mode) |
 | After PRs merge to main | `git checkout dev && git merge main --no-edit` |
 | Delete merged branch (user approval required) | `git branch -d feat/name && git push origin --delete feat/name` |
 | Check dev divergence | `git log --oneline main..dev \| wc -l` |
