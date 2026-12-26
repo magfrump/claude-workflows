@@ -41,7 +41,7 @@ Install the release that carries the shorter global instructions and the wrong-b
 **No hurry, and one reason to wait a little.** Two of the builds started this evening bear on this release: one reviews the last edits to the shorter instructions, which no review has read, and one makes the question script warn about a question with no options table. A new sandbox launch also ends any build that is still running. The cycle rewrites this entry when they land, so the best moment is when it says that no build is running.
 
 - C (the image): `8e4c1ed17828d8b22f7f635bd4cf418d0217d3ea`; M (main): `091167bb9ada2a17da8bd17563f773c69bc0509d`
-- **Not fully checked yet:** the full check (every test and lint in the repo) last passed on `c9669a5f`, with the shorter instructions in it: 3,032 tests, no failure. What merged after it, the wrong-brief stop (`0cba36d7`), is not checked by it. A check of `091167bb`, which holds both, is running as this is written; its result goes in the day's record, `docs/working/cycles/cycle-2026-12-25.md`.
+- **Fully checked:** the full check (every test and lint in the repo) passed on `091167bb`, the state this entry installs: 3,034 tests, no failure. It cannot build the image, so the install is the first test of that.
 - **Merged without your review:**
   - `befa95ff Merge branch 'docs/sub-agent-push-back' (build-loop self-merge)`: the briefing guide now says that "this brief looks wrong" is an acceptable answer from an agent. Two guides, 17 lines.
 - **What changes for you:**
