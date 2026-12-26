@@ -29,10 +29,13 @@
 #   ~/.claude/scripts/questions.sh check      validate both files (exit 1 on problems); an owner entry in
 #                                             questions.md outside `## Open` is named with its heading,
 #                                             or with why it could not be placed (only warned if opened
-#                                             before 2026-10-30, LEGACY_BEFORE below)
+#                                             before 2026-10-30, LEGACY_BEFORE below); warns, and never
+#                                             fails, on an open `you: judgment` entry in questions.md
+#                                             with no options table, or one the fence reader stopped in or right after
 #   ~/.claude/scripts/questions.sh index      regenerate the index tables in place
 #   ~/.claude/scripts/questions.sh archive    move ANSWERED entries to the archive, reindex
-#   ~/.claude/scripts/questions.sh next-id    print the next free Q-NNN
+#   ~/.claude/scripts/questions.sh next-id    print the next free Q-NNN (and, on stderr, the
+#                                             path of the rules for entries)
 #   ~/.claude/scripts/questions.sh open       list live entries and open watches, one per line (ID, route, slug)
 #   ~/.claude/scripts/questions.sh migrate    move agent/deferred/trigger entries out of questions.md
 #                                             (refused, with nothing written, when one holds a heading
@@ -91,6 +94,10 @@ export LC_ALL=C
 # is the installed path, the one the global instructions use.
 # shellcheck disable=SC2088  # a display string, deliberately not expanded
 QS_CMD='~/.claude/scripts/questions.sh'
+
+# The path of the rules for entries. guides/ sits beside scripts/ in a checkout
+# and in an installed ~/.claude alike, so it is found from this file.
+guide() { realpath -m -- "$(dirname -- "${BASH_SOURCE[0]}")/../guides/owner-questions.md"; }
 
 die() { echo "  ✗ questions.sh: $*" >&2; exit 1; }
 
@@ -318,6 +325,11 @@ need_lib() {
     source "$lib"
 }
 
+# An options table is known by one row, at column 0 (so not in a table quoted
+# with "> "), whose first cell starts with what the owner answers: the [1] of the
+# guide's format, bold or not, or a letter, as an older entry has (Q-170).
+OPTION_ROW='^\\|[ \\t]*[*]*\\[([0-9]+|[A-Za-z])\\]'
+
 # --- Each entry's section: "ID<TAB>h<TAB>heading" or "ID<TAB>u<TAB>why" ---
 # The heading is the last `## ` line above the entry (empty above the first),
 # both read outside code fences (FENCE_AWK), so a fenced `## ` line opens no
@@ -325,22 +337,31 @@ need_lib() {
 # entry readers still take it for an entry). An entry the reader cannot place
 # is printed with u: at or after a line FENCE_AWK refuses ("odd LINE CODE",
 # CODE as oddwhy takes it; this reason wins when both apply), or inside a
-# fence that never closes ("open LINE", the fence's first line). Last comes
+# fence that never closes ("open LINE", the fence's first line). An entry with
+# a section and no OPTION_ROW outside a fence also gets "ID<TAB>n<TAB>why": why
+# is empty, or one of those two reasons when the reader stopped before or at the
+# line that ends the entry, so a table may be there unread. Last comes
 # one line "*<TAB>f<TAB>why" when the dev cycle's answer reader would read no
 # entry of the file (check_answer in the lib): why is one of those two, or
 # "quoted LINE", the first `### Q-` line inside a fence. Needs need_lib first.
 entry_sections() {
-    awk "$FENCE_AWK"'
+    awk -v row="$OPTION_ROW" "$FENCE_AWK"'
+        function ends() {   # the entry being read ends here
+            if (cur != "" && !tabled) print cur "\tn\t" (odd ? "odd " odd " " oddwhy : infence ? "open " fline : "")
+            cur = ""
+        }
         { l = $0; sub(/\r$/, "", l); was = infence; f = fence(l) }
         was && !infence { np = 0 }   # the fence closed: what was inside is text
-        !f && l ~ /^## / { head = l; next }
+        !f && l ~ /^## / { ends(); head = l; next }
+        !f && l ~ row { tabled = 1 }
         l ~ /^### Q-[0-9]+ / {
             id = l; sub(/^### /, "", id); split(id, p, " · ")
-            if (!f) print p[1] "\th\t" head
+            if (!f) { ends(); cur = p[1]; tabled = 0; print p[1] "\th\t" head }
             else if (odd) print p[1] "\tu\todd " odd " " oddwhy
             else { pend[++np] = p[1]; if (!quoted) quoted = NR }
         }
         END {
+            ends()
             if (infence) for (i = 1; i <= np; i++) print pend[i] "\tu\t" (odd ? "odd " odd " " oddwhy : "open " fline)
             if (odd) print "*\tf\todd " odd " " oddwhy
             else if (infence) print "*\tf\topen " fline
@@ -381,7 +402,7 @@ section_problem() {
 cmd_check() {
     local rc=0 file seen_ids="" id route opened status slug home kind text place h secs
     local -a files=("$LIVE" "$ARCHIVE")
-    local -A sect=()
+    local -A sect=() tableless=()
     need_lib check "its FENCE_AWK finds the code fences" "stopped before reading either file"
     # The watching file is optional (no file, no entry to check); present but
     # not a plain file, it is reported like a missing questions file.
@@ -396,11 +417,13 @@ cmd_check() {
         # files: an entry fenced as text has none and is not placed. Into a
         # variable first, so a reader that fails is reported, not read as a
         # file whose entries have no section to check.
-        sect=()
+        sect=(); tableless=()
         if secs="$(entry_sections "$file")"; then
             while IFS=$'\t' read -r id kind text; do
                 [[ -n "$id" ]] || continue
-                if [[ "$kind" != f ]]; then
+                if [[ "$kind" == n ]]; then
+                    [[ "$file" != "$LIVE" ]] || tableless[$id]="$kind$text"
+                elif [[ "$kind" != f ]]; then
                     [[ "$file" == "$ARCHIVE" ]] || sect[$id]="$kind$text"
                 elif [[ "$file" != "$WATCHING" ]]; then
                     # The answer reader reads the live file and the archive, from
@@ -465,6 +488,16 @@ cmd_check() {
                     echo "  ⚠ $id: route '$route' belongs in $home, not questions.md (opened before $LEGACY_BEFORE, so not refused) — run: $QS_CMD migrate" >&2
                 else
                     echo "  ✗ $id: route '$route' is refused in questions.md; it belongs in $home — run: $QS_CMD migrate" >&2; rc=1
+                fi
+            fi
+            # Only a warning: no session should stop on this. An entry that could
+            # not be placed is named below, and one inside a fence is an example.
+            if [[ "$status" == OPEN && "$route" == "${ROUTES[0]}" && -n "${tableless[$id]-}" ]]; then
+                text="${tableless[$id]#n}"
+                if [[ -n "$text" ]]; then
+                    echo "  ⚠ $id: whether it has an options table is unchecked: $(unplaced_why "$text"); the format: $(guide)" >&2 || true
+                else
+                    echo "  ⚠ $id has no options table: no row outside a code fence starts like '| **[1] name**'. A question with no options to weigh goes to 'you: terminal' instead. The format: $(guide)" >&2 || true
                 fi
             fi
             place="${sect[$id]-}"
@@ -620,6 +653,8 @@ cmd_next_id() {
     # octal, so a bare $((021 + 1)) yields 18 rather than 22 — and silently,
     # which would hand out an ID that is already in use.
     printf 'Q-%03d\n' $(( 10#${max:-0} + 1 ))
+    # The ID is out: a closed or full stderr does not fail the command.
+    echo "  → the rules for entries: $(guide)" >&2 || true
 }
 
 # --- migrate: move every non-owner entry out of questions.md, losing no text ---
