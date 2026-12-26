@@ -44,7 +44,6 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 - **Agent: the workflows' push steps match the owner's push rule** (filed 2026-12-25, step 7): `docs/working/briefs/2026-12-25-push-rule-in-workflows.md`, review (`workflows/` and the global instructions). It carries the eight findings (F1 to F8) of the review of c9669a5f: among them a pull request command that fails after the push has gone out, and one missing word in the global instructions. 2026-12-25 (iteration 2026-12-26-0346 UTC): finished; waits for the owner's answer to Q-550.
 - **Agent: a question for the owner with no options table gets a warning** (filed 2026-12-25, step 5): `docs/working/briefs/2026-12-25-owner-entry-table-check.md`, review (gate code: `scripts/questions.sh`). From an Idea; best landed before the release in Q-548. 2026-12-25 (iteration 2026-12-26-0349 UTC): finished; waits for the owner's answer to Q-551.
-- **Agent: one command re-checks a new Claude Code version** (filed 2026-12-25, step 5): `docs/working/briefs/2026-12-25-claude-version-reprobe.md`, self-merge. From an Idea; the version has moved four releases since the last measurement (watch Q-492). 2026-12-25 (iteration 2026-12-26-0402 UTC): merged 924118ce. The next iteration moves this line to Done.
 
 ## Next
 
@@ -530,6 +529,7 @@ Unranked. Each names the signal that motivates it.
 
 ## Done
 
+- **Agent: one command re-checks a new Claude Code version**: merged 924118ce (2026-12-25), brief `docs/working/briefs/closed/2026-12-25-claude-version-reprobe.md`. `scripts/claude-version-reprobe.sh`; watch Q-492 runs it when the version changes. Nothing differs on 2.1.358 from 2.1.354 in the 149 calls both measured.
 - **Agent: post-hoc review of c9669a5f7a34**: merged 4d2836c5 (2026-12-25), brief `docs/working/briefs/closed/2026-12-25-post-hoc-review-slim-global.md`. No approval, stop or secrets rule was lost in the shorter global instructions; its eight wording findings went to the push-rule brief (In flight).
 - **Agent: a build loop may stop on a wrong brief**: merged 0cba36d7 on Q-547 [1] (2026-12-25), brief `docs/working/briefs/closed/2026-12-25-loop-wrong-brief-stop.md`. A build whose brief rests on something false can stop and say so; the cycle checks the claim and settles it, and asks the owner only when one of their decisions is in doubt. Watch Q-549 checks it after the release.
 - **Agent: shorter global instructions**: merged on Q-543 [1] (2026-12-25), branch `feat/slim-global-instructions`, built by hand, reading aid `docs/working/rule-map-2026-12-25-slim-global-instructions.md`. The file every session loads goes from 39 KB to about 13 KB; the detail moved to guides. With it: Q-544 [1] (while the owner is away, push only for a draft pull request) and Q-545 [1] (a build needs review to change `guides/owner-questions.md`). It closes two Ideas: "Trim the global instructions every agent loads" and "The global instructions still say that a review loop runs until clean". It takes effect at the next image install; decision-log row 98 says when to revisit.
