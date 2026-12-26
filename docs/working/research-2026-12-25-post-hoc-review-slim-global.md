@@ -190,7 +190,7 @@ Searched `docs/failure-patterns.md` for `dangling|gh-pr|branch-strategy|cross-re
 
 ## Tests
 
-`scripts/confine-tests.sh --probe` exits 3: "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." So this relies on `scripts/run-tests.sh --all` with the three suites the brief names, run at d1f35fb1 (exit 0, 94 of 94 pass) and `scripts/hermeticity-lint --root .` (pass).
+`scripts/confine-tests.sh --probe` exits 3: "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." So this relies on `scripts/run-tests.sh --all` with the three suites the brief names, run at d1f35fb1 (exit 0, 94 of 94 pass) and again at 5ebc4ec3 with this report in the tree and two review-format suites added (exit 0, 138 of 138 pass), and on `scripts/hermeticity-lint --root .` (pass).
 
 ## Files read
 
