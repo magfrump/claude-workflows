@@ -27,17 +27,17 @@ F-numbers are the findings in `docs/working/research-2026-12-25-post-hoc-review-
 | A4 | F7: the condition names `scripts/questions.sh`; the copied text runs `~/.claude/scripts/questions.sh` (`guides/cross-project-setup.md:7`) | Docs | Mostly accurate; Minor | Fact-check 12 + API consistency F4 | for-author | — | Split: follow-up unit 1 | — |
 | A5 | F8: `code-simplifier` is described by goals its own file doesn't state (`guides/skill-trigger-guide.md:126`) | Docs | Mostly accurate | Fact-check 14b | for-author | — | Split: follow-up unit 1 | — |
 | A6 | Commit a4c01bdb's message says the workflow "opens the integration branch as a draft PR"; the command doesn't yet | Docs | Mostly accurate | Fact-check 18a | for-author | — | Accepted-immutable | [auto: code-review] a merged commit message cannot be edited; R1 carries the fix |
-| A7 | Report: the report gave "no network here" as the reason a `gh` claim was not run; `gh` reaches GitHub, and only a login is missing | Docs | Incorrect (high), doc only | Pass 2 fact-check 14 | for-author | — | ✅ Fixed in the commit that follows 37cbd1b7 | — |
-| A8 | Report: the `Split` and `Deferred` cells did not say where the follow-up is tracked | Docs | Mostly accurate | Pass 2 fact-check 1, 3 | for-author | — | ✅ Fixed in the commit that follows 37cbd1b7 | — |
-| A9 | Report: C4 and the report called two lines over-cautious that also delete the remote branch | Docs | Mostly accurate | Pass 2 fact-check 4, 25 | for-author | — | ✅ Fixed in the commit that follows 37cbd1b7 | — |
-| A10 | Report: the report left out files that 16608b6f changed | Docs | Mostly accurate | Pass 2 fact-check 8 | for-author | — | ✅ Fixed in the commit that follows 37cbd1b7 | — |
-| A11 | Report: "None of the reviewed files has changed" missed `docs/roadmap.md` | Docs | Mostly accurate | Pass 2 fact-check 10 | for-author | — | ✅ Fixed in the commit that follows 37cbd1b7 | — |
-| A12 | Report: F2's fix left `workflows/branch-strategy.md:397` contradicting it | Docs | Mostly accurate | Pass 2 fact-check 15 | for-author | — | ✅ Fixed in the commit that follows 37cbd1b7 | — |
-| A13 | Report: F3's fix broke a quotation at `:366`, and its range would have dropped words to keep | Docs | Mostly accurate | Pass 2 fact-check 16, 17 | for-author | — | ✅ Fixed in the commit that follows 37cbd1b7 | — |
-| A14 | Report: F5's proposed words forbade the ordinary pushes to a draft that Q-544 [1] allows | Docs | Mostly accurate | Pass 2 fact-check 20 | for-author | — | ✅ Fixed in the commit that follows 37cbd1b7 | — |
-| A15 | Report: F8 missed the guide's own check, and that 16608b6f reworked the `code-simplifier` line | Docs | Mostly accurate | Pass 2 fact-check 23, 24 | for-author | — | ✅ Fixed in the commit that follows 37cbd1b7 | — |
-| A16 | Report: the pointer tables missed three files that name a mode or the debugging defaults (all resolve) | Docs | Mostly accurate | Pass 2 fact-check 29 | for-author | — | ✅ Fixed in the commit that follows 37cbd1b7 | — |
-| A17 | Report: the reason given for no plan document was wrong | Docs | Mostly accurate | Pass 2 fact-check 34 | for-author | — | ✅ Fixed in the commit that follows 37cbd1b7 | — |
+| A7 | Report: it gave "no network here" as the reason a `gh` claim was not run; `gh` reaches GitHub, and only a login is missing | Docs | Incorrect (high), doc only | Pass 2 fact-check 14 | for-author | — | ✅ Fixed in 6c8bff74 | — |
+| A8 | Rubric: the `Split` and `Deferred` cells did not say where the follow-up is tracked | Docs | Mostly accurate | Pass 2 fact-check 1, 3 | for-author | — | ✅ Fixed in 6c8bff74 | — |
+| A9 | Rubric C4 and the report called two lines over-cautious that also delete the remote branch | Docs | Mostly accurate | Pass 2 fact-check 4, 25 | for-author | — | ✅ Fixed in 6c8bff74 | — |
+| A10 | Report: it left out files that 16608b6f changed | Docs | Mostly accurate | Pass 2 fact-check 8 | for-author | — | ✅ Fixed in 6c8bff74 | — |
+| A11 | Report: "None of the reviewed files has changed" missed `docs/roadmap.md` | Docs | Mostly accurate | Pass 2 fact-check 10 | for-author | — | ✅ Fixed in 6c8bff74 | — |
+| A12 | Report: F2's fix left `workflows/branch-strategy.md:397` contradicting it | Docs | Mostly accurate | Pass 2 fact-check 15 | for-author | — | ✅ Fixed in 6c8bff74 | — |
+| A13 | Report: F3's fix broke a quotation at `:366`, and its range would have dropped words to keep | Docs | Mostly accurate | Pass 2 fact-check 16, 17 | for-author | — | ✅ Fixed in 6c8bff74 | — |
+| A14 | Report: F5's proposed words forbade the ordinary pushes to a draft that Q-544 [1] allows | Docs | Mostly accurate | Pass 2 fact-check 20 | for-author | — | ✅ Fixed in 6c8bff74 | — |
+| A15 | Report: F8 missed the guide's own check, and that 16608b6f reworked the `code-simplifier` line | Docs | Mostly accurate | Pass 2 fact-check 23, 24 | for-author | — | ✅ Fixed in 6c8bff74 | — |
+| A16 | Report: the pointer tables missed three files that name a mode or the debugging defaults (all resolve) | Docs | Mostly accurate | Pass 2 fact-check 29 | for-author | — | ✅ Fixed in 6c8bff74 | — |
+| A17 | Report: the reason given for no plan document was wrong | Docs | Mostly accurate | Pass 2 fact-check 34 | for-author | — | ✅ Fixed in 6c8bff74 | — |
 
 ---
 
