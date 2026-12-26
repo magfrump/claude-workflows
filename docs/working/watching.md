@@ -248,6 +248,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-25 (iteration 2026-12-25-2244 UTC):** `scanned c86d14083254e2fbfa3d5be8ec571e77d5d664fa..c74949d94c933d09c9aa2474ae632939c35cda44 commits=17 missing=0 next-cursor=c74949d94c933d09c9aa2474ae632939c35cda44`. Not met.
 - **2026-12-25 (iteration 2026-12-26-0146 UTC):** `scanned c74949d94c933d09c9aa2474ae632939c35cda44..c9669a5f7a34f3657e1352007b1633d4b7f9efd8 commits=18 missing=0 next-cursor=c9669a5f7a34f3657e1352007b1633d4b7f9efd8`. Not met.
 - **2026-12-25 (iteration 2026-12-26-0231 UTC):** `scanned c9669a5f7a34f3657e1352007b1633d4b7f9efd8..091167bb9ada2a17da8bd17563f773c69bc0509d commits=22 missing=0 next-cursor=091167bb9ada2a17da8bd17563f773c69bc0509d`. Not met.
+- **2026-12-25 (iteration 2026-12-26-0319 UTC):** `scanned 091167bb9ada2a17da8bd17563f773c69bc0509d..35ccbc5e637766ed23fc107a5e255245597f6ad9 commits=20 missing=0 next-cursor=35ccbc5e637766ed23fc107a5e255245597f6ad9`. Not met.
 
 ### Q-413 · approval-carry-build-trigger
 **Needs:** trigger · **Opened:** 2026-12-02 · **Status:** OPEN
@@ -319,6 +320,7 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-25 (iteration 2026-12-25-2244 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=1`. No new pair. Not met.
 - **2026-12-25 (iteration 2026-12-26-0146 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=1`. No new pair. Not met.
 - **2026-12-25 (iteration 2026-12-26-0231 UTC):** same counts as the line above (`would-carry=0`). Not met.
+- **2026-12-25 (iteration 2026-12-26-0319 UTC):** same counts as the line above (`would-carry=0`). Not met.
 
 ### Q-446 · merge-approval-revisit-3
 **Needs:** trigger · **Opened:** 2026-12-09 · **Status:** OPEN
@@ -484,6 +486,7 @@ After the release that holds 30f1c08c is installed: are background agents' shell
 - **2026-12-25 (iteration 2026-12-25-2244 UTC):** searched the subagent transcripts newer than the image 8e4c1ed1 (today's build loops and their reviewers): none holds the refusal. Second half not met.
 - **2026-12-25 (iteration 2026-12-26-0146 UTC):** searched the 22 subagent transcripts newer than the image 8e4c1ed1: none holds the refusal. Second half not met.
 - **2026-12-25 (iteration 2026-12-26-0231 UTC):** searched the 50 subagent transcripts newer than the image 8e4c1ed1: none holds the refusal. Second half not met.
+- **2026-12-25 (iteration 2026-12-26-0319 UTC):** searched the 77 subagent transcripts newer than the image 8e4c1ed1: none holds the refusal. Second half not met.
 
 ### Q-530 · dev-cycle-read-back-works
 **Needs:** deferred · **Opened:** 2026-12-24 · **Status:** OPEN
