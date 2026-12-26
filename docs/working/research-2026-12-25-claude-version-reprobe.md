@@ -94,6 +94,7 @@ Steps: 1 probe list from the stored inputs · 2 script · 3 tests with a stub `c
 ## Gotchas
 
 - Failure-pattern grep: FP-097, FP-150, FP-221 (see Prior failures)
+- Failure-pattern skip: the fixes are to this branch's own code, found by its review before it landed
 - A `NotebookEdit` on an unread file fails before any rule is looked at. An `Edit` does not: the rules come first.
 - In `auto` and `plan` a call that needs the classifier makes the whole session end with `is_error: true`.
 - The shipped rules for files below the config folder reach the settings with `//` before the path: one slash from the rule, one from `{{CLAUDE_DIR}}`.
