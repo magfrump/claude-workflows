@@ -32,6 +32,10 @@ setup() {
 
 Should the first thing happen?
 
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] yes** | it happens | none | nothing |
+
 - **Interim:** it did not happen
 
 ### Q-003 · a-watched-condition
