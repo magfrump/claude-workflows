@@ -41,7 +41,7 @@ Install the release that carries the shorter global instructions and the wrong-b
 **No hurry.** The review of the last edits to the shorter instructions is done: nothing has to be fixed before you install. Two reasons to wait a little: a build is making the question script warn about a question with no options table, which helps most when it arrives with the shorter instructions; and a new sandbox launch ends any build that is still running. The cycle rewrites this entry as builds land.
 
 - C (the image): `8e4c1ed17828d8b22f7f635bd4cf418d0217d3ea`; M (main): `35ccbc5e637766ed23fc107a5e255245597f6ad9`
-- **Checked:** the full check (every test and lint in the repo) passed on `091167bb`: 3,034 tests, no failure. What merged after it is documents only: the review below and the cycle's own records. A check of `35ccbc5e` is running as this is written; its result goes in the day's record, `docs/working/cycles/cycle-2026-12-25.md`. The check cannot build the image, so the install is the first test of that.
+- **Fully checked:** the full check (every test and lint in the repo) passed on `35ccbc5e`, the state this entry installs: 3,034 tests, no failure. It cannot build the image, so the install is the first test of that.
 - **Merged without your review:**
   - `befa95ff Merge branch 'docs/sub-agent-push-back' (build-loop self-merge)`: the briefing guide now says that "this brief looks wrong" is an acceptable answer from an agent. Two guides, 17 lines.
   - `4d2836c5 Merge branch 'review/post-hoc-slim-global' (build-loop self-merge)`: the review of those last edits, documents only. It found no lost approval, stop or secrets rule, and eight wording problems, which a build is fixing now and which will come to you as one question.
