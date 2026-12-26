@@ -29,7 +29,7 @@ None.
 | A2 | `guides/owner-questions.md:3` says the text below is "unchanged except" three edits; this branch adds a sentence there | Docs | Stale | Fact-check claim 1 (pass 2), api-consistency 3 | for-author | — | ✅ Fixed | "Later edits aside" added |
 | A3 | The warning says no row starts like the option row, also when one stands inside a code fence | Docs | Mostly accurate | Fact-check claim 2 (pass 2), api-consistency 5 | for-author | — | ✅ Fixed | the message says "no row outside a code fence" |
 | A4 | `next-id`'s comment says a stderr that cannot be written does not fail the command; a pipe whose reader has left still ends it with SIGPIPE, after the ID is out | Docs | Mostly accurate | Fact-check claim 1 (pass 3), api-consistency 2 | for-author | — | ✅ Fixed | the comment says "a closed or full stderr"; no caller merges the streams |
-| A5 | The guide and the usage text say `check` warns where it could not look for a table; an entry after the line the reader stopped at is refused as unplaced instead | Docs | Mostly accurate | Fact-check claims 2 and 3 (pass 3) | for-author | — | ✅ Fixed | both now say "the fence reader stopped inside" |
+| A5 | The guide and the usage text say `check` warns where it could not look for a table; an entry after the line the reader stopped at is refused as unplaced instead | Docs | Mostly accurate | Fact-check claims 2 and 3 (pass 3) | for-author | — | ✅ Fixed | both now say "the fence reader stopped in or right after" |
 | A6 | The guide says nothing runs `check` for you elsewhere; the board does (older text on the line this branch edits) | Docs | Mostly accurate | Fact-check claim 4 (pass 3) | for-author | — | ✅ Fixed | the board is named |
 
 ---

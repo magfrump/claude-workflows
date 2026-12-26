@@ -31,7 +31,7 @@
 #                                             or with why it could not be placed (only warned if opened
 #                                             before 2026-10-30, LEGACY_BEFORE below); warns, and never
 #                                             fails, on an open `you: judgment` entry in questions.md
-#                                             with no options table, or one the fence reader stopped inside
+#                                             with no options table, or one the fence reader stopped in or right after
 #   ~/.claude/scripts/questions.sh index      regenerate the index tables in place
 #   ~/.claude/scripts/questions.sh archive    move ANSWERED entries to the archive, reindex
 #   ~/.claude/scripts/questions.sh next-id    print the next free Q-NNN (and, on stderr, the
