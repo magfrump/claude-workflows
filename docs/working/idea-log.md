@@ -643,3 +643,11 @@ Trigger: Now holds no item ready for a brief, it has changed since the last brai
 - One script for the cycle's start sequence, which stops at the first failure (signal: a memory note about a failed worktree add that fell through to the main checkout, marked "keep until a check exists" in the drafts of 2026-12-25)
 
 - End the build prompt's list of stop conditions with "or another stop this prompt names", since it leaves out a missing workflow file, a merge conflict and a long wait (signal: the wrong-brief build's notes for the cycle and the override log's row of 2026-12-24)
+
+## Brainstorm 2026-12-25, second (iteration 2026-12-26-0146 UTC)
+
+The day's second. Trigger: Now holds no item ready for a brief and has changed since the last brainstorm. Read: the digest, the one seed since, the Ideas with a signal that came back, the open watches. Three new ideas; two older Ideas go to a brief (the options-table warning and the version re-probe).
+
+- A watch's reading replaces the last "not met" line (signal: the open watches are 89 KB, nearly all dated lines that say "Not met")
+- Decide again only the revisit triggers whose inputs moved since the last full cycle (signal: two full cycles an hour apart wrote 33 verdicts each, none "fired")
+- Start the health check after approved merges, not before (signal: Q-548 has to call the newest merge unchecked)
