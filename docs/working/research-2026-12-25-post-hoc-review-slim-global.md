@@ -11,11 +11,11 @@
 
 | Part | What it changed |
 |---|---|
-| 16608b6f | Four sentences of `global-instructions/CLAUDE.md`; wording in three guides, a test comment, the owner profile and decision-log row 98 |
+| 16608b6f | Four sentences of `global-instructions/CLAUDE.md`; wording in three guides, a test comment, the owner profile and decision-log row 98. It also changed the roadmap, the owner's reading aid and that branch's review records, which were not reviewed here |
 | a4c01bdb | The never line of `docs/dev-cycle.md` (the paths a build loop may not merge by itself), its test, and step 7 of `workflows/branch-strategy.md` |
 | ed887f00, c9669a5f | The merges. `guides/README.md` combined cleanly with befa95ff (the push-back line in the briefing guide), and `guides/sub-agent-briefing.md` came from befa95ff unchanged |
 
-How: one `/code-review` pass with one fact-check run (k=1), a security critic and an API-consistency critic. The performance critic was skipped, since the change is prose. The records are in `docs/reviews/`, under names ending in this brief's name. None of the reviewed files has changed on main since the merge [observed].
+How: one `/code-review` pass with one fact-check run (k=1), a security critic and an API-consistency critic. The performance critic was skipped, since the change is prose. The records are in `docs/reviews/`, under names ending in this brief's name. Of the files these commits changed, only `docs/roadmap.md` has changed on main since the merge [observed].
 
 ed887f00 also hand-edited `docs/decisions/log.md` and `docs/roadmap.md`, to record the owner's answers. Row 98 states Q-543, Q-544 and Q-545 correctly [observed]. c9669a5f added nothing of its own.
 
@@ -36,9 +36,10 @@ Severity is for a reader of this report; the rubric has the review's own tiers. 
 
 `workflows/branch-strategy.md:229-237` (step 1) and `:327-335` (step 7).
 
-- **What happens:** step 1 takes every open pull request as the work to integrate, and `gh pr list --state open` includes drafts [inferred from its help text; no network here]. Step 7 now leaves one open, and nothing says to skip or close it. The next refresh would merge the old integration branch whole. In a local reproduction, a file from a closed pull request came back with no conflict [observed].
-- **Why it matters:** step 4 says the old branch is "reference *only*". `workflows/pr-prep.md:105` sends sessions to the same step. Nothing tells a person who approves pull requests in batches not to merge this one into `main`.
+- **What happens:** step 1 takes every open pull request as the work to integrate, and `gh pr list --state open` includes drafts [inferred from its help text; not run, since this session has no GitHub login]. Step 7 now leaves one open, and nothing says to skip or close it. The next refresh would merge the old integration branch whole. In a local reproduction, a file from a closed pull request came back with no conflict [observed].
+- **Why it matters:** step 4 says the old branch is "reference *only*". `workflows/pr-prep.md:105` and `:500` send sessions to the same step. Nothing tells a person who approves pull requests in batches not to merge this one into `main`.
 - **Change line 237 to:** "Record the list, leaving out any `dev-refresh-*` PR: those are earlier refreshes, not work in flight. This is the set you are integrating."
+- **Change the start of line 397 to:** "Each PR head on the recorded list was merged in"
 - **Add to step 7:** "This PR is for reading only. Never merge it into `main`. Close it once `dev` is promoted, or when a later refresh replaces it."
 
 ### F3. Low: other lines of the same workflow don't mention the draft pull request
@@ -47,8 +48,8 @@ Severity is for a reader of this report; the rubric has the review's own tiers. 
 
 - **`:401`:** "The fresh branch was pushed as its own ref and opened as a draft PR, or the user approved the push without one; the shared `dev` was **not** force-pushed without explicit human approval"
 - **`:440`:** end with "push as new ref with a draft PR"
-- **`:356-357`:** "`dev-refresh-<YYYY-MM-DD>` and its draft PR stay up for review"
-- **`:358`:** "nothing more is pushed, and the draft PR stays open until you say"
+- **`:356-357`:** change only "stays up for review" to "and its draft PR stay up for review"
+- **`:358`:** change "nothing is pushed" to "nothing more is pushed, and the draft PR stays open until you say", and the same words where `:366` quotes them to "nothing more is pushed"
 
 ### F4. Low: the direct-answer rule leaves out row 12
 
@@ -58,9 +59,9 @@ Severity is for a reader of this report; the rubric has the review's own tiers. 
 
 ### F5. Low: "Opening a PR" doesn't say that only a draft goes without asking (older)
 
-`workflows/branch-strategy.md:94-99`: "push the feature branch and open a PR targeting main". Step 7 of the same file now states the limit, so silence here can read as permission. The global file still forbids it.
+`workflows/branch-strategy.md:94-99`, and the quick-reference row at `:434`: "push the feature branch and open a PR targeting main". Step 7 of the same file now states the limit, so silence here can read as permission. The global file still forbids it.
 
-- **Add:** "In /away mode, open it as a draft; any other PR or push needs asking first (Operating Modes). In /active mode, ask before either."
+- **Add:** "In /away mode, open it as a draft, and push ordinary updates to it while it stays one; any other PR or push needs asking first (Operating Modes). In /active mode, ask before either."
 
 ### F6. Low: pr-prep tells a session to push a rebased branch without saying it is a force-push (older)
 
@@ -77,12 +78,12 @@ Severity is for a reader of this report; the rubric has the review's own tiers. 
 
 ### F8. Low: two descriptions in the skill guide are loose (older)
 
-- `guides/skill-trigger-guide.md:5` says it covers "all skills"; it names 25 of 37. The global file now says "most of them", which is right. **Change to:** "This guide also covers most of the other skills; the workflow routers are in `guides/workflow-selection.md`."
-- `guides/skill-trigger-guide.md:126` says `code-simplifier` works for "reuse, quality and efficiency". Its own file says "clarity, consistency, and maintainability". **Change to** those three words.
+- `guides/skill-trigger-guide.md:5` says it covers "all skills"; it names 25 of 37. The global file now says "most of them", which is right. **Change to:** "This guide also covers most of the other skills; the workflow routers are in `guides/workflow-selection.md`." The guide's own check (`:189` and `:207`) still expects every skill to be named, so reword it to match.
+- `guides/skill-trigger-guide.md:126` says `code-simplifier` works for "reuse, quality and efficiency". Its own file says "clarity, consistency, and maintainability". The words are older, and 16608b6f reworked the line around them. **Change to** those three words.
 
 ### Noted, no change proposed
 
-- Three lines ask for approval to delete merged branches (`workflows/parallel-worktrees.md:62`, `workflows/branch-strategy.md:120` and `:436`), though the global file lets `git branch -d` of a merged branch go without asking. Older, and it errs on the safe side.
+- `workflows/parallel-worktrees.md:62` asks for approval to delete merged branches, though the global file lets `git branch -d` of a merged branch go without asking. Older, and it errs on the safe side. (`workflows/branch-strategy.md:120` and `:436` ask too, rightly: they also delete the remote branch.)
 - No text says whether a session may mark its own draft pull request ready while the owner is away. The old file didn't either.
 - `docs/audiences/owner.md:17-18` names the old section "Returning to /active" in its list of evidence read. That is a record of what was read then, not a pointer.
 
@@ -123,6 +124,7 @@ The other files that name a section or a rule:
 | `guides/workflow-selection.md`, `guides/skill-trigger-guide.md` | The decision tree, "Debugging defaults", "Skill routing", "Tooling discovery" | Yes |
 | `guides/owner-questions.md` | "Gloss every reference"; the stop-and-wait bar under "/away" | Yes |
 | `guides/skill-creation.md`, `guides/cross-project-setup.md`, `guides/debugging-examples.md` | The routing table, "Debugging defaults", "Workflow & Skill Activation", "Review Artifacts", "Shared Thoughts" | Yes; F7 is about a script path |
+| `guides/README.md`, `guides/pr-prep-quick-ref.md`, `patterns/requesting-user-input.md` | The debugging defaults; /away mode | Yes |
 | `hooks/batch-feedback-routing-reminder.sh`, `hooks/dd-routing-reminder.sh` | Row 2 and "Batch fan-out"; row 3 coming before brainstorming | Yes |
 | `scripts/build-loop.sh`, `scripts/questions.sh` | "Gloss every reference"; the installed script path | Yes |
 
@@ -181,12 +183,12 @@ Searched `docs/failure-patterns.md` for `dangling|gh-pr|branch-strategy|cross-re
 
 ## Choices made in this loop
 
-- No plan document: the brief is the plan, and its Paths line allows only this report. No choice had three or more viable options, so divergent design was not run.
+- No plan document: the brief is the plan, and its scope allows only this report, the brief's status line and the review records. No choice had three or more viable options, so divergent design was not run.
 - The critics ran although the fact-check had already found a blocking-tier item. The review skill allows skipping them then, because a later pass follows the fix. No fix follows here.
 
 ## Tests
 
-`scripts/confine-tests.sh --probe` exits 3: "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." So this relies on `scripts/run-tests.sh --all` with the three suites the brief names (94 tests, all pass) and `scripts/hermeticity-lint --root .` (pass).
+`scripts/confine-tests.sh --probe` exits 3: "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." So this relies on `scripts/run-tests.sh --all` with the three suites the brief names, run at d1f35fb1 (exit 0, 94 of 94 pass) and `scripts/hermeticity-lint --root .` (pass).
 
 ## Files read
 
@@ -212,7 +214,7 @@ Last verified: 2026-12-25
 
 ## For the dev cycle
 
-Nothing here is fixed. The install does not need to wait. Two pieces of work to brief, both needing the owner's approval to merge:
+Nothing here is fixed. The install does not need to wait, but it is what delivers the faulty step: the copy installed now has no `gh pr create` line. Two pieces of work to brief, both needing the owner's approval to merge:
 
 1. **Make the branch-strategy and pr-prep push steps match the push rule: F1, F2, F3, F5 and F6.** Files: `workflows/branch-strategy.md`, `workflows/pr-prep.md`, `guides/pr-prep-quick-ref.md`. The first two are on the never line. F1 and F2 are the reason to do it; the rest are one-line edits in the same files. Test: run the new `gh pr create` line in a throwaway repo with standard input closed, and see it get past the title and body check. F7 and F8 (`guides/cross-project-setup.md`, `guides/skill-trigger-guide.md`) are three wording fixes that can ride along, or go alone in a brief that merges itself.
 2. **Add row 12 to the direct-answer sentence: F4.** One word in `global-instructions/CLAUDE.md`. It is not worth its own merge question; put it in the next change to that file.
