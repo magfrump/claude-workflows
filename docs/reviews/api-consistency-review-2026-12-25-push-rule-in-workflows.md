@@ -1,154 +1,81 @@
-# API Consistency Review: docs/push-rule-in-workflows
+Commit: 06464e1f
 
-Commit: 8f652e9f
+# API Consistency Review: docs/push-rule-in-workflows (confirming pass)
 
-**Scope:** `git diff main...HEAD`, one commit, workflow and guide text
+**Scope:** `git diff main...HEAD`, full branch. `workflows/branch-strategy.md` was read from line 60 to the end. The push/PR passages of `workflows/pr-prep.md` and all of `guides/pr-prep-quick-ref.md` were also read.
 **Date:** 2026-12-25
-**Based on:** `fc-findings.md` (24 claims, no escalations)
-
-Result: 0 Breaking, 1 Inconsistent, 4 Minor, 1 Informational. All are wording fixes in lines this branch touches or their direct summaries. None adds a step or approval beyond the owner's rule.
+**Based on:** `fc-findings.md` (three merged fact-check replicates)
 
 ### Baseline Conventions
-- **The contract** is `global-instructions/CLAUDE.md:103`: "open draft PRs (this includes pushing the feature branch you made for one, and later ordinary pushes to it while the PR is a draft; a force-push still needs approval, even after a rebase; ask before any other push)". `/active` asks before every push and PR.
-- **How workflows refer to it:** a short restatement plus "(Operating Modes)". Summaries use "/active: ask first".
-- **Structure:** each procedure has steps, then a "Done when..." list, then quick-reference rows. Each layer should say the same thing as the step.
+
+- The rule lives in one place, "Operating Modes" in `global-instructions/CLAUDE.md`. Workflows restate it briefly and name it in brackets.
+- A step's facts are repeated in its "Done when" items and quick-reference rows, so all of these must change together.
+- Quick-reference rows are shorter than the step, but may not say something different.
+- Gated operations say "in either mode" or an equivalent.
 
 ### Name-Pattern Audit
-The diff introduces no new command, flag, file or heading name. Two new labels were checked:
+
+The diff adds no command, flag, file or heading names. Two literals come closest:
 
 | New name | Category | Closest existing | Precedent path | Verdict |
 |---|---|---|---|---|
-| "the recorded list" / "recorded PR head" | term | "Record the list" | `workflows/branch-strategy.md:239` | Consistent across `:255`, `:411`, `:454` |
-| `NOT in guide:` | output label | `MISSING from guide:` (replaced) | `guides/skill-trigger-guide.md:193` | Consistent. Nothing outside `docs/` still uses the old label (searched). |
+| `^dev-refresh-[0-9]` | filter pattern | `dev-refresh-<YYYY-MM-DD>`, `dev-refresh-<date>` | `workflows/branch-strategy.md:251`, `:338`, `:457` | Consistent: matches the name step 2 creates |
+| `NOT in guide: <name>` | check output | `MISSING from guide:` (replaced), `REFERENCED but not in skills/:` | `guides/skill-trigger-guide.md` "Health-Check Validation" | Consistent: a search of `scripts`, `test`, `hooks`, `skills`, `workflows` and `guides` found no reader of the old string |
 
 ### Findings
 
-#### 1. pr-prep's push sentence drops the "while it is a draft" limit
-
-**Severity:** Inconsistent
-**Location:** `workflows/pr-prep.md:28`
-**Move:** 7 (asymmetry), 3 (consumer contract)
-**Confidence:** High on the mismatch, Medium on impact
-**Legibility-target:** for-author
-
-Evidence:
-- `workflows/pr-prep.md:28`: "in /away mode, only a draft PR and ordinary pushes to it go without asking."
-- `workflows/branch-strategy.md:94-96`: "only a draft PR, and ordinary pushes to it while it stays one, go without asking"
-
-The two new sentences state the same rule at different strengths. It matters more in pr-prep, because step 6c (`:440`) is where the draft stops being one: "marking the draft PR ready for review". A session that then pushes a fix for reviewer feedback has permission under line 28, but not under the rule.
-
-**Recommendation:** replace the last clause with: "in /away mode, only a draft PR, and ordinary pushes to it while it stays one, go without asking."
-
-#### 2. Summaries still say "all open PRs" after step 1 began excluding some
+#### 1. The "Done when" item has no branch for a draft PR that could not be created
 
 **Severity:** Minor
-**Location:** `workflows/branch-strategy.md:231`, `:409`; `workflows/pr-prep.md:105`
-**Move:** 3 (documentation drift)
-**Confidence:** High
-**Legibility-target:** for-author
-
-Evidence:
-- `:231`: "**1. Enumerate all open PRs.**"
-- `:239`: "The filter leaves out the draft PRs that earlier refreshes opened"
-- `:409`: "- [ ] All open PRs were enumerated from `gh pr list` (not from the local branch list)"
-- `workflows/pr-prep.md:105`: "It enumerates every open PR (not your local branch list)"
-
-The "Done when" item is the one that matters. A session checking itself against `:409` cannot honestly tick it when an old refresh PR is open, and might put that PR back. The other mentions (`:196`, `:201`, `guides/workflow-selection.md:133`) describe the purpose and can stay.
-
-**Recommendation:**
-- `:409`: "All open PRs, except earlier refreshes' own (`dev-refresh-*`), were enumerated from `gh pr list` (not from the local branch list)"
-- `:231`: "**1. Enumerate all open PRs, except earlier refreshes' own.**"
-- `workflows/pr-prep.md:105`: "It enumerates every open PR except earlier refreshes' own (not your local branch list)"
-
-#### 3. Step 7 asks for a report about a PR that step 1 hides
-
-**Severity:** Minor
-**Location:** `workflows/branch-strategy.md:239-240`, `:346-348`
-**Move:** 7 (asymmetry)
+**Location:** `workflows/branch-strategy.md:418`, against `:344-346`
+**Move:** 7 (asymmetry between a step and its completion check)
 **Confidence:** Medium
 **Legibility-target:** for-author
 
-Evidence:
-- `:346-347`: "Once the refresh is promoted to `dev`, or a later refresh replaces it, tell the user it can be closed."
-- `:236`: `select(.headRefName | startswith("dev-refresh-") | not)`
+Evidence, step 7 (`:344-346`):
+> If the
+> draft PR can't be created, the branch is on the remote without one, so tell the user, and ask before
+> pushing to it again.
 
-In the "later refresh replaces it" case, the later session has to do the telling. Its only PR listing has filtered that PR out, and step 7 speaks of "This PR", meaning the new one. The old draft is likely to stay open unmentioned.
+Evidence, "Done when" (`:418`):
+> - [ ] The fresh branch was pushed as its own ref and opened as a draft PR, or the user approved the push without one; the shared `dev` was **not** force-pushed without explicit human approval
 
-**Recommendation:** in step 7, replace "Once the refresh is promoted to `dev`, or a later refresh replaces it, tell the user it can be closed." with: "Once the refresh is promoted to `dev`, tell the user it can be closed. If an earlier refresh's draft PR is still open (`gh pr list --state open` shows its `dev-refresh-` head), tell the user that one can be closed too." This is a report, not an approval, so brief criterion 5 holds.
+The step allows a third outcome. In /away mode, the push went out for a draft PR, `gh pr create` failed, and the user was told. The first push needed no approval, and the step asks only before the *next* push. Neither half of the item is then true. A session working from the checklist would either leave it unticked or ask for approval of a push already made. The owner's rule does not require that approval, and brief criterion 5 forbids adding one. The impact is small, because the user has been told either way.
 
-#### 4. The sample approval prompt assumes a draft PR that "Done when" makes optional
-
-**Severity:** Minor
-**Location:** `workflows/branch-strategy.md:369-372` against `:415`
-**Move:** 7 (asymmetry)
-**Confidence:** High on the mismatch, Low on frequency
-**Legibility-target:** for-author
-
-Evidence:
-- `:369-372`: "`dev-refresh-<YYYY-MM-DD>` and its draft PR stay up for review" and "the draft PR stays open until you say."
-- `:415`: "opened as a draft PR, or the user approved the push without one"
-
-On the approved no-PR path, or when `gh pr create` failed (`:342-344`), a session copying the prompt tells the user about a PR that doesn't exist. The rest of the prompt and the paragraph quoting it (`:380`, "nothing more is pushed") agree.
-
-**Recommendation:** after "A conforming prompt" at `:360`, add "(if there is no draft PR, leave out the words about it)" before the colon.
-
-#### 5. branch-strategy's rebase paths don't mention the force-push limit
-
-**Severity:** Minor
-**Location:** `workflows/branch-strategy.md:432` (changed line), leading to `:94-100`
-**Move:** 7 (asymmetry)
-**Confidence:** Medium
-**Legibility-target:** for-author
-
-Evidence:
-- `:432`: "Rebase onto main and either merge into dev or open the PR now (as in [Opening a PR](#opening-a-pr))."
-- "Opening a PR" gives only `git push -u origin feat/my-feature`.
-- Its siblings now state the limit: `workflows/pr-prep.md:314` ("that is a force-push, which needs the user's approval in either mode") and `guides/pr-prep-quick-ref.md:65`.
-
-A branch over 7 days old may already be pushed. After the rebase, the plain push is rejected and the obvious next move is a force-push. The word "ordinary" at `:95` is the only hint, and the global rule still covers the case, hence Minor.
-
-**Recommendation:** in "Opening a PR", change "(Operating Modes). In /active mode, ask before either." to "(Operating Modes). A force-push, for example after rebasing a branch you already pushed, needs approval in either mode. In /active mode, ask before any of these."
-
-#### 6. The filter is wider than the sentence describing it
-
-**Severity:** Informational
-**Location:** `workflows/branch-strategy.md:236`, `:239`
-**Move:** 3 (consumer contract)
-**Confidence:** High (run with `jq`)
-**Legibility-target:** for-author
-
-On sample input with heads `dev-refresh-2026-12-01`, `dev-refresh-docs` and `feat/a`, the current filter printed only `feat/a`. An ordinary PR from `dev-refresh-docs` would be dropped silently. Step 2 fixes the name as `dev-refresh-<YYYY-MM-DD>`, so the filter can require a digit.
-
-**Recommendation:** optional. Use `select(.headRefName | test("^dev-refresh-[0-9]") | not)`. On the same input it kept `dev-refresh-docs` and `feat/a` and dropped the dated one.
-
-### Considered and not filed
-- **`guides/parallel-sessions.md:85` has no /active note.** The section addresses the human ("when you wake up"), so the rule for sessions doesn't apply to it.
-- **`workflows/pr-prep.md` steps 2 and 5a don't repeat "/active: ask first".** Line 28 covers the whole GitHub path.
-- **The refresh row at `workflows/branch-strategy.md:454` has no approval note, unlike the "Open PR" row at `:448`.** It summarises a gated multi-step procedure that step 7 covers.
+**Recommendation:** replace the first clause with: "The fresh branch was pushed as its own ref and opened as a draft PR, or the user approved the push without one, or the draft PR could not be created and the user was told;". This adds no step or stop.
 
 ### What Looks Good
-- "Recorded list" is used the same way in step 3, "Done when" and the quick-reference row.
-- `workflows/branch-strategy.md:448`, `guides/pr-prep-quick-ref.md:16` and `:65` use the same "/active: ask first" form and match their steps.
-- The `:380` paragraph was updated with the prompt text it quotes.
-- The `guides/skill-trigger-guide.md` code comment, output label and closing sentence agree. They also match `global-instructions/CLAUDE.md:51`, "compares most of them".
-- Row 455 names the exclusion and points to the step that holds the filter.
+
+All items here are for-orchestrator-synthesis.
+
+- **Strength of the rule.** These places agree with one another and with the rule:
+  - `workflows/branch-strategy.md:94-97`: "only a draft PR, and ordinary pushes to it while it stays one, go without asking"
+  - `workflows/pr-prep.md:28`: "only a draft PR, and ordinary pushes to it while it stays one, go without asking"
+  - `workflows/branch-strategy.md:451`: a shorter form that does not loosen it
+  - `guides/pr-prep-quick-ref.md:16`: "(/active: ask first)", which is enough because the line is only about a draft PR
+- **Force-push.** `branch-strategy.md:96-97`, `pr-prep.md:314` and `pr-prep-quick-ref.md:65` all require approval in either mode.
+- **Enumeration.** Step 1, step 3, the "Done when" items (`:412`, `:414`), the rows at `:457` and `:458`, and `pr-prep.md:105` agree on the reduced set. I ran the filter on sample JSON. It dropped `dev-refresh-2026-12-18` and kept `feat/dev-refresh-x` and `dev-refresh-docs`.
+- **Sample prompt.** Its "nothing more is pushed" matches the paragraph that quotes it (`:383`). No stale "nothing is pushed" remains in this workflow. The lead-in covers a refresh with no draft PR.
+- **Links.** The stale-branch "Action" outcome links to `#opening-a-pr`, which now covers the force-push that its rebase can cause.
+- **Skill guide.** The first check lists 12 names, as the research doc says. The guide's new comment and closing sentence both describe that output as expected.
+
+Seen and not filed:
+- The "all open PRs" purpose statements (`branch-strategy.md:197`, `:202`, `:221`; `guides/workflow-selection.md:133`) describe the aim, and step 1 governs what a session does.
+- `guides/parallel-sessions.md:85` does not mention modes, but it does not contradict the rule.
+- The stale "Same meaning, shorter" row in the research doc is already in the fact-check results.
 
 ### Summary Table
 
 | # | Finding | Severity | Location | Confidence |
 |---|---|---|---|---|
-| 1 | "While it is a draft" missing in pr-prep | Inconsistent | `workflows/pr-prep.md:28` | High / Medium impact |
-| 2 | "All open PRs" summaries lag the filter | Minor | `workflows/branch-strategy.md:231`, `:409`; `workflows/pr-prep.md:105` | High |
-| 3 | Step 7 reports on a PR step 1 hides | Minor | `workflows/branch-strategy.md:239`, `:346` | Medium |
-| 4 | Sample prompt assumes a draft PR | Minor | `workflows/branch-strategy.md:369-372` | High / Low frequency |
-| 5 | Rebase path silent on force-push | Minor | `workflows/branch-strategy.md:432`, `:94` | Medium |
-| 6 | Filter wider than its description | Informational | `workflows/branch-strategy.md:236` | High |
+| 1 | "Done when" has no branch for a draft PR that could not be created | Minor | `workflows/branch-strategy.md:418` | Medium |
 
 ### Overall Assessment
-The change is consistent with the owner's rule and with the repo's step, "Done when" and quick-reference structure. Finding 1 is the one to fix before landing, because it is the only place where the new text permits a push the rule doesn't. Findings 2 to 5 are leftovers from the new filter and the optional draft PR, each fixable in place with a sentence or less.
+
+The changed text is consistent with the owner's rule, and the steps, summaries and quick references agree with one another. The first pass's consistency fixes (A1, A2, C1 to C4) are present in the text. The one new finding is a missing case in a checklist item, fixable in one clause. It does not lead a session to push anything it should not. Nothing here breaks an existing reader of these workflows.
 
 ## Goal-Alignment Note
 - Success criterion (restated verbatim): every claim or finding is checked against the actual text or by execution, with verbatim evidence and `path:line`, in the format your skill file sets.
-- Answered: yes. The filter was run with `jq`; the other findings were checked by reading the enclosing sections.
-- Out of scope: the rule's own wording, and the `gh pr list` default of 30 that the research doc already records
+- Answered: yes, one Minor finding with evidence and replacement words
+- Out of scope: the rule itself, rubric row A6, the override-log rows, and record-only wording already in the fact-check results
 - Escalate: nothing

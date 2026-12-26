@@ -14,18 +14,19 @@ The post-hoc review lists F1 to F8 with draft replacement words. This is what ea
 | Finding | Result | Where it differs from the review's draft words, and why |
 |---|---|---|
 | F1, `gh pr create` without title or body | Fixed | The command is the same. The sentence after it says to ask before pushing again, which is what the rule already requires, in place of "push nothing more" |
-| F2, a refresh picks up the last refresh's pull request | Fixed | The exclusion is a filter in step 1's `--jq`, on a head named `dev-refresh-` and a digit, so nobody has to remember it. "Ask the user whether to close it" became "tell the user it can be closed": asking would be an approval the rule does not have (criterion 5) |
+| F2, a refresh picks up the last refresh's pull request | Fixed | The exclusion is a filter in step 1's `--jq`, on a head named `dev-refresh-` and a year, so nobody has to remember it. "Ask the user whether to close it" became "tell the user it can be closed": asking would be an approval the rule does not have (criterion 5) |
 | F3, summaries that describe a push alone | Fixed | As drafted |
 | F4, row 12 missing from the direct-answer sentence | Fixed | As drafted; the file is under its 15,000-byte limit |
-| F5, "Opening a PR" silent on the limit | Fixed | Same meaning, shorter |
+| F5, "Opening a PR" silent on the limit | Fixed | Same meaning, plus a sentence on the force-push after a rebase |
 | F6, a push after a rebase | Fixed | The /active half moved to one sentence in pr-prep's "GitHub PR" path, which covers steps 2, 5a and 6 too. The local-merge path already had such a sentence |
 | F7, wrong script path in the setup guide | Fixed | As drafted |
 | F8, two loose descriptions in the skill guide | Fixed | The guide's own check now lists the skills left out, for a person to read, since 12 are |
 
-Two places outside those findings turned up in the search below and were changed. (The step 2 line of `guides/pr-prep-quick-ref.md` and the "List open PRs" row of the branch-strategy quick reference also changed, as part of F6 and F2.)
+Some lines that the review did not name also changed, to keep summaries in step with F2 and F6. Three places outside the findings were changed too: two turned up in the search below, and the code review found the third.
 
 - `workflows/branch-strategy.md`, stale-branch triage: "open the PR now" now links to "Opening a PR", which has the limit.
 - `guides/parallel-sessions.md`, handoff across time zones: "push all branches, open draft PRs" now says to push each finished branch and open a draft PR for it. The old words also covered branches with no pull request.
+- `workflows/branch-strategy.md`, the "Promote now" option of the sample prompt: its command pushed the session's local `dev`, not the refresh branch the user was approving. Run in a throwaway repository, it changed nothing, or published an unreviewed local commit. It now names the refresh branch.
 
 ## The search (criterion 3)
 
@@ -80,6 +81,7 @@ The two commands were cut out of the workflow file and run in a throwaway reposi
 | `gh pr create`, real gh 2.23.0, fake token, unresolvable host | exit 1, "must provide `--title` and `--body`" | gets past that check, then "error connecting to github.invalid" |
 | `gh pr create`, strict stub | exit 1 | exit 0, title and body arrive as one argument each |
 | `gh pr list` filter, stub that feeds the filter to `jq` | lists the old `dev-refresh-…` pull request | leaves it out and keeps `feat/dev-refresh-x`; a title with backticks and `$(…)` is printed, not run |
+| "Promote now" push, from the refresh branch to a local bare remote | "Everything up-to-date" and `dev` unchanged; with an unpushed commit on local `dev`, that commit is published | the remote `dev` is the refresh branch's tip in both cases |
 
 ## Files read
 

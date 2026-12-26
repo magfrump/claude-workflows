@@ -93,8 +93,8 @@ If a feature branch has conflicts with dev, resolve them during the merge into d
 ### Opening a PR
 When ready for review, push the feature branch and open a PR targeting main. In /away mode, open it
 as a draft: only a draft PR, and ordinary pushes to it while it stays one, go without asking
-(Operating Modes). In /active mode, ask before either. If you rebased a branch you had already
-pushed, the push is a force-push, which needs approval in either mode.
+(Operating Modes). In /active mode, ask before either. If a rebase rewrote commits you had
+already pushed, the push is a force-push, which needs approval in either mode.
 
 ```bash
 git checkout feat/my-feature
@@ -235,7 +235,7 @@ never fetched, renamed).
 
 ```bash
 gh pr list --state open --json number,headRefName,baseRefName,title \
-  --jq '.[] | select(.headRefName | test("^dev-refresh-[0-9]") | not) | "\(.number)\t\(.headRefName)\t\(.title)"'
+  --jq '.[] | select(.headRefName | test("^dev-refresh-[0-9]{4}-") | not) | "\(.number)\t\(.headRefName)\t\(.title)"'
 ```
 
 Record the list. This is the set you are integrating. The filter leaves out the draft PRs that earlier
@@ -367,8 +367,9 @@ action cannot be cleanly undone, its **error-recoverability** content is load-be
 > `docs/working/integration-conflicts.md`. Promoting it means force-pushing
 > over the shared `dev`, which moves the branch every teammate has checked out and discards the
 > resolution currently on `dev`. Pick one:
->   - **Promote now (force-push `dev`)** → I run `git push --force-with-lease origin dev` pointing
->     `dev` at the refresh; the old `dev` tip leaves the shared ref.
+>   - **Promote now (force-push `dev`)** → I run
+>     `git push --force-with-lease origin dev-refresh-<YYYY-MM-DD>:dev`, pointing `dev` at the refresh; the
+>     old `dev` tip leaves the shared ref.
 >   - **Keep as a separate ref** → nothing is force-pushed; `dev-refresh-<YYYY-MM-DD>`
 >     and its draft PR stay up for review and the team's `dev` is left untouched.
 >   - **Abort — something's off** → tell me what to change; nothing more is pushed, and
@@ -415,7 +416,7 @@ Each rule below exists because the naive version of this procedure has burned so
 - [ ] Before resolving each conflict, `docs/working/integration-conflicts.md` was grepped for the path's prior rationale; after resolving, a new entry (path, resolution, why, staleness signal, origin) was appended (creating the file if absent)
 - [ ] PRs absent from the previous integration branch were folded in and resolved from first principles (their rationale entries marked `origin: first-principles`)
 - [ ] Build, lint, and tests pass on the fresh branch
-- [ ] The fresh branch was pushed as its own ref and opened as a draft PR, or the user approved the push without one; the shared `dev` was **not** force-pushed without explicit human approval
+- [ ] The fresh branch was pushed as its own ref and opened as a draft PR, or the user approved the push without one or was told the PR could not be created; the shared `dev` was **not** force-pushed without explicit human approval
 - [ ] If promotion over the shared `dev` was requested, the approval prompt satisfied the [requesting-user-input checklist](../patterns/requesting-user-input.md#the-checklist) — it named the available actions (signifier), stated what force-pushing `dev` would change (conceptual model), and made the irreversibility load-bearing: that the force-push cannot be cleanly undone and how to capture a recovery point first (error recoverability), and restated which PRs the refresh integrates on top of which `main` (context continuity)
 
 ## Stale-branch triage (advisory)
