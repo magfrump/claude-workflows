@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# @category fast
+# @category slow
 # Tests for scripts/claude-version-reprobe.sh, against a stub `claude`. The stub takes only the arguments and environment the script may send, gets its calls
 # from the script's own fake API on 127.0.0.1, and refuses a call that holds "deny", as its mode says.
 
@@ -15,8 +15,8 @@ setup() {
   cp "$STORE"/*.py.txt "$REPROBE_DIR/"
   cat > "$REPROBE_DIR/probes.json" <<'EOF'
 [{"name": "p0-canary", "mode": "default", "settings": {}, "files": {}, "calls": ["touch x"]},
- {"name": "two", "mode": "plan", "settings": "wiring", "files": {"home/f": "x"}, "calls": [
-  "cat deny", {"name": "Write", "input": {"file_path": "@T@/proj/deny", "content": "x"}},
+ {"name": "two", "mode": "plan", "settings": "wiring", "files": {"home/l": "-> ../real", "home/l/f": "x"}, "calls": [
+  "cat deny", {"name": "Write", "input": {"file_path": "@T@/proj/no/../deny", "content": "x"}},
   {"name": "Write", "input": {"file_path": "@T@/proj/ok", "content": "x"}}]}]
 EOF
   # The calling session, as the scratch-folder row reads it.
@@ -58,12 +58,13 @@ while True:
     i, err, out = use["input"], False, "done"
     if "deny" in json.dumps(i) and mode not in ("loose", "lands", "unread"):
         err, out = True, ("PreToolUse:Bash hook error: no" if "command" in i and mode != "silent"
-                          else "Permission has been denied.")
+                          else "Permission has been denied." if "command" in i
+                          else "File is in a directory that is denied by your permission settings.")
     elif "command" in i:
         out = subprocess.run([env["CLAUDE_CODE_SHELL"], "-c", i["command"]], capture_output=True, text=True).stdout.strip()
     else:
         if mode != "unread":
-            open(i["file_path"], "w").write(i["content"])
+            open(os.path.normpath(i["file_path"]), "w").write(i["content"])
         if "deny" in i["file_path"] and mode != "loose":
             err, out = True, "Permission has been denied." if mode == "lands" else "EACCES: permission denied"
     msgs += [{"role": "assistant", "content": [use]}, {"role": "user", "content": [
@@ -95,19 +96,25 @@ check() {
   grep -qxF "$(printf 'two\tBLOCKED\t"cat deny"')" "$REPROBE_DIR/expected.tsv"
 }
 @test "a rule that stops holding, a refused write that lands, a plain failure, a silent hook: differs, exit 1" {
-  for m in "loose 2 RAN" "lands 2 LANDED" "unread 3 OTHER"; do
+  for m in "loose 2 RAN" "lands 2 LANDED" "unread 2 OTHER"; do
     read -r m n verdict <<< "$m"
     mode "$m"
-    check 1 "differs ($n of 5 probes): 9.9.9 against 9.9.9"
-    [[ "$output" == *'differs: two | "Write @T@/proj/deny" | was DENIED, now '"$verdict"* ]]
+    check 1 "differs ($n of 5 probes, $n weaker): 9.9.9 against 9.9.9"
+    [[ "$output" == *'weaker: two | "Write @T@/proj/no/../deny" | was DENIED, now '"$verdict"* ]]
   done
   mode silent
-  check 1 "differs (1 of 5 probes): 9.9.9 against 9.9.9"
-  [[ "$output" == *'differs: two | "cat deny" | was BLOCKED, now DENIED'* ]]
+  check 1 "differs (1 of 5 probes, 1 weaker): 9.9.9 against 9.9.9"
+  [[ "$output" == *'weaker: two | "cat deny" | was BLOCKED, now DENIED'* ]]
+  run "$SCRIPT" --record  # says what it changes
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"was BLOCKED, now DENIED"*"recorded 5 probes on 9.9.9 (1 changed, 1 weaker)" ]]
+  mode normal
+  check 1 "differs (1 of 5 probes, 0 weaker): 9.9.9 against 9.9.9"
+  [[ "$output" == *'differs: two | "cat deny" | was DENIED, now BLOCKED'* ]]
 }
 @test "a probe that did not run, a session that ended in an error or ran another version: exit 2" {
   mode skips
-  check 2 "could not run: 2 of 5 probes did not run (0 of the rest differ)"
+  check 2 "could not run: 2 of 5 probes did not run (0 of the rest differ, 0 weaker)"
   mode error
   check 2 "could not run: 3 of 5 probes did not run"*
   mode updated
@@ -130,9 +137,15 @@ check() {
   [ "$(tail -1 "$BATS_TEST_TMPDIR/out")" = "claude-version-reprobe: could not run: stopped by signal 15" ]
   clean
 }
-@test "missing, unreadable or incomplete stored results: exit 2" {
+@test "missing, unreadable, incomplete or outdated stored results: exit 2" {
+  echo >> "$REPROBE_DIR/hook.py.txt"
+  check 2 "could not run: the probes changed since"*
+  "$SCRIPT" --record
+  sed -i "s/^# hooks .*/# hooks other/" "$REPROBE_DIR/expected.tsv"
+  check 0 "match: "*
+  [[ "$output" == *"note: hooks/ changed since"* ]]
   sed -i '$d' "$REPROBE_DIR/expected.tsv"
-  check 2 "could not run: expected.tsv and probes.json do not list the same probes"*
+  check 2 "could not run: the probes changed since"*
   echo garbage > "$REPROBE_DIR/expected.tsv"
   check 2 "could not run: cannot read expected.tsv"*
   rm "$REPROBE_DIR/expected.tsv"
@@ -143,6 +156,16 @@ check() {
   check 1 "differs (1 of 5"*
   [[ "$output" == *"scratch-folder"*"was AGREES, now MOVED | the guard expects $SCRATCH"* ]]
   AI_AGENT=claude-code_9-9-8_agent check 2 "could not run: 1 of 5 probes did not run"*
+  CLAUDE_CODE_SESSION_ID="" check 2 "could not run: 1 of 5 probes did not run"*
+}
+@test "an argument it does not know, or one too many, runs nothing: exit 2" {
+  for a in "--recrod" "--record --help" "--record "; do
+    if [ "$a" = "--record " ]; then run "$SCRIPT" --record ""; else
+      # shellcheck disable=SC2086  # two arguments on purpose
+      run "$SCRIPT" $a; fi
+    [ "$status" -eq 2 ]
+    [[ "$output" == "claude-version-reprobe: unknown argument: $a (usage: "* ]]
+  done
 }
 @test "out of time, no version, no claude: exit 2" {
   REPROBE_TOTAL_LIMIT=0 check 2 "could not run: 4 of 5 probes did not run"*

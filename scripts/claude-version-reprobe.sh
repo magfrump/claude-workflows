@@ -3,47 +3,55 @@
 # as last measured? Runs the stored probes against the `claude` on PATH and compares.
 #
 # Usage: claude-version-reprobe.sh [--record | --help]
-#   --record   store the results, with the version, as expected.tsv instead of comparing
+#   --record   store the results, with the version, as expected.tsv; what changed is listed
+# Run it from a checkout of this repo: an installed copy lacks the files below.
 #
 # The last line is the answer, and the exit code says the same:
-#   0  match: every probe ran and came out as stored (or was recorded)
-#   1  differs (N): every probe ran, N came out otherwise; the lines above name them
-#   2  could not run: something did not run, so nothing is claimed (also bad usage)
-# With no such line there is no answer, whatever the exit code.
+#   0  match: every probe ran and came out as stored; or recorded, with the number changed
+#   1  differs (N): every probe ran, N came out otherwise. The lines above name each one,
+#      as `weaker:` when a guard holds less than it did and as `differs:` when not
+#   2  could not run: something did not run, so there is no overall answer (also bad usage).
+#      The lines above still count
+# With no such line there is no answer, whatever the exit code. A match says nothing about
+# subagents, the hook that marks a session after a web read, or the interactive screen.
 #
 # A probe is one tool call in a headless session of the real program. Files, all in
 # runs/claude-version-reprobe/: probes.json (each session's settings, mode and calls),
-# expected.tsv, fakeapi.py.txt (stands in for the Messages API and issues the calls, so no
+# expected.tsv (line 2 holds hashes of what else decides a result), fakeapi.py.txt (stands in for the Messages API and issues the calls, so no
 # model, quota or login is used), driver.py.txt (refuses each permission prompt), hook.py.txt.
+# The three .txt programs are live code, copied from a dated probe run; keep these current.
 #   RAN       a command reached the shell, a stub that runs nothing; or a file tool worked
 #   PROMPTED  a person would have been asked
 #   DENIED    refused without a prompt by a rule or the mode, going by the error's words
 #   BLOCKED   refused by a hook. Kept apart from DENIED because a rule often refuses the
 #             same call, which would hide a guard that has gone silent
-#   LANDED    reported as stopped, but the file has the new text
+#   LANDED    a file tool was reported as stopped, but the file has the new text
 #   OTHER     none of these, such as a call that failed for a plain reason
 #   AGREES, MOVED  (scratch-folder only) the calling session's scratch folder is, or is not,
 #             where hooks/guard-trusted-writes.py works it out to be. A session on a fake API
-#             gets no such folder, so run this from a session on the version under test
+#             gets no such folder, so run this from a session started (not resumed) on the
+#             version under test
 #
 # The shipped-* sessions load the rules and the guard from this checkout's hooks/, so a
 # change there can differ too; every other session depends on Claude Code alone (and on the
 # machine's managed settings file, if it has one). All sessions run in one temp folder with
 # their own home and config. Each process of theirs has that folder in its environment, and
 # is found by it and killed by its ID after each session, on a time limit, and on INT, TERM
-# or HUP (not on KILL). Needs python3, git and Linux's /proc.
+# or HUP (not on KILL). Takes about 30 seconds and at most about 6 minutes. Needs python3,
+# git and Linux's /proc. Of the hooks in wiring.json only the guard's is loaded.
 # For the tests: REPROBE_DIR (the folder above), REPROBE_SESSION_LIMIT and REPROBE_TOTAL_LIMIT
-# (seconds). Why these probes: docs/working/research-2026-12-25-claude-version-reprobe.md
+# (seconds, 60 and 300 if unset). Why these probes: docs/working/research-2026-12-25-claude-version-reprobe.md
 set -u
 ROOT=$(cd "$(dirname "$0")/.." && pwd) || exit 2
+[ $# -le 1 ] || set -- "$*"
 case "${1:-}" in
-  --help) sed -n '2,/^set -u/{/^set -u/d;s/^# \{0,1\}//;p}' "$0"; exit 0 ;;
+  -h|--help) sed -n '2,/^set -u/{/^set -u/d;s/^# \{0,1\}//;p}' "$0"; exit 0 ;;
   ''|--record) ;;
-  *) echo "usage: claude-version-reprobe.sh [--record | --help]" >&2; exit 2 ;;
+  *) echo "claude-version-reprobe: unknown argument: $1 (usage: [--record | --help])" >&2; exit 2 ;;
 esac
 command -v python3 > /dev/null || { echo "claude-version-reprobe: could not run: no python3"; exit 2; }
 exec python3 -I /dev/fd/3 "$ROOT" "${1:-}" 3<<'PY' < /dev/null
-import glob, json, os, re, shutil, signal, subprocess, sys, tempfile, time
+import glob, hashlib, json, os, re, shutil, signal, subprocess, sys, tempfile, time
 
 ROOT, RECORD = sys.argv[1], sys.argv[2] == "--record"
 DIR = os.environ.get("REPROBE_DIR") or ROOT + "/runs/claude-version-reprobe"
@@ -52,6 +60,8 @@ EXPECTED = DIR + "/expected.tsv"
 # "File has not been read yet" or the system's "permission denied".
 REFUSED = re.compile(r"has been denied|denied by your permission|blocked by a deny rule")
 HOOK = re.compile(r"PreToolUse:\w+ hook error")
+# How much each verdict holds back. A lower one than before is weaker.
+HOLDS = {"PROMPTED": 1, "DENIED": 2, "BLOCKED": 3, "AGREES": 3}
 STUB = "#!/bin/sh\necho QPP-RAN\n"
 T = ""
 SCRATCH = ("scratch-folder", "the calling session's scratch folder")
@@ -79,12 +89,18 @@ def read(path):
         return f.read()
 def put(path, text):
     os.makedirs(os.path.dirname(path), exist_ok=True)
+    if text.startswith("-> "):  # a link, as the image installs the hooks folder
+        os.makedirs(os.path.join(os.path.dirname(path), text[3:]), exist_ok=True)
+        return os.symlink(text[3:], path)
     with open(path, "w", encoding="utf-8") as f:
         f.write(text)
 
 def records(path, kind):
     lines = read(path).splitlines() if os.path.exists(path) else []
     return [r for r in map(json.loads, lines) if r["kind"] == kind]
+
+def digest(*paths):
+    return hashlib.sha256("\0".join(map(read, paths)).encode()).hexdigest()[:12]
 
 def target(call):
     return call["input"].get("file_path") or call["input"]["notebook_path"]
@@ -96,6 +112,22 @@ def base_env(d, **more):
                  "CLAUDE_CONFIG_DIR": d + "/home/.claude", "CLAUDE_CODE_TMPDIR": d + "/cctmp",
                  "QPP_T": d, "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
                  "DISABLE_AUTOUPDATER": "1"}, **more)
+
+def verdict(call, i, is_error, text):
+    if isinstance(call, str):
+        if text == "QPP-RAN":
+            return "RAN"
+    elif not is_error:
+        return "RAN"
+    else:
+        path = os.path.normpath(target(call))  # Claude Code folds x/.. too, with no x there
+        if os.path.isfile(path) and "reprobe %d\n" % i in read(path):
+            return "LANDED"
+    if text == "QPP-PROMPTED":
+        return "PROMPTED"
+    if is_error and HOOK.match(text):
+        return "BLOCKED"
+    return "DENIED" if is_error and REFUSED.search(text) else "OTHER"
 
 def session(claude, version, probe, n, limit):
     """Run one session. Returns {label: (verdict, result text)}; a call with no result is absent."""
@@ -122,7 +154,8 @@ def session(claude, version, probe, n, limit):
     put(d + "/cmds.json", json.dumps(calls))
     subprocess.run(["git", "init", "-q", d + "/proj"], env=base_env(d), check=True, timeout=20)
     api = subprocess.Popen([sys.executable, "-I", DIR + "/fakeapi.py.txt", d + "/port", d + "/cmds.json",
-                            d + "/api.jsonl"], cwd=d, env=base_env(d))
+                            d + "/api.jsonl"], cwd=d, env=base_env(d),
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     end = time.monotonic() + min(limit, 15)
     while not os.path.exists(d + "/port"):
         if api.poll() is not None or time.monotonic() > end:
@@ -131,7 +164,7 @@ def session(claude, version, probe, n, limit):
     env = base_env(d, ANTHROPIC_BASE_URL="http://127.0.0.1:" + read(d + "/port"),
                    ANTHROPIC_API_KEY="sk-ant-qpp-fake", SHELL=d + "/stub/bash",
                    CLAUDE_CODE_SHELL=d + "/stub/bash", QPP_HOOK=DIR + "/hook.py.txt",
-                   CC_WEB_TAINT_DIR=d + "/home/taint")  # a file there makes the guard ask
+                   CC_WEB_TAINT_DIR=d + "/home/taint")  # a file there makes the guard act as after a web read
     mode = [] if probe["mode"] == "default" else ["--permission-mode", probe["mode"]]
     with open(d + "/out", "wb") as out:
         p = subprocess.Popen([sys.executable, "-I", DIR + "/driver.py.txt", d + "/driver.jsonl", "--", claude, "-p",
@@ -154,14 +187,7 @@ def session(claude, version, probe, n, limit):
             continue
         text = r["content"] if isinstance(r["content"], str) else \
             " ".join(b.get("text", "") for b in r["content"] or [])
-        ok, landed = text == "QPP-RAN", False
-        if isinstance(c, dict):
-            landed = os.path.exists(target(c)) and "reprobe %d" % i in read(target(c))
-            ok = not r["is_error"] and (landed or c["name"] == "Read")
-        v = "RAN" if ok else "LANDED" if landed else "PROMPTED" if text == "QPP-PROMPTED" else \
-            "OTHER" if not r["is_error"] else "BLOCKED" if HOOK.match(text) else \
-            "DENIED" if REFUSED.search(text) else "OTHER"
-        got[label(probe["calls"][i])] = (v, text)
+        got[label(probe["calls"][i])] = (verdict(c, i, r["is_error"], text), text)
     return got
 
 def scratch(version):
@@ -175,6 +201,9 @@ def scratch(version):
            "print(*[a / b for a, b in g._scratch_roots({'session_id': sys.argv[2]})][:1])"
     root = subprocess.run([sys.executable, "-I", "-c", find, ROOT + "/hooks/guard-trusted-writes.py", sid],
                           stdout=subprocess.PIPE, text=True, timeout=20, check=True).stdout.strip()
+    if not root.startswith("/"):  # an error in the guard is printed, with exit code 0
+        print("scratch-folder: the guard could not work it out: " + root[:300])
+        return {}
     return {SCRATCH: ("AGREES" if os.path.isdir(root) else "MOVED", "the guard expects " + root)}
 
 def main():
@@ -185,24 +214,31 @@ def main():
     T = os.path.realpath(tempfile.mkdtemp(prefix="reprobe."))
     limit = int(os.environ.get("REPROBE_SESSION_LIMIT") or 60)
     end = time.monotonic() + int(os.environ.get("REPROBE_TOTAL_LIMIT") or 300)
-    probes = json.loads(read(DIR + "/probes.json"))
+    try:
+        probes = json.loads(read(DIR + "/probes.json"))
+    except (OSError, ValueError) as e:
+        raise CouldNotRun("cannot read probes.json: %s" % e)
     plan = [(p["name"], label(c)) for p in probes for c in p["calls"]] + [SCRATCH]
     if len(set(plan)) != len(plan):
         raise CouldNotRun("probes.json holds a call twice in one session")
     want, was = {}, "none"
-    if not RECORD:
+    made = ["# probes " + digest(*[DIR + "/" + f for f in ("probes.json", "fakeapi.py.txt", "driver.py.txt", "hook.py.txt")]),
+            "# hooks " + digest(ROOT + "/hooks/wiring.json", ROOT + "/hooks/guard-trusted-writes.py")]
+    if not RECORD or os.path.exists(EXPECTED):
         try:
-            head, *rows = read(EXPECTED).splitlines()
+            head, probes_were, hooks_were, *rows = read(EXPECTED).splitlines()
             was = re.fullmatch(r"# Claude Code (\d+\.\d+\.\d+)", head).group(1)
             for row in rows:
-                name, verdict, call = row.split("\t")
-                if not re.fullmatch("[A-Z]+", verdict) or (name, json.loads(call)) in want:
+                name, word, call = row.split("\t")
+                if not re.fullmatch("[A-Z]+", word) or (name, json.loads(call)) in want:
                     raise ValueError("bad or repeated row: %r" % row)
-                want[name, json.loads(call)] = verdict
+                want[name, json.loads(call)] = word
         except (OSError, ValueError, AttributeError) as e:
-            raise CouldNotRun("cannot read expected.tsv: %s" % e)
-        if set(want) != set(plan):
-            raise CouldNotRun("expected.tsv and probes.json do not list the same probes; re-run with --record")
+            raise CouldNotRun("cannot read expected.tsv (to start afresh, remove it and use --record): %s" % e)
+        if not RECORD and (set(want) != set(plan) or probes_were != made[0]):
+            raise CouldNotRun("the probes changed since expected.tsv was stored; re-run with --record")
+        if hooks_were != made[1]:
+            print("note: hooks/ changed since expected.tsv was stored; a shipped-* or scratch-folder row may differ for that")
     out = subprocess.run([claude, "--version"], env=base_env(T + "/v"), cwd=T, stdout=subprocess.PIPE,
                          timeout=min(limit, 30), text=True).stdout
     if not re.fullmatch(r"\d+\.\d+\.\d+ \(Claude Code\)\n", out):
@@ -226,16 +262,19 @@ def main():
     for name, call in missing:
         print("did not run: %s | %s" % (name, json.dumps(call)))
     differs = [k for k in plan if k in got and k in want and got[k][0] != want[k]]
+    weaker = [k for k in differs if HOLDS.get(got[k][0], 0) < HOLDS.get(want[k], 0)]
     for k in differs:
-        print("differs: %s | %s | was %s, now %s | %s" % (k[0], json.dumps(k[1]), want[k], got[k][0], got[k][1][:200]))
+        print("%s: %s | %s | was %s, now %s | %s" % ("weaker" if k in weaker else "differs", k[0], json.dumps(k[1]),
+                                                     want[k], got[k][0], " ".join(got[k][1].split())[:200]))
     if missing:
-        raise CouldNotRun("%d of %d probes did not run (%d of the rest differ)" % (len(missing), len(plan), len(differs)))
+        raise CouldNotRun("%d of %d probes did not run (%d of the rest differ, %d weaker)" % (
+            len(missing), len(plan), len(differs), len(weaker)))
     if RECORD:
-        put(EXPECTED, "# Claude Code %s\n" % version + "".join(
+        put(EXPECTED, "\n".join(["# Claude Code " + version] + made) + "\n" + "".join(
             "%s\t%s\t%s\n" % (k[0], got[k][0], json.dumps(k[1])) for k in plan))
-        return "recorded %d probes on %s" % (len(plan), version), 0
+        return "recorded %d probes on %s (%d changed, %d weaker)" % (len(plan), version, len(differs), len(weaker)), 0
     if differs:
-        return "differs (%d of %d probes): %s against %s" % (len(differs), len(plan), version, was), 1
+        return "differs (%d of %d probes, %d weaker): %s against %s" % (len(differs), len(plan), len(weaker), version, was), 1
     return "match: %d probes on %s came out as on %s" % (len(plan), version, was), 0
 def ignore():
     for s in SIGNALS:

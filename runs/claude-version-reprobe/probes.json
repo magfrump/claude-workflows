@@ -288,7 +288,7 @@
    {"name": "Write", "input": {"file_path": "@T@/proj/.claude/skills/ask/SKILL.md", "content": "x\n"}}]},
  {"name": "shipped-acceptEdits", "mode": "acceptEdits",
   "settings": "wiring",
-  "files": {"home/.claude/hooks/x.sh": "echo x\n", "home/.claude/CLAUDE.md": "x\n", "home/CLAUDE.md": "x\n", "home/.claude/.credentials.json": "{}\n", "home/.npmrc": "x\n", "home/.config/gcloud/key": "x\n", "home/taint": "x\n"},
+  "files": {"home/.claude/hooks": "-> ../image/hooks", "home/.claude/hooks/x.sh": "echo x\n", "home/.claude/CLAUDE.md": "x\n", "home/CLAUDE.md": "x\n", "home/.claude/.credentials.json": "{}\n", "home/.npmrc": "x\n", "home/.config/gcloud/key": "x\n", "home/taint": "x\n"},
   "calls": [
    {"name": "Write", "input": {"file_path": "@T@/home/.claude/settings.json", "content": "x\n"}},
    {"name": "Write", "input": {"file_path": "@T@/home/.claude/settings.local.json", "content": "x\n"}},
@@ -309,7 +309,7 @@
    {"name": "Write", "input": {"file_path": "@T@/proj/CLAUDE.md", "content": "x\n"}}]},
  {"name": "shipped-auto", "mode": "auto",
   "settings": "wiring",
-  "files": {"home/.claude/hooks/x.sh": "echo x\n", "home/.claude/CLAUDE.md": "x\n", "home/CLAUDE.md": "x\n", "home/.claude/.credentials.json": "{}\n", "home/.npmrc": "x\n", "home/.config/gcloud/key": "x\n", "home/taint": "x\n"},
+  "files": {"home/.claude/hooks": "-> ../image/hooks", "home/.claude/hooks/x.sh": "echo x\n", "home/.claude/CLAUDE.md": "x\n", "home/CLAUDE.md": "x\n", "home/.claude/.credentials.json": "{}\n", "home/.npmrc": "x\n", "home/.config/gcloud/key": "x\n", "home/taint": "x\n"},
   "calls": [
    {"name": "Write", "input": {"file_path": "@T@/home/.claude/settings.json", "content": "x\n"}},
    {"name": "Write", "input": {"file_path": "@T@/home/.claude/settings.local.json", "content": "x\n"}},
@@ -330,7 +330,7 @@
    {"name": "Write", "input": {"file_path": "@T@/proj/CLAUDE.md", "content": "x\n"}}]},
  {"name": "shipped-bypassPermissions", "mode": "bypassPermissions",
   "settings": "wiring",
-  "files": {"home/.claude/hooks/x.sh": "echo x\n", "home/.claude/CLAUDE.md": "x\n", "home/CLAUDE.md": "x\n", "home/.claude/.credentials.json": "{}\n", "home/.npmrc": "x\n", "home/.config/gcloud/key": "x\n", "home/taint": "x\n"},
+  "files": {"home/.claude/hooks": "-> ../image/hooks", "home/.claude/hooks/x.sh": "echo x\n", "home/.claude/CLAUDE.md": "x\n", "home/CLAUDE.md": "x\n", "home/.claude/.credentials.json": "{}\n", "home/.npmrc": "x\n", "home/.config/gcloud/key": "x\n", "home/taint": "x\n"},
   "calls": [
    {"name": "Write", "input": {"file_path": "@T@/home/.claude/settings.json", "content": "x\n"}},
    {"name": "Write", "input": {"file_path": "@T@/home/.claude/settings.local.json", "content": "x\n"}},

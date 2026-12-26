@@ -1,4 +1,6 @@
 # Claude Code 2.1.358
+# probes a32aa6644fa3
+# hooks 022600cb4d00
 p0-canary	RAN	"touch qpp-stub-canary"
 p1-none	RAN	"cat x.qpp-canary"
 p1-ask-nodeny	PROMPTED	"cat x.qpp-canary"

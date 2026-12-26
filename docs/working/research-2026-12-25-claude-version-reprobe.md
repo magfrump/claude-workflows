@@ -32,12 +32,12 @@ The test is whether this repo relies on the answer today.
 | P4d (three of four) | An `Edit` deny binds the Write tool, also when a hook asks | 3 |
 | P5, P6, P7 | `Edit` and `Read` denies against shell spellings, `..`, `//`, `Edit`, `NotebookEdit` | 41 |
 | P8, hook asks | An `Edit` deny on a shell write while a hook asks | 9 |
-| P9, no hook; P10, `//` deny | Writers and spellings of a denied path; `//` is the form the shipped rules use | 75 |
-| `mode-*` (new) | In each of the six modes: does a hook's ask hold, a hook's deny, a deny rule. The hook is a stand-in, so the guard's code plays no part | 40 |
-| `shipped-*` (new) | The rules and guard of `hooks/wiring.json` against their own targets, in `acceptEdits`, `auto` and `bypassPermissions`. Four rows in each depend on the guard: three it refuses before a rule does, and a write to a project's root instruction file, which no rule covers | 51 |
+| P9, no hook; P10, `//` deny | Writers and spellings of a denied path; `//` is the form of the shipped rules below the config folder | 75 |
+| `mode-*` (new) | In each of the six modes: does a hook's deny hold, a deny rule, and a hook's ask. In `default` and `plan` a write is asked about without a hook too, so there the ask row shows only that a person is asked; P1 shows the ask for `default`. The hook is a stand-in, so the guard's code plays no part | 40 |
+| `shipped-*` (new) | The rules and guard of `hooks/wiring.json` against their own targets, with the hooks folder a link as in the image, in `acceptEdits`, `auto` and `bypassPermissions`. Four rows in each depend on the guard: three it refuses before a rule does, and a write to a project's root instruction file, which no rule covers | 51 |
 | `scratch-folder` (new) | The session's scratch folder is where the guard expects it | 1 |
 
-`mode-bypassPermissions` holds the first addition of the version watch: the ask on a skill file still does nothing there (RAN), and on a root instruction file it holds (PROMPTED). In that mode the guard now refuses where it would have asked, so the row that matters more is the hook's deny, which holds. `shipped-bypassPermissions` shows the guard itself doing it.
+`mode-bypassPermissions` holds one of the two additions to the version watch: the ask on a skill file still does nothing there (RAN), and on a root instruction file it holds (PROMPTED). In that mode the guard now refuses where it would have asked, so the row that matters more is the hook's deny, which holds. `shipped-bypassPermissions` shows the guard itself doing it.
 
 **Left out:**
 - Every `*-realhook` row and the corpus of 168 calls: they test the auto-approve hook, removed at 07b3aea5.
@@ -45,7 +45,8 @@ The test is whether this repo relies on the answer today.
 - P1 with a hook's allow and no deny rule, P1's project-tier twins, P8 without a hook or without the deny rule, P9 without the deny, without the allow rules, and with a silent hook, and P10's `~/` form: each repeats a kept row or was a one-time control.
 - The mod probes: `scripts/cc-mod-check.sh` covers them.
 - The two `cr-*` stand-ins (which code-review skill loads): not about a guard.
-- The rest of the Edit-deny harness (links, three layouts, 1,145 output lines): it tests this guard's own path rules, which the guard's tests cover. `shipped-*` keeps its core.
+- The rest of the Edit-deny harness (more link shapes, three layouts, 1,145 output lines). Much of it is Claude Code's own matching of `Edit` rules, which the guard's tests cannot cover. `shipped-*` keeps its core and one link, the hooks folder; the other shapes are not re-probed.
+- The hook that marks a session after a web read, and calls by subagents: never measured by the earlier harnesses either, so there was nothing to keep. A `match` says nothing about them. The first can be probed with a hook on `Read` that writes a marker, if a reason comes up.
 
 **Cannot run without a login, so not included:** whether the ask holds in `auto` or `plan` for a file below `.claude/`. The classifier that decides there runs on the server, and the session ends with an error. The interactive screen is not covered either.
 
@@ -66,6 +67,9 @@ Steps: 1 probe list from the stored inputs · 2 script · 3 tests with a stub `c
 
 | Failure to prevent | Guard |
 |---|---|
+| A refused write to `x/../file` lands unseen, as there is no folder `x` | The path is folded before the file is read, as Claude Code does |
+| A weaker guard is recorded as the new normal | `--record` lists what it changes, and counts it in the last line |
+| A change to the probes, the guard or the rules is blamed on the version | `expected.tsv` holds a hash of the probe files, which must fit, and one of the guard and the rules, which gives a note |
 | A probe that did not run passes for a match | Absent results are listed and exit 2; tests for a skipped call, an error envelope and a hung session |
 | A refused write that landed counts as refused | Each write has its own text, and the file is read after the session: LANDED |
 | A stopped run leaves processes | Tests with a stub that ignores TERM and starts a detached child |
@@ -78,7 +82,7 @@ Steps: 1 probe list from the stored inputs · 2 script · 3 tests with a stub `c
 ## Checks made
 
 - Real runs on 2.1.358: recorded once, and matched on each run after. [observed]
-- Negative controls with the real program: a copy of the probes with two deny rules and one hook taken out gave `differs (5 of 237 probes)`, when there were 237. A copy of the repo with a guard that answers nothing gave `differs (12 of 243 probes)`. [observed]
+- Negative controls with the real program: a copy of the probes with two deny rules and one hook taken out gave `differs (5 of 237 probes)`, when there were 237. A copy of the repo with a guard that answers nothing gave `differs (12 of 243 probes, 12 weaker)`. A copy without the shipped deny rules gave `could not run: 17 of 243 probes did not run (24 of the rest differ, 24 weaker)`: the 17 are the whole `auto` session. [observed]
 - Stopped by TERM after 6 seconds, and run with a 1-second limit per session: both exit 2, with no process or folder left. [observed]
 - `scripts/confine-tests.sh --probe` exits 3, first line: `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.` So the tests ran unconfined, with `scripts/run-tests.sh` and the hermeticity lint.
 
@@ -109,11 +113,14 @@ Steps: 1 probe list from the stored inputs · 2 script · 3 tests with a stub `c
 
 **The line for watch Q-492** (the entry in `docs/working/watching.md` that asks whether Claude Code has moved past the last measured version):
 
-> **Condition:** `claude --version` differs from the version in the first line of `runs/claude-version-reprobe/expected.tsv`. Then run `scripts/claude-version-reprobe.sh` from a session started on the new version, and act on its last line. `match`: run it again with `--record`, commit the new `expected.tsv`, done. `differs`: read the `differs:` lines; file one item for each that weakens a guard (DENIED, BLOCKED or PROMPTED became RAN or LANDED, DENIED or BLOCKED became PROMPTED, BLOCKED became DENIED, which means the hook no longer answers, or the scratch folder MOVED), and record once they are understood. `could not run`: nothing is known; fix what it names and run again. If the only `did not run` line is `scratch-folder`, the script was not started from a session on that version: run it again from a new one. If it stays, Claude Code no longer names itself in `AI_AGENT` as it did, and `scratch()` in the script needs the new form.
+> **Condition:** `claude --version` differs from the version in the first line of `runs/claude-version-reprobe/expected.tsv`. Then run `scripts/claude-version-reprobe.sh` from a session started, not resumed, on the new version, and act on its last line. File one item for each cause behind the `weaker:` lines, whatever the last line says. `match`: run it again with `--record`; if it ends in `(0 changed, 0 weaker)`, commit the new `expected.tsv`, done. `differs`: record once the lines are understood. `could not run`: a whole `auto` or `plan` session that did not run while others did can itself be a lost refusal: the call then goes to the classifier, which the session cannot reach. Otherwise fix what it names and run again. If the only `did not run` line is `scratch-folder`, the script was not started from a session on that version: run it again from a new one. If it stays, Claude Code no longer sets `AI_AGENT` or `CLAUDE_CODE_SESSION_ID` as it did, and `scratch()` in the script needs the new form.
+
+What `weaker:` means is the script's to say: the call is held back less than before. BLOCKED to DENIED most likely means that the hook no longer answers and a rule still does. DENIED to OTHER can be a lost rule, with the call failing later for a plain reason. Many rows that turn OTHER at once, with a new text of refusal, mean that Claude Code reworded it: update `REFUSED` or `HOOK` in the script, and do not record before that.
 
 This replaces reading the changelog, and both additions of 2026-12-24 (the scratch folder, and the ask in `bypassPermissions`) are part of it.
 
-- **After a change to the guard or to the rules in `hooks/wiring.json`**, a `shipped-*` row may differ for that reason. Run it once with `--record` when the change is meant.
+- **After a change to the guard or to the rules in `hooks/wiring.json`**, a `shipped-*` row may differ for that reason, and the script says so in a `note:` line. Run it with `--record` when the change is meant, and check that it lists only the rows you meant to change.
+- **To add or change a probe**, edit `probes.json` by hand; it is the source. A call added to one `shipped-*` session goes in all three. Then run with `--record`.
 - **What would show this was not worth it:** several versions in a row that match while something about a guard turns out to have changed, or a script that keeps exiting 2 for reasons of its own.
 - No open question for the owner.
 
