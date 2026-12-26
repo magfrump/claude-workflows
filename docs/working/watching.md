@@ -34,6 +34,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-535](#q-535--scratch-pass-and-hook-removal-after-release) | deferred | Q-535: met — both halves, in the image 8e4c1ed1: (1) in a session marked as having fetched a page, the gu... | 2026-12-24 |
 | [Q-540](#q-540--installed-review-rules-after-release) | deferred | A month after the release, do build loops judge their work by the installed review rules, not by their own ... | 2026-12-24 |
 | [Q-546](#q-546--push-back-line-in-use) | deferred | A month after a release carries it, does any agent prompt use the new line that lets an agent say "this bri... | 2026-12-25 |
+| [Q-549](#q-549--wrong-brief-stop-after-release) | deferred | After a release carries it, does a build ever stop because its brief is wrong, and does the cycle settle th... | 2026-12-25 |
 | [Q-161](#q-161--revive-hermeticity-layer2-after-q125) | trigger | When Q-125's sandbox merges (bwrap in the cc-isolated image), decision 017's T2 fires: revive hermeticity l... | 2026-10-14 |
 | [Q-262](#q-262--merge-approval-revisit) | trigger | Q-262: met — merge entries exceeded 11 a week in 3 of the 4 weekly digests after 2026-11-06: 8 (2026-11-1... | 2026-11-06 |
 | [Q-264](#q-264--gloss-rule-falsifier) | trigger | Q-264: met — counted on 2026-11-11 at five entries opened since the install (Q-269 to Q-273): the falsifi... | 2026-11-06 |
@@ -245,6 +246,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-25 (iteration 2026-12-25-0942 UTC):** `scanned a9a6ebb9d95df1aaa9417d94bdb57f4312173d37..b73ac8a74d0956fcf5833ee516cdf4c4c7cd8f4d commits=25 missing=0 next-cursor=b73ac8a74d0956fcf5833ee516cdf4c4c7cd8f4d`. Not met.
 - **2026-12-25 (iteration 2026-12-25-2146 UTC):** `scanned b73ac8a74d0956fcf5833ee516cdf4c4c7cd8f4d..c86d14083254e2fbfa3d5be8ec571e77d5d664fa commits=12 missing=0 next-cursor=c86d14083254e2fbfa3d5be8ec571e77d5d664fa`. Not met.
 - **2026-12-25 (iteration 2026-12-25-2244 UTC):** `scanned c86d14083254e2fbfa3d5be8ec571e77d5d664fa..c74949d94c933d09c9aa2474ae632939c35cda44 commits=17 missing=0 next-cursor=c74949d94c933d09c9aa2474ae632939c35cda44`. Not met.
+- **2026-12-25 (iteration 2026-12-26-0146 UTC):** `scanned c74949d94c933d09c9aa2474ae632939c35cda44..c9669a5f7a34f3657e1352007b1633d4b7f9efd8 commits=18 missing=0 next-cursor=c9669a5f7a34f3657e1352007b1633d4b7f9efd8`. Not met.
 
 ### Q-413 · approval-carry-build-trigger
 **Needs:** trigger · **Opened:** 2026-12-02 · **Status:** OPEN
@@ -314,6 +316,7 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-25 (iteration 2026-12-25-0942 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=1`. No new pair. Not met.
 - **2026-12-25 (iteration 2026-12-25-2146 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=1`. No new pair. Not met.
 - **2026-12-25 (iteration 2026-12-25-2244 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=1`. No new pair. Not met.
+- **2026-12-25 (iteration 2026-12-26-0146 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=1`. No new pair. Not met.
 
 ### Q-446 · merge-approval-revisit-3
 **Needs:** trigger · **Opened:** 2026-12-09 · **Status:** OPEN
@@ -358,6 +361,7 @@ Has the container's Claude Code moved past the version the 2026-12-22 probe re-r
 - **2026-12-24 (iteration 2026-12-24-2314 UTC):** the auto-approve hook is gone (07b3aea5), so its two trust probes, asked for in the 2026-12-22-0252 line, are no longer part of a re-run. The scratch-folder check of the line above applies from now on: Q-533 merged at 27d3f489.
 - **2026-12-24 (iteration 2026-12-25-0142 UTC):** one more thing to repeat on a new version: whether a hook's ask still does nothing in `bypassPermissions` mode for files under `.claude/` (measured on 2.1.358). The command in section 3 of `docs/working/research-2026-12-24-guard-ask-by-mode.md`, run with `MODE=bypassPermissions`, shows it in one short session.
 - **2026-12-25 (iteration 2026-12-25-2146 UTC):** the container still prints 2.1.358, and its changelog is still unread. This session's scratch folder is where the guard works it out to be. Not met.
+- **2026-12-25 (iteration 2026-12-26-0146 UTC):** the container still prints 2.1.358, its changelog unread. A script that would replace reading it is being built (`docs/working/briefs/2026-12-25-claude-version-reprobe.md`). Not met.
 
 ### Q-496 · git-exec-state-release-checks
 **Needs:** deferred · **Opened:** 2026-12-22 · **Status:** OPEN
@@ -459,6 +463,7 @@ Does the `**Open points:**` line on merge entries tell the owner the truth, and 
 - **2026-12-24 (iteration 2026-12-25-0454 UTC):** Q-539 is answered [1], counted with Q-537. A tenth, Q-541, carries the line and is open.
 - **2026-12-24 (iteration 2026-12-25-0458 UTC):** Q-542 carries the line too and is open.
 - **2026-12-24 (iteration 2026-12-25-0536 UTC):** Q-541 and Q-542 are answered, each [1]: with Q-537 and Q-539 as one, 11 answered entries carry the line, so the ten it waits for are in. The reading is made at the next weekly digest, as the condition says.
+- **2026-12-25 (iteration 2026-12-26-0146 UTC):** Q-547 (merge the wrong-brief stop) carries the line and is answered [1]: 12 answered entries. The reading still waits for the next weekly digest.
 
 ### Q-520 · subagent-refusal-after-release
 **Needs:** deferred · **Opened:** 2026-12-23 · **Status:** OPEN
@@ -474,6 +479,7 @@ After the release that holds 30f1c08c is installed: are background agents' shell
 - **2026-12-24 (iteration 2026-12-24-2144 UTC):** searched this repository's subagent transcripts changed since the image was built: none holds the refusal. Second half not met.
 - **2026-12-25 (iteration 2026-12-25-2146 UTC):** the image is now 8e4c1ed1. No subagent transcript is newer than it, so there was nothing to search. Second half not met.
 - **2026-12-25 (iteration 2026-12-25-2244 UTC):** searched the subagent transcripts newer than the image 8e4c1ed1 (today's build loops and their reviewers): none holds the refusal. Second half not met.
+- **2026-12-25 (iteration 2026-12-26-0146 UTC):** searched the 22 subagent transcripts newer than the image 8e4c1ed1: none holds the refusal. Second half not met.
 
 ### Q-530 · dev-cycle-read-back-works
 **Needs:** deferred · **Opened:** 2026-12-24 · **Status:** OPEN
@@ -532,6 +538,18 @@ A month after a release carries it, does any agent prompt use the new line that 
 - **Condition:** 30 days after an image whose `commit=` line is befa95ff or later first ran here. The cycle then searches this container's session transcripts for "brief itself looks wrong" and "this brief looks wrong", leaving out this repo's own reviews and the build that wrote the line.
 - **Met:** when the search has been run and read. No use: agent work to put the line in the templates, starting with `patterns/orchestrated-review.md`, or to remove it. One clear misuse: agent work on its wording.
 - **Interim:** nothing waits on it.
+
+### Q-549 · wrong-brief-stop-after-release
+**Needs:** deferred · **Opened:** 2026-12-25 · **Status:** OPEN
+
+After a release carries it, does a build ever stop because its brief is wrong, and does the cycle settle that stop well?
+
+- **Read:** `docs/working/research-2026-12-25-loop-wrong-brief-stop.md`, "For the dev cycle" (how to check, and what would show that it was a mistake) · Q-547 in `docs/working/questions-archive.md` (the owner's approval).
+- **Condition:** an image whose `commit=` line is 0cba36d7 or later runs here (release entry Q-548). First, look for `brief looks wrong:` in the installed `scripts/build-loop.sh` and the installed dev-cycle skill. Then read each stop whose reason opens that way, as it comes.
+- **Met:** three such stops read, each settled as the research doc says: the record names the claim, the check and the outcome, and no owner entry came of it unless an owner decision was in doubt.
+- **Wrong:** any of that doc's signs of a mistake, such as loops stopping over work that was only hard, one brief stopped this way twice, or a rewritten brief that lost a sound criterion. Then file agent work naming the case.
+- **Closes unmet:** at the first cycle from 2027-04-01 with no such stop: file agent work to move or remove the text if briefs were still found wrong at merge in that time.
+- **Interim:** the running image has no such stop; a wrong brief comes to the owner as a stopped build.
 
 ## Closed
 
