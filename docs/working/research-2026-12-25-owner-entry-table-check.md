@@ -50,6 +50,7 @@ Each has fewer than three viable options, so a note and no divergent design.
 ## Gotchas
 
 - Failure-pattern grep: FP-194, FP-202, FP-205, FP-206 (see Prior failures)
+- Failure-pattern skip: the fix commits reword messages, comments and records after review; none had a root cause worth an entry.
 - The shared fixture of `test/questions-doc.bats` had a judgment entry with no table, and one test there asserts that a clean file draws no `⚠`. The fixture entry now has a table.
 - `scripts/confine-tests.sh --probe` exits 3 here: `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.` The tests ran through `scripts/run-tests.sh`, unconfined, with the hermeticity lint.
 
@@ -63,7 +64,7 @@ All in this script or its readers: FP-194 (a guard that missed one source of tex
 
 **What would show it is noise?** An entry with a usable table that is flagged, or one flagged entry that stays open across cycles because it has no option space, so the line prints at every `check`. Two of either: narrow `OPTION_ROW`, or drop the warning. `next-id`'s line is noise if a session writes it into an entry or takes it for part of the ID.
 
-**Limit.** In other repos no script runs `check`: a session does, when the global instructions, the guide or the dev-cycle skill tell it to. One that skips that step sees only `next-id`'s line.
+**Limit.** In other repos no script runs `check` and shows a session its output (the board runs it on the host, and drops the output of a pass): a session runs it when the global instructions, the guide or the dev-cycle skill tell it to. One that skips that step sees only `next-id`'s line.
 
 ## Files read
 
