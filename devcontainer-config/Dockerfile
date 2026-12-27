@@ -518,13 +518,19 @@ USER node
 #   1. with no file, four planted mods must load (else step 3 would prove nothing);
 #   2. the file is written;
 #   3. the same four must be refused.
+# The file also keeps hooks on whatever a lower settings tier says (disableAllHooks),
+# and points auto memory at /claude-memory, the per-project store cc-isolated.sh
+# mounts and reviews at each launch.
+# It also turns bypassPermissions mode off: in that mode the write guard's ask does not
+# stop the write (guard-ask-by-mode study, 2026-12-24). A request for it falls back to
+# default mode; auto mode is unaffected.
 # Either check exiting non-zero stops the build. Both run as `node`, as sessions do: a
 # file that `node` cannot read is ignored with only a warning. If a build stops here, see
 # "When the mod check fails" in guides/devcontainer-setup.md.
 RUN /opt/claude-workflows/scripts/cc-mod-check.sh --control
 USER root
 RUN mkdir -p /etc/claude-code && \
-  printf '%s\n' '{"pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}}' > /etc/claude-code/managed-settings.json && \
+  printf '%s\n' '{"pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}, "disableAllHooks": false, "autoMemoryDirectory": "/claude-memory", "permissions": {"disableBypassPermissionsMode": "disable"}}' > /etc/claude-code/managed-settings.json && \
   chmod 0755 /etc/claude-code && \
   chmod 0444 /etc/claude-code/managed-settings.json
 USER node

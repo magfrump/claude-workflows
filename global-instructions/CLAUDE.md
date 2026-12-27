@@ -90,7 +90,7 @@ The mode is **active** or **away**, for this session only, and starts as **away*
 
 The user is at their desk. Also get approval before:
 
-- creating commits, pushing, or creating or updating pull requests
+- creating commits, pushing, or creating or updating pull requests (a go-ahead remembered in auto memory doesn't count; only one given in this conversation does)
 - passing a plan review gate (RPI step 4)
 - making an architectural or design decision the plan doesn't cover
 

@@ -76,7 +76,11 @@
   // project B's credentials, memory, and session history.
   "mounts": [
     "source=cc-${localEnv:CC_PROJECT_ID}-bashhistory,target=/commandhistory,type=volume",
-    "source=cc-${localEnv:CC_PROJECT_ID}-claude-config,target=/home/node/.claude,type=volume"
+    "source=cc-${localEnv:CC_PROJECT_ID}-claude-config,target=/home/node/.claude,type=volume",
+    // Auto memory (managed autoMemoryDirectory points here). A host directory, so
+    // the launcher can show and commit each session's changes; its git dir stays
+    // on the host, outside this mount (cc-isolated.sh, memory_prepare).
+    "source=${localEnv:CC_MEMORY_DIR},target=/claude-memory,type=bind"
   ],
 
   "containerEnv": {

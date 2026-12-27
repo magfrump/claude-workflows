@@ -597,7 +597,7 @@ rebuild_hint() {
   echo "    cc-isolated --probe-only $(printf '%q' "$ws") && cc-isolated $(printf '%q' "$ws")" >&2
   echo "      (the supported path: recreates the container from the blessed config, re-probes, then launches)" >&2
   echo "  or by hand — ALL of these assignments are required, devcontainer.json reads them via localEnv:" >&2
-  for var in CC_PROJECT_ID CC_PROJECT_NAME CC_CONFIG_DIR CC_EGRESS_PROFILE CC_CONFIG_HASH; do
+  for var in CC_PROJECT_ID CC_PROJECT_NAME CC_CONFIG_DIR CC_EGRESS_PROFILE CC_CONFIG_HASH CC_MEMORY_DIR; do
     assigns+="$var=$(printf '%q' "${!var:-}") "
   done
   echo "    ${assigns}\\" >&2
@@ -826,6 +826,110 @@ two_workspaces() {
     "A pasted line with a trailing note, or a path with an unquoted space, does this."
 }
 
+# --- Auto memory: private per-project repo, reviewed by the human (2026-12) ----
+# Claude Code's auto memory is pointed (managed autoMemoryDirectory) at
+# /claude-memory, a bind mount of $(memory_root PID)/tree on the host. The git
+# directory for it is $(memory_root PID)/git: host-only, outside every mount, so
+# a session can write memory files but never the repository's config, hooks,
+# objects or index. Every session's changes are shown to the human and kept
+# (committed) or discarded (the whole tree moved aside, nothing deleted) before
+# the next session loads them. With no terminal at launch, changes are
+# discarded: nothing unreviewed is loaded.
+#
+# Hostile shapes a session can leave in the tree, and why each is handled here:
+#   - a .gitignore hiding a file from review: changes are staged with add -f;
+#   - a .gitattributes marking files binary, or diff/filter drivers: --text,
+#     --no-textconv, --no-ext-diff, and no global/system config, so no driver
+#     is defined;
+#   - terminal escape codes in a memory that hide lines: the diff goes through
+#     cat -v;
+#   - a symlink (to a file the review never shows), an embedded .git (a gitlink
+#     hides its content), a FIFO or device: anything but plain directories and
+#     regular files makes "keep" impossible; the tree is discarded.
+memory_root() {
+  printf '%s/%s\n' "${CC_MEMORY_ROOT:-${XDG_STATE_HOME:-$HOME/.local/state}/claude-devcontainer/memory}" "$1"
+}
+
+# Git on ROOT/git with ROOT/tree as the work tree, with nothing inherited from
+# the caller's environment or config that could run code or change what is shown.
+mgit() {
+  local r=$1; shift
+  env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_OBJECT_DIRECTORY \
+      -u GIT_ALTERNATE_OBJECT_DIRECTORIES -u GIT_CONFIG -u GIT_CONFIG_PARAMETERS \
+      -u GIT_CONFIG_COUNT -u GIT_EXTERNAL_DIFF -u GIT_PAGER -u PAGER -u GIT_TEMPLATE_DIR \
+    GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_NOSYSTEM=1 \
+    GIT_ATTR_NOSYSTEM=1 GIT_TERMINAL_PROMPT=0 GIT_OPTIONAL_LOCKS=0 \
+    git --git-dir="$r/git" --work-tree="$r/tree" \
+      -c core.hooksPath=/dev/null -c core.fsmonitor=false -c core.attributesFile=/dev/null \
+      -c core.excludesFile=/dev/null -c commit.gpgSign=false -c core.pager=cat \
+      -c user.name=cc-isolated -c user.email=cc-isolated@localhost "$@"
+}
+
+# memory_prepare PID: make ROOT/git (with one empty commit) and ROOT/tree, and
+# export CC_MEMORY_DIR for devcontainer.json's mount.
+memory_prepare() {
+  local r; r="$(memory_root "$1")"
+  ( umask 077; mkdir -p "$r" ) || return 1
+  if [ -L "$r/git" ] || [ -L "$r/tree" ]; then
+    echo "ERROR: $r/git or $r/tree is a symlink; refusing to use the memory store." >&2; return 1
+  fi
+  if [ ! -d "$r/git" ]; then
+    mkdir -p "$r/tree" || return 1
+    mgit "$r" init -q --template= >/dev/null || return 1
+    mgit "$r" commit -q --allow-empty -m "memory store created" || return 1
+  fi
+  mkdir -p "$r/tree" || return 1
+  CC_MEMORY_DIR="$r/tree"; export CC_MEMORY_DIR
+}
+
+# Rebuild ROOT/tree from HEAD after moving the old one aside.
+memory_discard() {
+  local r=$1 dest
+  dest="$r/discarded/$(date -u +%Y%m%dT%H%M%SZ).$$"
+  mkdir -p "$r/discarded" && mv -- "$r/tree" "$dest" || return 1
+  mkdir "$r/tree" && mgit "$r" read-tree HEAD && mgit "$r" checkout-index -a -f || return 1
+  echo "memory: changes discarded; the old tree is kept at $dest"
+}
+
+# memory_review PID MODE. MODE start: no terminal means discard. MODE exit: no
+# terminal means leave the changes for the next launch's review.
+memory_review() {
+  local pid=$1 mode=$2 r ans odd
+  r="$(memory_root "$pid")"
+  [ -d "$r/git" ] && [ -d "$r/tree" ] || return 0
+  # Shape first: git skips FIFOs and devices, so they never show as a change.
+  odd="$(find "$r/tree" -mindepth 1 \( -name .git -o \( ! -type f ! -type d \) \) -print -quit 2>/dev/null)"
+  mgit "$r" add -f -A -- . 2>/dev/null || { echo "memory: could not stage the tree; discarding it." >&2; mgit "$r" read-tree HEAD; memory_discard "$r"; return 0; }
+  if [ -z "$odd" ] && mgit "$r" diff --cached --quiet HEAD --; then return 0; fi
+  echo "== Claude's auto memory for this project changed since it was last reviewed:"
+  mgit "$r" diff --cached HEAD --stat --text -- | cat -v
+  mgit "$r" diff --cached HEAD --text --no-textconv --no-ext-diff -- | cat -v | head -c 200000
+  echo
+  mgit "$r" read-tree HEAD   # the index goes back to HEAD whatever the answer
+  if [ -n "$odd" ]; then
+    echo "memory: the tree holds a symlink, special file or .git ($(printf %q "${odd#"$r"/}")), which review cannot vouch for."
+    memory_discard "$r"; return 0
+  fi
+  if [ -n "${CC_MEMORY_ANSWER:-}" ]; then ans=$CC_MEMORY_ANSWER
+  elif [ -t 0 ] && [ -t 1 ]; then
+    printf 'Keep these memories? [k]eep / [d]iscard (default discard; discarded trees are kept aside): '
+    IFS= read -r ans || ans=d
+  elif [ "$mode" = exit ]; then
+    echo "memory: no terminal; leaving the changes for review at the next launch."; return 0
+  else
+    ans=d
+  fi
+  case "$ans" in
+    k|K|keep)
+      if mgit "$r" add -f -A -- . && mgit "$r" commit -q -m "memory: kept after review ($mode, $(date -u +%Y-%m-%dT%H:%MZ))"; then
+        echo "memory: kept."
+      else
+        echo "memory: commit failed; discarding instead." >&2; mgit "$r" read-tree HEAD; memory_discard "$r"
+      fi ;;
+    *) memory_discard "$r" ;;
+  esac
+}
+
 main() {
   local ws_arg="" ws_given=0 profiles="" action="launch" fo_digest="" trc=0
 
@@ -945,6 +1049,8 @@ main() {
   # in devcontainer.json). Unset, the build context would silently become the repo.
   CC_CONFIG_DIR="$(config_dir)"
   export CC_PROJECT_ID CC_PROJECT_NAME CC_EGRESS_PROFILE CC_CONFIG_DIR
+  # Auto memory's host store; devcontainer.json bind-mounts CC_MEMORY_DIR.
+  memory_prepare "$pid" || { echo "ERROR: could not prepare the auto-memory store for $ws" >&2; return 1; }
 
   if [ ! -f "$HOME/.ssh/canary" ]; then
     echo "WARNING: no ~/.ssh/canary on the host — the H1 probe is weaker without it." >&2
@@ -1053,11 +1159,14 @@ main() {
   # trap keeps a Ctrl-C that ends the session from also killing the launcher
   # before the scan (a trapped signal, unlike an ignored one, is reset to its
   # default in the child, so claude still gets its own Ctrl-C).
+  # Review what the last session left in auto memory before this one loads it.
+  memory_review "$pid" start
   local rc=0
   trap ':' INT
   devcontainer exec "${dc[@]}" claude ${FO_CLAUDE[@]+"${FO_CLAUDE[@]}"} || rc=$?
   # A Ctrl-C during the scan (it can take a while on a large or hostile checkout)
   # ends it; an unfinished scan is no scan, so say so and exit 4, never 0.
+  memory_review "$pid" exit
   trap scan_interrupted INT
   local scan=0
   git_exit_scan "$ws" "$git_before" "$lws" || scan=$?

@@ -433,7 +433,9 @@ EOF
   run python3 - "$file" <<'EOF'
 import json, re, sys
 text = re.search(r"printf '%s\\n' '([^']*)' > /etc/claude-code/managed-settings\.json", sys.argv[1]).group(1)
-want = {"pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": True}}}}
+want = {"pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": True}}},
+        "disableAllHooks": False, "autoMemoryDirectory": "/claude-memory",
+        "permissions": {"disableBypassPermissionsMode": "disable"}}
 assert json.loads(text) == want, text
 EOF
   echo "$output"

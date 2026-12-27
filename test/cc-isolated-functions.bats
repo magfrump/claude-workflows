@@ -396,7 +396,7 @@ assert_profile_refused() {  # $1: the --profile value; $2: the item named as ref
 # against a recording stub and check what devcontainer would have seen.
 @test "rebuild_hint's by-hand command, when run, sets every launcher-set localEnv var and keeps args intact" {
   local ws="$TEST_TMPDIR/my proj \$HOME"
-  # All five are read as globals by rebuild_hint, not by this file.
+  # All six are read as globals by rebuild_hint, not by this file.
   # shellcheck disable=SC2034
   CC_PROJECT_ID="abc123"
   # shellcheck disable=SC2034
@@ -407,6 +407,8 @@ assert_profile_refused() {  # $1: the --profile value; $2: the item named as ref
   CC_EGRESS_PROFILE="lean,python"
   # shellcheck disable=SC2034
   CC_CONFIG_HASH="deadbeef"
+  # shellcheck disable=SC2034
+  CC_MEMORY_DIR="$TEST_TMPDIR/mem/abc123/tree"
   run rebuild_hint "$ws" --workspace-folder "$ws" --id-label "cc-project=abc123"
   [ "$status" -eq 0 ]
   # Every ${localEnv:X} devcontainer.json reads, minus the ones the user supplies
