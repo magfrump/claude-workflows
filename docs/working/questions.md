@@ -26,13 +26,14 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
-| [Q-556](#q-556--approve-2026-12-29-no-early-exit-pipes-in-tests) | you: judgment | Start a build that stops a test from failing at random when the machine is busy? | 2026-12-29 |
+| [Q-556](#q-556--approve-2026-12-29-no-early-exit-pipes-in-tests) | you: judgment | Q-556: [1] | 2026-12-29 |
 <!-- index:end -->
 
 ## Open
 
 ### Q-556 · approve-2026-12-29-no-early-exit-pipes-in-tests
-**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** ANSWERED
+Q-556: [1]
 
 Start a build that stops a test from failing at random when the machine is busy?
 
