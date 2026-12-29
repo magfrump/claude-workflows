@@ -24,7 +24,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-351](#q-351--threat-model-walkthrough-2027-q1-due) | deferred | Bring the next quarterly threat-model walkthrough back as a `you: walkthrough` entry when it falls due (Q-3... | 2026-11-20 |
 | [Q-382](#q-382--self-merge-briefs-after-review-answer) | deferred | Q-382: met — `docs/working/questions-archive.md` on main (8532febe) holds the heading for Q-377, and the ... | 2026-11-25 |
 | [Q-393](#q-393--gradle-fronting-host-probe) | deferred | Q-393: met — the five lines are on record in this entry, sent back 2026-12-15 (answers file under Q-458, ... | 2026-12-01 |
-| [Q-496](#q-496--git-exec-state-release-checks) | deferred | Make the two checks owed once an image holds the git exec-state check (merged at 6977b1a4 on Q-487 [1]: the... | 2026-12-22 |
+| [Q-496](#q-496--git-exec-state-release-checks) | deferred | Q-496: met — both checks passed on the image e14b31f8. Check 1: both files `root:root 555` (iteration 202... | 2026-12-22 |
 | [Q-497](#q-497--loop-spend-revisit-2026-12-27) | deferred | Q-497: met — the owner answered before the cycle asked: `docs/human-author/direction-12-28-26.txt` (85512... | 2026-12-22 |
 | [Q-511](#q-511--mod-check-at-launch-host-run) | deferred | Q-511: met — the owner's lines, sent back in session 2026-12-25 after the Q-528 install, show the pass: t... | 2026-12-23 |
 | [Q-520](#q-520--subagent-refusal-after-release) | deferred | After the release that holds 30f1c08c is installed: are background agents' shell commands refused instead o... | 2026-12-23 |
@@ -377,22 +377,6 @@ Has the container's Claude Code moved past the version the 2026-12-22 probe re-r
 - **2026-12-25 (iteration 2026-12-26-0541 UTC):** the container prints 2.1.358, the version in `expected.tsv`. Not met.
 - **2026-12-29 (iteration 2026-12-29-1948 UTC):** the container prints 2.1.358, the version in `expected.tsv`. Not met.
 
-### Q-496 · git-exec-state-release-checks
-**Needs:** deferred · **Opened:** 2026-12-22 · **Status:** OPEN
-
-Make the two checks owed once an image holds the git exec-state check (merged at 6977b1a4 on Q-487 [1]: the digest section that flags a new git hook or code-running git setting).
-
-- **Read:** `docs/working/research-2026-12-07-git-exec-state-c2.md` and `docs/working/research-2026-12-15-git-exec-state-answer-filter.md`, each at "For the dev cycle".
-- **Condition:** an image whose `commit=` is at or past 6977b1a4 is running (release entry Q-495).
-- **Check 1, the cycle's own, in the released container:** `stat -c '%U:%G %a %n' /opt/claude-workflows/devcontainer-config/cc-exit-scan.sh /opt/claude-workflows/devcontainer-config/cc-gitdir.sh` prints two lines, each `root:root 555`. Anything else means the staged copy did not land as reviewed: file agent work.
-- **Check 2, the owner's:** the ask below. It pays the `Host-tool-tested: no` trailers of that merge.
-- **At the next release:** after the install, start `cc-isolated` on a repository with a linked worktree (this one has several), exit the session without doing anything, and say whether the exit printed a line starting `WARNING:` (none is expected).
-- **Interim:** the running image has no such section; nothing reads the new scan yet.
-- **Closes:** when both results are on record here.
-- **2026-12-23 (iteration 2026-12-24-0344 UTC), check 1 passes:** in the image `09bb6e06` both files print `root:root 555`. Check 2, the owner's look at a session's exit, is not on record: the release entry (Q-495) closed with no lines sent back, so this stays open.
-- **2026-12-25 (iteration 2026-12-25-2146 UTC):** check 1 passes again in the image 8e4c1ed1 (both files `root:root 555`). The release entry Q-528 closed with no word on the exit, so check 2 waits for the next release.
-- **2026-12-29 (iteration 2026-12-29-1948 UTC):** check 1 passes again in the image e14b31f8 (both files `root:root 555`). The install came back with no word on the exit, so check 2 waits for the next release.
-
 ### Q-498 · asks-load-after-second-rerun
 **Needs:** trigger · **Opened:** 2026-12-22 · **Status:** OPEN
 
@@ -560,6 +544,23 @@ After the release that installs the shorter global instructions and the options-
 - **2026-12-29 (iteration 2026-12-29-1948 UTC):** the image e14b31f8 holds c120f0c6, so the count starts: 0 of 10 questions opened since.
 
 ## Closed
+
+### Q-496 · git-exec-state-release-checks
+**Needs:** deferred · **Opened:** 2026-12-22 · **Status:** ANSWERED
+Q-496: met — both checks passed on the image e14b31f8. Check 1: both files `root:root 555` (iteration 2026-12-29-1948). Check 2, the owner in session, 2026-12-29: "opening a fresh session and closing it with no messages in this repo produced no warnings".
+
+Make the two checks owed once an image holds the git exec-state check (merged at 6977b1a4 on Q-487 [1]: the digest section that flags a new git hook or code-running git setting).
+
+- **Read:** `docs/working/research-2026-12-07-git-exec-state-c2.md` and `docs/working/research-2026-12-15-git-exec-state-answer-filter.md`, each at "For the dev cycle".
+- **Condition:** an image whose `commit=` is at or past 6977b1a4 is running (release entry Q-495).
+- **Check 1, the cycle's own, in the released container:** `stat -c '%U:%G %a %n' /opt/claude-workflows/devcontainer-config/cc-exit-scan.sh /opt/claude-workflows/devcontainer-config/cc-gitdir.sh` prints two lines, each `root:root 555`. Anything else means the staged copy did not land as reviewed: file agent work.
+- **Check 2, the owner's:** the ask below. It pays the `Host-tool-tested: no` trailers of that merge.
+- **At the next release:** after the install, start `cc-isolated` on a repository with a linked worktree (this one has several), exit the session without doing anything, and say whether the exit printed a line starting `WARNING:` (none is expected).
+- **Interim:** the running image has no such section; nothing reads the new scan yet.
+- **Closes:** when both results are on record here.
+- **2026-12-23 (iteration 2026-12-24-0344 UTC), check 1 passes:** in the image `09bb6e06` both files print `root:root 555`. Check 2, the owner's look at a session's exit, is not on record: the release entry (Q-495) closed with no lines sent back, so this stays open.
+- **2026-12-25 (iteration 2026-12-25-2146 UTC):** check 1 passes again in the image 8e4c1ed1 (both files `root:root 555`). The release entry Q-528 closed with no word on the exit, so check 2 waits for the next release.
+- **2026-12-29 (iteration 2026-12-29-1948 UTC):** check 1 passes again in the image e14b31f8 (both files `root:root 555`). The install came back with no word on the exit, so check 2 waits for the next release.
 
 ### Q-509 · dispatch-before-check-ends-works
 **Needs:** trigger · **Opened:** 2026-12-23 · **Status:** ANSWERED
