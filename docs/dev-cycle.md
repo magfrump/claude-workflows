@@ -38,9 +38,13 @@ lines need a blank line or the file's end after them; a trailing CR is ignored.
   (Q-103 [2], 2026-10-17: a single-author repo), within the never line below.
 - **Slots.** From 1 to 9 (anything else, or no line, means 3): how many build loops run at
   once. Step 10 dispatches into the slots less the loops this session runs, and step 8 writes new
-  briefs only while the queue is shorter than the slots. The queue counts open briefs whose loop is absent (not yet
+  briefs only while the queue is shorter than the slots. No loop starts
+  until you answer its brief's `approve-STEM` entry with `[1] go` (Q-493 [1]: loops spend your
+  quota); a brief waiting on that keeps its slot, and `[3] hold` sets it aside for the next work
+  until you answer `[1]`. The queue counts open briefs whose loop is absent (not yet
   dispatched) or working, plus those sent back to a loop; a blocked, stopped, capped or
-  ready-for-review one, or a stalled one held, waits on you and is not counted.
+  ready-for-review one, a stalled one held, or one you answered `[3] hold`, waits on you and is
+  not counted.
 - **Never line.** Globs that self-merge never lands, even when a brief lists them: `*` and
   `?` match within one path part, a glob matches the path or any directory above it, and
   paths compare lower-cased. A malformed line turns self-merge off. Here it holds
@@ -78,7 +82,7 @@ default branch's copy is read (`scripts/build-loop.sh --settings` prints its `re
 
 ## Idea sources
 
-Step 5 reads these when it brainstorms, besides the seed log `docs/working/idea-log.md`.
+Step 5 reads these when it brainstorms, which it does only when you ask, besides the seed log `docs/working/idea-log.md`.
 Each row is passed to `~/.claude/scripts/dev-cycle.sh --check-path` (in claude-workflows
 itself, `scripts/dev-cycle.sh`), which allows tracked
 files and gitignored files under `docs/working/` (so the self-improvement loop's ignored round

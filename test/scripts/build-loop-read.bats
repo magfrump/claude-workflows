@@ -76,9 +76,9 @@ setup() { bl_setup; }
         || { echo "$output"; return 1; }
     # The two legacy reader lines are named as ignored (brief 2026-11-03-import-walk-plain), and no prose line is read as a copy.
     [[ "$(line readers)" == "readers ignored: the Reader roots line (line "*") and the Reader homes line (line "*") of docs/dev-cycle.md on the default branch are no longer read (the import walks read only this checkout and the default branch); delete them" ]] || { echo "$output"; return 1; }
-    # The never line (workflows/, Q-149 [2]; the owner-questions guide, Q-545 [1]) and the slots line (U5).
+    # The never line (workflows/, Q-149 [2]; the owner-questions guide, Q-545 [1]) and the slots line (U5), whose number the owner tunes by hand.
     [[ "$(line never)" == "never workflows/ guides/owner-questions.md set: line "*" of docs/dev-cycle.md on the default branch" ]] || { echo "$output"; return 1; }
-    [[ "$(line slots)" == "slots 3 set: line "*" of docs/dev-cycle.md on the default branch" ]] || { echo "$output"; return 1; }
+    [[ "$(line slots)" == "slots "[1-9]" set: line "*" of docs/dev-cycle.md on the default branch" ]] || { echo "$output"; return 1; }
 }
 
 @test "--settings reads main's commit: the working tree and other branches never decide (T4)" {

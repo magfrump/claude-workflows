@@ -547,7 +547,7 @@ shim() {
     a="$(sect '### 8. Build briefs')"
     for f in "says why in one sentence holding ${q}review by choice:${q}. Its reason is something the owner's answer to the merge entry can still change: a real choice of theirs about the finished work (whether it lands at all, or in what form) that no answer or decision of theirs has settled, the sentence naming the choice and which of **[2] drop** and **[3] changes needed** it could end in" \
         "an answer of theirs that asks to see the unit before it lands is one, quoted with its PATH:LINE" \
-        "These are not reasons: quota the loop will spend (it is spent before the entry is filed, so no answer to the entry can stop it; a spend that needs the owner is asked before the brief is written, by the Rules' \"One decision per entry\")" \
+        "These are not reasons: quota the loop will spend (it is spent before the entry is filed, so no answer to the entry can stop it; the brief's ${q}approve-STEM${q} entry asks about it before the loop starts)" \
         "a finding that may later lead to a change in what is theirs (the later unit that makes that change has its own policy line, from the rules above)" \
         "and the kind of path the work changes, or how many sessions run it (beyond the floor, the owner's ${q}Self-merge never:${q} line says which kinds of path wait for them, and a glob to add there, for a file that runs on their host or for any other kind, is its own question)" \
         "A path the floor or a never glob refuses is not a choice: that brief is review without the sentence, and the record's ${q}8.${q} line gives the path or the rule that refuses it, as ${q}(review: REASON)${q}." \
@@ -887,7 +887,7 @@ shim() {
     for f in "wait for it to finish before steps" "health check <passed at MAIN" "record that and skip the step's check"; do [[ "$a" != *"$f"* ]] || { echo "stale: $f"; return 1; }; done
     grep -qxF '1. health and cleanup: <done>; health check <running at W / unchanged since P / skipped: reason>' "$REPO_ROOT/skills/dev-cycle/SKILL.md"
     grep -q '^10\. dispatch: <first, once a check the 1\. line calls running ends: health check passed at SHA / failed at SHA / not run: REASON, ended UTC TIME;> <per brief: ' "$REPO_ROOT/skills/dev-cycle/SKILL.md"
-    for f in "→ 10 dispatch, land → wait for 1's health check, land its result → final message" "(not on the end of its health check)" "unless a recorded health check pass covers M (of M itself, or with only ${q}chore${q} commits since), a line giving the last commit that passed, any later result" "and that what merged after that pass is not checked; while step 1's check of W runs, also that the day's record will give its result, for W only" "or had its check's result refused (step 10; its branch not in main), merge the commit" "only for what steps 0.1 (the last pass and any later result), 0.5, 1," "and step 10 (a failed check's fix brief): ${q}0.${q} (a refused result), ${q}1.${q}, ${q}4.${q}, ${q}7.${q} and ${q}10.${q} lines" "the next iteration starts at once when a build loop's notification read during this one's waits is not collected yet, or a slot is free for a failed check's fix brief that step 10 can dispatch. Otherwise, with a loop running"; do want "$a" "$f" || return 1; done
+    for f in "→ 10 dispatch, land → wait for 1's health check, land its result → final message" "(not on the end of its health check)" "unless a recorded health check pass covers M (of M itself, or with only ${q}chore${q} commits since), a line giving the last commit that passed, any later result" "and that what merged after that pass is not checked; while step 1's check of W runs, also that the day's record will give its result, for W only" "or had its check's result refused (step 10; its branch not in main), merge the commit" "only for what steps 0.1 (the last pass and any later result), 0.5, 1," "and step 10 (a failed check's fix brief): ${q}0.${q} (a refused result), ${q}1.${q}, ${q}4.${q}, ${q}7.${q} and ${q}10.${q} lines" "the next iteration starts at once when a build loop's notification read during this one's waits is not collected yet, or a slot is free for a failed check's fix brief that has its go and that step 10 can dispatch. Otherwise, with a loop running"; do want "$a" "$f" || return 1; done
 }
 
 @test "SKILL.md step 10 dispatches, lands, waits for the health check, then always lands its result at the head of the 10. line (brief 2026-12-23-dispatch-before-health-ends)" {
@@ -902,7 +902,7 @@ shim() {
         "right after its label and before any dispatch, all on that one line: ${q}health check passed at SHA${q}, ${q}health check failed at SHA${q}" "or ${q}health check not run: REASON${q} (exit 75, or a run that ended without a verdict), with ${q}ended UTC TIME${q}, SHA being the ${q}1.${q} line's in full" \
         "The ${q}1.${q} line stays as it landed: ${q}--cycle-diff${q} refuses a change to it." "this land is never skipped or left for the next block. Refused, the result counts as not recorded, and the next iteration decides by the block that is then last on main." "put main's copy of the record back (${q}git -C WT checkout refs/heads/main -- RECORD${q}) and commit" "its ${q}0.${q} line gives this result in the same words" \
         "A red fast set stops the slow one, so then run that apart before HC goes" "under the check's own lock" "env HEALTH_CHECK_LOCK_HELD=1 scripts/run-tests.sh --slow --jobs 8 )${q} (exit 75: the slow set did not run, and the result says so)" \
-        "gets a fix brief now" "which takes the next free slot, ahead of all others" "its path and any review reason go on the ${q}10.${q} line, as the ${q}8.${q} line stays as it landed" "first the fix brief that the newest ${q}10.${q} line (or, after a refused land, ${q}0.${q} line) reading ${q}health check failed at${q} names, while it is open and absent or sent back, then briefs step 7 sends back, then absent ones" \
+        "gets a fix brief now" "once the owner gives the go it takes the next free slot, ahead of all others" "its path and any review reason go on the ${q}10.${q} line, as the ${q}8.${q} line stays as it landed" "first the fix brief that the newest ${q}10.${q} line (or, after a refused land, ${q}0.${q} line) reading ${q}health check failed at${q} names, while it is open and absent or sent back, then briefs step 7 sends back, then absent ones" \
         "Unless it passed, a release entry this iteration wrote (step 0.1) is corrected to say so." "names what this iteration merged and dispatched before it did" \
         "(those two lines go with the check's result below or, with no check running, join the next iteration's block)"; do
         [[ "$s" == *"$f"* ]] || { echo "missing: $f"; return 1; }
@@ -1897,4 +1897,58 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
     sed -i 's/^Status: open$/Status: dropped/' "$B"; git add -A; git mv "$B" docs/working/briefs/closed/; cd_is ok || return 1
     git commit -q -m drop; git checkout -q main; git merge -q --ff-only chore/dev-cycle-2026-10-12
     bl --status "docs/working/briefs/closed/${B##*/}"; [[ "$output" == "ok docs/working/briefs/closed/${B##*/} dropped "* ]] || { show; return 1; }
+}
+
+@test "SKILL.md starts no build loop before the owner's go on its brief, logs what each loop spent, runs loops on opus and brainstorms only when asked; the gate reads the entry's options as keep, drop and done and takes the edits, a hold included (Q-493 [1])" {
+    K="$REPO_ROOT/skills/dev-cycle/SKILL.md"; q=$'\x60'
+    want() { [[ "$1" == *"$2"* ]] || { echo "missing: $2"; return 1; }; }
+    # Step 8 owns the rule; the paragraph sits outside the block the brief convention is fingerprinted from.
+    [ "$(grep -c "^\*\*The owner's go\.\*\*" "$K")" -eq 1 ] || return 1
+    a="$(sect '### 8. Build briefs')"
+    for f in "each brief gets one ${q}you: judgment$q entry, slug ${q}approve-STEM$q, in the iteration that writes it" \
+        "A brief already in the queue with DISPATCHED 0 and no such entry (written or started by hand, say) gets one here too" \
+        "its options are **[1] go** (step 10 starts the loop), **[2] drop** (step 7 closes the brief) and **[3] hold** (worth doing, but not while tokens are short" "Then a brief that would run again gets a new entry, slug ${q}reapprove-N-STEM$q" "no further run starts before its own go, and every rule here for an ${q}approve-STEM$q entry holds for it too" "A ready self-merge branch is not merged: it gets a merge entry" \
+        "One go covers the brief end to end: every run up to the cap" "read as absent (one waiting on its go included) or working, plus those it sends back to a loop, less those the owner holds"; do want "$a" "$f" || return 1; done
+    a="$(sect '### 7. Collect')"
+    for f in "${q}Asked:$q items, merge entries and ${q}approve-STEM$q entry, less those on its ${q}Applied:$q line" \
+        "${q}keep$q is the go, item ${q}Q-NNN=go$q" "read every iteration until its brief closes, its ID on ${q}Applied:$q or not" "text after the option, and in an answers file the lines under it before the next ${q}Q-$q line, are a note that changes the brief" "${q}drop$q closes the brief as step 6's check does, replacing a ${q}go$q item, even after a run started: stop the loop's task, if this session runs it, as soon as you read the [2]" "take the ${q}go$q item off for text that withholds the go" "Any other answer, or a note you cannot apply, starts nothing and gets no ${q}Applied:$q item" "name its PATH:LINE and ask the owner for the same option in both places" "An ${q}approve-STEM$q answer that is none of [1] to [3] gets no item (above)." "of a brief's several, only the newest, a ${q}reapprove-$q one included" "${q}done$q is **[3] hold**, item ${q}Q-NNN=hold$q, written and closed like any answer" "The brief's line carries one of ${q}go$q, ${q}hold$q and ${q}drop$q at a time" "is not merged but falls through, below, to a merge entry" "A rewrite that is a substantial surprise asks the owner again" "note and item together, so step 9 lands them and step 10 can start the brief in the same iteration" \
+        "${q}STEM spent: TOKENS tokens, TOOLS tools, MINUTES min$q" "${q}Spent today: N tokens$q" "it compares loops and is not a bill" "once it has the owner's go"; do want "$a" "$f" || return 1; done
+    a="$(sect '### 10. Dispatch')"
+    for f in "- a brief's first run (DISPATCHED 0, absent or not), and any run of a brief with a ${q}reapprove-$q entry or a ${q}hold$q item, starts only when, on the default branch, its ${q}Applied:$q line holds its newest ${q}approve-STEM$q or ${q}reapprove-$q entry's ${q}Q-NNN=go$q and ${q}--check-answer Q-NNN$q prints ${q}keep$q" "otherwise it is not started" \
+        "${q}awaiting go: STEM$q" "${q}model: opus$q whatever this session runs on" "with its ${q}approve-STEM$q entry, whose question opens by saying that the health check failed" \
+        "${q}Spent today$q (step 7)" "a range only when it spans no entry outside the block" "saying whether step 10 started the loop or why not" "the held briefs in roadmap order" "or an ${q}approve-STEM$q entry's [2] this iteration landed"; do want "$a" "$f" || return 1; done
+    want "$(sect '### 5. Brainstorm (conditional)')" "it runs only when the user asks, in session." || return 1
+    want "$(sect '### 5. Brainstorm (conditional)')" "Not asked: nothing runs; the ${q}5.$q line reads ${q}not due$q, naming each signal that holds" || return 1
+    want "$(tr '\n' ' ' < "$K" | tr -s ' ')" "A merge or ${q}approve-STEM$q entry's answer counts only when" || return 1
+    want "$(tr '\n' ' ' < "$K" | tr -s ' ')" "nor answers a [4] or an ${q}approve-STEM$q entry, whose own ID each go names" || return 1
+    # The cycle lands a new brief with its open entry; the go lands with its Applied: item; the reader maps the options.
+    mkdir -p docs/working; printf '%s\n' '# Questions' '' '## Open' > docs/working/questions.md; commit_all questions; git checkout -q -b chore/dev-cycle-2026-10-12
+    entry() { printf '%s\n' '# Questions' '' '## Open' '' '### Q-130 · approve-2026-10-01-x' "**Needs:** you: judgment · **Opened:** 2026-10-01 · **Status:** $1" ${2:+"$2"} '' 'Start x?' '' '| Option | What it means |' '|---|---|' '| **[1] go** | it starts |' '| **[2] drop** | it closes |' '| **[3] hold** | it waits |' > docs/working/questions.md; }
+    entry OPEN; brief x "Status: open" "Branch: feat/x" "Policy: review"; cd_is ok || return 1
+    git checkout -q main; git merge -q --ff-only chore/dev-cycle-2026-10-12
+    run bash "$REPO_ROOT/scripts/dev-cycle.sh" --check-answer Q-130; [ "$output" = "open Q-130" ] || { show; return 1; }
+    # A hold lands like any answer; the go then takes its place, on the entry and on the brief's line.
+    git checkout -q chore/dev-cycle-2026-10-12; entry ANSWERED 'Q-130: [3]'; echo 'Applied: Q-130=hold' >> "$B"; git add -A
+    bl --cycle-diff --answered Q-130; [ "$status" -eq 0 ] && [ "$output" = ok ] || { show; return 1; }
+    git commit -q -m hold; git checkout -q main; git merge -q --ff-only chore/dev-cycle-2026-10-12
+    run bash "$REPO_ROOT/scripts/dev-cycle.sh" --check-answer Q-130; [ "$output" = "done Q-130" ] || { show; return 1; }
+    git checkout -q chore/dev-cycle-2026-10-12; entry ANSWERED 'Q-130: [1]'; sed -i 's/=hold/=go/' "$B"; git add -A
+    bl --cycle-diff --answered Q-130; [ "$status" -eq 0 ] && [ "$output" = ok ] || { show; return 1; }
+    git commit -q -m go; git checkout -q main; git merge -q --ff-only chore/dev-cycle-2026-10-12
+    run bash "$REPO_ROOT/scripts/dev-cycle.sh" --check-answer Q-130; [ "$output" = "keep Q-130" ] || { show; return 1; }
+    # A [2] after the go lands and reads as drop, unless an answers file holds the [1]: then the reader skips, naming it.
+    git checkout -q chore/dev-cycle-2026-10-12; entry ANSWERED 'Q-130: [2]'; git add -A
+    bl --cycle-diff --answered Q-130; [ "$status" -eq 0 ] && [ "$output" = ok ] || { show; return 1; }
+    git commit -q -m drop; git checkout -q main; git merge -q --ff-only chore/dev-cycle-2026-10-12
+    run bash "$REPO_ROOT/scripts/dev-cycle.sh" --check-answer Q-130; [ "$output" = "drop Q-130" ] || { show; return 1; }
+    mkdir -p docs/human-author; echo 'Q-130: [1] but only docs' > docs/human-author/answers-2026-10-02.txt; commit_all answers
+    run bash "$REPO_ROOT/scripts/dev-cycle.sh" --check-answer Q-130; [[ "$output" == "skip Q-130: "*"docs/human-author/answers-2026-10-02.txt:1"* ]] || { show; return 1; }
+    # A [2] after a run started: the cycle may close the brief, and then nothing dispatches or merges it.
+    printf '# Constraints\n\nH1: Keep it.\nsuccess: kept\n' > docs/constraints.md; commit_all constraints
+    bl --start "$B"; [ "$status" -eq 0 ] || { show; return 1; }
+    git checkout -q chore/dev-cycle-2026-10-12; git merge -q --ff-only main; sed -i 's/Q-130=go/Q-130=drop/;s/^Status: open$/Status: dropped/' "$B"
+    mkdir -p docs/working/briefs/closed; git add -A; git mv "$B" docs/working/briefs/closed/; cd_is ok || return 1
+    git commit -q -m closed; git checkout -q main; git merge -q --ff-only chore/dev-cycle-2026-10-12; c="docs/working/briefs/closed/${B##*/}"
+    bl --prompt "$c" --steal; [[ "$output" == *"the brief is dropped on the default branch; only an open brief is dispatched"* ]] || { show; return 1; }
+    bl --merge "$c" --expect "$(git rev-parse feat/x)"; [[ "$output" == *"the brief is dropped on the default branch; only an open brief merges"* ]] || { show; return 1; }
 }

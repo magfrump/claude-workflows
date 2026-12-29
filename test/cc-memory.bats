@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# @category fast
 # The launcher's auto-memory store (memory_prepare / memory_review in
 # cc-isolated.sh): a host-only git dir, a bind-mounted tree, and a review that
 # a session's files cannot steer. Host-side only; no container.
