@@ -26,35 +26,36 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
-| [Q-556](#q-556--approve-2026-12-29-no-early-exit-pipes-in-tests) | you: judgment | Q-556: [1] | 2026-12-29 |
+| [Q-557](#q-557--approve-2026-12-29-memory-review-large-diff) | you: judgment | Start a build that keeps the sandbox launcher from stopping early when Claude's saved memory changed a lot? | 2026-12-29 |
 <!-- index:end -->
 
 ## Open
 
-### Q-556 · approve-2026-12-29-no-early-exit-pipes-in-tests
-**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** ANSWERED
-Q-556: [1]
+### Q-557 · approve-2026-12-29-memory-review-large-diff
+**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** OPEN
 
-Start a build that stops a test from failing at random when the machine is busy?
+Start a build that keeps the sandbox launcher from stopping early when Claude's saved memory changed a lot?
 
-**If you say no:** nothing starts, and the test can fail again now and then. A [2] or a [3] frees the one build slot for other work. With no answer this keeps the slot, so the cycle offers you no other build.
+**If you say no:** nothing starts, and the launcher keeps the fault below. A [2] or a [3] frees the one build slot for other work. With no answer this keeps the slot, so the cycle offers you no other build.
 
-The health check is the test run the cycle makes after changes reach main. Today one of its tests failed although nothing was wrong, then passed five times out of five alone. The cause is known: the test searches a command's output in a way that can report a failure when the search succeeds quickly. The build fixes that test and any other that searches the same way under the same setting.
+`cc-isolated`, the launcher you start sandbox sessions with, shows you what changed in Claude's saved memory and asks whether to keep it. When the change is much larger than 200 KB, the launcher ends at that point, with no message and before it takes your answer.
 
-- **What it changes for you:** fewer false alarms. Each one stops the slower half of the tests from running and costs a rerun and a look.
-- **How likely it is:** one false failure from this test is on record. The same fault was fixed in other places twice before, on 2026-10-29 and 2026-11-20.
-- **How it lands:** on its own, without a second question, because it changes only test files.
+- **After a session:** it ends before the exit scan, the check for git settings the session may have planted. So that check is skipped without a word.
+- **Before a session:** the launch stops, and so does every later one for that project, until the memory is cleared by hand.
+- **How likely it is:** no such case is on record, and saved memory is usually far smaller. The cycle ran the launcher's own function: a 159 KB change works, an 829 KB one fails.
+- **What it changes for you:** the launcher always finishes the review, tells you when it showed only part of the change, and goes on to the exit scan.
+- **How it lands:** on its own, without a second question. You get it with your next image install; it asks for no extra step.
 
-**Size:** small: one test file for certain, a few more at most, and one or two review passes. The one finished build of this size, today's warnings clean-up, used 3.36M weighted tokens (a figure for comparing builds, not your plan's usage).
+**Size:** small: one function in the launcher and its tests, and one or two review passes. The two finished builds of this size, both today's, used 3.36M and 4.79M weighted tokens (a figure for comparing builds, not your plan's usage).
 
-- **Read:** the brief, `docs/working/briefs/2026-12-29-no-early-exit-pipes-in-tests.md`.
+- **Read:** the brief, `docs/working/briefs/2026-12-29-memory-review-large-diff.md`.
 
 | Option | What it means | Cost to you | If it's wrong |
 |---|---|---|---|
-| **[1] go** | The build starts in the next cycle, or at once if you answer in session, and merges by itself when it is done | The tokens of one small build | Tokens go on a rare failure; the change can be reverted in one step |
-| **[2] drop** | The tests stay as they are | None | A false failure now and then, each with a rerun |
+| **[1] go** | The build starts in the next cycle, or at once if you answer in session, and merges by itself when it is done | The tokens of one small build | Tokens go on a case you may never hit; the change can be reverted in one step |
+| **[2] drop** | The launcher stays as it is | None | A very large memory change skips the exit scan, or blocks a project's sandbox until you clear the memory by hand |
 | **[3] hold** | Worth doing, but not now. The next piece of work is offered instead, and a later [1] in session starts this one | None now | As [2], until you say go |
 
-- **Blocks:** the roadmap's In flight item "a launcher test fails now and then because of how it searches output".
-- **Interim:** nothing is started; a red run is checked by running the failed test alone.
+- **Blocks:** the roadmap's In flight item "a large memory change stops the launcher before its safety scan".
+- **Interim:** nothing is started. If a launcher exit prints a long memory change and then no question, the exit scan did not run.
 - **If the answer differs:** nothing has to be redone.
