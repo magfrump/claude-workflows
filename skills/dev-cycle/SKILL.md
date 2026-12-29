@@ -884,12 +884,15 @@ for TIP, `auto@TIP12=redispatch` (TIP12 matched as a prefix of the full TIP) or
 and step 10 takes it; this one rule is also the once-per-tip check.
 
 **Spend.** For each build loop whose task notification this session read since the last
-iteration, the `7.` line adds `STEM spent: TOKENS tokens, TOOLS tools, MINUTES min, SIZE`, from the
-notification's usage figures (one it lacks reads `?`; SIZE from its go question, step 8), and ends with `Spent today: N tokens`,
-the sum over the `7.` lines in this record, `N+?` when one reads `?`. The figure is the size
-of the loop's final context, not every token it processed (one agent on 2026-12-28: 221,912
-reported, about 2.2 million processed, cache reads included), and may leave out the agents the
-loop started: it compares loops and is not a bill. The final message repeats the total, saying so.
+iteration, run `/opt/claude-workflows/scripts/loop-spend.py TASKID` (the `10.` line's task ID); it
+adds up, from Claude Code's own logs, every token logged for the loop and the agents below it (a headless `claude -p` they run is left out). The `7.` line adds `STEM spent: W weighted (R raw), AGENTS agents, TOOLS tools, MINUTES min, SIZE`:
+W, R and AGENTS as the script prints them, a `+` ("at least") kept; TOOLS and MINUTES from the notification
+(one it lacks reads `?`); SIZE from its go question, step 8. When the script is missing, prints `?` or exits with anything but 0, W and R
+are not known: write `STEM spent: ? (REASON; last context N tokens), TOOLS tools, MINUTES min, SIZE`, N the
+notification's token figure, which is a small part of what was used and is never added to a total. The line ends with `Spent today: N weighted`,
+the sum of W over the `7.` lines in this record, `N+` when one has a `+`, `N+?` when the W of one is `?`. Weighted counts each kind of
+token at its list-price ratio (cache reads at a tenth): it compares loops and is not a bill, since how
+the owner's plan meters use is not published. The final message repeats the total, saying so.
 
 **Auto send-back** (no owner entry). A ready branch refused below for a conflict with the
 default branch (`conflicts with the default branch`), or for failure-pattern gaps (its
@@ -1293,8 +1296,8 @@ loop would change and for whom; its `**If you say no:**` line says that nothing 
 [2] or a [3] frees the brief's slot, and no answer keeps it, so with every slot kept that way no other
 work is offered; a line `**Size:** small, medium or large: WHY` says how big the
 loop is likely to be (small: one area and one review pass; medium: a few files with tests, or two
-passes; large: gate code, several areas, or all three passes), then the logged tokens of up to
-three finished loops of that size (step 7's `spent:` lines), or that none is logged yet, never a
+passes; large: gate code, several areas, or all three passes), then the weighted tokens of up to
+three finished loops of that size (step 7's `spent:` lines, leaving out one whose W is `?`), or that none is logged yet, never a
 guessed number;
 `**Read:**` names
 the brief's path and `**Blocks:**` its roadmap item; its options are **[1] go** (step 10 starts

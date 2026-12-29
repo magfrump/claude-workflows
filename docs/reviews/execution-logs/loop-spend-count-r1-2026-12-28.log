@@ -1,0 +1,449 @@
+Fact-check r1 of feat/loop-spend-count at 428b7668. Counts and metadata only. Python scripts are appended at the end.
+
+$ python3 r2.py 
+cwd: /tmp/claude-1000/s/428213306903/scratchpad/code-fact-check-report-r1
+start: 2026-12-28T19:54:31-08:00
+loop 15 (9.0938772, 26.47615, [332, 4063522, 0, 22050477, 361819]) own only (4.00243715, 13.506866)
+unit 16 (7.7040251500000005, 24.048897, [334, 2891221, 0, 20754499, 402843])
+('28 16:04', 1, 'general-purpose', 0.32, 0.728)
+('28 16:04', 1, 'general-purpose', 0.654, 2.111)
+('28 16:04', 1, 'general-purpose', 0.701, 2.451)
+('28 16:04', 1, 'general-purpose', 0.369, 1.032)
+('28 16:04', 1, 'general-purpose', 0.614, 2.102)
+('28 16:04', 1, 'general-purpose', 0.305, 0.856)
+('28 17:47', 1, 'general-purpose', 0.264, 0.629)
+('28 17:47', 1, 'general-purpose', 0.295, 0.724)
+('28 16:04', 1, 'general-purpose', 0.332, 0.934)
+('28 16:04', 1, 'general-purpose', 0.703, 2.521)
+('28 16:04', 1, 'general-purpose', 0.317, 0.771)
+('28 16:04', 1, 'general-purpose', 0.332, 0.757)
+('28 16:04', 1, 'general-purpose', 0.68, 2.095)
+('28 16:04', 1, 'general-purpose', 0.699, 2.687)
+('28 17:47', 1, 'general-purpose', 0.481, 1.429)
+('28 16:04', 1, 'general-purpose', 0.641, 2.221)
+repeat same 55165 diff 0 stops Counter({'tool_use': 114095, 'end_turn': 262, None: 5, 'stop_sequence': 3})
+ids in >1 log 0 groups 0
+odd layouts [('subagents/agent-H.jsonl', 2120)]
+exit: 0
+
+$ python3 r3.py 
+cwd: /tmp/claude-1000/s/428213306903/scratchpad/code-fact-check-report-r1
+start: 2026-12-28T19:54:39-08:00
+unf 2 None None None rows,assistant= (34, 3)
+unf 2 None None None rows,assistant= (90, 32)
+unf 2 None None None rows,assistant= (98, 30)
+unf 2 None None None rows,assistant= (107, 37)
+unf 2 None None None rows,assistant= (34, 3)
+unf 2 None None None rows,assistant= (36, 4)
+unf 2 True None True rows,assistant= None
+unf 2 True None True rows,assistant= None
+unf 1 True None True rows,assistant= None
+unf 2 True None True rows,assistant= None
+unf 1 True None True rows,assistant= None
+unf 1 True None True rows,assistant= None
+unf 2 True None True rows,assistant= None
+unf 2 True None True rows,assistant= None
+unf 2 True None True rows,assistant= None
+unf 1 None None None rows,assistant= (62, 17)
+unf 1 None None None rows,assistant= (72, 20)
+unf 1 None None None rows,assistant= (82, 27)
+unf 2 None None None rows,assistant= (113, 41)
+unf 1 None None None rows,assistant= (989, 377)
+unf 1 None None None rows,assistant= (1584, 466)
+unf 2 None None None rows,assistant= (180, 70)
+unf 2 None None None rows,assistant= (200, 77)
+unf 2 None None None rows,assistant= (130, 45)
+unf 1 None None None rows,assistant= (453, 180)
+unf 2 None None None rows,assistant= (78, 26)
+unf 2 None None None rows,assistant= (133, 45)
+unf 1 None None None rows,assistant= (398, 163)
+unf 1 None None None rows,assistant= (1297, 443)
+unf 1 None None None rows,assistant= (387, 154)
+unf 2 None None None rows,assistant= (277, 121)
+unf 2 None None None rows,assistant= (292, 125)
+unf 1 None None None rows,assistant= (421, 160)
+unf 2 None None None rows,assistant= (111, 40)
+unf 2 None None None rows,assistant= (125, 48)
+unf 2 None None None rows,assistant= (124, 49)
+unf 2 None None None rows,assistant= (58, 15)
+unf 2 None None None rows,assistant= (72, 22)
+unf 1 None None None rows,assistant= (674, 252)
+unf 2 True None True rows,assistant= (165, 62)
+unf 2 True None True rows,assistant= (79, 25)
+unf 1 True None True rows,assistant= (277, 118)
+unf 2 True None True rows,assistant= (95, 32)
+unf 1 True None True rows,assistant= (1365, 530)
+unf 1 True None True rows,assistant= (868, 326)
+unf 2 True None True rows,assistant= (129, 48)
+unf 2 True None True rows,assistant= (157, 58)
+unf 2 True None True rows,assistant= (99, 33)
+unf None None None None rows,assistant= None
+exit: 0
+
+$ python3 r4.py 
+cwd: /tmp/claude-1000/s/428213306903/scratchpad/code-fact-check-report-r1
+start: 2026-12-28T19:54:40-08:00
+Counter({(0, False): 193, (0, True): 96, (1, '? # logs for agent # under /home/node/.claude/projects'): 12})
+exit: 0
+
+$ python3 r5.py 
+cwd: /tmp/claude-1000/s/428213306903/scratchpad/code-fact-check-report-r1
+start: 2026-12-28T19:54:53-08:00
+types Counter({'general-purpose': 2106, 'Explore': 20, 'claude-code-guide': 3, 'web-fetch': 1})
+fallback Counter({'null': 114367})
+thinking<=out Counter({True: 114367})
+iter==top Counter({True: 114355, "['cache_creation', 'cache_creation_input_tokens', 'cache_read_input_tokens', 'input_tokens', 'output_tokens', 'type']": 114355})
+compact Counter({('next', 'attachment', None): 887, 'boundary': 114, 'no usage in row': 114, 'trigger auto': 114, ('next', 'data-flow-records', None): 114, ('next', 'user', True): 114, 'summary row no usage': 114})
+dup ids 16 Counter({(2, 2): 10, (1, 1): 6})
+dangling parents 0
+depth1 notified 281 notif/lastctx [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+loops(>=3 kids) 140 weighted/notif min 7.193410763962463 [13.77, 16.53, 20.92, 24.06, 25.64, 26.76, 28.8, 30.86, 32.1, 32.98, 36.0, 40.11, 46.19, 53.85, 58.99, 71.07, 88.83, 113.87, 137.04] raw/notif [49.26, 76.32, 86.88, 97.16, 101.95, 116.64, 125.56, 141.27, 147.05, 163.93, 177.1, 198.38, 211.5, 241.66, 307.15, 381.62, 479.72, 661.31, 990.59]
+target notif 331230
+exit: 0
+
+$ python3 r6.py 
+cwd: /tmp/claude-1000/s/428213306903/scratchpad/code-fact-check-report-r1
+start: 2026-12-28T19:55:03-08:00
+[(('api-request', None, '.params.max_tokens'), 59299), (('attachment', None, '.attachment.usage.totalTokens'), 1769), (('system', 'compact_boundary', '.compactMetadata.postTokens'), 114), (('system', 'compact_boundary', '.compactMetadata.preTokens'), 114), (('system', 'compact_boundary', '.compactMetadata.cumulativeDroppedTokens'), 114)]
+exit: 0
+
+$ bash p.sh 
+cwd: /tmp/claude-1000/s/428213306903/scratchpad/code-fact-check-report-r1/probe
+start: 2026-12-28T19:55:12-08:00
+== base
+spent 1.00M weighted (1.00M raw), 1 agent
+parts: input 1,000,000, cache write 5m 0, cache write 1h 0, cache read 0, output 0
+== new top-level object holding tokens
+spent 1.00M weighted (1.00M raw), 1 agent
+parts: input 1,000,000, cache write 5m 0, cache write 1h 0, cache read 0, output 0
+== new nested count
+spent 1.00M weighted (1.00M raw), 1 agent
+parts: input 1,000,000, cache write 5m 0, cache write 1h 0, cache read 0, output 0
+== unknown row type with usage beside known
+spent 1.00M weighted (1.00M raw), 1 agent
+parts: input 1,000,000, cache write 5m 0, cache write 1h 0, cache read 0, output 0
+== parent with no meta or log
+spent 1.00M weighted (1.00M raw), 1 agent
+parts: input 1,000,000, cache write 5m 0, cache write 1h 0, cache read 0, output 0
+== child in a subfolder
+spent 1.00M weighted (1.00M raw), 1 agent
+parts: input 1,000,000, cache write 5m 0, cache write 1h 0, cache read 0, output 0
+== unfinished root, empty log
+? no requests logged for agent root
+== unfinished root, no log
+? no requests logged for agent root
+== unfinished child, empty log
+spent 1.00M+ weighted (1.00M+ raw), 2 agents; at least: 1 not marked finished
+parts: input 1,000,000, cache write 5m 0, cache write 1h 0, cache read 0, output 0
+== unfinished child, no log
+spent 1.00M+ weighted (1.00M+ raw), 2 agents; at least: 1 not marked finished
+parts: input 1,000,000, cache write 5m 0, cache write 1h 0, cache read 0, output 0
+== finished, no log
+? [Errno 2] No such file or directory: '/tmp/claude-1000/s/428213306903/scratchpad/code-fact-check-report-r1/probe/config/projects/p/s/subagents/agent-root.jsonl'
+== non-JSON line
+? a line of agent-root.jsonl is not a JSON object
+== bad utf-8
+? 'utf-8' codec can't decode byte 0xff in position 233: invalid start byte
+== key name echo
+? unknown token count 'SECRET_tokens'
+== bad meta
+? agent-root.meta.json is not a JSON object
+exit: 0
+
+$ python3 m.py 
+cwd: /tmp/claude-1000/s/428213306903/scratchpad/code-fact-check-report-r1/mut
+start: 2026-12-28T19:55:12-08:00
+baseline -> SURVIVES
+no max/dedupe -> killed
+negatives ok -> SURVIVES
+iterations not list ok -> SURVIVES
+single non-message iteration ok -> SURVIVES
+no-requests total -> SURVIVES
+finished with empty log ok -> killed
+bad meta ok -> SURVIVES
+compaction ignored -> killed
+max to last -> SURVIVES
+content in reason -> SURVIVES
+exit: 0
+
+$ scripts/loop-spend.py ad782943a64d7d163 
+cwd: /workspace/.worktrees/wt-loop-spend-count
+start: 2026-12-28T19:55:19-08:00
+spent 9.09M+ weighted (26.48M+ raw), 15 agents; at least: 1 compaction not counted
+parts: input 332, cache write 5m 4,063,522, cache write 1h 0, cache read 22,050,477, output 361,819
+exit: 0
+
+$ ls -l /opt/claude-workflows/scripts/loop-spend.py 
+cwd: /workspace/.worktrees/wt-loop-spend-count
+start: 2026-12-28T19:55:19-08:00
+ls: cannot access '/opt/claude-workflows/scripts/loop-spend.py': No such file or directory
+exit: 2
+
+$ bats test/scripts/loop-spend.bats 
+cwd: /workspace/.worktrees/wt-loop-spend-count
+start: 2026-12-28T19:55:19-08:00
+1..5
+ok 1 adds up the agent and every agent below it, each message once, other agents left out, no message text
+ok 2 an unfinished agent, one stopped before it wrote a log, and a compaction each make the total 'at least'
+ok 3 missing or unplaceable logs print ?
+ok 4 a changed log shape prints ?
+ok 5 bad arguments, a wildcard or a path included, exit 2
+exit: 0
+
+$ bats -f starts no build loop before test/scripts/build-loop-orchestrator.bats 
+cwd: /workspace/.worktrees/wt-loop-spend-count
+start: 2026-12-28T19:55:20-08:00
+1..1
+ok 1 SKILL.md starts no build loop before the owner's go on its brief, logs what each loop spent, runs loops on opus and brainstorms only when asked; the gate reads the entry's options as keep, drop and done and takes the edits, a hold included (Q-493 [1])
+exit: 0
+
+### r2.py
+import json,glob,os,collections,re,statistics as st
+from datetime import datetime,timezone,timedelta
+P=os.path.expanduser('~/.claude/projects')
+W=(1,1.25,2,.1,5)
+def up(u): c=u['cache_creation']; return (u['input_tokens'],c['ephemeral_5m_input_tokens'],c['ephemeral_1h_input_tokens'],u['cache_read_input_tokens'],u['output_tokens'])
+def tot(ms): 
+    t=[sum(x) for x in zip(*ms.values())]; return sum(a*b for a,b in zip(W,t))/1e6,sum(t)/1e6,t
+def rows(f):
+    for l in open(f,encoding='utf-8'):
+        try: yield json.loads(l)
+        except ValueError: yield {}
+def msgs(f,ms):
+    for r in rows(f):
+        if r.get('type')=='assistant':
+            i=r['message']['id'];u=up(r['message']['usage']); o=ms.get(i); ms[i]=u if o is None else tuple(max(a,b) for a,b in zip(o,u))
+# loop
+f=glob.glob(P+'/*/*/subagents/agent-ad782943a64d7d163.meta.json')[0]; d=os.path.dirname(f)
+par={os.path.basename(x)[6:-10]:json.load(open(x)).get('parentAgentId') for x in glob.glob(d+'/agent-*.meta.json')}
+tree={'ad782943a64d7d163'}
+while 1:
+    n={k for k,v in par.items() if v in tree}-tree
+    if not n: break
+    tree|=n
+ms={}; 
+for a in tree: msgs(f'{d}/agent-{a}.jsonl',ms)
+print('loop',len(tree),tot(ms), 'own only', end=' '); m1={}; msgs(f'{d}/agent-ad782943a64d7d163.jsonl',m1); print(tot(m1)[:2])
+# unit
+S=glob.glob(P+'/-workspace/6b0f3725*/subagents')[0]; cut=datetime(2026,12,28,19,0,tzinfo=timezone(timedelta(hours=-8)))
+ms={};n=0;nots=0;info=[]
+for x in sorted(glob.glob(S+'/agent-*.meta.json')):
+    m=json.load(open(x)); l=x[:-10]+'.jsonl'
+    if not os.path.exists(l): print('nolog');continue
+    ts=[r['timestamp'] for r in rows(l) if r.get('timestamp')]; t0=datetime.fromisoformat(min(ts).replace('Z','+00:00'))
+    one={}; msgs(l,one); info.append((t0.astimezone(cut.tzinfo).strftime('%d %H:%M'),m.get('spawnDepth'),m.get('agentType'),round(tot(one)[0],3),round(tot(one)[1],3)))
+    if t0<cut and m.get('spawnDepth')==1: n+=1; ms.update({k:v for k,v in one.items()})
+print('unit',n,tot(ms)); [print(i) for i in info]
+# per-id consistency + notifications + forks + stop reason
+diff=same=0; stops=collections.Counter(); cross=collections.Counter(); own={}
+sub={}
+for l in glob.glob(P+'/*/*/subagents/agent-*.jsonl'):
+    seen={}; last=None
+    for r in rows(l):
+        if r.get('type')=='assistant':
+            i=r['message']['id'];u=up(r['message']['usage']); stops[r['message'].get('stop_reason')]+=1
+            if i in seen:
+                if seen[i]==u: same+=1
+                else: diff+=1
+            seen[i]=u; last=u
+    if last: sub[os.path.basename(l)[6:-6]]=(sum(last),tot(seen)[1],tot(seen)[0])
+    for i in seen: own.setdefault(i,set()).add(os.path.basename(l)[6:-6])
+print('repeat same',same,'diff',diff,'stops',stops); multi=[v for v in own.values() if len(v)>1]; print('ids in >1 log',len(multi),'groups',len({frozenset(v) for v in multi}))
+rat=[];r1=[];rw=[];nn=0
+pat=re.compile(r'<task-id>([^<]+)</task-id>.{0,20000}?<subagent_tokens>(\d+)</subagent_tokens>',re.S)
+got={}
+for l in glob.glob(P+'/*/*.jsonl'):
+    for line in open(l,encoding='utf-8',errors='replace'):
+        if 'subagent_tokens' in line:
+            for a,t in pat.findall(line):
+                if a in sub: got[a]=int(t)
+for a,t in got.items(): r1.append(t/sub[a][0]); rat.append(sub[a][1]/t); rw.append(sub[a][2]/t)
+q=lambda x:[round(v,2) for v in st.quantiles(x,n=10)]
+print('odd layouts',collections.Counter(re.sub(r'[0-9a-f]{8,}','H',os.path.relpath(x,P).split('/',2)[2]) if os.path.relpath(x,P).count('/')>1 else '' for x in glob.glob(P+'/*/*/**/*.jsonl',recursive=True)).most_common(15))
+### r3.py
+import json,glob,os,collections
+P=os.path.expanduser('~/.claude/projects')
+for x in glob.glob(P+'/*/*/subagents/agent-*.meta.json'):
+    m=json.load(open(x)); l=x[:-10]+'.jsonl'
+    if m.get('finished') is not True or 'spawnDepth' not in m:
+        rows=[json.loads(q) for q in open(l) if q.strip()] if os.path.exists(l) else None
+        c=None if rows is None else (len(rows),sum(r.get('type')=='assistant' for r in rows))
+        print('unf',m.get('spawnDepth'),m.get('stoppedByUser'),m.get('finished'),m.get('sweptByStop'),'rows,assistant=',c)
+### r4.py
+import subprocess,glob,os,collections,re
+P=os.path.expanduser('~/.claude/projects');c=collections.Counter();n=0
+for x in glob.glob(P+'/*/*/subagents/agent-*.meta.json'):
+    import json
+    if json.load(open(x)).get('spawnDepth')!=1: continue
+    a=os.path.basename(x)[6:-10]
+    p=subprocess.run(['/workspace/.worktrees/wt-loop-spend-count/scripts/loop-spend.py',a],capture_output=True,text=True,timeout=60)
+    o=p.stdout.split('\n')[0]; 
+    c[(p.returncode, re.sub(r'[0-9a-f]{8,}|\d[\d.]*','#',o)[:140] if p.returncode else ('+' in o))]+=1
+print(c)
+### r5.py
+import json,glob,os,collections,re,statistics as st
+P=os.path.expanduser('~/.claude/projects');W=(1,1.25,2,.1,5)
+def up(u): c=u['cache_creation']; return (u['input_tokens'],c['ephemeral_5m_input_tokens'],c['ephemeral_1h_input_tokens'],u['cache_read_input_tokens'],u['output_tokens'])
+own={};last={};par={};typ=collections.Counter();fc=collections.Counter();think=collections.Counter();where=collections.defaultdict(list);itd=collections.Counter()
+aft=collections.Counter(); gap=[]
+for x in glob.glob(P+'/*/*/subagents/agent-*.meta.json'):
+    m=json.load(open(x)); a=os.path.basename(x)[6:-10]; d=os.path.dirname(x); where[a].append(d); par[(d,a)]=(m.get('spawnDepth'),m.get('parentAgentId')); typ[m.get('agentType')]+=1
+for l in glob.glob(P+'/*/*/subagents/agent-*.jsonl'):
+    ms={};la=None;a=os.path.basename(l)[6:-6];d=os.path.dirname(l); pend=None; prev=None
+    for q in open(l,encoding='utf-8'):
+        try:r=json.loads(q)
+        except ValueError: continue
+        if r.get('type')=='system' and r.get('subtype')=='compact_boundary':
+            aft['boundary']+=1; md=r.get('compactMetadata') or {}; pend=md; aft['has usage' if '"usage"' in q else 'no usage in row']+=1; aft['trigger '+str(md.get('trigger'))]+=1
+        elif pend is not None:
+            aft[('next',r.get('type'),r.get('isCompactSummary'))]+=1
+            if r.get('isCompactSummary'): aft['summary row has usage' if '"usage"' in q else 'summary row no usage']+=1; pend=None
+        if r.get('type')=='assistant':
+            u=r['message']['usage'];p=up(u);la=p;ms[r['message']['id']]=p
+            v=u.get('fallback_credit');fc[json.dumps(v) if not isinstance(v,(dict,list)) else type(v).__name__+str(sorted(v))]+=1
+            t=(u.get('output_tokens_details')or{}).get('thinking_tokens',0); think[t<=u['output_tokens']]+=1
+            it=u.get('iterations') or []
+            if it: itd[all(it[0].get(k)==u[k] for k in('input_tokens','output_tokens','cache_read_input_tokens','cache_creation_input_tokens'))]+=1; itd[str(sorted(it[0]))]+=1
+    own[(d,a)]=ms;last[(d,a)]=sum(la) if la else None
+print('types',typ);print('fallback',fc);print('thinking<=out',think);print('iter==top',itd);print('compact',aft)
+dup={a:v for a,v in where.items() if len(v)>1};print('dup ids',len(dup),collections.Counter(tuple(par[(d,a)][0] for d in v) for a,v in dup.items()))
+dang=[(k,v) for k,v in par.items() if v[1] and (k[0],v[1]) not in par];print('dangling parents',len(dang))
+kids=collections.defaultdict(list)
+for (d,a),(dp,p) in par.items():
+    if p: kids[(d,p)].append((d,a))
+nt={}
+pat=re.compile(r'<task-id>([^<]+)</task-id>.{0,20000}?<subagent_tokens>(\d+)</subagent_tokens>',re.S)
+for l in glob.glob(P+'/*/*.jsonl'):
+    for q in open(l,encoding='utf-8',errors='replace'):
+        if 'subagent_tokens' in q:
+            for a,t in pat.findall(q): nt[a]=int(t)
+def tree(k):
+    ms={};td=[k]
+    while td:
+        z=td.pop();ms.update(own.get(z,{}));td+=kids[z]
+    t=[sum(x) for x in zip(*ms.values())]; return sum(a*b for a,b in zip(W,t)),sum(t)
+R=[];r1=[]
+for k,(dp,p) in par.items():
+    if dp==1 and k[1] in nt and last.get(k):
+        r1.append(nt[k[1]]/last[k])
+        if len(kids[k])>=3: w,r=tree(k);R.append((w/nt[k[1]],r/nt[k[1]]))
+q=lambda x:[round(v,2) for v in st.quantiles(x,n=20)]
+print('depth1 notified',len(r1),'notif/lastctx',q(r1));print('loops(>=3 kids)',len(R),'weighted/notif min',min(a for a,_ in R),q([a for a,_ in R]),'raw/notif',q([b for _,b in R]))
+print('target notif',nt.get('ad782943a64d7d163'))
+### r6.py
+import json,glob,os,collections
+P=os.path.expanduser('~/.claude/projects');c=collections.Counter()
+def find(o,p=''):
+    if isinstance(o,dict):
+        for k,v in o.items():
+            if isinstance(v,(int,float)) and not isinstance(v,bool) and 'oken' in k: yield p+'.'+k
+            else: yield from find(v,p+'.'+k)
+for l in glob.glob(P+'/*/*/subagents/agent-*.jsonl'):
+    for q in open(l,encoding='utf-8'):
+        try:r=json.loads(q)
+        except ValueError: continue
+        if r.get('type')!='assistant':
+            for k in set(find(r)): 
+                if '.message.content' not in k and 'toolUseResult' not in k: c[(r.get('type'),r.get('subtype'),k)]+=1
+print(c.most_common(30))
+### p.sh
+LS=/workspace/.worktrees/wt-loop-spend-count/scripts/loop-spend.py
+export CLAUDE_CONFIG_DIR=$PWD/config; S=config/projects/p/s/subagents
+fresh(){ rm -rf config; mkdir -p $S; echo '{"spawnDepth":1,"finished":true}' > $S/agent-root.meta.json; msg > $S/agent-root.jsonl; }
+msg(){ echo '{"type":"assistant","message":{"id":"m1","usage":{"input_tokens":1000000,"cache_creation_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"cache_read_input_tokens":0,"output_tokens":0'"$1"'}}}'; }
+go(){ echo "== $1"; timeout 20 $LS root 2>&1 | tail -2 | cut -c1-200; }
+fresh; go base
+fresh; msg ',"audio":{"tokens":5000000}' > $S/agent-root.jsonl; go "new top-level object holding tokens"
+fresh; msg ',"output_tokens_details":{"new_tokens":5000000}' > $S/agent-root.jsonl; go "new nested count"
+fresh; msg | sed 's/"assistant"/"side_request"/;s/m1/m2/' >> $S/agent-root.jsonl; go "unknown row type with usage beside known"
+fresh; echo '{"spawnDepth":2,"parentAgentId":"gone","finished":true}' > $S/agent-k.meta.json; msg|sed s/m1/m2/ > $S/agent-k.jsonl; go "parent with no meta or log"
+fresh; mkdir $S/deeper; echo '{"spawnDepth":2,"parentAgentId":"root","finished":true}' > $S/deeper/agent-k.meta.json; msg|sed s/m1/m2/ > $S/deeper/agent-k.jsonl; go "child in a subfolder"
+fresh; echo '{"spawnDepth":1}' > $S/agent-root.meta.json; : > $S/agent-root.jsonl; go "unfinished root, empty log"
+fresh; echo '{"spawnDepth":1}' > $S/agent-root.meta.json; rm $S/agent-root.jsonl; go "unfinished root, no log"
+fresh; echo '{"spawnDepth":2,"parentAgentId":"root"}' > $S/agent-k.meta.json; : > $S/agent-k.jsonl; go "unfinished child, empty log"
+fresh; echo '{"spawnDepth":2,"parentAgentId":"root"}' > $S/agent-k.meta.json; go "unfinished child, no log"
+fresh; rm $S/agent-root.jsonl; go "finished, no log"
+fresh; echo 'SECRET text' >> $S/agent-root.jsonl; go "non-JSON line"
+fresh; printf '\377SECRET\n' >> $S/agent-root.jsonl; go "bad utf-8"
+fresh; msg ',"SECRET_tokens":1' > $S/agent-root.jsonl; go "key name echo"
+fresh; echo 'SECRET' > $S/agent-root.meta.json; go "bad meta"
+### m.py
+import subprocess,sys
+src=open('/workspace/.worktrees/wt-loop-spend-count/scripts/loop-spend.py').read()
+M={'baseline':('',''),
+'no max/dedupe':('messages[ident] = tuple(map(max, old, parts))','messages[len(messages)] = parts'),
+'negatives ok':(' or n < 0',''),
+'iterations not list ok':('not isinstance(steps, list) or ',''),
+'single non-message iteration ok':(' or s.get("type") != "message"',''),
+'no-requests total':('if not messages:','if False:'),
+'finished with empty log ok':('if finished and not requests:','if False:'),
+'bad meta ok':('if not isinstance(obj, dict):','if not isinstance(obj, dict) and "line" in what:'),
+'compaction ignored':('compactions += 1','compactions += 0'),
+'max to last':('tuple(map(max, old, parts))','parts'),
+'content in reason':('raise Unknown(f"{what} is not a JSON object")','raise Unknown(f"{what} is not a JSON object {text}")'),
+}
+for n,(a,b) in M.items():
+    assert not a or src.count(a)==1,n
+    open('scripts/loop-spend.py','w').write(src.replace(a,b) if a else src)
+    subprocess.run(['chmod','+x','scripts/loop-spend.py'])
+    p=subprocess.run(['timeout','100','bats','test/scripts/loop-spend.bats'],capture_output=True,text=True)
+    print(n,'->','SURVIVES' if p.returncode==0 else 'killed')
+
+$ python3 recount.py
+cwd: /tmp/claude-1000/s/428213306903/scratchpad/code-fact-check-report-r1
+start: 2026-12-28T19:56:48-08:00
+metas 2130 nested 1828 with parent 1828 depth missing 1
+keys [('agentType', 2130), ('requestShape', 2130), ('requestNonInteractive', 2130), ('pickedEffortModel', 2130), ('model', 2130), ('description', 2129), ('toolUseId', 2129), ('spawnDepth', 2129), ('isBuiltIn', 2128), ('finished', 2081), ('parentAgentId', 1828), ('launchedOnNamedModel', 1274), ('modelNotNamed', 290), ('launchedWithDefaults', 282), ('skillDenies', 24), ('stoppedByUser', 18), ('sweptByStop', 18), ('worktreeCleanlyRemoved', 2)]
+finished Counter({(True,): 2081, (None,): 49})
+nolog Counter({(None, True): 9, (None, None): 1})
+usage Counter({'input_tokens': 127806, 'cache_creation_input_tokens': 127806, 'cache_read_input_tokens': 127806, 'output_tokens': 127806, 'service_tier': 127806, 'cache_creation': 127806, 'inference_geo': 127806, 'speed': 127806, 'output_tokens_details': 127801, 'server_tool_use': 127801, 'iterations': 127801, 'fallback_credit': 127801, 'synthetic': 10, 'BADLINE': 1})
+nested Counter({'cache_creation.ephemeral_1h_input_tokens': 127806, 'cache_creation.ephemeral_5m_input_tokens': 127806, 'server_tool_use.web_search_requests': 127801, 'server_tool_use.web_fetch_requests': 127801, 'output_tokens_details.thinking_tokens': 127791})
+iters Counter({('message',): 127787, 'NoneType': 15, (): 4})
+itsum Counter()
+compact Counter({'boundary': 154, "['cumulativeDroppedTokens', 'durationMs', 'postTokens', 'preCompactNoAgentMessagedLast', 'preCompactOrganizations', 'preCompactOrganizationsCoverStart', 'preTokens', 'precomputed', 'preservedMessages', 'preservedSegment', 'trigger']": 61, "['cumulativeDroppedTokens', 'durationMs', 'postTokens', 'preCompactOrganizations', 'preCompactOrganizationsCoverStart', 'preTokens', 'precomputed', 'preservedMessages', 'preservedSegment', 'trigger']": 37, "['cumulativeDroppedTokens', 'durationMs', 'postTokens', 'preCompactDiscoveredTools', 'preCompactOrganizations', 'preCompactOrganizationsCoverStart', 'preTokens', 'precomputed', 'preservedMessages', 'preservedSegment', 'trigger']": 18, "['cumulativeDroppedTokens', 'durationMs', 'postTokens', 'preCompactArtifactReadVersions', 'preCompactOrganizations', 'preCompactOrganizationsCoverStart', 'preTokens', 'precomputed', 'preservedMessages', 'preservedSegment', 'trigger']": 15, "['cumulativeDroppedTokens', 'durationMs', 'postTokens', 'preCompactDiscoveredTools', 'preCompactNoAgentMessagedLast', 'preCompactOrganizations', 'preCompactOrganizationsCoverStart', 'preTokens', 'precomputed', 'preservedMessages', 'preservedSegment', 'trigger']": 12, "['cumulativeDroppedTokens', 'durationMs', 'postTokens', 'preCompactArtifactReadVersions', 'preCompactDiscoveredTools', 'preCompactOrganizations', 'preCompactOrganizationsCoverStart', 'preTokens', 'precomputed', 'preservedMessages', 'preservedSegment', 'trigger']": 8, "['cumulativeDroppedTokens', 'durationMs', 'postTokens', 'preCompactOrganizations', 'preCompactOrganizationsCoverStart', 'preTokens', 'preservedMessages', 'preservedSegment', 'trigger']": 1, "['cumulativeDroppedTokens', 'durationMs', 'postTokens', 'preCompactArtifactReadVersions', 'preCompactOrganizations', 'preCompactOrganizationsCoverStart', 'preTokens', 'preservedMessages', 'preservedSegment', 'trigger']": 1, "['cumulativeDroppedTokens', 'durationMs', 'postTokens', 'preCompactArtifactReadVersions', 'preCompactDiscoveredTools', 'preCompactOrganizations', 'preCompactOrganizationsCoverStart', 'preTokens', 'preservedMessages', 'preservedSegment', 'trigger']": 1})
+content len Counter({1: 127806})
+exit: 0
+### recount.py
+import json,glob,os,sys,collections,re
+P=os.path.expanduser('~/.claude/projects')
+metas={}
+keys=collections.Counter(); nested=par=0; depthmissing=0; fin=collections.Counter(); nolog=collections.Counter(); emptylog=0
+for f in glob.glob(P+'/*/*/subagents/agent-*.meta.json'):
+    try: m=json.load(open(f))
+    except Exception as e: print('badmeta',e); continue
+    metas[f]=m
+    for k in m: keys[k]+=1
+    d=m.get('spawnDepth')
+    if d is None: depthmissing+=1
+    elif d>1:
+        nested+=1; par+= isinstance(m.get('parentAgentId'),str)
+    l=f[:-10]+'.jsonl'
+    fin[(m.get('finished'),)]+=1
+    if not os.path.exists(l): nolog[(m.get('finished'),m.get('stoppedByUser'))]+=1
+print('metas',len(metas),'nested',nested,'with parent',par,'depth missing',depthmissing)
+print('keys',keys.most_common()); print('finished',fin); print('nolog',nolog)
+ukeys=collections.Counter(); it=collections.Counter(); itsum=collections.Counter(); compact=collections.Counter(); perid=collections.defaultdict(set); multi=0
+nested_tok=collections.Counter(); content_n=collections.Counter(); versions=collections.Counter()
+for f in glob.glob(P+'/*/*/subagents/agent-*.jsonl')+glob.glob(P+'/*/*.jsonl'):
+    for line in open(f,encoding='utf-8',errors='replace'):
+        try:r=json.loads(line)
+        except: ukeys['BADLINE']+=1; continue
+        if r.get('type')=='system' and r.get('subtype')=='compact_boundary':
+            compact['boundary']+=1; compact[str(sorted((r.get('compactMetadata') or {}).keys()))]+=1
+        if r.get('type')=='assistant':
+            m=r['message'];u=m.get('usage') or {}
+            c=m.get('content'); content_n[len(c) if isinstance(c,list) else 'str']+=1
+            for k,v in u.items():
+                ukeys[k]+=1
+                if isinstance(v,dict):
+                    for kk in v: nested_tok[k+'.'+kk]+=1
+            i=u.get('iterations')
+            if isinstance(i,list):
+                t=tuple(x.get('type') for x in i); it[t]+=1
+                if len(i)>=1 and t!=('message',):
+                    s=sum(x.get('output_tokens',0) for x in i); si=sum(x.get('input_tokens',0)+x.get('cache_read_input_tokens',0)+x.get('cache_creation_input_tokens',0) for x in i)
+                    top=u.get('input_tokens',0)+u.get('cache_read_input_tokens',0)+u.get('cache_creation_input_tokens',0)
+                    itsum[(t,'out eq',s==u.get('output_tokens'),'in eq',si==top)]+=1
+            else: it[type(i).__name__]+=1
+            if m.get('model')=='<synthetic>': ukeys['synthetic']+=1
+print('usage',ukeys);print('nested',nested_tok);print('iters',it);print('itsum',itsum);print('compact',compact);print('content len',content_n)
