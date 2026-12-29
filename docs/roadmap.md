@@ -39,13 +39,6 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   what remains here is the first live `--probe` run.
   2026-11-18: the run-or-refuse question now waits on watch Q-301 (`docs/working/watching.md`), not Q-278.
   2026-12-14: Q-267's sandbox was rolled back (7caea26d, decision-log row 88), so the live `--probe` run waits on watches Q-301 and Q-161 (bwrap's return). Held.
-- **Agent: 643 "shared harness changed since generation" warnings in each health check**
-  (filed 2026-12-29, step 1). Motive: a warning on every run hides a real one. All 22 skills
-  with stored test reports print it since d579db1d (2026-12-23), whose no-workflow arm changed
-  `test/skills/generate-reports.bash` (0f0912f1, a4d677a8, 3147a00a); fb75ff9e fixed a case of
-  24. First step: check that the change leaves the ordinary arm's output as it was, then stamp
-  the reports again without regenerating them, as fb75ff9e did
-  (`docs/working/research-2026-11-25-restamp-test-strategy-reports.md`).
 - **Agent: a launcher test fails now and then because of how it searches output** (filed
   2026-12-29, step 10). Motive: "compute_manifest covers the config files and the egress
   profiles" (`test/cc-isolated-functions.bats:156`) failed the health check at d26de44a with
@@ -81,13 +74,13 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   owner put it on hold on 2026-12-29 (Q-554 [3], the question whether to start this build): it is
   worth doing, not now, and a later [1] starts it.
 
-- **Agent: post-hoc review of four merges** (filed 2026-12-29, step 4; briefed iteration
-  2026-12-29-2017): `docs/working/briefs/2026-12-29-post-hoc-review-four-merges.md`, self-merge,
-  report only. Motive: ecd983c85a9f (the owner's go before each build), 998be9ed97d2 (the size
-  line in the go question), 0995b24a78d2 (the count of what a build really used) and e14b31f89d6d
-  (the smaller review for text-only changes) reached main outside the build loop, each on the
-  owner's yes in session, and some of their commits were read by no review pass. The owner
-  gave the go in session on 2026-12-29 (Q-553 [1]). Merged at 629e70c1; the next cycle closes it.
+- **Agent: 643 "shared harness changed since generation" warnings in each health check** (filed
+  2026-12-29, step 1; briefed iteration 2026-12-29-2126):
+  `docs/working/briefs/2026-12-29-restamp-reports-no-workflow-arm.md`, self-merge. Motive: a
+  warning on every run hides a real one. 174 stored reports of 22 skills print it since d579db1d
+  (2026-12-23), whose no-workflow arm changed `test/skills/generate-reports.bash`. The build
+  checks that the change leaves the ordinary arm as it was, then stamps the reports again
+  without generating them, as fb75ff9e did. Waits for the owner's go, Q-555.
 
 ## Next
 
@@ -575,6 +568,7 @@ Unranked. Each names the signal that motivates it.
 
 ## Done
 
+- **Agent: post-hoc review of four merges**: merged 629e70c1 (self-merge, 2026-12-29) after the owner's go (Q-553 [1]), brief `docs/working/briefs/closed/2026-12-29-post-hoc-review-four-merges.md`. It read the commits of ecd983c85a9f, 998be9ed97d2, 0995b24a78d2 and e14b31f89d6d that no review pass had read. One serious finding, that a later "no" does not always stop a build, is the brief on hold in In flight; the rest are two items in Now.
 - **Agent: reconsider starting builds before the health check ends**: decided 2026-12-29, iteration branch `chore/dev-cycle-2026-12-29-2017`: the order stays. Watch Q-509 closed because the first build started before the check ended in only 4 of 7 iterations, each miss a hold for the machine's load. With one build at a time and each waiting for the owner's go, a go given in session still starts its build without waiting for a check of about nine minutes, and the order costs nothing when no build is ready.
 - **Brief approval: the owner's go before each build** (Q-493 [1], `docs/human-author/direction-12-28-26.txt`): merged ecd983c8 on the owner's yes in session (2026-12-28), with 998be9ed (the go question says how big a build is likely to be). One build at a time, `[1] go`, `[2] drop` or `[3] hold` on each brief, what each build spent on the record, and a brainstorm only when the owner asks (decision log row 99). It also finishes the Idea "Brainstorm only when Next is short, and gate meta-work dispatch". Installed 2026-12-29.
 - **A lighter review for text-only changes** (owner request, 2026-12-28): merged e14b31f8 on the owner's yes in session (2026-12-29). One fact-check run and two critics a pass, at most two passes, or three when the second finds enough (decision log row 100, `docs/working/research-2026-12-28-text-only-review.md`). It also finishes the Idea "A docs-only panel for docs-only scopes".
