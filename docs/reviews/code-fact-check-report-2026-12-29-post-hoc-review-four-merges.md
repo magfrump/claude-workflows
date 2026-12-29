@@ -1,546 +1,670 @@
-Commit: c1cc01a3
+Commit: 3b713f7e
 
 # Code Fact-Check Report
 
-**Repository:** claude-workflows (`/workspace/.worktrees/wt-2026-12-29-post-hoc-review-four-merges`)
-**Scope:** partial: commits 8cdfeb62, 8156dc78, f51b6ddb, 782f0685, d8219e35, e190166b (one line), 44a9233c and 56f8fd72, each read as it stands on main
+**Repository:** /workspace/.worktrees/wt-2026-12-29-post-hoc-review-four-merges
+**Scope:** `git diff main...HEAD`: the report `docs/working/research-2026-12-29-post-hoc-review-four-merges.md` and the rubric `docs/reviews/code-review-rubric-2026-12-29-post-hoc-review-four-merges.md`
+**Replication:** k=1 (text-only scope, decision log 100)
 **Checked:** 2026-12-29
-**Total claims checked:** 25 (24 numbers, one split)
-**Summary:** 14 verified, 7 mostly accurate, 1 stale, 3 incorrect, 0 unverifiable
-**Commit:** c1cc01a3
-**Replication:** k=1 (loop pass, decision 031)
+**Total claims checked:** 33 (split claims counted separately)
+**Summary:** 17 verified, 12 mostly accurate, 0 stale, 4 incorrect, 0 unverifiable
 
-No claim matches an entry in `docs/reviews/hallucination-patterns.md`, and none of the Incorrect verdicts is a fabricated symbol, so the log needs no new entry.
+**The four Incorrect verdicts**
+- **Claim 3:** the first line's workaround does not stop the merge that F1 describes.
+- **Claim 20:** units 1 and 3 include a file that the merge gate refuses from any build loop.
+- **Claim 13b:** F8's new words would count every old build, and count it as today's spend.
+- **Claim 11a:** the workflow says outright that the pass count does not restart.
 
-**Most important:** Claim 17. An owner's [2] on a brief whose self-merge branch is already ready is read only after step 7 has merged that branch.
+Path shorthand:
+- `REPORT` = `docs/working/research-2026-12-29-post-hoc-review-four-merges.md`
+- `RUBRIC` = `docs/reviews/code-review-rubric-2026-12-29-post-hoc-review-four-merges.md`
+- `S` = `/tmp/claude-1000/s/518660937503/scratchpad/2026-12-29-post-hoc-review-four-merges`
+- `W` = the worktree
 
-**Runs.** The scratch directory, called S below, is `/tmp/claude-1000/s/518660937503/scratchpad/2026-12-29-post-hoc-review-four-merges/factcheck`. W is the worktree. `S/copy` is a `git archive` of HEAD, and every mutation was made there. Each run's output file is named in its row.
+Runs behind the `executed` verdicts (cwd `S/fc2` for all but E5; each exited 0 unless noted):
 
-| Run | Command (cwd) | Exit | Finished UTC 2026-12-29 | Output |
-|---|---|---|---|---|
-| R1 | `python3 survey.py`, `att.py`, `unans.py` (S): shapes and counts in 2,148 agent logs | 0 for `survey.py`; the other two printed whole output, exit not captured | 20:37:38 | `S/survey.txt`, `S/att.txt`, `S/unans.txt` |
-| R2 | `python3 recount.py W/scripts/loop-spend.py old-loop-spend.py 2026-12-29T04:04:45Z` (S): own recount against the new script and the one at `d8219e35^` | 0 | 20:38:56 | `S/recount.txt` |
-| R3 | `python3 probe.py W/scripts/loop-spend.py` (S): constructed logs | 0 | 20:39:35 | `S/probe.txt` |
-| R4 | `python3 notif.py`, `shared_ids.py` (S) | not captured, output whole | 20:40:34 | `S/notif.txt`, `S/shared_ids.txt` |
-| R5 | `HIST_OUT=S/hist.txt bats test/scripts/zz-hist.bats` (S/copy): 21 answer histories | bats `ok 1` | 20:41:02 | `S/hist.txt` |
-| R6 | `HIST_OUT=S/order.txt bats test/scripts/zz-order.bats` (S/copy) | bats `ok 1` | 20:42:03 | `S/order.txt` |
-| R7 | `bash scope.sh` (S): the skill's own command on throwaway repos and real merges | 0 | 20:41:33 | `S/scope.txt` |
-| R8 | `python3 mutate.py scripts/`, `skills/`, `workflows/` (S) | 0 | 20:44:11 | `S/mut1.txt`, `S/mut2.txt`, `S/mut3.txt` |
-| R9 | `bats` on `loop-spend.bats`, `code-review-factcheck-replication.bats` and the go test, unmutated (S/copy) | 29 ok, 0 not ok | 20:41:09 | `S/base-tests.txt` |
+| Run | Command | Time (UTC) | Output |
+|---|---|---|---|
+| E1 | `python3 W/scripts/loop-spend.py a73a2d2ee5766c8e3`, then `node S/recount.mjs DIR a73a2d2ee5766c8e3` | 20:56:24 | `S/fc2/second.txt` |
+| E2 | `python3 S/compare.py W/scripts/loop-spend.py` | after E1 | `S/fc2/compare.txt` |
+| E3 | `bats S/cases.bats` | 20:57:04 | `S/fc2/cases.txt` |
+| E4 | `bats fc2.bats` (my two probes, throwaway repos) | 21:00:10 | `S/fc2/fc2.txt` |
+| E5 | `scripts/confine-tests.sh --probe` (exit 3), `scripts/hermeticity-lint --root .` (exit status not captured: piped to `tail`), cwd `W` | not stamped | not saved; quoted in Claim 19 |
+| E6 | `bash S/fc2/run.sh` (sizes, build counts, row types) | 20:59:23 | `S/fc2/run.txt` |
 
-R1, R2 and R4 read live logs, so their counts are true as of those times.
-
----
-
-## Claim 1: "it keeps about 19 of the 21 red and amber faults found in the merged text, the one red among them, for 46% of the review tokens"
-
-**Location:** `docs/decisions/log.md:123`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the arithmetic from the research doc's tables to 19 of 21, 46%, 34 of 36 and 60%; does not establish that each rubric row was rightly counted as a change to the merged text, or the per-pass costs, which were not re-measured.
-**Legibility-target:** for-orchestrator-synthesis
-
-Recomputed from the tables in `docs/working/research-2026-12-28-text-only-review.md` (paraphrased — no quote available because the inputs are spread over three tables):
-
-- Four covered branches: 36 − 15 = 21 faults. Kept: 13 + 5 + 1.33 = 19.3.
-- Cost on those four: 8.89 of 19.36 = 45.9%.
-- All five, with the excluded branch reviewed in full: 15 + 19.3 = 34.3 faults, for 15.54 of 26.01 = 59.7%.
-
-**Evidence:** `docs/decisions/log.md:123`, `docs/working/research-2026-12-28-text-only-review.md:61-62`
+E4's first run failed to find the scripts, because the fixture derives the repo root from the test's folder. I fixed the path and reran it. The figures above are the rerun.
 
 ---
 
-## Claim 2: "The queue counts open briefs whose loop is absent (not yet dispatched) or working, plus those sent back to a loop"
+## Claim 1: "Nothing has to be fixed before the next build is started or counted."
 
-**Location:** `docs/dev-cycle.md:44`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers agreement with step 8's queue rule, the `[3] hold` exception included; does not establish that a cycle counts correctly in practice.
-**Legibility-target:** for-orchestrator-synthesis
-
-Step 8 says the same: "loop step 7 read as absent (one waiting on its go included) or working, plus those it sends back to a loop, less those the owner holds (a `hold` item)" (`skills/dev-cycle/SKILL.md:1231`). Both texts leave out the blocked, stopped, capped, ready and held ones.
-
-**Evidence:** `docs/dev-cycle.md:44-47`, `skills/dev-cycle/SKILL.md:1228-1233`
-
----
-
-## Claim 3: the research doc's own tables and derived figures
-
-**Location:** `docs/working/research-2026-12-28-text-only-review.md:61`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the totals (20/10/6, 26.0, 12.9, 49%, 20%, "about 33", "about 31 of 36 at 46%") and who raised A12 to A19 of the first branch; does not establish the other four branches' row attributions or the raw costs.
-**Legibility-target:** for-orchestrator-synthesis
-
-All the sums reproduce: 26.01, 12.87 (49.5%) and 5.27 (20.3%). On the first branch, the rubric's source column names critics for A12, A13, A15 and A16, and the fact-check for A14, A18 and A19, as the doc says. An example is "| A15 | A [2] given after the loop started was announced as "dropped" while the loop ran on | API consistency, Security |" (`docs/reviews/code-review-rubric-2026-12-28-_feat..loop-spend-approval.md:33`; excerpt ends inside the row — read).
-
-**Evidence:** `docs/working/research-2026-12-28-text-only-review.md:25-110`, `docs/reviews/code-review-rubric-2026-12-28-_feat..loop-spend-approval.md:13-37`
-
----
-
-## Claim 4: "A task notification's own figure is the size of the agent's last context and leaves out the agents it started"
-
-**Location:** `scripts/loop-spend.py:4`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers 1,942 agents with exactly one notification on this machine; does not establish what a resumed agent's later notifications hold.
-**Legibility-target:** for-orchestrator-synthesis
-
-R4: the notification's token figure divided by the last request's tokens is 1.000 at the median, the 5th and the 95th percentile. For the 125 agents with three or more children, the whole tree's raw total is at least 33.6 times the notification (median 162.8). That also supports step 7's "which is a small part of what was used" (`skills/dev-cycle/SKILL.md:892`).
-
-**Evidence:** `scripts/loop-spend.py:4-6`, `S/notif.txt`
-
----
-
-## Claim 5: "A context compaction's own request is logged apart, in model-calls/calls.jsonl.record"
-
-**Location:** `scripts/loop-spend.py:13`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers which files are read and that each logged compaction with usage is added once to its own agent; does not establish what a second answer to one request would mean (none exists here; the script adds both, R3).
-**Legibility-target:** for-orchestrator-synthesis
-
-R1: the record files hold 133 requests and 133 answers, all with source `compact`. 128 answers carry usage, and the other 5 are all aborted. R2: my recount, which adds them independently, equals the script's five part totals on every tree it totals. The key is the answer row's own ID: `messages[f"compaction {uuid}"] = usage_parts(came["usage"])` (`scripts/loop-spend.py`, in `read_compactions()`; excerpt ends inside it — read).
-
-**Evidence:** `scripts/loop-spend.py:10-14`, `S/survey.txt`, `S/recount.txt`
-
----
-
-## Claim 6: "A `+` after each total means "at least": the line then ends with what is missing, an agent not marked finished, or a compaction whose usage is not logged"
-
-**Location:** `scripts/loop-spend.py:19`
-**Type:** Behavioral / Invariant
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers each cause alone, all of which give `+`, and one combination that does not; does not establish that the combination has ever occurred (none seen in 155 trees).
-**Legibility-target:** for-author
-
-Each cause alone gives `+` in R3: an aborted compaction, one never answered, a mark with no record file, and an unfinished agent with or without a log.
-
-One combination hides a missing compaction. An agent has one mark whose request was never logged, and one logged request that has no mark. Then `n - counted` is 0 and `unlogged` is 0, so R3 prints `spent 2.00M weighted (2.00M raw), 1 agent` with no `+`, although a third request is missing. The comment above that code says "so each side can show one the other misses" (`scripts/loop-spend.py:231`). That holds only while the two do not cancel out.
-
-Suggested change: say so in the comment, or count marked and unmarked requests apart.
-
-**Evidence:** `scripts/loop-spend.py:19-21`, `scripts/loop-spend.py:230-233`, `S/probe.txt`
-
----
-
-## Claim 7a: "an unknown file ... or parent agent ends here and not in a low number"
-
-**Location:** `scripts/loop-spend.py:27`
-**Type:** Error-handling
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers unknown files in `subagents/` and `model-calls/`, and a named parent with no metadata; does not cover files beside `subagents/` (never looked at), or a nested agent logged as depth 1 with no parent, which is read as another agent.
-**Legibility-target:** for-orchestrator-synthesis
-
-R3: an extra file, an extra file in `model-calls` and an empty `model-calls` all exit 1 with one `?` line. `S/mut1.txt` shows the repo's tests catch the removal of each of these checks. In the real logs, every agent with depth 2 names a parent.
-
-**Evidence:** `scripts/loop-spend.py:26-29`, `scripts/loop-spend.py:205`, `S/probe.txt`, `S/mut1.txt`, `S/survey.txt`
-
----
-
-## Claim 7b: "an unknown ... usage count, row that carries usage ... ends here and not in a low number"
-
-**Location:** `scripts/loop-spend.py:27`
-**Type:** Error-handling
-**Verdict:** Incorrect
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers unknown counts nested in fields the script knows, and usage in row types it knows; does not say any such count exists in today's logs (none was found).
-**Legibility-target:** for-author
-
-The check looks only at top-level fields it does not know: `new = [k for k in usage if k not in KNOWN and holds(usage[k], is_count)]` (in `usage_parts()`; excerpt ends inside it — read). R3 put a 1,000,000 count in each of four known fields: `output_tokens_details.other_tokens`, `server_tool_use`, `iterations[0]` and `fallback_credit`. All four printed a plain `spent 1.00M weighted`, exit 0. A `system` or `attachment` row carrying a request's usage was also passed over, with a plain total.
-
-An unknown top-level count and an unknown row type with a `usage` key do end in `?`, so the sentence is right for those.
-
-Suggested change: "an unknown file, top-level usage count, row type that carries `usage`, or parent agent ends here; a new count inside a known field does not". Or check the known fields' contents too.
-
-**Evidence:** `scripts/loop-spend.py:26-29`, `scripts/loop-spend.py:42-48`, `S/probe.txt`
-
----
-
-## Claim 8: "Exit 2: bad arguments"
-
-**Location:** `scripts/loop-spend.py:28`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers exits 0, 1 and 2 on good, missing, unreadable, non-UTF-8 and malformed logs and on bad arguments; does not cover `-h`, which exits 0 and prints the docstring, not two lines.
-**Legibility-target:** for-orchestrator-synthesis
-
-R3: no argument, two arguments and `*` exit 2; an unknown ID exits 1 with `? 0 logs for agent nosuch`; an unreadable log exits 1 with only its file name.
-
-**Evidence:** `scripts/loop-spend.py:16-29`, `S/probe.txt`
-
----
-
-## Claim 9: "Row types that hold no request's usage of their own (a tool result in a `user` row can repeat a nested agent's, whose log is read itself)"
-
-**Location:** `scripts/loop-spend.py:45`
-**Type:** Invariant
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers every non-assistant row in this machine's agent logs, Claude Code 2.1.333 to 2.1.358; does not establish later versions.
-**Legibility-target:** for-author
-
-The rule holds, but the example names the wrong row type. R1 found `usage` in 1,769 non-assistant rows, and all of them are `attachment` rows of type `queued_command`, holding a nested agent's notification totals. No `user` row in an agent log has one. R4 matched every such notification to an agent whose log exists.
-
-Suggested change: "(a nested agent's notification, an `attachment` row, repeats its totals; its own log is read)".
-
-**Evidence:** `scripts/loop-spend.py:45-48`, `S/survey.txt`, `S/att.txt`, `S/notif.txt`
-
----
-
-## Claim 10: "One message is logged once per content block, and a log copied from another repeats its messages, so an ID counts once in the whole tree"
-
-**Location:** `scripts/loop-spend.py:132`
-**Type:** Invariant
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers counting each ID once with the per-part `max`; does not establish that `max` is ever needed (no message here has differing usage between its rows), and no test covers it.
-**Legibility-target:** for-orchestrator-synthesis
-
-R1: 114,949 assistant rows hold about 59,400 messages, and none has rows with different usage. R4: no ID appears in two different agents' logs. R3: a row with output 1 followed by one with output 1M counts 1M. `max` could overcount only if parts peaked in different rows, which R3 shows and the logs do not.
-
-**Evidence:** `scripts/loop-spend.py:132-135`, `S/survey.txt`, `S/shared_ids.txt`, `S/probe.txt`
-
----
-
-## Claim 11: "add up the tokens one agent, and every agent below it, really used"
-
-**Location:** `scripts/loop-spend.py:2`
+**Location:** `REPORT:1`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** Medium
 **Verification mode:** executed
-**Scope:** Covers every token whose usage is logged, on all 155 trees with nested agents, 24 of them from 2.1.357 and 2.1.358; does not establish the tokens of requests that were sent and have no logged answer.
+**Scope:** Covers starting a build and counting its spend; does not establish that a build can safely be stopped later (Claim 3).
 **Legibility-target:** for-orchestrator-synthesis
 
-R2: 145 trees give a total equal to my recount in every part, 10 print `?`, and none differs. Examples on 2.1.358: `a99687944086a5c37` 7.82M and `af86357ef488d09ed` 7.54M.
+The count holds on every finished build that prints a figure (Claim 16). The start rule reads the answer: "a brief's first run (DISPATCHED 0, absent or not)" starts only when `--check-answer` "prints `keep`" (`skills/dev-cycle/SKILL.md:1624-1627`; bullet read whole). No cycle record holds a ` spent: ` line yet (paraphrased — no quote available because the claim covers absence, `rg` found none).
 
-Residue: R1 counted 59,486 `api-request` rows against 59,386 answered messages. In finished agents, 87 of those requests have no assistant row before the next request, and the script gives no `+` for them. The logs do not say whether they were billed. A failed or retried call is the likely cause, but I could not confirm it. At most this is about 0.15% of requests.
-
-**Evidence:** `scripts/loop-spend.py:2`, `S/recount.txt`, `S/unans.txt`
+**Evidence:** `skills/dev-cycle/SKILL.md:1624-1628`, `S/fc2/compare.txt`
 
 ---
 
-## Claim 12: "A change to instructions or documents alone gets a smaller review"
+## Claim 2: "The spend count is right to the token."
 
-**Location:** `skills/code-review/SKILL.md:163`
+**Location:** `REPORT:1`
 **Type:** Behavioral
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the files a review commits under `docs/reviews/`; does not establish how often future text-only loops will commit raw logs.
+**Scope:** Covers finished build loops logged on this machine for which the script prints a total; does not establish the total for loops that print `?`, or for usage that is never logged.
 **Legibility-target:** for-author
 
-Rubrics and critic reports are `.md` and keep the scope text-only. Raw logs do not. R7 prints `full` for a skill change plus `docs/reviews/execution-logs/r1-bats.txt`, and the same for `.log`. The fact-check skill suggests that very place: "captured to a file (e.g., under `docs/reviews/execution-logs/`)" (`skills/code-fact-check/SKILL.md:237`).
+E2 printed "equal 149 differ 0 of which at-least 34", plus three `? 2 logs for agent` lines. So the script gave no count for 3 loops, and gave 34 totals as "at least". The report says so further down (`REPORT:140-142`), but the first line has no qualifier, and it is the line the owner relies on.
 
-So a review that saves its evidence there makes its own branch fail condition 1 at the closing check in `workflows/review-fix-loop.md`, and the loop goes on under the full rules. The practice is real:
+More precise: "The spend count matched a second count to the token on every finished build it gives a figure for."
 
-- Merges e4977f85 and 9a268937 had non-`.md` files only under `docs/reviews/`.
-- 0995b24a committed three `.log` files there, though it also changed a script.
-
-The error is toward more review, not less.
-
-Suggested change: let the command pass regular files under `docs/reviews/`, or tell a text-only pass to save raw output as `.md` or outside the branch.
-
-**Evidence:** `skills/code-review/SKILL.md:163-177`, `skills/code-fact-check/SKILL.md:237`, `S/scope.txt`
+**Evidence:** `REPORT:140`, `S/fc2/compare.txt`
 
 ---
 
-## Claim 13: "Every changed file is a plain `.md` file outside a test or fixture folder (the names in the command), or a test file that still exists, with at least one of the former ... This prints `text-only`"
+## Claim 3: "until F1 and F2 are fixed, give a [2] or [3] in session and also change any answers-file line that says otherwise"
 
-**Location:** `skills/code-review/SKILL.md:167`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the command on ten constructed file lists, eight real merges and the repo's own cases; does not establish condition 2, which is a reader's judgment.
-**Legibility-target:** for-orchestrator-synthesis
-
-R7: the five replayed branches and 998be9ed print `text-only`; 0995b24a (a script) and e14b31f8 (`scripts/build-loop.sh`) print `full`. A helper, a fixture `.md`, a JSON file and tests alone print `full`. R9 passes the repo's own cases, and R8 shows that two breaks of the command are caught.
-
-**Evidence:** `skills/code-review/SKILL.md:167-177`, `S/scope.txt`, `S/base-tests.txt`, `S/mut2.txt`
-
----
-
-## Claim 14: "With or without the flag, a pass that finds a `Loop closed at` line starts a new loop, as Step 1 says"
-
-**Location:** `skills/code-review/SKILL.md:202`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** Covers one path, a clean first pass followed by a Consider fix to the delivered text; does not establish that any loop has taken it.
-**Legibility-target:** for-author
-
-On that path the two files disagree. A clean pass writes `Loop closed at`. The workflow says one clean pass ends the loop "unless a fix for a Consider item then changes the text the branch delivers" (`workflows/review-fix-loop.md:87`), so a second pass of the same loop is due. The workflow removes the closing line only when a scope condition fails: "remove any `Loop closed at` line this pass wrote, and go on" (in its fourth bullet). With both conditions still met the line stays, and the next pass, by this sentence, starts a new loop with a fresh count and not pass 2 of 2.
-
-Suggested change: have the workflow remove the line whenever another pass follows.
-
-**Evidence:** `skills/code-review/SKILL.md:148-150`, `skills/code-review/SKILL.md:201-204`, `workflows/review-fix-loop.md:77-87`
-
----
-
-## Claim 15: "adds up, from Claude Code's own logs, every token logged for the loop and the agents below it (a headless `claude -p` they run is left out)"
-
-**Location:** `skills/dev-cycle/SKILL.md:888`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the script's behavior, the task-ID match and the fallback on any exit but 0; does not establish TOOLS and MINUTES in a real record, since no record holds a `STEM spent:` line yet.
-**Legibility-target:** for-orchestrator-synthesis
-
-See Claims 4 to 11 for the count. Of 222 agent IDs named in cycle records, 158 match an agent log on this machine; the other 64 have none here (paraphrased — no quote available because the match runs over many record files). `/opt/claude-workflows/scripts/loop-spend.py` is byte-identical to the repo's file. The fallback covers both `?` (exit 1) and exit 2: "When the script is missing, prints `?` or exits with anything but 0" (`skills/dev-cycle/SKILL.md:890`).
-
-**Evidence:** `skills/dev-cycle/SKILL.md:886-895`, `S/recount.txt`, `S/ids.txt`
-
----
-
-## Claim 16: what `--check-answer` prints for each history of answers
-
-**Location:** `skills/dev-cycle/SKILL.md:1186`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers 21 histories of one approve entry, the statements at lines 1186-1187, 1200-1202 and 1307; does not cover range lines or two entries for one brief.
-**Legibility-target:** for-orchestrator-synthesis
-
-R5, main results:
-
-| History | Printed |
-|---|---|
-| Session [1], [2], [3] | `keep`, `drop`, `done` |
-| Session `[1] but only docs` | `keep` |
-| File `[1] but hold it`, or [1] with a note under it, entry open | `keep Q-130 from PATH:1` |
-| File [3], closed from it | `done` |
-| File [3] unchanged, later session [1] | `skip ... reads keep but ... reads done` |
-| File [3] changed to [1], entry still records [3] | `skip` |
-| The same, with a session [1] recorded too | `keep` |
-| Old file [1], later session [3] | `skip`, so nothing starts |
-| Session [1], later file [2] or [3] | `skip` |
-
-So "if the [3] is in an answers file, that line must change too" (`skills/dev-cycle/SKILL.md:1307`) is right: both places must change.
-
-One consequence: after a go is recorded, a [2] or [3] written only in an answers file reads as `skip`, not `drop` or `done`. A `skip` goes to the record and the final message, and a running loop goes on until the owner also answers in session. The text asks for that, but nothing says the loop keeps running meanwhile.
-
-**Evidence:** `skills/dev-cycle/SKILL.md:1182-1202`, `skills/dev-cycle/SKILL.md:1307`, `S/hist.txt`
-
----
-
-## Claim 17: "no later run starts and its branch does not merge"
-
-**Location:** `skills/dev-cycle/SKILL.md:1191`
+**Location:** `REPORT:1`
 **Type:** Behavioral
 **Verdict:** Incorrect
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers a self-merge brief whose branch is ready in the iteration that first reads the [2]; does not affect review-policy briefs, which wait for a merge entry, or any later iteration, where the closed brief is refused.
+**Scope:** Covers a self-merge brief whose branch is already `ready` when the [2] is given; does not dispute that the advice makes `--check-answer` print `drop`, or that a loop still running in this session is stopped.
 **Legibility-target:** for-author
 
-Step 7 handles ready branches before it reads answers. The ready bullet runs `--merge` at once: "- **ready**, POLICY `self-merge` (one whose work is a substantial surprise by step 8's **The" (`skills/dev-cycle/SKILL.md:932`; excerpt ends inside the bullet — read). Answers come later: "Then answers, only through `--check-answer`" (`skills/dev-cycle/SKILL.md:1130`). The gate does not look at the approve entry.
+The advice cures the `skip` problem (F2) but not F1's main case. I built the state the advice produces: [2] recorded on the entry, no answers file at all, branch ready. E4 printed `drop Q-130`, and then `--merge` printed "merged docs/working/briefs/2026-10-01-x.md ...".
 
-R6 built that state: the entry reads [2] on main, the brief is open and self-merge, and its branch is ready. `--check-answer` printed `drop Q-130`, and `--merge` then printed `merged docs/working/briefs/2026-10-01-x.md ...`.
+F1 itself says the same at `REPORT:46`: "an entry reading [2] printed `drop`, and `--merge` then merged the branch". Pass 1's fact-check claim 17 says a [2] given in session "has the same gap, more widely". An owner who follows the first line would believe the merge is stopped when it is not.
 
-A [2] given in session has the same gap, more widely. The final message calls it "dropped next iteration" (`skills/dev-cycle/SKILL.md:1707`), and step 7's ready bullet can merge the branch in the current one.
+A [3] is also offered as a way to stop "a build or its merge", but by design it stops neither the current run nor its merge: "A run already going finishes, and its work is merged or filed as usual" (`skills/dev-cycle/SKILL.md:1193-1194`).
 
-The new test covers only the state after the brief is closed.
+Accurate advice would be: "give a [2] in session, say that a finished branch must not be merged, and change any answers-file line that says otherwise. A [3] stops only later runs."
 
-Suggested change: have step 7 read approve entries first, or add to the self-merge bullet "unless its approve entry reads `drop`, or the owner gave a [2] in session".
-
-**Evidence:** `skills/dev-cycle/SKILL.md:932-939`, `skills/dev-cycle/SKILL.md:1130-1133`, `skills/dev-cycle/SKILL.md:1190-1192`, `S/order.txt`
+**Evidence:** `REPORT:1`, `REPORT:46`, `skills/dev-cycle/SKILL.md:932-934`, `skills/dev-cycle/SKILL.md:1130`, `skills/dev-cycle/SKILL.md:1190-1194`, `S/fc2/fc2.txt`
 
 ---
 
-## Claim 18: "A [2] or [3] that names an older entry of the brief is taken as given on the newest"
+## Claim 4: the table of which pass read each commit
 
-**Location:** `skills/dev-cycle/SKILL.md:1196`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** Covers how such an answer would be seen; does not establish that a brief has ever had two entries.
-**Legibility-target:** for-author
-
-It works for an answer given in session. For one in an answers file, the same bullet has the cycle read "of a brief's several, only the newest" (`skills/dev-cycle/SKILL.md:1182`), so the older ID is never passed to `--check-answer`, and nothing tells the cycle to look for its line.
-
-Suggested change: "given in session", or read the older entries' IDs for a [2] or [3] too.
-
-**Evidence:** `skills/dev-cycle/SKILL.md:1182-1197`
-
----
-
-## Claim 19: "reading them only for what steps 0.1 ..., 0.5, 1, 2, 4, 4b and 7 take from the last ones, and step 10"
-
-**Location:** `skills/dev-cycle/SKILL.md:1485`
-**Type:** Staleness
-**Verdict:** Stale
+**Location:** `REPORT:12-30`
+**Type:** Reference
+**Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the list of steps allowed to read old records against step 8's text; does not establish what a cycle does when the two conflict.
-**Legibility-target:** for-author
+**Scope:** Covers every commit in the four merge ranges against each review report's stamp and scope line; does not establish how carefully a pass read a commit in its range.
+**Legibility-target:** for-orchestrator-synthesis
 
-Step 8 is not in the list, but its Size line needs old records: "then the weighted tokens of up to three finished loops of that size (step 7's `spent:` lines" (`skills/dev-cycle/SKILL.md:1301-1302`; excerpt ends inside the sentence — read). Those lines sit in the `7.` lines of earlier days' records, so a cycle that keeps to the rule cannot fill the line and would write "none is logged yet". Step 8's hold rule also reads old `8.` lines, so the list was already short.
+I listed each range and read the stamp of every report at every commit that changed it.
+- **ecd983c8:** passes at 391df3ad, 2db38759 and 2f16eca3, then a follow-up at 5ab545de with scope "`git diff c4baf0bd..HEAD` (three commits)".
+- **0995b24a:** one pass, at 428b7668.
+- **e14b31f8:** passes at 8746af78, ea65edaf and a34ad03a.
+- **998be9ed:** no report.
 
-The line can otherwise be read from where it says: the `7.` line carries W and SIZE. No record holds a `STEM spent:` line today, so nothing is lost yet.
+The bold rows are the eight commits left over. c4baf0bd and b312ed97 change only `docs/reviews/`. e190166b changes one line of the skill besides records.
 
-Suggested change: add step 8 (the `7.` lines' `spent:` parts and the `8.` lines) to the list.
+The four merge trees equal `git merge-tree`'s, and `git diff-tree --cc` printed nothing for each (paraphrased — no quote available because the result is equality and absence).
 
-**Evidence:** `skills/dev-cycle/SKILL.md:1483-1491`, `skills/dev-cycle/SKILL.md:1299-1303`, `skills/dev-cycle/SKILL.md:1237-1239`
+**Evidence:** `docs/reviews/code-fact-check-report-followup-2026-12-28-_feat..loop-spend-approval.md`, `docs/reviews/code-review-rubric-2026-12-28-_feat..text-only-review.md`, `docs/reviews/code-review-rubric-2026-12-28-_feat..loop-spend-count.md:1`
 
 ---
 
-## Claim 20: "its [2] "dropped next iteration" and its [3] "held""
+## Claim 5: "It lists c1595c8d and 1ff33c9f without saying whether they were reviewed. They were"
 
-**Location:** `skills/dev-cycle/SKILL.md:1707`
+**Location:** `REPORT:34`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the brief's wording and the follow-up fact-check's claims; does not establish that the follow-up's other critics commented on both commits.
+**Legibility-target:** for-orchestrator-synthesis
+
+The brief says only "c1595c8d and 1ff33c9f change three lines in two test files" (`docs/working/briefs/2026-12-29-post-hoc-review-four-merges.md`). The follow-up report has "**Location:** commit c1595c8d" (`:305`, `:321`) and "**Location:** commit 1ff33c9f" (`:337`, `:353`, `:369`, `:385`).
+
+**Evidence:** `docs/reviews/code-fact-check-report-followup-2026-12-28-_feat..loop-spend-approval.md:305-385`
+
+---
+
+## Claim 6a: F1, "a finished self-merge branch can merge after the owner's [2]"
+
+**Location:** `REPORT:42-48`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the text's order and what the gate allows; does not establish that a live cycle has done it.
+**Legibility-target:** for-orchestrator-synthesis
+
+The self-merge bullet runs "`--merge BRIEF --expect TIP`" (`skills/dev-cycle/SKILL.md:932-934`; bullet read to `:953`), and answers come at "Then answers, only through `--check-answer`" (`:1130`). The quoted sentence is on main at `:1191-1192`. E4 confirms the merge under `drop`. Pass 1's saved run (`S/sec/sec.txt`) shows it under both `skip` states, for a `reapprove-` entry, and for a [3].
+
+**Evidence:** `skills/dev-cycle/SKILL.md:932-953`, `skills/dev-cycle/SKILL.md:1130`, `skills/dev-cycle/SKILL.md:1190-1194`, `S/fc2/fc2.txt`, `S/sec/sec.txt`
+
+---
+
+## Claim 6b: F1's proposed words for the self-merge bullet
+
+**Location:** `REPORT:49`
 **Type:** Behavioral
 **Verdict:** Mostly accurate
-**Confidence:** Medium
+**Confidence:** High
 **Verification mode:** static
-**Scope:** Covers what the text says about when an in-session [1], [2] and [3] take effect; does not cover answers files.
+**Scope:** Covers the words read in place against step 7's go rules; does not establish how a cycle would follow them.
 **Legibility-target:** for-author
 
-- **[1]**: same iteration. "A go given in session is applied as its answer is written" (`skills/dev-cycle/SKILL.md:1188`).
-- **[2]**: next iteration, and the Wait paragraph sets a wakeup for it: "an `approve-STEM` entry's [2] this iteration landed through `--answered` (step 7 acts on it next)" (`skills/dev-cycle/SKILL.md:1722`). The loop's task is stopped "as soon as you read the [2]" (line 1191).
-- **[3]**: not stated. "Held" suggests the same iteration, but the same-iteration rule names only a go, and the Wait paragraph sets no wakeup for a [3]. If a cycle leaves the `hold` item for the next iteration, `/loop` can end with the slot still taken.
+The words close the gap. But "On `drop` or `skip` ... do not merge" also catches a `skip` made only of a [1] and a [3]. E3 printed one: "skip Q-130: its entry ... reads keep but ... reads done". Neither answer objects to the merge. The skill says of a hold: "A run already going finishes, and its work is merged or filed as usual" (`skills/dev-cycle/SKILL.md:1193-1194`), and F1 itself says a [3] still merges (`REPORT:47`). So the new words contradict the text beside them in that case.
 
-Suggested change: "A go or a hold given in session is applied as its answer is written".
+More precise: hold on a `skip` only when one of the answers it names reads `drop`, or when the skip names a file that could not be read. Otherwise state that holding is a deliberate change to the [3] rule. F2's added sentence, "nothing new starts or merges" (`REPORT:59`), needs the same choice.
 
-**Evidence:** `skills/dev-cycle/SKILL.md:1188-1194`, `skills/dev-cycle/SKILL.md:1707`, `skills/dev-cycle/SKILL.md:1720-1724`
+**Evidence:** `REPORT:47-49`, `REPORT:59`, `skills/dev-cycle/SKILL.md:1190-1195`, `S/fc2/cases.txt`
 
 ---
 
-## Claim 21: the changed tests fail when what they cover is broken
+## Claim 7a: F2, how a changed answer is read and what follows
 
-**Location:** `test/scripts/loop-spend.bats:3`
+**Location:** `REPORT:51-57`
 **Type:** Behavioral
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers 54 single mutations against the changed tests in three files (one more target string was not found, so not tried); does not cover the rest of the suite, which might catch some of the survivors.
+**Scope:** Covers the answer readings and step 10's condition; does not establish that a live cycle would restart a loop after a [2].
 **Legibility-target:** for-author
 
-- **Script:** 22 of 23 breaks are caught. The survivor is replacing `tuple(map(max, old, parts))` with `parts` (`scripts/loop-spend.py:135`).
-- **Pinned sentences:** each sentence a changed test quotes that I altered was caught: the text-only severity rule in `rubric.md`, "never on a text-only scope", the waiver clause, "take `text-only at` off that line", "says `text-only at`", and 56f8fd72's "but the text-only note below".
-- **Changed text that no assertion covers** (altered or removed, and these tests still pass):
-  - in the dev-cycle skill, "its branch does not merge", "no later run starts", what a hold does to a running loop, "A later [1] is the go", the older-entry rule, the size definitions, the `claude -p` note, and `N+?`;
-  - in code-review, the `--no-gate` flag's meaning, "for none on a text-only scope", the condition-2 critics clause, and "a prompt that a program loads";
-  - in `workflows/pr-prep.md`, both `--no-gate` phrases;
-  - in `workflows/review-fix-loop.md`, the Consider-fix exception.
+E3 confirms the readings: a recorded go with a [2] in a file prints `skip`, and so does a session [3] with a file [1]. Step 10 rereads the answer only for "a brief's first run ... and any run of a brief with a `reapprove-` entry or a `hold` item" (`skills/dev-cycle/SKILL.md:1624-1625`). `S/sec/sec.txt` shows `--prompt` printing `dispatched 2` under `drop` and `skip`.
 
-**Evidence:** `test/scripts/loop-spend.bats:3-4`, `S/mut1.txt`, `S/mut2.txt`, `S/mut3.txt`, `S/base-tests.txt`
+What is missing is in the worst case ([1] in a file, then [2] in session). The skill already has a rule for a session answer that a file contradicts: "an answers file's line that reads another option still makes `--check-answer` skip, so name its PATH:LINE and ask the owner for the same option in both places" (`:1200-1202`). The owner would therefore be asked. The rest of the case stands: the brief stays open and may run again. "Nothing says ... what the owner must do" is true only for an answer written in a file alone.
+
+**Evidence:** `skills/dev-cycle/SKILL.md:1175-1176`, `skills/dev-cycle/SKILL.md:1199-1202`, `skills/dev-cycle/SKILL.md:1624-1628`, `S/fc2/cases.txt`, `S/sec/sec.txt`
 
 ---
 
-## Claim 22: the text-only rules agree on when they apply, how many passes, which flags and when the loop ends
+## Claim 7b: F2's proposed words for steps 7, 8 and 10
 
-**Location:** `workflows/review-fix-loop.md:77`
-**Type:** Architectural
+**Location:** `REPORT:58-60`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** Medium
+**Verification mode:** executed
+**Scope:** Covers whether the words match the reader's behaviour and close the step 10 gap; does not cover the "nothing new ... merges" clause (Claim 6b) or how the `docs/dev-cycle.md` edit would land (Claim 20).
+**Legibility-target:** for-orchestrator-synthesis
+
+"Given in session ... and if the [3] is in an answers file, that line must change too" matches E3: a hold in a file with [1] in session prints `skip`, and `keep` once both agree. The step 10 words bring every brief that has a go question under the reread. The current sentence is pinned at `test/scripts/build-loop-orchestrator.bats:1917`, so the test must change with it, and unit 1 lists the test.
+
+**Evidence:** `skills/dev-cycle/SKILL.md:1194-1195`, `skills/dev-cycle/SKILL.md:1307`, `test/scripts/build-loop-orchestrator.bats:1917`, `S/fc2/cases.txt`
+
+---
+
+## Claim 8a: F3, a raw log makes a text-only branch `full`
+
+**Location:** `REPORT:62-67`
+**Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers code-review's section, `rubric.md`, the workflow, pr-prep 3a, 3d and 3e, the quick reference, row 100 and the build-loop prompt; does not cover the two edge cases in Claims 12 and 14.
+**Scope:** Covers the command's rule for a `.log` file and the two texts that ask for such files; I did not rerun the command, and rely on its passing test and pass 1's `S/raw.txt`.
 **Legibility-target:** for-orchestrator-synthesis
 
-- **When:** all point to the skill's section for the test.
-- **Passes:** "The cap is two passes, or three once a third is due." (`workflows/review-fix-loop.md:87`). pr-prep 3e and the quick reference say "usually 2". Row 100 gives the same three triggers, without the waiver exception.
-- **Flags:** the workflow and pr-prep say `--no-gate` and no `--loop-pass`. The build-loop prompt says "no --loop-pass, one fact-check run a pass, fewer passes" (`scripts/build-loop.sh:2485`; excerpt ends inside the line — read) and sends the loop to the workflow, which adds `--no-gate`.
-- **Severity:** `rubric.md` limits its rule to "On a text-only scope, and only there".
+A file that is neither a test nor `.md` reaches "{ other = 1 }", and the end rule prints `full` (`skills/code-review/SKILL.md:175-176`). The fact-check skill says "captured to a file (e.g., under `docs/reviews/execution-logs/`)" (`skills/code-fact-check/SKILL.md:237`), and the rubric reference says the same at `:629`. e190166b, inside 0995b24a, added three `.log` files there. One narrow exception to "any file there": a file named like a test (`.bats`) passes.
 
-**Evidence:** `workflows/review-fix-loop.md:77-89`, `workflows/pr-prep.md:159`, `workflows/pr-prep.md:235`, `workflows/pr-prep.md:255`, `guides/pr-prep-quick-ref.md:23`, `guides/pr-prep-quick-ref.md:53`, `docs/decisions/log.md:123`, `scripts/build-loop.sh:2485`, `skills/code-review/SKILL.md:149-208`
+**Evidence:** `skills/code-review/SKILL.md:171-177`, `skills/code-fact-check/SKILL.md:235-239`, `skills/code-review/references/rubric.md:627-629`
 
 ---
 
-## Claim 23: "144 totals equal, 38 of them "at least"; 10 print "?" because the agent has a log in two sessions"
+## Claim 8b: F3's proposed words
 
-**Location:** commit d8219e35, message
-**Type:** Reference
+**Location:** `REPORT:68`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the words against the two rules that ask for saved output; does not establish which rule the owner prefers.
+**Legibility-target:** for-author
+
+The words would keep the scope text-only. They also collide with a rule they do not mention. The fact-check skill requires output "referenced from the claim's `**Evidence:**` line", because "the reader must be able to open the captured output" (`skills/code-fact-check/SKILL.md:237-239`). If the log is not committed, that reference points at nothing for a later reader. Neither `skills/code-fact-check/SKILL.md` nor `references/rubric.md` is in unit 3's file list.
+
+More precise: say on a text-only branch where the output goes instead (a scratch path, or an `.md` file under `docs/reviews/`), or add an exception to both texts.
+
+**Evidence:** `skills/code-fact-check/SKILL.md:235-239`, `skills/code-review/references/rubric.md:627-629`, `REPORT:222`
+
+---
+
+## Claim 9a: F4, the `spent:` line logs one run and the size line reads a whole build
+
+**Location:** `REPORT:70-76`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the text of steps 7, 8 and 9; does not establish how a cycle would reconcile it.
+**Legibility-target:** for-orchestrator-synthesis
+
+Step 7 writes one line "For each build loop whose task notification this session read" (`skills/dev-cycle/SKILL.md:886`), with no run number. Step 8 reads "three finished loops of that size (step 7's `spent:` lines" (`:1302`), while "One go covers the brief end to end: every run up to the cap" (`:1311`). The list at `:1485-1487` names steps 0.1, 0.5, 1, 2, 4, 4b, 7 and 10, not 8.
+
+**Evidence:** `skills/dev-cycle/SKILL.md:886-893`, `skills/dev-cycle/SKILL.md:1299-1303`, `skills/dev-cycle/SKILL.md:1311`, `skills/dev-cycle/SKILL.md:1484-1491`
+
+---
+
+## Claim 9b: F4's proposed words and their line numbers
+
+**Location:** `REPORT:77-79`
+**Type:** Behavioral / Reference
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the replacements at the cited lines; does not cover other wordings that would do the same job.
+**Legibility-target:** for-author
+
+- **Wrong lines.** The two `STEM spent:` forms are at `:888` ("The `7.` line adds `STEM spent: W weighted (R raw)") and `:891` ("write `STEM spent: ? (REASON"), not `:889` and `:892`.
+- **A rule is lost.** The replacement for `:1301-1302` drops "leaving out one whose W is `?`" and does not say what a sum does when one run reads `?` or has a `+`. The dropped words are pinned at `test/scripts/build-loop-orchestrator.bats:1910`. Unit 2's file list (`REPORT:221`) does not include that test file, which also pins the `STEM spent:` form (`:1915`).
+- **The search works.** `rg -n ' spent: '` matches both new forms.
+
+**Evidence:** `skills/dev-cycle/SKILL.md:888-892`, `skills/dev-cycle/SKILL.md:1301-1303`, `test/scripts/build-loop-orchestrator.bats:1910`, `test/scripts/build-loop-orchestrator.bats:1915`, `REPORT:221`
+
+---
+
+## Claim 10: F5, when a [3] takes effect, and its proposed words
+
+**Location:** `REPORT:81-85`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the gap and the replacement read in place; does not establish that a loop has ended with a held slot.
+**Legibility-target:** for-author
+
+The gap is real: `:1707` says only "its [3] "held"", and `:1722` sets a wakeup for a [2] alone. But the replaced words run on: "note and item together, so step 9 lands them and step 10 can start the brief in the same iteration" (`skills/dev-cycle/SKILL.md:1189-1190`). With "A go or a hold" in front, the sentence says a hold lets step 10 start the brief.
+
+More precise: "A go or a hold given in session is applied as its answer is written, note and item together, so step 9 lands them; after a go, step 10 can start the brief in the same iteration." The tail is pinned at `test/scripts/build-loop-orchestrator.bats:1914`.
+
+**Evidence:** `skills/dev-cycle/SKILL.md:1188-1190`, `skills/dev-cycle/SKILL.md:1707`, `skills/dev-cycle/SKILL.md:1721-1723`, `test/scripts/build-loop-orchestrator.bats:1914`
+
+---
+
+## Claim 11a: F6, "after a clean first pass, a late fix restarts the text-only count" ("Its pass count ... start again")
+
+**Location:** `REPORT:87-89`
+**Type:** Behavioral
+**Verdict:** Incorrect
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the pass count that the cap uses; does not cover the `Fact-check runs:` line, which does restart (Claim 11b).
+**Legibility-target:** for-author
+
+The workflow rules this out in words: the count "never starts again at 1 (a `Loop closed at` line resets the review range, not this counter)" (`workflows/review-fix-loop.md:30`; paragraph read whole). The text-only section keeps that rule: "Everything else here holds" (`:87`). So the late pass is pass 2 of 2.
+
+The skill's "starts a new loop, as Step 1 says" (`skills/code-review/SKILL.md:203`) resets the range and the markers. On a text-only branch the range is the full branch anyway. Pass 1's fact-check claim 14 and API finding 4 made the same reading without citing `:30`.
+
+What is left of F6 is the `Fact-check runs:` line. The case is smaller than described, and rubric row A7 needs the same correction.
+
+**Evidence:** `workflows/review-fix-loop.md:30`, `workflows/review-fix-loop.md:87`, `skills/code-review/SKILL.md:143-146`, `skills/code-review/SKILL.md:202-204`
+
+---
+
+## Claim 11b: F6, "`Fact-check runs:` line start again"
+
+**Location:** `REPORT:89`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the rubric line only; does not establish any effect on a gate, since "no merge waits on it".
+**Legibility-target:** for-orchestrator-synthesis
+
+"a pass that starts a new loop, as SKILL.md's Step 1 decides it, writes the line afresh with its own number" (`skills/code-review/references/rubric.md:44-45`). A clean pass adds the marker (`skills/code-review/SKILL.md:149-150`), and `workflows/review-fix-loop.md:84` removes it only when a scope condition fails. The rubric would then read `1` where `1, 1` was made.
+
+**Evidence:** `skills/code-review/references/rubric.md:41-46`, `workflows/review-fix-loop.md:84`
+
+---
+
+## Claim 11c: F6's proposed words
+
+**Location:** `REPORT:91`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** Medium
+**Verification mode:** static
+**Scope:** Covers the words against the other reader of the marker; does not establish that a text-only branch has been sent back.
+**Legibility-target:** for-author
+
+"Whenever another pass follows, first remove the `Loop closed at` line" is too wide. A branch sent back for a merge conflict needs that line: the exemption block reads `REVIEWED=$(grep '^Loop closed at ' "$RUBRIC"` (`workflows/review-fix-loop.md:38`), and the text says "a missing `Loop closed at` line's included" among the cases that lose the exemption (`:47`). A loop that follows the new words literally would lose it.
+
+More precise: "When a fix for a Consider item makes a second pass due, first remove the `Loop closed at` line the first pass wrote."
+
+**Evidence:** `workflows/review-fix-loop.md:32-47`, `workflows/review-fix-loop.md:87`
+
+---
+
+## Claim 12: F7, four gaps at the edges of the spend script
+
+**Location:** `REPORT:93-100`
+**Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the 154 trees whose last row is older than the commit; does not cover agents without nested ones.
+**Scope:** Covers the four gaps and the words proposed; does not establish that merging the folders gives the true total for the third build.
 **Legibility-target:** for-orchestrator-synthesis
 
-R2 reproduces it exactly: 154 trees before the commit, 144 equal (106 plain, 38 with `+`), and 10 `?`, each reading `2 logs for agent`. The one tree added since is equal too.
+- **Two sessions:** `if len(found) != 1` raises `Unknown` (`scripts/loop-spend.py:186-187`). E2 lists exactly three finished loops. For two, both folders share all messages (207 of 207, 350 of 350). For the third they share none (33 and 91), per `S/dups.txt`. The earlier trigger is real: "revisit if a build loop's record reads `? 2 logs`" (that branch's rubric, `:48`).
+- **Docstring:** only keys outside `KNOWN` are tested (`scripts/loop-spend.py:83`), so a count inside a known field passes. A known row type that carries usage is skipped at `:124`.
+- **Cancelling:** `max(0, unlogged.get(ident, 0), n - counted.get(ident, 0))` (`:232`) is 0 for one of each.
+- **Row name:** in E6, all 1,775 non-assistant rows with a `usage` key are `attachment` rows. None is a `user` row.
 
-**Evidence:** `S/recount.txt`
+**Evidence:** `scripts/loop-spend.py:26-29`, `scripts/loop-spend.py:45-48`, `scripts/loop-spend.py:79-85`, `scripts/loop-spend.py:123-126`, `scripts/loop-spend.py:185-187`, `scripts/loop-spend.py:229-233`, `docs/reviews/code-review-rubric-2026-12-28-_feat..loop-spend-count.md:48`, `S/fc2/compare.txt`, `S/fc2/run.txt`, `S/dups.txt`
 
 ---
 
-## Claim 24: "Four real loops printed a total 1.4% to 2.0% low with no "+""
+## Claim 13a: F8, "`Spent today` can be low without a mark"
 
-**Location:** commit d8219e35, message
-**Type:** Reference
+**Location:** `REPORT:102-104`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the text's trigger and total rule; does not establish that it has happened.
+**Legibility-target:** for-orchestrator-synthesis
+
+A line is written only for a loop "whose task notification this session read since the last iteration" (`skills/dev-cycle/SKILL.md:886-887`), and the marks apply only to lines that exist: "`N+` when one has a `+`, `N+?` when the W of one is `?`" (`:893`).
+
+**Evidence:** `skills/dev-cycle/SKILL.md:886-893`
+
+---
+
+## Claim 13b: F8's proposed words
+
+**Location:** `REPORT:106`
+**Type:** Behavioral
+**Verdict:** Incorrect
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the words read in place on the first iteration after they land; does not dispute that the script finds an agent in any session.
+**Legibility-target:** for-author
+
+The words are "For each task ID on a `10.` line whose run has ended and that no `spent:` line covers yet, whichever session ran it". They have no start date, and no record holds a `spent:` line yet. I counted 215 "dispatched N, task ID" entries across the cycle records.
+
+- **Backlog:** the next iteration would have to run the script for every past build it finds.
+- **Wrong day:** the total is "the sum of W over the `7.` lines in this record" (`skills/dev-cycle/SKILL.md:893`), so all of them would be added to `Spent today`. The fix for a low total would make it far too high.
+- **Reading rule:** it also needs `10.` lines from older records, which `:1485-1487` gives step 7 no clear leave to search in full.
+
+More precise: limit it to dispatches from the date the change lands, or to those the last full block lists as running, and say that a build which ended on an earlier day is logged but left out of `Spent today`.
+
+**Evidence:** `REPORT:106`, `skills/dev-cycle/SKILL.md:886-893`, `skills/dev-cycle/SKILL.md:1484-1491`, `docs/working/cycles/`
+
+---
+
+## Claim 14: F9, the five wording rows
+
+**Location:** `REPORT:108-116`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** Medium
+**Verification mode:** static
+**Scope:** Covers each fault and whether the new words fit in place; does not cover how the `docs/dev-cycle.md` row would land (Claim 20), and the `:1196` change documents its gap and does not close it.
+**Legibility-target:** for-author
+
+- **`:1196`:** only the newest entry is read ("of a brief's several, only the newest", `skills/dev-cycle/SKILL.md:1182`). After the change, a [2] written in a file against an older entry is still ignored without a word. For a unit about making a "no" count, that residue is worth a line in the final message.
+- **`:1314`:** "N the brief's DISPATCHED" does repeat, and "unless WT's questions files hold one with that slug" (`:1294`) carries over by "every rule here for an `approve-STEM` entry holds for it too" (`:1316`).
+- **`:1300`:** a code change needs a confirming pass after its first `--loop-pass` run (`workflows/review-fix-loop.md:63`, `workflows/pr-prep.md:159`), so two passes at least.
+- **`skills/code-review/SKILL.md:164`:** Stage 1.5 (`:856-869`) does not carry the exception.
+- **`docs/dev-cycle.md:41-47`:** no mention of the second ask.
+
+**Evidence:** `skills/dev-cycle/SKILL.md:1182`, `skills/dev-cycle/SKILL.md:1196-1197`, `skills/dev-cycle/SKILL.md:1293-1316`, `skills/code-review/SKILL.md:163-165`, `skills/code-review/SKILL.md:856-869`, `docs/dev-cycle.md:39-47`
+
+---
+
+## Claim 15: F10, the informational items
+
+**Location:** `REPORT:118-123`
+**Type:** Reference / Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the figures against saved outputs and main; I read pass 1's mutation results and did not rerun them, nor recount the 43 phrases.
+**Legibility-target:** for-orchestrator-synthesis
+
+- **54 breaks:** the three mutation files hold 31 `caught` and 23 `SURVIVES` lines (54), with one target not found. The script part is 22 of 23.
+- **d8219e35:** five loops printed a total with no `+` before the fix, short by 0.52% to 1.93% in the saved table (up to about 2% of the old total), and all five now print no `+` (`S/factcheck/recount.txt`).
+- **Growth:** the skill was 124,331 characters at 6977b1a4 and is 148,204 at c1cc01a3 (E6). That is about 3,300 to 3,400 a day over seven days. The plan says "about 1,240 characters a day" (`docs/working/research-2026-12-22-dev-cycle-skill-split-design.md:136`).
+- **Five files:** the tech-debt report lists five restating files, though its heading says six (`:114`).
+
+**Evidence:** `S/factcheck/mut1.txt`, `S/factcheck/mut2.txt`, `S/factcheck/mut3.txt`, `S/factcheck/recount.txt`, `S/fc2/run.txt`, `docs/working/research-2026-12-22-dev-cycle-skill-split-design.md:136`, `docs/reviews/tech-debt-triage-2026-12-29-post-hoc-review-four-merges.md:114-121`
+
+---
+
+## Claim 16: the second count and its figures
+
+**Location:** `REPORT:125-144`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers every number in the table and the totals below it, as the logs stood at 20:56 UTC; does not establish usage that is never logged. The 145 of 155 and the 0.15% come from pass 1's saved outputs, not a rerun.
+**Legibility-target:** for-orchestrator-synthesis
+
+E1 gave the same figures from both counters: input 43,327; 5-minute cache writes 2,691,110; 1-hour writes 0; cache reads 27,890,109; output 400,610; raw 31,025,156; 11 agents. Weighted was 8.20M from the script and 8,199,275.4 from the second counter. The Node script shares no code with the Python one. Unlike the script, it keeps the last usage row for a message, and it counts requests by ID as a cross-check.
+
+E2 gave 149 equal, 0 different, 34 "at least", 3 `?`. E6 counts 59 builds since 2026-12-21, 54 of them from 3M to 14M.
+
+**Evidence:** `S/fc2/second.txt`, `S/fc2/compare.txt`, `S/fc2/run.txt`, `S/recount.mjs`, `S/factcheck/recount.txt`
+
+---
+
+## Claim 17: the case table for the go rules
+
+**Location:** `REPORT:146-163`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers all twelve rows: the readings by E3, the next actions by reading steps 7, 8 and 10; does not establish what a live cycle would do.
+**Legibility-target:** for-orchestrator-synthesis
+
+Each answer reading in the table matches E3's output. The brief's six required cases are all present. The "Hold in session, then go in a file" row is right that step 8 disagrees: "a later [1] starts it" (`skills/dev-cycle/SKILL.md:1307`), while the reader prints `skip`. The row "[2] in session after the build started" states F1's gap correctly, which is why the first line's advice (Claim 3) stands out.
+
+**Evidence:** `skills/dev-cycle/SKILL.md:1182-1202`, `skills/dev-cycle/SKILL.md:1299-1316`, `skills/dev-cycle/SKILL.md:1624-1628`, `S/fc2/cases.txt`
+
+---
+
+## Claim 18: the text-only table, "The four places agree"
+
+**Location:** `REPORT:165-176`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the four places the brief names; does not cover `references/rubric.md` or `guides/pr-prep-quick-ref.md`, which repeat parts of the rule and which I only skimmed.
+**Legibility-target:** for-orchestrator-synthesis
+
+The cell on passes matches `workflows/review-fix-loop.md:82-83`. `workflows/pr-prep.md:255` reads "[usually 2](review-fix-loop.md#text-only-branches) on a text-only branch". `scripts/build-loop.sh:2485` reads "no --loop-pass, one fact-check run a pass, fewer passes" and names no `--no-gate`, as the report says. F6 as an edge case is narrower than stated (Claim 11a).
+
+**Evidence:** `skills/code-review/SKILL.md:161-208`, `workflows/review-fix-loop.md:77-89`, `workflows/pr-prep.md:159`, `workflows/pr-prep.md:235`, `workflows/pr-prep.md:255`, `scripts/build-loop.sh:2485`
+
+---
+
+## Claim 19: the Tests section
+
+**Location:** `REPORT:190-192`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the confinement probe and the lint, rerun, and the saved gate file; I did not rerun the four suites, and E5's output was not saved to a file.
+**Legibility-target:** for-automated-gate
+
+E5: the probe printed "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." and exited 3. The lint ran to its closing note; I piped it, so I did not capture its own exit status. `S/gate1.txt` has the plan line `1..129`, 129 `ok` lines and no `not ok`.
+
+**Evidence:** `S/gate1.txt`, `REPORT:192`
+
+---
+
+## Claim 20: units 1 and 3 can be briefed with `docs/dev-cycle.md` among their files
+
+**Location:** `REPORT:220`, `REPORT:222`
+**Type:** Behavioral
 **Verdict:** Incorrect
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers trees where the script at `d8219e35^` printed a plain total and a compaction request was logged; does not change what the current script prints, which is right for all five.
+**Scope:** Covers a build-loop branch under either policy; does not cover an edit made by the owner or by a session they ask.
+**Legibility-target:** for-author
+
+The report calls these "Three pieces of work to brief" and lists `docs/dev-cycle.md` in units 1 and 3. The merge gate refuses that file from any build loop. I ran `--check` on a **review** brief whose branch edits it, and E4 printed "refuse ... 1 of 2 changed paths refused" and "deny ... M docs/dev-cycle.md: one of the dev cycle's own files".
+
+The settings page says the same: "Under both policies the N rules refuse a change to `docs/constraints.md`, this file" (`docs/dev-cycle.md:30-31`). The loop prompt forbids it too: "Never write the questions files, docs/working/watching.md, the roadmap, docs/dev-cycle.md" (`scripts/build-loop.sh:2501`).
+
+A brief written from the report as it stands would end as stopped, after the tokens are spent. The settings-page edits (F2's `:43-44` and F9's last row) need to be split off for the owner, or for a session they ask. Rubric rows A2 and C4 depend on this.
+
+**Evidence:** `docs/dev-cycle.md:30-34`, `scripts/build-loop.sh:480-495`, `scripts/build-loop.sh:1647-1648`, `scripts/build-loop.sh:2501`, `S/fc2/fc2.txt`
+
+---
+
+## Claim 21: "`workflows/` is on the list of paths that always need the owner's approval to merge"
+
+**Location:** `REPORT:222`
+**Type:** Configuration
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the never line and the gate's fixed floor; does not establish each future brief's policy line.
+**Legibility-target:** for-author
+
+True of `workflows/` ("Self-merge never: workflows/ guides/owner-questions.md", `docs/dev-cycle.md:11`). By saying it for unit 3 alone, the report implies that units 1 and 2 can merge themselves. They cannot. Both change `skills/dev-cycle/SKILL.md`, and every `SKILL.md` is on the floor: the instruction-file pattern ends `|^skill\.md$` (`scripts/lib/dev-cycle-read.sh`, `INSTRUCTION_FILE`).
+
+More precise: "All three units change a skill file, so each needs the owner's approval to merge."
+
+**Evidence:** `docs/dev-cycle.md:11`, `docs/dev-cycle.md:20-25`, `docs/dev-cycle.md:55-56`, `scripts/lib/dev-cycle-read.sh:678-690`
+
+---
+
+## Claim 22: "Until it lands, treat a `skip` on a go question as "start nothing, merge nothing""
+
+**Location:** `REPORT:220`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the interim rule for the cycle against F1's two states; does not establish that the cycle reads this doc before each merge.
+**Legibility-target:** for-author
+
+The interim rule covers `skip` and leaves out `drop`, which is F1's main case. E4 shows the merge going through under `drop`. Nothing tells the cycle to run the check before `--merge` in the meantime.
+
+More precise: "Until it lands, run `--check-answer` on the brief's go question before every self-merge and every dispatch, and on `drop` or `skip` start nothing and merge nothing" (with Claim 6b's exception for [1] against [3], if wanted).
+
+**Evidence:** `REPORT:46-49`, `REPORT:220`, `S/fc2/fc2.txt`
+
+---
+
+## Claim 23a: rubric rows, citations, tiers and `Split` targets, apart from A2, A7, A12 and A14
+
+**Location:** `RUBRIC:16-52`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers R1, A1, A3 to A6, A8 to A11, A13 and C1 to C8 against main, pass 1's reports, the severity mapping and the report's units; does not establish that the units can land as listed (Claim 20).
 **Legibility-target:** for-orchestrator-synthesis
 
-There are five such loops, not four, and the range is 0.5% to 2.0% (compaction tokens as a share of the old weighted total):
+- **Citations:** each cited line on main holds the subject named, and each source number matches the pass 1 report.
+- **Tiers:** R1 is red by "an instruction that an agent follows ... is behavior" (`skills/code-review/references/rubric.md:437-439`). A8 is amber as "Incorrect (high) on a comment/doc only" (`:398`). Security Medium, API Inconsistent, Stale and Mostly accurate map to amber (`:398`). C8 is green because contextual critics "default to 🟢" (`:401-402`).
+- **Targets:** units 1, 2 and 3 name the findings these rows point to.
 
-| Agent | Low by |
-|---|---|
-| a271a47084ee054a6 | 1.7% |
-| ac9474f21c5019c97 | 1.4% |
-| af5a07cd7d595653f | 1.6% |
-| ace694fac8eb4f437 | 2.0% |
-| a868a905b89662afb | 0.5% |
+**Evidence:** `RUBRIC:16`, `RUBRIC:24-36`, `RUBRIC:45-52`, `skills/code-review/references/rubric.md:395-410`, `skills/code-review/references/rubric.md:429-441`, `REPORT:220-222`
 
-The fifth is left out of the message; it is a loop named in `docs/working/cycles/cycle-2026-12-14.md`. The message is merged and cannot be edited, so this is an `Accepted-immutable` case and needs no fix.
+---
 
-**Evidence:** `S/recount.txt`
+## Claim 23b: rows A2 and A7, the findings as worded
+
+**Location:** `RUBRIC:25`, `RUBRIC:30`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the wording of the two rows; does not dispute their amber tier, which their sources support.
+**Legibility-target:** for-author
+
+- **A2** says a changed answer in a file reads as `skip`, "and the text does not say so". The text does: "A file answer that disagrees with another or with the entry's own answer ... prints a `skip`" (`skills/dev-cycle/SKILL.md:1154-1156`). What is not said is what then happens to a running loop, or that the owner must answer in session.
+- **A7** says the leftover line "restarts the text-only count". The pass count does not restart. Only the `Fact-check runs:` line does (Claims 11a and 11b).
+
+**Evidence:** `skills/dev-cycle/SKILL.md:1154-1158`, `workflows/review-fix-loop.md:30`, `skills/code-review/references/rubric.md:44-45`
+
+---
+
+## Claim 23c: row A12, `Split: follow-up unit 1`
+
+**Location:** `RUBRIC:35`
+**Type:** Reference
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers what unit 1 says it will test; does not establish what its brief will contain.
+**Legibility-target:** for-author
+
+The row's gap is that no test covers "its branch does not merge" or "no later run starts". Unit 1's test line pins two other sentences: "pin the new sentence in step 7's merge bullet and the one in step 10" (`REPORT:220`). Unit 1 names neither F10 nor these two phrases, so the row could close with its gap still open. Adding the two phrases to unit 1's test line would match the row.
+
+**Evidence:** `REPORT:121`, `REPORT:220`, `RUBRIC:35`
+
+---
+
+## Claim 23d: row A14's amber tier
+
+**Location:** `RUBRIC:37`
+**Type:** Configuration
+**Verdict:** Mostly accurate
+**Confidence:** Medium
+**Verification mode:** static
+**Scope:** Covers the mapping of the row's two stated sources; does not judge how much the finding matters.
+**Legibility-target:** for-author
+
+The sources are "tech debt 1 + API consistency 7", rated "Medium; Minor". API Minor maps to green (`skills/code-review/references/rubric.md:399`). A contextual critic's finding is green unless confirmed through the executable-defect channel (`:401-404`), and "Convergence alone no longer escalates a tier" (`:500`). By those rules the row is 🟢, as C8 is. The error is on the cautious side.
+
+**Evidence:** `skills/code-review/references/rubric.md:395-410`, `skills/code-review/references/rubric.md:493-509`, `RUBRIC:37`, `RUBRIC:52`
 
 ---
 
 ## Claims Requiring Attention
 
 ### Incorrect
-- **Claim 17** (`skills/dev-cycle/SKILL.md:1191`): a ready self-merge branch merges before step 7 reads the owner's [2]. Read approve entries first, or make the self-merge bullet check for a [2].
-- **Claim 7b** (`scripts/loop-spend.py:27`): an unknown count inside a known usage field, or usage in a known row type, gives a plain total and not `?`. Narrow the sentence or widen the check.
-- **Claim 24** (commit d8219e35): five loops were low by 0.5% to 2.0%, not four by 1.4% to 2.0%. Immutable.
+- **Claim 3** (`REPORT:1`): a [2] given in session does not stop a ready branch from merging, and a [3] never does. Tell the owner also to say that the finished branch must not be merged.
+- **Claim 11a** (`REPORT:87-89`): the pass count does not restart (`workflows/review-fix-loop.md:30`). Cut F6 down to the `Fact-check runs:` line.
+- **Claim 13b** (`REPORT:106`): the new words would log every past build and add it to `Spent today`. Give them a start date and leave earlier days out of the total.
+- **Claim 20** (`REPORT:220`, `:222`): the gate refuses `docs/dev-cycle.md` from any build loop. Take those edits out of units 1 and 3.
 
 ### Stale
-- **Claim 19** (`skills/dev-cycle/SKILL.md:1485`): the list of steps that may read old records leaves out step 8, which the Size line needs.
+- None.
 
 ### Mostly Accurate
-- **Claim 6** (`scripts/loop-spend.py:19`): a missing marked compaction and a logged unmarked one cancel out, with no `+`.
-- **Claim 9** (`scripts/loop-spend.py:45`): the repeated usage sits in `attachment` rows, not `user` rows.
-- **Claim 12** (`skills/code-review/SKILL.md:163`): a raw log committed under `docs/reviews/execution-logs/` turns a text-only branch into a full review.
-- **Claim 14** (`skills/code-review/SKILL.md:202`): after a clean first pass and a Consider fix, `Loop closed at` makes the next pass a new loop.
-- **Claim 18** (`skills/dev-cycle/SKILL.md:1196`): an answers-file [2] or [3] on an older entry is never read.
-- **Claim 20** (`skills/dev-cycle/SKILL.md:1707`): when an in-session [3] takes effect is not said.
-- **Claim 21** (`test/scripts/loop-spend.bats:3`): the `max` rule and many changed instruction sentences have no assertion in the changed tests.
+- **Claim 2** (`REPORT:1`): add "on every finished build it gives a figure for".
+- **Claim 6b** (`REPORT:49`): a `skip` of [1] against [3] would hold a merge that both answers allow.
+- **Claim 7a** (`REPORT:57`): mention the rule at `:1199-1202` that asks for the same option in both places.
+- **Claim 8b** (`REPORT:68`): the words conflict with the fact-check skill's rule that a reader can open the saved output.
+- **Claim 9b** (`REPORT:77-78`): the lines are `:888` and `:891`; keep a rule for `?`; add the orchestrator test file to unit 2.
+- **Claim 10** (`REPORT:85`): as placed, the sentence says a hold lets the brief start.
+- **Claim 11c** (`REPORT:91`): limit the removal to the Consider-fix case.
+- **Claim 21** (`REPORT:222`): all three units need the owner's approval.
+- **Claim 22** (`REPORT:220`): the interim rule leaves out `drop`.
+- **Claim 23b** (`RUBRIC:25`, `:30`): reword A2 and A7.
+- **Claim 23c** (`RUBRIC:35`): unit 1 does not name A12's two phrases.
+- **Claim 23d** (`RUBRIC:37`): A14 maps to green.
 
 ### Unverifiable
-- None. Claim 11's residue, whether requests with no logged answer were billed, cannot be settled from the logs.
+- None.
+
+## Escalations
+
+- **To the orchestrator (Claims 3, 20, 13b):** these change what the owner is told on the first line and what the cycle would brief. On a text-only scope, where an instruction an agent follows counts as behavior, Claims 13b and 20 look red. Claim 3 instructs the owner and the cycle, so I would treat it the same way. Your call.
+- **To the security reviewer (Claims 3, 6b, 22):** is "do not merge on `drop`, on a `skip` that names a `drop`, or on a `skip` from an unreadable file" enough, or should every `skip` hold?
+- **To the API-consistency reviewer (Claims 8b, 9b, 13b):** check the record format after the F4 and F8 changes together: run number, `?` in a sum, `+` in a sum, and which day a late build counts toward.
+
+No fabricated symbol or option turned up, so nothing here qualifies for `docs/reviews/hallucination-patterns.md`.
 
 ## Goal-Alignment Note
 
-- **Success criterion:** "a report in the code-fact-check format, returned as your final message, that gives a verdict on every checkable claim in the changed text and code that carries weight."
-- **Answered:** all six areas you named. The spend script was run on all 155 real agent trees and on about 30 constructed logs, the answer reader on 21 histories, and the text-only command on ten file lists and eight merges. The 44a9233c figures were recomputed.
-- **Out of scope:** the points listed as already settled, and whether the changes should have been made.
-- **Not checked:** the roadmap items of 782f0685 and the watch entry of 8cdfeb62 were read but not verified claim by claim. Whether `feat/merge-entry-open-points` really has "a test that also runs an answer check" was not checked.
-- **Escalate:** Claim 17, for the security and API-consistency critics if they run. It is the one finding where an owner's "no" can be followed by a merge.
-- **Decisions I made:**
-  - I took "real loops" in d8219e35 to mean any agent with nested agents, and confirmed that the fifth one appears in a cycle record.
-  - Nothing in the repository was changed. The scratch copy and outputs are left in `/tmp/claude-1000/s/518660937503/scratchpad/2026-12-29-post-hoc-review-four-merges/factcheck`, and every probe I started has ended.
+- **Success criterion:** "a report in the code-fact-check format, returned as your final message, with a verdict on every claim that carries weight."
+- **Answered:** the first line; the pass table and the correction to the brief; F1 to F10 with their proposed words; both rule tables; the second count; every rubric row's citation, tier and `Split` target.
+- **Out of scope:** whether the four merges should have been made, the prose of the five other pass 1 records, and wording style.
+- **Escalate:** the items under "Escalations". Not rerun: the four test suites, pass 1's 54 mutations, its 155-tree count, and its `skip`, `reapprove-` and dispatch probes. For those I read the saved outputs.
+- **Decisions I made:** I split findings into "what happens" and "proposed words" where the verdicts differed. I treated the report's list of work to brief as a claim that it can be briefed. I left no process running and wrote only in `S/fc2/`; the worktree is clean.
