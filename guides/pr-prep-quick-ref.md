@@ -20,7 +20,7 @@ Actionable checklist for [workflows/pr-prep.md](../workflows/pr-prep.md). Consul
 
 #### a. Generate Reviews (run in parallel)
 
-- [ ] `/code-review` — multi-critic structural review of the diff vs main
+- [ ] `/code-review` — multi-critic structural review of the diff vs main ([text-only branches](../workflows/review-fix-loop.md#text-only-branches) get a smaller one)
 - [ ] `/self-eval <target>` — rubric assessment of new/modified skills or workflows
 - [ ] **Documentation check** — verify docs updated if PR changes public APIs, config, or user-facing behavior. Skip for internal refactors
 - [ ] **Dependency audit** — check license, size, maintenance status if dependencies added/upgraded. Skip if no dependency changes

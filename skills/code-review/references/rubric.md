@@ -32,7 +32,7 @@ once-per-loop bound.
 Below the `Commit:` line and any marker line, above the `# Code Review Rubric` heading, the
 file has one more line, `Fact-check runs: N, N, ...`: one number for each review pass made
 so far, in pass order, each the count of Stage 1 fact-check runs (replicates) that pass
-made. SKILL.md's Stage 1 sets that count (1 on a `--loop-pass`, 3 on any other run), so two
+made. SKILL.md's Stage 1 sets that count (1 on a `--loop-pass` or a text-only scope, 3 on any other run), so two
 loop passes and a confirming pass read `Fact-check runs: 1, 1, 3` and a standalone review
 reads `Fact-check runs: 3`. The Stage 2.5 submitted-claims pass is not counted, and a pass
 that made no fact-check run writes `0`. Grammar, exact: `Fact-check runs:` at the start of

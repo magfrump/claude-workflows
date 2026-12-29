@@ -17,14 +17,14 @@ Orchestrates the sub-skills below. Each entry `<name>.md` refers to the skill at
 - `code-fact-check.md` — verifies factual claims in code comments, docs, and commit messages,
   statically or by execution in the review sandbox (every verdict carries
   `**Verification mode:** static | executed` and a per-claim `Scope:` line).
-  Runs as **k=3 parallel replicates** merged most-severe-wins (k=1 on `--loop-pass` passes, decision 031; the loop's final confirming pass runs k=3, decision log 63); the rationale lives in one
+  Runs as **k=3 parallel replicates** merged most-severe-wins (k=1 on `--loop-pass` passes, decision 031; the loop's final confirming pass runs k=3, decision log 63; k=1 on a [text-only scope](#text-only-scope)); the rationale lives in one
   place — Stage 1's **Why three** — do not restate it elsewhere. Its `## Submitted claims`
   intake additionally verdicts critics' routed endorsement claims in
   [Stage 2.5](#stage-25-endorsement-claim-verification-submitted-claims).
 
 **Core critics (always run):**
 - `security-reviewer.md` — security design review
-- `performance-reviewer.md` — performance analysis
+- `performance-reviewer.md` — performance analysis (not on a [text-only scope](#text-only-scope))
 - `api-consistency-reviewer.md` — API surface consistency
 
 **Structural critic (auto-selected, may produce blocking findings):**
@@ -158,6 +158,42 @@ Diff delivery to agents is conditional (decision 032 #3, see [Inline shared-cont
 
 **Partial-scope reviews must label out-of-scope sibling work.** When the scope is narrower than the full branch changeset (`--range`, the loop-pass default range, `--staged`, `--files`, or a `--pr` covering part of a larger branch), every critic prompt must state: (a) that commits/files on the branch outside the scope are *already committed — context only, not under review*, and (b) that before flagging work as "missing", the critic must check the rest of the branch (`git log main..HEAD`, `git diff main...HEAD -- <path>`) for it. The label marks provenance, not trustworthiness — sibling context stays under normal scrutiny (a control *deleted* in a sibling commit is still a finding); only "this work is missing" claims are gated on checking it. This rule is validated, not speculative: the 2026-07-30 diff-only baseline sweep (`archive/docs/2026-08-06-experiment-cross-model-review-2026-07-30.md`, Result 5) showed unlabelled single-commit scope made three of four model families flag work as missing that sat in sibling commits (6 of 11 replicates, all at High), and the 2026-07-31 re-run under the label + sibling context (`archive/docs/2026-08-06-experiment-stage1-fp-kill-2026-07-31.md`, decision 021) reduced that FP class to 0/8 — while cross-family agreement on real issues rose among the Sonnet/Gemini/Sol pairs on the other cell. The default full-branch scope (`git diff main...HEAD`) needs no label — the whole changeset is under review.
 
+#### Text-only scope
+
+A change to instructions or documents alone gets a smaller review (decision log 100). It is
+text-only when both of these hold, and a doubt about either means the full review:
+
+1. Every changed file is a `.md` file outside a test folder, or a test file, with at least one of
+   the former. This prints `text-only`:
+
+   ```bash
+   paths=$(git -c core.quotePath=false diff --name-only --no-renames main...HEAD) && printf '%s\n' "$paths" | awk '
+     /(\.bats|[._](test|spec)\.[a-z]+|(^|\/)test_[^\/]*\.py)$/ { next }
+     /\.md$/ && !/(^|\/)tests?\// { text = 1; next }
+     { other = 1 }
+     END { if (text && !other) print "text-only"; else print "full" }'
+   ```
+
+2. The changed tests only pin the changed text or run a command it quotes. A script, a hook, a
+   fixture or a change to a test's shared helper or `setup` means the full review.
+
+In a review-fix loop, judge the whole branch, as above, even when a pass would review less; for
+any other scope, put its own range or file list in the command.
+
+On a text-only scope:
+
+- Stage 1 runs **one** fact-check agent, as its loop-pass paragraph describes, with
+  `**Replication:** k=1 (text-only scope, decision log 100)` in the header.
+- Stage 2 runs the security and API-consistency critics, both always: Stage 1.5 skips neither.
+  `performance-reviewer` is listed under `## ⏭️ Skipped Core Critics` with the reason
+  `text-only scope`, and Step 5 selects no contextual critic. `--include` still adds one.
+- `--loop-pass` changes nothing but the Fact-Check Gate's pause, which it still skips: the pass
+  reviews the full branch and never short-circuits. How many passes a loop makes is in
+  [review-fix-loop.md](../../workflows/review-fix-loop.md#text-only-branches).
+- `--all-critics` turns this section off: the user wants the full review, three fact-check runs included.
+
+The plan summary (Step 7) says that the scope is text-only.
+
 #### Large diff triage (~1000+ lines)
 
 Diffs exceeding roughly 1000 lines may exceed practical review capacity in a single pass. When the diff is this large, split the review into multiple passes by subsystem or file group:
@@ -277,7 +313,7 @@ Before launching any agents, tell the user:
 - Which core critics will run
 - Any agent whose skill file is not the installed one (the line [Which copy an agent follows](#which-copy-an-agent-follows) gives)
 - Which contextual critics were auto-selected (and why)
-- Total agent count (3 fact-check replicates, or 1 on a `--loop-pass`, + N critics, plus one Stage-2.5
+- Total agent count (3 fact-check replicates, or 1 on a `--loop-pass` or a text-only scope, + N critics, plus one Stage-2.5
   submitted-claims fact-check pass if critics route endorsement claims)
 
 Keep this brief — a short paragraph.
@@ -475,9 +511,9 @@ governs systematic recall), saving its report directly as this review's canonica
 `docs/reviews/code-fact-check-report-<key>.md` (named per [Output Locations](#output-locations)) with `**Replication:** k=1 (loop pass, decision 031)`
 in the header; skip the merge machinery and the Verdict-stability section. Decision 031 argued that
 resampling across a loop's passes supplies the redundancy k=3 supplies within a pass (1−(1−p)ᴺ ≥
-1−(1−p)³ for N≥3 draws), provided more than one clean pass is required, which the exit rule does not. The **k=3 protocol below applies to every run without `--loop-pass`**:
+1−(1−p)³ for N≥3 draws), provided more than one clean pass is required, which the exit rule does not. The **k=3 protocol below applies to every run without `--loop-pass`** but one on a [text-only scope](#text-only-scope), which is k=1 too:
 standalone single-pass reviews and a loop's final confirming pass, which runs without the flag per
-[Step 1](#step-1-determine-scope). The flag alone sets k, so no rubric check is needed to tell the
+[Step 1](#step-1-determine-scope). Outside a text-only scope the flag alone sets k, so no rubric check is needed to tell the
 two apart. Loop passes review only the delta since the last stamp, so by default code no fix touched is
 drawn only on the loop's first and final passes (Step 1's full-scope fallbacks add draws); the final pass's k=3 restores the within-pass
 redundancy on that code (decision log 63, Q-087 [2], amending decision 031's k=1 for that pass).
@@ -1374,7 +1410,7 @@ capture format, the append procedure, and why the log is not write-only are in
 
 - **Always run fact-checking first; replication is loop-aware (decision 031).** Even if the
   user only asks for critic perspectives. k=1 per `--loop-pass` inside the review-fix loop; k=3 for standalone single-pass reviews and the loop's
-  final confirming pass (decision log 63) — byte-identical
+  final confirming pass (decision log 63); k=1 on a text-only scope (decision log 100) — byte-identical
   prompts, merged most-severe-wins, per-claim replicate verdicts recorded, disagreement rate
   reported. Rationale and mechanics live in Stage 1's **Why three**, its loop-aware
   replication paragraph, and the merge steps — the single canonical statement.

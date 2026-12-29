@@ -16,6 +16,8 @@
 #
 # Usage: bats test/skills/code-review-factcheck-replication.bats
 
+load ../hooks/hermetic-git
+
 setup() {
   REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
   SKILL="$REPO_ROOT/skills/code-review/SKILL.md"
@@ -226,4 +228,75 @@ stage1_flat() {
     || fail "unrouted escalations do not land as tagged Must Address rows"
   stage1_flat | grep -qiE '(🟡|Must Address).*terminal|terminal.*(🟡|Must Address)' \
     || fail "the dead-letter lift is not declared terminal at Must Address"
+}
+
+# The bash block in SKILL.md's "Text-only scope" section, without its list indent.
+text_only_block() {
+  echo "$SKILL_CONTENT" | awk '/^#### Text-only scope$/ { on = 1; next } on && /^#/ { exit }
+    on && /^ *```bash$/ { inb = 1; next } inb && /^ *```$/ { exit } inb' | sed 's/^   //'
+}
+
+@test "text-only scope: its command prints text-only for .md files and tests alone, full for anything else, and nothing when git fails" {
+  local blk="$BATS_TEST_TMPDIR/block.sh" r="$BATS_TEST_TMPDIR/r" spec want f
+  text_only_block > "$blk"
+  [ -s "$blk" ] || fail "no bash block under '#### Text-only scope'"
+  # An inherited GIT_DIR or global config would send the fixture's commits elsewhere.
+  pin_hermetic_git
+  git init -q -b main "$r" && cd "$r" || fail "no fixture repo"
+  git commit -q --allow-empty -m base
+  # want|files, space-separated
+  for spec in \
+    'text-only|skills/a/SKILL.md' \
+    'text-only|docs/a.md test/scripts/a.bats' \
+    'text-only|README.md src/a.test.ts tests/test_a.py' \
+    'full|a.md scripts/a.sh' \
+    'full|a.md hooks/wiring.json' \
+    'full|a.md test/lib/helper.bash' \
+    'full|a.md test/fixtures/case.md' \
+    'full|a.md requirements.txt' \
+    'full|a.md amd' \
+    'full|test/a.bats'; do
+    want="${spec%%|*}"
+    git checkout -q -B unit main
+    for f in ${spec#*|}; do mkdir -p "$(dirname "$f")"; echo x > "$f"; done
+    git add -A && git commit -q -m unit
+    run bash "$blk"
+    [ "$output" = "$want" ] || fail "$spec: printed '$output'"
+  done
+  # A script renamed to .md still counts as a script.
+  git checkout -q main && mkdir -p s && printf 'a\nb\nc\n' > s/x.sh && git add -A && git commit -q -m script
+  git checkout -q -B unit && git mv s/x.sh s/x.md && git commit -q -m rename
+  run bash "$blk"
+  [ "$output" = full ] || fail "a rename from .sh: printed '$output'"
+  git branch -q -D main
+  run bash "$blk"
+  [[ "$output" != *text-only* && "$output" != full ]] || fail "a failed git diff: printed '$output'"
+}
+
+@test "text-only scope: one fact-check run, security and API consistency always, no performance critic, and the loop's pass count in the workflow (decision log 100)" {
+  local s w p
+  s="$(echo "$SKILL_CONTENT" | awk '/^#### Text-only scope$/ { on = 1; next } on && /^#### / { exit } on' | tr '\n' ' ' | tr -s ' ')"
+  for p in 'a doubt about either means the full review' \
+    'judge the whole branch, as above, even when a pass would review less' \
+    'Stage 1 runs **one** fact-check agent' \
+    '`**Replication:** k=1 (text-only scope, decision log 100)`' \
+    'Stage 2 runs the security and API-consistency critics, both always' \
+    'with the reason `text-only scope`, and Step 5 selects no contextual critic' \
+    '(../../workflows/review-fix-loop.md#text-only-branches)' \
+    '`--all-critics` turns this section off'; do
+    echo "$s" | grep -qF -- "$p" || fail "SKILL.md's Text-only scope lacks: $p"
+  done
+  stage1_flat | grep -qF 'but one on a [text-only scope](#text-only-scope), which is k=1 too' \
+    || fail "Stage 1 does not except a text-only scope from k=3"
+  w="$(awk '/^### Text-only branches$/ { on = 1; next } on && /^##/ { exit } on' "$REPO_ROOT/workflows/review-fix-loop.md" | tr '\n' ' ')"
+  for p in '(../skills/code-review/SKILL.md#text-only-scope)' \
+    'run it without `--loop-pass`. It makes one fact-check run.' \
+    'The last pass is the second. It is the third only when the second raised a Must Fix finding.' \
+    "only the branch's own records" \
+    'under the full rules, with the same counter'; do
+    echo "$w" | grep -qF -- "$p" || fail "review-fix-loop.md's Text-only branches lacks: $p"
+  done
+  for p in workflows/pr-prep.md guides/pr-prep-quick-ref.md; do
+    grep -qF 'review-fix-loop.md#text-only-branches)' "$REPO_ROOT/$p" || fail "$p does not link the text-only rule"
+  done
 }

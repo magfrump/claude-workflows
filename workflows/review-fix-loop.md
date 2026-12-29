@@ -70,7 +70,21 @@ Within those limits, exit the loop at the end of any iteration where one of thes
 
 Document any Consider items that remain as exit 2 documents its findings.
 
+A [text-only branch](#text-only-branches) has an earlier last pass.
+
 If none of these conditions holds at the end of iteration 3, you have hit the cap. Do not begin iteration 4 implicitly — proceed to the gate below.
+
+### Text-only branches
+
+A branch whose whole diff is [text-only](../skills/code-review/SKILL.md#text-only-scope) (instructions, documents and the tests that pin them) runs a shorter loop:
+
+- Every pass is a confirming pass: run it without `--loop-pass`. It makes one fact-check run.
+- The last pass is the second. It is the third only when the second raised a Must Fix finding.
+- A first or second pass is also the last when its fixes touch only the branch's own records: review files, commit messages, and a research doc, plan or brief that is not what the branch delivers.
+
+Everything else in this document holds, the exit conditions, the tests and the drift check included. A fix that ends the text-only case, by adding a script say, puts the next pass and the rest of the loop under the full rules, with the same counter.
+
+Why: in a replay of five such branches, one pass found 20 of the 36 red and amber faults that three passes found in the merged text, and neither of the two red ones, which the second pass found. This rule keeps about 33 of the 36, both red ones among them, for about half the review tokens. It was chosen with those five branches in view, so expect it to do somewhat worse on others (`docs/working/research-2026-12-28-text-only-review.md` in claude-workflows; decision log 100).
 
 ### Early split trigger (after any iteration)
 
