@@ -54,8 +54,30 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   FP-175 (`docs/failure-patterns.md`). A red fast set also keeps the slow set from running.
   First step: use a here-string (`grep -q ... <<< "$output"`) in that test, and look for the same
   form in each test file that turns `pipefail` on or loads a script that does.
+- **Agent: the spend figures mean one thing, per run or per build** (filed 2026-12-29, step 7).
+  Motive: the cycle logs what one run used, while the size line of a go question reads that as a
+  whole build, and a build that ended after its session closed is not counted (findings F4, F7, F8
+  and one row of F9 in `docs/working/research-2026-12-29-post-hoc-review-four-merges.md`). First
+  step: brief that report's unit 2 (`skills/dev-cycle/SKILL.md`, `scripts/loop-spend.py` and their
+  tests; review). It changes the same file as the brief `2026-12-29-later-no-stops-build`, so it
+  follows that one. The first line of the old form, for one build with one run, is in the cycle
+  record of 2026-12-29.
+- **Agent: three edge cases of the smaller review for text-only changes** (filed 2026-12-29,
+  step 7). Motive: a raw log saved by a review turns such a branch into a full review, a late fix
+  restarts the count of fact-check runs, and one rule sits where its reader has already left
+  (findings F3, F6 and one row of F9 in the same report). First step: brief its unit 3, one
+  sentence each in `workflows/review-fix-loop.md` and `skills/code-review/SKILL.md` (review); it
+  can wait for the next change to either file.
 
 ## In flight
+
+- **Agent: a later "no" stops a build and its merge** (filed 2026-12-29, step 7; briefed
+  iteration 2026-12-29-2121): `docs/working/briefs/2026-12-29-later-no-stops-build.md`, review:
+  the skill is gate code. Motive: the review of four merges found that a [2] given after a go does
+  not always stop the next run or the merge (its findings F1, F2, F5 and two rows of F9). Until it
+  lands, the cycle reads the go question and the answers files' lines for it before each run and
+  each self-merge, and starts and merges nothing on a "no". After it lands, two small edits to
+  `docs/dev-cycle.md` are the owner's to make. Waits for the owner's go, Q-554.
 
 - **Agent: post-hoc review of four merges** (filed 2026-12-29, step 4; briefed iteration
   2026-12-29-2017): `docs/working/briefs/2026-12-29-post-hoc-review-four-merges.md`, self-merge,
@@ -63,7 +85,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   line in the go question), 0995b24a78d2 (the count of what a build really used) and e14b31f89d6d
   (the smaller review for text-only changes) reached main outside the build loop, each on the
   owner's yes in session, and some of their commits were read by no review pass. The owner
-  gave the go in session on 2026-12-29 (Q-553 [1]).
+  gave the go in session on 2026-12-29 (Q-553 [1]). Merged at 629e70c1; the next cycle closes it.
 
 ## Next
 
