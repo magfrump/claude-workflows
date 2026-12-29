@@ -60,7 +60,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-494](#q-494--managed-mods-file-seen-working) | trigger | Q-494: met — both observations made in the image `09bb6e06`, Claude Code 2.1.357, on 2026-12-23: the sett... | 2026-12-21 |
 | [Q-498](#q-498--asks-load-after-second-rerun) | trigger | Reopen the question of how many asks reach the owner if one of the four conditions below is met. It was ans... | 2026-12-22 |
 | [Q-499](#q-499--merge-entries-nothing-forced) | trigger | Does the owner still get a merge entry for a branch that could have merged itself, with no reason that the ... | 2026-12-22 |
-| [Q-509](#q-509--dispatch-before-check-ends-works) | trigger | Does the dev cycle now start builds before its health check ends? | 2026-12-23 |
+| [Q-509](#q-509--dispatch-before-check-ends-works) | trigger | Q-509: met — the answer is no by this watch's own number: of the 7 iterations counted (2026-12-24-0344, 2... | 2026-12-23 |
 | [Q-519](#q-519--open-points-line-falsifier) | trigger | Does the `**Open points:**` line on merge entries tell the owner the truth, and is it of any use? | 2026-12-23 |
 | [Q-536](#q-536--decision-block-after-trim) | trigger | Was it a mistake to shorten how the divergent-design workflow shows a decision (Q-532 [1], merged 470a7441)? | 2026-12-24 |
 <!-- index:end -->
@@ -112,6 +112,7 @@ At the next release whose install re-blesses, ask the owner for the hint text th
 - **2026-11-20:** the owner pasted Q-316's `--list` output: `Blessed config c9e7e4e468927b93 — verified live: yes`. A probe had already run since the bless, so the pre-probe `verified live: NO (run: cc-isolated --probe-only <repo>)` hint was not seen. Q-317's install (main 61122f34) came back `done` with no install log. All three lines are still unobserved, so this stays open. At the next image-lag entry, ask for the `tee`/`grep` two lines **and** `cc-isolated --list 2>&1 | grep -i 'blessed config'`, all run right after the install and before any probe.
 - **At the next release:** only when the install re-blesses (the release changes a file under `devcontainer-config/` or `hooks/`): right after the install and before any probe, send back three lines, the bless output's `Verified live:` and `Next:` lines and the `Blessed config` line of `cc-isolated --list`. To catch the first two, add ` 2>&1 | tee "$TMPDIR/install.log"` after the paste's closing quote, then run `grep -E 'Verified live:|^Next:' "$TMPDIR/install.log"` and `cc-isolated --list 2>&1 | grep -i 'blessed config'`. (Written 2026-11-25 from the merged skill unit's note, 8a9f9a84; the release open that day, Q-374, changes neither directory, so it carries no ask.)
 - **2026-12-25 (iteration 2026-12-25-2146 UTC):** the release entry Q-528 closed without these three lines, so the ask stands for the next release that re-blesses.
+- **2026-12-29 (iteration 2026-12-29-1948 UTC):** the image e14b31f8 is installed. It carries a change under `devcontainer-config/` (11420039), so the install may have re-blessed, but the open release entry was written before that change and asked for nothing. The three lines are not on record, so the ask stands for the next release that re-blesses.
 
 ### Q-331 · write-guard-claude-worktree-live-check
 **Needs:** trigger · **Opened:** 2026-11-20 · **Status:** OPEN
@@ -251,6 +252,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-25 (iteration 2026-12-26-0231 UTC):** `scanned c9669a5f7a34f3657e1352007b1633d4b7f9efd8..091167bb9ada2a17da8bd17563f773c69bc0509d commits=22 missing=0 next-cursor=091167bb9ada2a17da8bd17563f773c69bc0509d`. Not met.
 - **2026-12-25 (iteration 2026-12-26-0319 UTC):** `scanned 091167bb9ada2a17da8bd17563f773c69bc0509d..35ccbc5e637766ed23fc107a5e255245597f6ad9 commits=20 missing=0 next-cursor=35ccbc5e637766ed23fc107a5e255245597f6ad9`. Not met.
 - **2026-12-25 (iteration 2026-12-26-0541 UTC):** `scanned 35ccbc5e637766ed23fc107a5e255245597f6ad9..b680c44de6a0519cac00057e0354dd9d6e9b2d11 commits=26 missing=0 next-cursor=b680c44de6a0519cac00057e0354dd9d6e9b2d11`. Not met.
+- **2026-12-29 (iteration 2026-12-29-1948 UTC):** `scanned b680c44de6a0519cac00057e0354dd9d6e9b2d11..e14b31f89d6d2b4da56ea9ae1efcf8e0cf2a06b2 commits=59 missing=0 next-cursor=e14b31f89d6d2b4da56ea9ae1efcf8e0cf2a06b2`. Not met.
 
 ### Q-413 · approval-carry-build-trigger
 **Needs:** trigger · **Opened:** 2026-12-02 · **Status:** OPEN
@@ -324,6 +326,7 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-25 (iteration 2026-12-26-0231 UTC):** same counts as the line above (`would-carry=0`). Not met.
 - **2026-12-25 (iteration 2026-12-26-0319 UTC):** same counts as the line above (`would-carry=0`). Not met.
 - **2026-12-25 (iteration 2026-12-26-0541 UTC):** same counts as the line above (`would-carry=0`). Not met.
+- **2026-12-29 (iteration 2026-12-29-1948 UTC):** same counts as the line above (`would-carry=0`). Not met. The window ends 2027-01-01.
 
 ### Q-446 · merge-approval-revisit-3
 **Needs:** trigger · **Opened:** 2026-12-09 · **Status:** OPEN
@@ -349,6 +352,7 @@ After the release that carries the "review by choice" bound (merged at aea56a73 
 - **Second look, no rule change by itself:** two by-choice briefs in the window whose merge entries the owner answered [1] with nothing changed.
 - **Interim:** the bound stands as merged. Closes itself after the tenth record in the window with no firing, the close line giving the count and each reason.
 - **2026-12-23 (iteration 2026-12-24-0344 UTC):** the release that carries aea56a73 is installed (image `09bb6e06`), so the window is the first ten record files dated after 2026-12-23. The three briefs written today are review because the gate refuses their paths, not by choice.
+- **2026-12-29 (iteration 2026-12-29-1948 UTC):** two of the ten record files are in (2026-12-24 and 2026-12-25), and neither holds a by-choice brief. Not met.
 
 ### Q-492 · claude-code-version-moves-past-2-1-354
 **Needs:** trigger · **Opened:** 2026-12-21 · **Status:** OPEN
@@ -371,6 +375,7 @@ Has the container's Claude Code moved past the version the 2026-12-22 probe re-r
 - **2026-12-25 (iteration 2026-12-26-0146 UTC):** the container still prints 2.1.358, its changelog unread. A script that would replace reading it is being built (`docs/working/briefs/2026-12-25-claude-version-reprobe.md`). Not met.
 - **2026-12-25 (iteration 2026-12-26-0402 UTC):** the script merged at 924118ce, so the **Condition:** line above is now its own (from `docs/working/research-2026-12-25-claude-version-reprobe.md`, "For the dev cycle"); it replaces reading the changelog and the two additions of 2026-12-24. Its build ran it on 2.1.358, the version the container prints: nothing differs from 2.1.354 in the 149 calls both measured. Not met.
 - **2026-12-25 (iteration 2026-12-26-0541 UTC):** the container prints 2.1.358, the version in `expected.tsv`. Not met.
+- **2026-12-29 (iteration 2026-12-29-1948 UTC):** the container prints 2.1.358, the version in `expected.tsv`. Not met.
 
 ### Q-496 · git-exec-state-release-checks
 **Needs:** deferred · **Opened:** 2026-12-22 · **Status:** OPEN
@@ -386,22 +391,7 @@ Make the two checks owed once an image holds the git exec-state check (merged at
 - **Closes:** when both results are on record here.
 - **2026-12-23 (iteration 2026-12-24-0344 UTC), check 1 passes:** in the image `09bb6e06` both files print `root:root 555`. Check 2, the owner's look at a session's exit, is not on record: the release entry (Q-495) closed with no lines sent back, so this stays open.
 - **2026-12-25 (iteration 2026-12-25-2146 UTC):** check 1 passes again in the image 8e4c1ed1 (both files `root:root 555`). The release entry Q-528 closed with no word on the exit, so check 2 waits for the next release.
-
-### Q-509 · dispatch-before-check-ends-works
-**Needs:** trigger · **Opened:** 2026-12-23 · **Status:** OPEN
-
-Does the dev cycle now start builds before its health check ends?
-
-- **Read:** `docs/working/research-2026-12-23-dispatch-before-health-ends.md` ("For the dev cycle") · `docs/working/research-2026-12-22-health-run-cost.md` (section 2, the numbers before) · the change merged at dba29313 on Q-508 [1].
-- **Counts from:** the first release whose image carries dba29313. The cycle runs the image's skill, so earlier iterations do not count.
-- **Sample:** the first ten iterations after that release that ran the check and dispatched a brief the check did not cause.
-- **The number:** in at least eight of the ten, the first dispatch's `lock UTC` time comes before the check's `ended UTC` time (both on the record's `10.` line), by a median of 5 minutes or more. It was none of five on 2026-12-22. Fewer or less: it did not work, and the change is reconsidered as agent work.
-- **The guard:** over the same ten, the median time from the iteration's start to its first dispatch is clearly below 20.5 minutes (the median of the last six iterations counted before the change), on days as busy. Record each check's length beside it.
-- **Also look at:** red checks with no change to blame. Two in the ten (3 in 48 before) is a reason to see what else was running, not a verdict.
-- **Interim:** until that release the cycle waits for the check, as before. A pass shows that the order works, not that 200 minutes were saved.
-- **2026-12-23 (iteration 2026-12-24-0344 UTC):** the count starts: the image `09bb6e06` carries dba29313. Read the first of the ten from this iteration's `10.` line.
-- **2026-12-25 (iteration 2026-12-25-2146 UTC), one of the ten:** first dispatch at 21:52:20 UTC, check ended at 22:04:54 UTC (16 minutes 39 seconds long, on a machine at a load average of about 87): 12.5 minutes before it ended, and about 6 minutes after the iteration began. This line reads only this iteration; earlier ones in the sample are still to be read from their records.
-- **2026-12-25 (iteration 2026-12-26-0146 UTC), another of the ten:** first dispatch at 01:53:14 UTC, check ended at 02:00:02 UTC (about 12 minutes long, at a load average of 20 to 50): 6.8 minutes before it ended, and about 7 minutes after the iteration began. With 2026-12-25-2146 that is two read, both before the end; earlier ones in the sample are still to be read from their records.
+- **2026-12-29 (iteration 2026-12-29-1948 UTC):** check 1 passes again in the image e14b31f8 (both files `root:root 555`). The install came back with no word on the exit, so check 2 waits for the next release.
 
 ### Q-498 · asks-load-after-second-rerun
 **Needs:** trigger · **Opened:** 2026-12-22 · **Status:** OPEN
@@ -441,6 +431,7 @@ Does the owner still get a merge entry for a branch that could have merged itsel
 - **2026-12-24 (iteration 2026-12-24-2352 UTC):** two entries read. Q-534 (the auto-approve hook's removal): `forced` (`hooks/wiring.json` and `docs/decisions/log.md`, both part of what its brief asks for). Q-537 (builds read the installed review rules): `forced` (`scripts/build-loop.sh` and `workflows/`, both asked for by its brief). Not met.
 - **2026-12-24 (iteration 2026-12-25-0454 UTC):** one entry read. Q-541 (builds follow the installed workflow files): `forced` (`scripts/build-loop.sh` and nine skills, all asked for by its brief). Not met.
 - **2026-12-24 (iteration 2026-12-25-0458 UTC):** one entry read. Q-542 (the write guard refuses by mode): `forced`, by one path: `docs/working/pre-mortem-2026-12-24-guard-refuse-by-mode.md`, which its brief asks for and a self-merge may not add. The hook itself is `free` in appendix B, so the brief's own reason, an enforcement hook, is one the rule does not accept. Not met, but only just. **Correction to the Q-533 line above:** it named `hooks/guard-trusted-writes.py` as the forcing path, and that file is `free`. The path was its pre-mortem, which its brief asked for, so `forced` stands.
+- **2026-12-29 (iteration 2026-12-29-1948 UTC):** one entry read. Q-550 (the push steps in the workflows): `forced` (`workflows/`, on the never list, which its brief asks for). Q-547 and Q-551 are `merge-gate-` entries, so they are not read. Not met.
 
 ### Q-519 · open-points-line-falsifier
 **Needs:** trigger · **Opened:** 2026-12-23 · **Status:** OPEN
@@ -483,6 +474,7 @@ After the release that holds 30f1c08c is installed: are background agents' shell
 - **2026-12-25 (iteration 2026-12-26-0231 UTC):** searched the 50 subagent transcripts newer than the image 8e4c1ed1: none holds the refusal. Second half not met.
 - **2026-12-25 (iteration 2026-12-26-0319 UTC):** searched the 77 subagent transcripts newer than the image 8e4c1ed1: none holds the refusal. Second half not met.
 - **2026-12-25 (iteration 2026-12-26-0541 UTC):** searched the 84 subagent transcripts newer than the image 8e4c1ed1: none holds the refusal. Second half not met.
+- **2026-12-29 (iteration 2026-12-29-1948 UTC):** the image is now e14b31f8. No subagent transcript is newer than it, so there was nothing to search. Second half not met.
 
 ### Q-530 · dev-cycle-read-back-works
 **Needs:** deferred · **Opened:** 2026-12-24 · **Status:** OPEN
@@ -496,6 +488,7 @@ Did the read-back rule work: after a summary cuts the dev-cycle skill, does the 
 - **Note too:** whether the first `/loop /dev-cycle` wakeup added a copy of the skill, and whether the cut is still at 60,000 characters.
 - **Interim:** a cycle on a cut copy reads the rest by hand.
 - **2026-12-25 (iteration 2026-12-25-2146 UTC):** the release is installed (image 8e4c1ed1, built 2026-12-25), so DAY is 2026-12-26: first reading at the first full cycle that day or later.
+- **2026-12-29 (iteration 2026-12-29-1948 UTC):** not read: the script counts records dated 2026-12-26 or later, and this iteration writes the first. First reading at the next full cycle.
 
 ### Q-531 · review-briefs-recount
 **Needs:** deferred · **Opened:** 2026-12-24 · **Status:** OPEN
@@ -541,6 +534,7 @@ A month after a release carries it, does any agent prompt use the new line that 
 - **Condition:** 30 days after an image whose `commit=` line is befa95ff or later first ran here. The cycle then searches this container's session transcripts for "brief itself looks wrong" and "this brief looks wrong", leaving out this repo's own reviews and the build that wrote the line.
 - **Met:** when the search has been run and read. No use: agent work to put the line in the templates, starting with `patterns/orchestrated-review.md`, or to remove it. One clear misuse: agent work on its wording.
 - **Interim:** nothing waits on it.
+- **2026-12-29 (iteration 2026-12-29-1948 UTC):** the image e14b31f8, the first at or past befa95ff, first ran here on 2026-12-29, so the search is due on 2027-01-28.
 
 ### Q-549 · wrong-brief-stop-after-release
 **Needs:** deferred · **Opened:** 2026-12-25 · **Status:** OPEN
@@ -553,6 +547,7 @@ After a release carries it, does a build ever stop because its brief is wrong, a
 - **Wrong:** any of that doc's signs of a mistake, such as loops stopping over work that was only hard, one brief stopped this way twice, or a rewritten brief that lost a sound criterion. Then file agent work naming the case.
 - **Closes unmet:** at the first cycle from 2027-04-01 with no such stop: file agent work to move or remove the text if briefs were still found wrong at merge in that time.
 - **Interim:** the running image has no such stop; a wrong brief comes to the owner as a stopped build.
+- **2026-12-29 (iteration 2026-12-29-1948 UTC):** the image e14b31f8 is at or past 0cba36d7, and both installed files (`scripts/build-loop.sh`, the dev-cycle skill) hold `brief looks wrong:`. No build has run on it yet: 0 of 3 stops read.
 
 ### Q-552 · options-table-warning-after-release
 **Needs:** deferred · **Opened:** 2026-12-25 · **Status:** OPEN
@@ -562,8 +557,26 @@ After the release that installs the shorter global instructions and the options-
 - **Read:** `docs/working/research-2026-12-25-owner-entry-table-check.md`, "For the dev cycle" · decision-log row 98, whose revisit trigger names "question entries arrive without their options table".
 - **Condition:** the image holds c120f0c6 and ten `you: judgment` entries have been opened since, here or in the other repos whose files reach this one. For each: did it land with an options table? Two that landed without one although `check` ran: the warning fails, and row 98's trigger has fired. Two wrong or lasting flags on entries that need no table: the warning is noise, so narrow its pattern or drop it. Neither: close as met.
 - **Interim:** the warning and the guide stand.
+- **2026-12-29 (iteration 2026-12-29-1948 UTC):** the image e14b31f8 holds c120f0c6, so the count starts: 0 of 10 questions opened since.
 
 ## Closed
+
+### Q-509 · dispatch-before-check-ends-works
+**Needs:** trigger · **Opened:** 2026-12-23 · **Status:** ANSWERED
+Q-509: met — the answer is no by this watch's own number: of the 7 iterations counted (2026-12-24-0344, 2106, 2227 and 2314; 2026-12-25-0335 and 2146; 2026-12-26-0146), 4 started a build before the check ended (by 3.5, 17.7, 12.6 and 6.8 minutes) and 3 started one 6 to 14 seconds after it (2227, 2314 and 0335, held back for the machine's load), so 8 of 10 is out of reach. The guard held: a median of 7.7 minutes to the first build, against 20.5 before. Agent item "reconsider starting builds before the health check ends" filed 2026-12-29.
+
+Does the dev cycle now start builds before its health check ends?
+
+- **Read:** `docs/working/research-2026-12-23-dispatch-before-health-ends.md` ("For the dev cycle") · `docs/working/research-2026-12-22-health-run-cost.md` (section 2, the numbers before) · the change merged at dba29313 on Q-508 [1].
+- **Counts from:** the first release whose image carries dba29313. The cycle runs the image's skill, so earlier iterations do not count.
+- **Sample:** the first ten iterations after that release that ran the check and dispatched a brief the check did not cause.
+- **The number:** in at least eight of the ten, the first dispatch's `lock UTC` time comes before the check's `ended UTC` time (both on the record's `10.` line), by a median of 5 minutes or more. It was none of five on 2026-12-22. Fewer or less: it did not work, and the change is reconsidered as agent work.
+- **The guard:** over the same ten, the median time from the iteration's start to its first dispatch is clearly below 20.5 minutes (the median of the last six iterations counted before the change), on days as busy. Record each check's length beside it.
+- **Also look at:** red checks with no change to blame. Two in the ten (3 in 48 before) is a reason to see what else was running, not a verdict.
+- **Interim:** until that release the cycle waits for the check, as before. A pass shows that the order works, not that 200 minutes were saved.
+- **2026-12-23 (iteration 2026-12-24-0344 UTC):** the count starts: the image `09bb6e06` carries dba29313. Read the first of the ten from this iteration's `10.` line.
+- **2026-12-25 (iteration 2026-12-25-2146 UTC), one of the ten:** first dispatch at 21:52:20 UTC, check ended at 22:04:54 UTC (16 minutes 39 seconds long, on a machine at a load average of about 87): 12.5 minutes before it ended, and about 6 minutes after the iteration began. This line reads only this iteration; earlier ones in the sample are still to be read from their records.
+- **2026-12-25 (iteration 2026-12-26-0146 UTC), another of the ten:** first dispatch at 01:53:14 UTC, check ended at 02:00:02 UTC (about 12 minutes long, at a load average of 20 to 50): 6.8 minutes before it ended, and about 7 minutes after the iteration began. With 2026-12-25-2146 that is two read, both before the end; earlier ones in the sample are still to be read from their records.
 
 ### Q-497 · loop-spend-revisit-2026-12-27
 **Needs:** deferred · **Opened:** 2026-12-22 · **Status:** ANSWERED
