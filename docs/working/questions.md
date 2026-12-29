@@ -32,7 +32,8 @@ The index below is generated — edit entries, not the table.
 ## Open
 
 ### Q-554 · approve-2026-12-29-later-no-stops-build
-**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** ANSWERED
+Q-554: [3]
 
 Start a build that makes your later "no" stop a build you had said yes to, and stop its merge?
 
