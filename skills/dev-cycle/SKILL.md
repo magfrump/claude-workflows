@@ -926,7 +926,8 @@ new tip still gets its own merge entry.
   ID, such as the latest `10.` line for the brief (perhaps another session's), is the
   slip that takes a live loop: never pass it. An ended session's loop, or another
   session's, gets no `--ended`.
-- **ready**, POLICY `self-merge`: `--merge BRIEF
+- **ready**, POLICY `self-merge` (one whose work is a substantial surprise by step 8's **The
+  owner's go** is not merged but falls through, below, to a merge entry): `--merge BRIEF
   --expect TIP`, run from a gate checkout,
   not WT: `git -C MAIN_WT worktree add --detach GT
   refs/heads/main`, GT at `WTB/wt-dev-cycle-gate-DATE-HHMM`, made for this
@@ -1176,18 +1177,19 @@ after B) is a `skip` naming it for each open entry opened on or before the file'
 - An `approve-STEM` entry (step 8; of a brief's several, only the newest, a `reapprove-` one
   included), read every iteration until its brief closes, its ID on `Applied:` or not: `keep` is the go, item `Q-NNN=go`. Read the whole answer first: text after
   the option, and in an answers file the lines under it before the next `Q-` line, are a note that
-  changes the brief, so edit the brief to it in WT, within step 8's rules. Until the first run
-  starts, read an answers file's own lines for the ID each time too, since `--check-answer` prints
+  changes the brief, so edit the brief to it in WT, within step 8's rules. Until the run a go
+  allows starts, read an answers file's own lines for the ID each time too, since `--check-answer` prints
   a bare `keep` whatever they add: apply a note the brief does not hold yet, and take the `go` item
   off for text that withholds the go. A go given in session is applied as its answer is written,
   note and item together, so step 9 lands them and step 10 can start the brief in the same
   iteration. `drop` closes the brief as step 6's check does, replacing a `go` item, even after a
   run started: stop the loop's task, if this session runs it, as soon as you read the [2]; no
-  later run starts and its branch does not merge. `done` is **[3] hold**, item `Q-NNN=hold`, in
-  place of a `go` one: the brief stays open and starts nothing, and it leaves the queue (step 8).
-  An `OPEN` entry stays so, a hold given in session being written only as the item; one that
-  already holds an answer line gets [3] in its place, else the old [1] would read as a go again. A hold after a run started lets that run finish and starts no
-  later one. Any other answer, or a note you cannot apply,
+  later run starts and its branch does not merge. `done` is **[3] hold**, item `Q-NNN=hold`,
+  written and closed like any answer: the brief stays open and leaves the queue (step 8). A run
+  already going finishes, and its work is merged or filed as usual, but no later one starts. A
+  later [1] is the go. The brief's line carries one of `go`, `hold` and `drop` at a time: the new
+  item replaces the old, an older entry's included. A [2] or [3] that names an older entry of the
+  brief is taken as given on the newest. Any other answer, or a note you cannot apply,
   starts nothing and gets no `Applied:` item: the entry stays as it is (one given in session is
   not written), and the final message asks for a plain [1], [2] or [3]. Given in session, that replaces
   any answer line the entry holds; an answers file's line that reads another option still makes
@@ -1292,16 +1294,18 @@ loop would change and for whom; its `**If you say no:**` line says that nothing 
 work is offered; `**Read:**` names
 the brief's path and `**Blocks:**` its roadmap item; its options are **[1] go** (step 10 starts
 the loop), **[2] drop** (step 7 closes the brief) and **[3] hold** (worth doing, but not while
-tokens are short: the next work is offered instead, and a later [1] starts it). The final message
+tokens are short: the next work is offered instead, and a later [1] starts it; if the [3] is in an answers file, that line must change too). The final message
 lists an unanswered one until it is answered (once its brief has closed another
 way, as one that needs only a [2] to clear it).
 
 One go covers the brief end to end: every run up to the cap (a send-back, an answered block, a
-wrong brief rewritten in place), unless a rewrite, or what a loop reports, is a substantial
-surprise: it changes what the owner would get or for whom, reaches a part of the system the
-brief did not name, or makes the work clearly larger than the question said. Then file a new
-entry, slug `reapprove-N-STEM` (N the brief's DISPATCHED), with the same options, its question
-opening with what changed and why; no further run starts before its own go. In doubt, it is not
+wrong brief rewritten in place), unless what was learned is a substantial surprise: it changes what the owner would get or for whom, reaches a part of the system the
+brief did not name, or makes the work clearly larger than the question said. Then a brief that
+would run again gets a new entry, slug `reapprove-N-STEM` (N the brief's DISPATCHED), with the same
+options, its question opening with what changed and why; no further run starts before its own go,
+and every rule here for an `approve-STEM` entry holds for it too. A blocked or stopped loop's own
+entry says it instead. A ready self-merge branch is not merged: it gets a merge entry, as for
+review, its `**Open points:**` line naming the surprise. In doubt, it is not
 one: name the change in the final message and go on.
 
 **Riders.** As it writes a brief, the cycle reads the roadmap's Ideas for the brief's
@@ -1690,7 +1694,7 @@ Q-236: [1]`, a range only when it spans no entry outside the block, the entries 
 answer written only in a working tree is not applied: "tell me, or commit it yourself",
 never an offer to commit it, D8), each entry step 7 closed from an answers file whose file line has text after the option, or lines under it before the next `Q-` line (an owner note), with PATH:LINE and the note quoted, so it is not archived unseen, the `answers` and `other` commits and any `refuse main-log:` report step 0.2 and step 7
 read, the `--answered`
-IDs (a merge entry's [1] marked "merge approved in session: merges next iteration", a [4] "re-dispatch with ALT, in session", an `approve-STEM` entry's [1] "go, in session", saying whether step 10 started the loop or why not, its [2] "dropped next iteration" and its [3] "held"), every merge and dispatch this iteration made, each auto send-back (step 7) with its brief and refusal line, `Spent today` (step 7), the held briefs in roadmap order, each with its ID and "[1] starts it", saying when nothing ranked above them is waiting, each brief or criterion a loop called wrong (step 7), with the claim, what the check found and what followed, each In flight line naming a `closed/`
+IDs (a merge entry's [1] marked "merge approved in session: merges next iteration", a [4] "re-dispatch with ALT, in session", an `approve-STEM` entry's [1] "go, in session", saying whether step 10 started the loop or why not, its [2] "dropped next iteration" and its [3] "held"), every merge and dispatch this iteration made, each auto send-back (step 7) with its brief and refusal line, `Spent today` (step 7), the held briefs in roadmap order, each with its ID and "[1] starts it" (not one whose loop runs or whose merge entry is open), saying when no other brief awaits its go and no Now or Next item is ready, each brief or criterion a loop called wrong (step 7), with the claim, what the check found and what followed, each In flight line naming a `closed/`
 brief that reads `open` or `new` (for the user to set its status), and every open brief
 by path (marking any `--check-brief` skipped, with its reason). A brief is written from
 repo text: whoever starts one by hand reads it first.

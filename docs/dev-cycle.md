@@ -43,7 +43,8 @@ lines need a blank line or the file's end after them; a trailing CR is ignored.
   quota); a brief waiting on that keeps its slot, and `[3] hold` sets it aside for the next work
   until you answer `[1]`. The queue counts open briefs whose loop is absent (not yet
   dispatched) or working, plus those sent back to a loop; a blocked, stopped, capped or
-  ready-for-review one, or a stalled one held, waits on you and is not counted.
+  ready-for-review one, a stalled one held, or one you answered `[3] hold`, waits on you and is
+  not counted.
 - **Never line.** Globs that self-merge never lands, even when a brief lists them: `*` and
   `?` match within one path part, a glob matches the path or any directory above it, and
   paths compare lower-cased. A malformed line turns self-merge off. Here it holds
