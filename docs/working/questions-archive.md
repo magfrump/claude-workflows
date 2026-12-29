@@ -506,6 +506,7 @@ full. IDs are stable forever: `Q-014` means the same thing here as it did there.
 | [Q-550](#q-550--merge-2026-12-25-push-rule-in-workflows-c5e7da3f891d) | Q-550: [1] | 2026-12-25 |
 | [Q-551](#q-551--merge-gate-2026-12-25-owner-entry-table-check-66faf2477d13) | Q-551: [1] | 2026-12-25 |
 | [Q-553](#q-553--approve-2026-12-29-post-hoc-review-four-merges) | Q-553: [1] | 2026-12-29 |
+| [Q-554](#q-554--approve-2026-12-29-later-no-stops-build) | Q-554: [3] | 2026-12-29 |
 <!-- index:end -->
 
 ## Answered
@@ -19880,5 +19881,33 @@ The four merges are the ones you approved in session on 2026-12-28 and 29: your 
 
 - **Blocks:** the roadmap's In flight item "post-hoc review of four merges".
 - **Interim:** nothing is started. The four changes stay in use as they are.
+- **If the answer differs:** nothing has to be redone.
+
+### Q-554 · approve-2026-12-29-later-no-stops-build
+**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** ANSWERED
+Q-554: [3]
+
+Start a build that makes your later "no" stop a build you had said yes to, and stop its merge?
+
+**If you say no:** nothing starts. A [2] or a [3] frees the one build slot for other work. With no answer this keeps the slot, so the cycle offers you no other build.
+
+The review of your four hand-made merges, which you approved today, found this gap. After your go, the cycle's written steps do not look at your answer again before a second run, or before they merge a finished branch that needs no approval. So a [2] you give late can be missed, most of all one written only in an answers file.
+
+- **What it changes for you:** you can take a go back at any time, and the cycle tells you when an answer in a file did not take effect.
+- **How likely it is:** no such case is on record. It takes a changed answer, and a wrong merge can be reverted.
+- **Meanwhile:** the cycle makes the check by hand before each run and each such merge. To take a go back now, say so in session.
+
+**Size:** large: it changes the dev-cycle skill, which counts as gate code, though only its text and tests. No finished build of this size is counted yet. The one counted so far, today's medium review, used 7.36M weighted tokens (a figure for comparing builds, not your plan's usage).
+
+- **Read:** the brief, `docs/working/briefs/2026-12-29-later-no-stops-build.md`; the finding behind it, sections F1 and F2 of `docs/working/research-2026-12-29-post-hoc-review-four-merges.md`.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] go** | The build starts in the next cycle, or at once if you answer in session. The finished change comes back to you to approve, and works from your next image install | The tokens of one large build, one approval, one install | Tokens go on a gap you may never hit |
+| **[2] drop** | The written steps stay as they are | None | A late "no" is missed: a run you did not want spends quota, or a branch merges and has to be reverted |
+| **[3] hold** | Worth doing, but not now. The next piece of work is offered instead, and a later [1] in session starts this one | None now | As [2], until you say go |
+
+- **Blocks:** the roadmap's In flight item "a later "no" stops a build and its merge", and the spend-figures item that follows it.
+- **Interim:** nothing is started; the check is made by hand as above.
 - **If the answer differs:** nothing has to be redone.
 
