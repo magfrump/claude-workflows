@@ -1116,7 +1116,7 @@ verdicts into synthesis.
    tag stay in its report as scoped prose — do not submit them; the routing tag is the
    critic's own signal that the claim would otherwise justify a ✅ row.
 2. **Skip conditions.** If no routed claims exist, skip this stage silently — the rubric's
-   ✅ rows must then rest on Stage-1 verdicts alone. On a `--loop-pass`, skip it too:
+   ✅ rows must then rest on Stage-1 verdicts alone. On a `--loop-pass` (but not on a [text-only scope](#text-only-scope)), skip it too:
    routed claims stay *pending execution verification* (✅ rows are terminal-pass output,
    and the decision-032 pass economics apply); the terminal pass runs the stage in full.
 3. **Dispatch one fact-check agent** — same mechanics as a Stage-1 replicate: give it

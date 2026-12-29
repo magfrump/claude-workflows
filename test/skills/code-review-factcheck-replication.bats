@@ -240,7 +240,7 @@ text_only_block() {
   local blk="$BATS_TEST_TMPDIR/block.sh" r="$BATS_TEST_TMPDIR/r" spec want f
   text_only_block > "$blk"
   [ -s "$blk" ] || fail "no bash block under '#### Text-only scope'"
-  # See hooks/hermetic-git.bash: the caller's git settings must not reach the fixture.
+  # See test/hooks/hermetic-git.bash: the caller's git settings must not reach the fixture.
   pin_hermetic_git
   git init -q -b main "$r" && cd "$r" || fail "no fixture repo"
   git commit -q --allow-empty -m base
