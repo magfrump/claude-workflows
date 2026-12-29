@@ -39,40 +39,6 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   what remains here is the first live `--probe` run.
   2026-11-18: the run-or-refuse question now waits on watch Q-301 (`docs/working/watching.md`), not Q-278.
   2026-12-14: Q-267's sandbox was rolled back (7caea26d, decision-log row 88), so the live `--probe` run waits on watches Q-301 and Q-161 (bwrap's return). Held.
-- **Agent: post-hoc review of ecd983c85a9f** (filed 2026-12-29, step 4). Motive: the owner's
-  go before each build ("brief approval", merged on the owner's yes in session) reached main
-  outside the build loop. Code path: `skills/dev-cycle/SKILL.md`. The digest's lines, as data:
-  "rubric open docs/reviews/code-review-rubric-2026-12-28-_feat..loop-spend-approval.md A9 amber:
-  Won't-Fix"; "fact-check-runs ... 1, 3, 3 (the loop's own count, not checked)". A9 is a wording
-  fault in a commit message, so nothing in the merged text is known to be open. First step: one
-  report-only brief for this item and the three below, which change the same few files; it
-  reads the commits made after each branch's last review pass.
-- **Agent: post-hoc review of 998be9ed97d2** (filed 2026-12-29, step 4). Motive: the size line
-  in the go question (merged on the owner's yes in session). Code path:
-  `skills/dev-cycle/SKILL.md`. The digest's line: "rubric none: 998be9ed97d2 changes 2 paths
-  outside docs/ and adds or changes no code-review rubric under docs/reviews/". Of the four this
-  is the only one with no review record. First step: the brief named above.
-- **Agent: post-hoc review of 0995b24a78d2** (filed 2026-12-29, step 4). Motive: the count of
-  what a build really used (merged on the owner's yes in session). Code paths:
-  `scripts/loop-spend.py`, `skills/dev-cycle/SKILL.md`. The digest's lines: "rubric clean
-  docs/reviews/code-review-rubric-2026-12-28-_feat..loop-spend-count.md: 2 red and 4 amber rows,
-  none open"; "fact-check-runs ... 3". Its rubric says one full pass ran, as the owner asked,
-  and that the fix commit d8219e35 had no second pass. First step: the brief named above.
-- **Agent: post-hoc review of e14b31f89d6d** (filed 2026-12-29, step 4). Motive: the smaller
-  review for text-only changes (merged on the owner's yes in session). Code paths:
-  `scripts/build-loop.sh`, `skills/code-review/SKILL.md`,
-  `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `workflows/pr-prep.md`,
-  `workflows/review-fix-loop.md`. The digest's lines: "rubric clean
-  docs/reviews/code-review-rubric-2026-12-28-_feat..text-only-review.md: 0 red and 25 amber rows,
-  none open"; "fact-check-runs ... 1, 3, 3". Its merge message says that no review pass read the
-  fixes made after the third pass. First step: the brief named above.
-- **Agent: reconsider starting builds before the health check ends** (filed 2026-12-29, step 3).
-  Motive: watch Q-509 closed without the result it asked for. In 3 of the 7 iterations counted,
-  the first build started just after the check ended, not before, each time because the cycle
-  held it back for the machine's load; the bar was 8 of 10. The guard did hold: the median time
-  from an iteration's start to its first build was 7.7 minutes, down from 20.5. First step:
-  decide whether the order still matters now that one build runs at a time and each waits for
-  the owner's go; if not, keep the text as it is and close this with that reason.
 - **Agent: 643 "shared harness changed since generation" warnings in each health check**
   (filed 2026-12-29, step 1). Motive: a warning on every run hides a real one. All 22 skills
   with stored test reports print it since d579db1d (2026-12-23), whose no-workflow arm changed
@@ -83,6 +49,13 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 ## In flight
 
+- **Agent: post-hoc review of four merges** (filed 2026-12-29, step 4; briefed iteration
+  2026-12-29-2017): `docs/working/briefs/2026-12-29-post-hoc-review-four-merges.md`, self-merge,
+  report only. Motive: ecd983c85a9f (the owner's go before each build), 998be9ed97d2 (the size
+  line in the go question), 0995b24a78d2 (the count of what a build really used) and e14b31f89d6d
+  (the smaller review for text-only changes) reached main outside the build loop, each on the
+  owner's yes in session, and some of their commits were read by no review pass. Waits for the
+  owner's go, Q-553.
 
 ## Next
 
@@ -570,6 +543,7 @@ Unranked. Each names the signal that motivates it.
 
 ## Done
 
+- **Agent: reconsider starting builds before the health check ends**: decided 2026-12-29, iteration branch `chore/dev-cycle-2026-12-29-2017`: the order stays. Watch Q-509 closed because the first build started before the check ended in only 4 of 7 iterations, each miss a hold for the machine's load. With one build at a time and each waiting for the owner's go, a go given in session still starts its build without waiting for a check of about nine minutes, and the order costs nothing when no build is ready.
 - **Brief approval: the owner's go before each build** (Q-493 [1], `docs/human-author/direction-12-28-26.txt`): merged ecd983c8 on the owner's yes in session (2026-12-28), with 998be9ed (the go question says how big a build is likely to be). One build at a time, `[1] go`, `[2] drop` or `[3] hold` on each brief, what each build spent on the record, and a brainstorm only when the owner asks (decision log row 99). It also finishes the Idea "Brainstorm only when Next is short, and gate meta-work dispatch". Installed 2026-12-29.
 - **A lighter review for text-only changes** (owner request, 2026-12-28): merged e14b31f8 on the owner's yes in session (2026-12-29). One fact-check run and two critics a pass, at most two passes, or three when the second finds enough (decision log row 100, `docs/working/research-2026-12-28-text-only-review.md`). It also finishes the Idea "A docs-only panel for docs-only scopes".
 - **Make the spend log count what a loop really used** (owner request, 2026-12-28): merged 0995b24a on the owner's yes in session (2026-12-28). `scripts/loop-spend.py AGENT_ID` adds up a build and every agent below it. The installed image carries it from 2026-12-29, so the next build is the first with a full figure.
