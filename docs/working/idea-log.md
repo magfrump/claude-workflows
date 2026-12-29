@@ -652,3 +652,4 @@ The day's second. Trigger: Now holds no item ready for a brief and has changed s
 - Decide again only the revisit triggers whose inputs moved since the last full cycle (signal: two full cycles an hour apart wrote 33 verdicts each, none "fired")
 - Start the health check after approved merges, not before (signal: Q-548 has to call the newest merge unchecked)
 - Say "stop processes by PID, never by name" in the briefs the code-review skill gives its critics (signal: a fact-checker's clean-up on the version-check build killed processes by a broad match, very probably another reviewer's test run)
+- Let the health check pick its job count from free memory as well as cores (signal: 2026-12-26 a run was stopped for low memory, so the next ones were set to 4 jobs by hand, and on 2026-12-29 that was needlessly slow on an idle machine)
