@@ -61,7 +61,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-498](#q-498--asks-load-after-second-rerun) | trigger | Reopen the question of how many asks reach the owner if one of the four conditions below is met. It was ans... | 2026-12-22 |
 | [Q-499](#q-499--merge-entries-nothing-forced) | trigger | Does the owner still get a merge entry for a branch that could have merged itself, with no reason that the ... | 2026-12-22 |
 | [Q-509](#q-509--dispatch-before-check-ends-works) | trigger | Q-509: met — the answer is no by this watch's own number: of the 7 iterations counted (2026-12-24-0344, 2... | 2026-12-23 |
-| [Q-519](#q-519--open-points-line-falsifier) | trigger | Does the `**Open points:**` line on merge entries tell the owner the truth, and is it of any use? | 2026-12-23 |
+| [Q-519](#q-519--open-points-line-falsifier) | trigger | Q-519: met — read at the weekly digest of 2026-12-29: 14 answered merge entries carry the line (Q-522, Q-... | 2026-12-23 |
 | [Q-536](#q-536--decision-block-after-trim) | trigger | Was it a mistake to shorten how the divergent-design workflow shows a decision (Q-532 [1], merged 470a7441)? | 2026-12-24 |
 <!-- index:end -->
 
@@ -253,6 +253,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-25 (iteration 2026-12-26-0319 UTC):** `scanned 091167bb9ada2a17da8bd17563f773c69bc0509d..35ccbc5e637766ed23fc107a5e255245597f6ad9 commits=20 missing=0 next-cursor=35ccbc5e637766ed23fc107a5e255245597f6ad9`. Not met.
 - **2026-12-25 (iteration 2026-12-26-0541 UTC):** `scanned 35ccbc5e637766ed23fc107a5e255245597f6ad9..b680c44de6a0519cac00057e0354dd9d6e9b2d11 commits=26 missing=0 next-cursor=b680c44de6a0519cac00057e0354dd9d6e9b2d11`. Not met.
 - **2026-12-29 (iteration 2026-12-29-1948 UTC):** `scanned b680c44de6a0519cac00057e0354dd9d6e9b2d11..e14b31f89d6d2b4da56ea9ae1efcf8e0cf2a06b2 commits=59 missing=0 next-cursor=e14b31f89d6d2b4da56ea9ae1efcf8e0cf2a06b2`. Not met.
+- **2026-12-29 (iteration 2026-12-29-2017 UTC):** `scanned e14b31f89d6d2b4da56ea9ae1efcf8e0cf2a06b2..d26de44a54a0066ecf2dd978f84ce7ae0d7cb046 commits=7 missing=0 next-cursor=d26de44a54a0066ecf2dd978f84ce7ae0d7cb046`. Not met.
 
 ### Q-413 · approval-carry-build-trigger
 **Needs:** trigger · **Opened:** 2026-12-02 · **Status:** OPEN
@@ -327,6 +328,7 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-25 (iteration 2026-12-26-0319 UTC):** same counts as the line above (`would-carry=0`). Not met.
 - **2026-12-25 (iteration 2026-12-26-0541 UTC):** same counts as the line above (`would-carry=0`). Not met.
 - **2026-12-29 (iteration 2026-12-29-1948 UTC):** same counts as the line above (`would-carry=0`). Not met. The window ends 2027-01-01.
+- **2026-12-29 (iteration 2026-12-29-2017 UTC):** same counts as the line above (`would-carry=0`). Not met. The window ends 2027-01-01.
 
 ### Q-446 · merge-approval-revisit-3
 **Needs:** trigger · **Opened:** 2026-12-09 · **Status:** OPEN
@@ -340,6 +342,7 @@ Ask again whether a gate-only build-loop change may land with the release paste 
 - **Closes:** also when 2 of those 4 digests are at or under 11, so the bar can no longer be met; record the counts and file nothing.
 - **Interim:** every gate change keeps its own `merge-gate-` entry and then waits for a release paste.
 - **2026-12-21 (iteration 2026-12-22-0127 UTC), reading of `docs/working/weekly/2026-12-21.md`:** 26 merge entries opened from 2026-12-09 to 2026-12-20, 12 days, which is 15.2 a week (26 × 7 / 12): over 11. Digest 1 of 4; 1 over, 0 at or under. Not met.
+- **2026-12-29 (iteration 2026-12-29-2017 UTC), reading of `docs/working/weekly/2026-12-29.md`:** 25 merge entries opened from 2026-12-21 to 2026-12-28, 8 days, which is 21.9 a week (25 × 7 / 8): over 11. Digest 2 of 4; 2 over, 0 at or under. Not met; one more digest over 11 meets it.
 
 ### Q-482 · by-choice-briefs-after-the-bound
 **Needs:** trigger · **Opened:** 2026-12-15 · **Status:** OPEN
@@ -353,6 +356,7 @@ After the release that carries the "review by choice" bound (merged at aea56a73 
 - **Interim:** the bound stands as merged. Closes itself after the tenth record in the window with no firing, the close line giving the count and each reason.
 - **2026-12-23 (iteration 2026-12-24-0344 UTC):** the release that carries aea56a73 is installed (image `09bb6e06`), so the window is the first ten record files dated after 2026-12-23. The three briefs written today are review because the gate refuses their paths, not by choice.
 - **2026-12-29 (iteration 2026-12-29-1948 UTC):** two of the ten record files are in (2026-12-24 and 2026-12-25), and neither holds a by-choice brief. Not met.
+- **2026-12-29 (iteration 2026-12-29-2017 UTC):** three of the ten record files are in (2026-12-24, 2026-12-25 and 2026-12-29), and none holds a by-choice brief. The brief written now is self-merge. Not met.
 
 ### Q-492 · claude-code-version-moves-past-2-1-354
 **Needs:** trigger · **Opened:** 2026-12-21 · **Status:** OPEN
@@ -392,6 +396,7 @@ Reopen the question of how many asks reach the owner if one of the four conditio
 - **When it fires:** file one research item on the roadmap that reruns the doc's sections 3, 4 and 6 on that digest's window (for condition 1, the latest digest's window and the days after it up to the sentence's date, and the item quotes the sentence). The item carries this entry's Interim until it lands.
 - **Interim:** while this watch is open it stands in for decision 040's revisit trigger "`you:` asks exceed ~5 per cycle for 3 cycles" (decision 040: the questions doc holds only what waits on the owner). Step 2 records that trigger as answered by the three research docs and this watch, even on days with more than five asks, and does not reopen the decision on it. Watch Q-446 (merge entries over 11 a week) is separate and stays.
 - **Closes:** when it fires, or when decision 040's trigger is changed or retired. It has no end date, because it stands in for that trigger.
+- **2026-12-29 (iteration 2026-12-29-2017 UTC), reading of `docs/working/weekly/2026-12-29.md`:** C is 6ca3f1db, T is d26de44a, D1 is 2026-12-21, D2 is 2026-12-28. Condition 1: no such sentence in the owner's files dated since 2026-12-22 or in the answer lines. Condition 2: L is 57 and P is 28, a share of 0.49. Condition 3: none counted, since no entry was open at C. Condition 4: N is 12 (5 `re-dispatch`, 7 `real choice`; nothing left out) and M is 25, so N is not over M. Not met.
 
 ### Q-499 · merge-entries-nothing-forced
 **Needs:** trigger · **Opened:** 2026-12-22 · **Status:** OPEN
@@ -416,29 +421,6 @@ Does the owner still get a merge entry for a branch that could have merged itsel
 - **2026-12-24 (iteration 2026-12-25-0454 UTC):** one entry read. Q-541 (builds follow the installed workflow files): `forced` (`scripts/build-loop.sh` and nine skills, all asked for by its brief). Not met.
 - **2026-12-24 (iteration 2026-12-25-0458 UTC):** one entry read. Q-542 (the write guard refuses by mode): `forced`, by one path: `docs/working/pre-mortem-2026-12-24-guard-refuse-by-mode.md`, which its brief asks for and a self-merge may not add. The hook itself is `free` in appendix B, so the brief's own reason, an enforcement hook, is one the rule does not accept. Not met, but only just. **Correction to the Q-533 line above:** it named `hooks/guard-trusted-writes.py` as the forcing path, and that file is `free`. The path was its pre-mortem, which its brief asked for, so `forced` stands.
 - **2026-12-29 (iteration 2026-12-29-1948 UTC):** one entry read. Q-550 (the push steps in the workflows): `forced` (`workflows/`, on the never list, which its brief asks for). Q-547 and Q-551 are `merge-gate-` entries, so they are not read. Not met.
-
-### Q-519 · open-points-line-falsifier
-**Needs:** trigger · **Opened:** 2026-12-23 · **Status:** OPEN
-
-Does the `**Open points:**` line on merge entries tell the owner the truth, and is it of any use?
-
-- **Read:** `docs/working/research-2026-12-22-single-live-option-entries.md`, "Falsifier"; the paragraph "Open points" in step 7 of `skills/dev-cycle/SKILL.md`.
-- **Condition:** the first weekly digest (`docs/working/weekly/`) by which 10 or more merge entries carrying the line have been answered. The line appears only after the image release that holds a541fadf.
-- **Wrong:** an entry whose line said "none that the record shows" was answered with something other than [1]; or, for such an entry, the paragraph's git command (with `MERGE^1` in place of `refs/heads/main`, MERGE being its merge commit) lists a commit with a `diff --git` line; or its rubric holds a red or amber row closed without a fix that changes how the merged result behaves. One case: the test for open points needs a new point. Two: remove the "none" form and keep only named points.
-- **Ignored or useless:** the owner says again that they cannot see what an entry asks, or 8 of the first 10 lines say the same thing. Then remove the line, by one revert.
-- **Not evidence:** an all-[1] record. 149 of 153 answers were [1] at 782b3b75, before the line existed.
-- **Interim:** the line stands as merged; no script reads it.
-- **2026-12-23 (iteration 2026-12-24-0344 UTC):** the image `09bb6e06` holds a541fadf, so merge entries carry the line from now on. None filed yet.
-- **2026-12-24 (iteration 2026-12-24-0835 UTC):** five entries carry the line (Q-522, Q-523, Q-524, Q-526, Q-527); none is answered yet.
-- **2026-12-24 (iteration 2026-12-24-2144 UTC):** the five entries of the line above are answered, each [1]; none said "none that the record shows". A sixth, Q-532, carries the line and is open. 5 of 10.
-- **2026-12-24 (iteration 2026-12-24-2227 UTC):** a seventh entry, Q-533, carries the line and is open. Still 5 of 10 answered.
-- **2026-12-24 (iteration 2026-12-24-2352 UTC):** Q-532, Q-533 and Q-534 are answered, each [1]: 8 of 10. A ninth, Q-537, carries the line and is open.
-- **2026-12-24 (iteration 2026-12-25-0322 UTC):** Q-537 is answered [1]: 9 of 10.
-- **2026-12-24 (iteration 2026-12-25-0325 UTC):** Q-539 asks Q-537's question again, because the cycle had filed it under the wrong name; it counts once with Q-537, so still 9 of 10.
-- **2026-12-24 (iteration 2026-12-25-0454 UTC):** Q-539 is answered [1], counted with Q-537. A tenth, Q-541, carries the line and is open.
-- **2026-12-24 (iteration 2026-12-25-0458 UTC):** Q-542 carries the line too and is open.
-- **2026-12-24 (iteration 2026-12-25-0536 UTC):** Q-541 and Q-542 are answered, each [1]: with Q-537 and Q-539 as one, 11 answered entries carry the line, so the ten it waits for are in. The reading is made at the next weekly digest, as the condition says.
-- **2026-12-25 (iteration 2026-12-26-0146 UTC):** Q-547 (merge the wrong-brief stop) carries the line and is answered [1]: 12 answered entries. The reading still waits for the next weekly digest.
 
 ### Q-520 · subagent-refusal-after-release
 **Needs:** deferred · **Opened:** 2026-12-23 · **Status:** OPEN
@@ -473,6 +455,7 @@ Did the read-back rule work: after a summary cuts the dev-cycle skill, does the 
 - **Interim:** a cycle on a cut copy reads the rest by hand.
 - **2026-12-25 (iteration 2026-12-25-2146 UTC):** the release is installed (image 8e4c1ed1, built 2026-12-25), so DAY is 2026-12-26: first reading at the first full cycle that day or later.
 - **2026-12-29 (iteration 2026-12-29-1948 UTC):** not read: the script counts records dated 2026-12-26 or later, and this iteration writes the first. First reading at the next full cycle.
+- **2026-12-29 (iteration 2026-12-29-2017 UTC):** first reading: `python3 -I ctx2.py /workspace 2026-12-26` prints `cannot tell: compactions, but no record of the skill text put back`. No summary counted yet, 0 of 6. If the next full cycle that follows a summary prints the same, the script needs repair. Not met.
 
 ### Q-531 · review-briefs-recount
 **Needs:** deferred · **Opened:** 2026-12-24 · **Status:** OPEN
@@ -542,8 +525,33 @@ After the release that installs the shorter global instructions and the options-
 - **Condition:** the image holds c120f0c6 and ten `you: judgment` entries have been opened since, here or in the other repos whose files reach this one. For each: did it land with an options table? Two that landed without one although `check` ran: the warning fails, and row 98's trigger has fired. Two wrong or lasting flags on entries that need no table: the warning is noise, so narrow its pattern or drop it. Neither: close as met.
 - **Interim:** the warning and the guide stand.
 - **2026-12-29 (iteration 2026-12-29-1948 UTC):** the image e14b31f8 holds c120f0c6, so the count starts: 0 of 10 questions opened since.
+- **2026-12-29 (iteration 2026-12-29-2017 UTC):** the first question since the release, Q-553 (start the review of four merges?), has an options table: 1 of 10, none without. Not met.
 
 ## Closed
+
+### Q-519 · open-points-line-falsifier
+**Needs:** trigger · **Opened:** 2026-12-23 · **Status:** ANSWERED
+Q-519: met — read at the weekly digest of 2026-12-29: 14 answered merge entries carry the line (Q-522, Q-523, Q-524, Q-526, Q-527, Q-532, Q-533, Q-534, Q-537 with Q-539, Q-541, Q-542, Q-547, Q-550, Q-551). Not wrong: none said "none that the record shows", so the case it tests did not come up. Not useless: each names points of its own change. One point does repeat, "no review pass read the last fix", in 8 of the first 10, beside others each time, so the lines as a whole do not say the same thing. The owner has not said again that they cannot see what an entry asks. The line stays.
+
+Does the `**Open points:**` line on merge entries tell the owner the truth, and is it of any use?
+
+- **Read:** `docs/working/research-2026-12-22-single-live-option-entries.md`, "Falsifier"; the paragraph "Open points" in step 7 of `skills/dev-cycle/SKILL.md`.
+- **Condition:** the first weekly digest (`docs/working/weekly/`) by which 10 or more merge entries carrying the line have been answered. The line appears only after the image release that holds a541fadf.
+- **Wrong:** an entry whose line said "none that the record shows" was answered with something other than [1]; or, for such an entry, the paragraph's git command (with `MERGE^1` in place of `refs/heads/main`, MERGE being its merge commit) lists a commit with a `diff --git` line; or its rubric holds a red or amber row closed without a fix that changes how the merged result behaves. One case: the test for open points needs a new point. Two: remove the "none" form and keep only named points.
+- **Ignored or useless:** the owner says again that they cannot see what an entry asks, or 8 of the first 10 lines say the same thing. Then remove the line, by one revert.
+- **Not evidence:** an all-[1] record. 149 of 153 answers were [1] at 782b3b75, before the line existed.
+- **Interim:** the line stands as merged; no script reads it.
+- **2026-12-23 (iteration 2026-12-24-0344 UTC):** the image `09bb6e06` holds a541fadf, so merge entries carry the line from now on. None filed yet.
+- **2026-12-24 (iteration 2026-12-24-0835 UTC):** five entries carry the line (Q-522, Q-523, Q-524, Q-526, Q-527); none is answered yet.
+- **2026-12-24 (iteration 2026-12-24-2144 UTC):** the five entries of the line above are answered, each [1]; none said "none that the record shows". A sixth, Q-532, carries the line and is open. 5 of 10.
+- **2026-12-24 (iteration 2026-12-24-2227 UTC):** a seventh entry, Q-533, carries the line and is open. Still 5 of 10 answered.
+- **2026-12-24 (iteration 2026-12-24-2352 UTC):** Q-532, Q-533 and Q-534 are answered, each [1]: 8 of 10. A ninth, Q-537, carries the line and is open.
+- **2026-12-24 (iteration 2026-12-25-0322 UTC):** Q-537 is answered [1]: 9 of 10.
+- **2026-12-24 (iteration 2026-12-25-0325 UTC):** Q-539 asks Q-537's question again, because the cycle had filed it under the wrong name; it counts once with Q-537, so still 9 of 10.
+- **2026-12-24 (iteration 2026-12-25-0454 UTC):** Q-539 is answered [1], counted with Q-537. A tenth, Q-541, carries the line and is open.
+- **2026-12-24 (iteration 2026-12-25-0458 UTC):** Q-542 carries the line too and is open.
+- **2026-12-24 (iteration 2026-12-25-0536 UTC):** Q-541 and Q-542 are answered, each [1]: with Q-537 and Q-539 as one, 11 answered entries carry the line, so the ten it waits for are in. The reading is made at the next weekly digest, as the condition says.
+- **2026-12-25 (iteration 2026-12-26-0146 UTC):** Q-547 (merge the wrong-brief stop) carries the line and is answered [1]: 12 answered entries. The reading still waits for the next weekly digest.
 
 ### Q-496 · git-exec-state-release-checks
 **Needs:** deferred · **Opened:** 2026-12-22 · **Status:** ANSWERED

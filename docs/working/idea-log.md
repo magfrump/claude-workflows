@@ -653,3 +653,5 @@ The day's second. Trigger: Now holds no item ready for a brief and has changed s
 - Start the health check after approved merges, not before (signal: Q-548 has to call the newest merge unchecked)
 - Say "stop processes by PID, never by name" in the briefs the code-review skill gives its critics (signal: a fact-checker's clean-up on the version-check build killed processes by a broad match, very probably another reviewer's test run)
 - Let the health check pick its job count from free memory as well as cores (signal: 2026-12-26 a run was stopped for low memory, so the next ones were set to 4 jobs by hand, and on 2026-12-29 that was needlessly slow on an idle machine)
+- A build loop has its last fixes read before it marks its branch ready (signal: 8 of the first 10 "Open points" lines say that no review pass read the last fix, watch Q-519)
+- The script behind watch Q-530 says how many summaries it saw when it cannot tell (signal: its first reading on 2026-12-29 gave a reason but no count)
