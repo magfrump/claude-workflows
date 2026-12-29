@@ -40,7 +40,8 @@ lines need a blank line or the file's end after them; a trailing CR is ignored.
   once. Step 10 dispatches into the slots less the loops this session runs, and step 8 writes new
   briefs only while the queue is shorter than the slots. No loop starts
   until you answer its brief's `approve-STEM` entry with `[1] go` (Q-493 [1]: loops spend your
-  quota); a brief waiting on that keeps its slot. The queue counts open briefs whose loop is absent (not yet
+  quota); a brief waiting on that keeps its slot, and `[3] hold` sets it aside for the next work
+  until you answer `[1]`. The queue counts open briefs whose loop is absent (not yet
   dispatched) or working, plus those sent back to a loop; a blocked, stopped, capped or
   ready-for-review one, or a stalled one held, waits on you and is not counted.
 - **Never line.** Globs that self-merge never lands, even when a brief lists them: `*` and

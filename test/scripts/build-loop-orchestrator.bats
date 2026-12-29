@@ -1899,7 +1899,7 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
     bl --status "docs/working/briefs/closed/${B##*/}"; [[ "$output" == "ok docs/working/briefs/closed/${B##*/} dropped "* ]] || { show; return 1; }
 }
 
-@test "SKILL.md starts no build loop before the owner's go on its brief, logs what each loop spent, runs loops on opus and brainstorms only when asked; the gate reads the entry's two options as keep and drop and takes the edits (Q-493 [1])" {
+@test "SKILL.md starts no build loop before the owner's go on its brief, logs what each loop spent, runs loops on opus and brainstorms only when asked; the gate reads the entry's options as keep, drop and done and takes the edits, a hold included (Q-493 [1])" {
     K="$REPO_ROOT/skills/dev-cycle/SKILL.md"; q=$'\x60'
     want() { [[ "$1" == *"$2"* ]] || { echo "missing: $2"; return 1; }; }
     # Step 8 owns the rule; the paragraph sits outside the block the brief convention is fingerprinted from.
@@ -1907,27 +1907,31 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
     a="$(sect '### 8. Build briefs')"
     for f in "each brief gets one ${q}you: judgment$q entry, slug ${q}approve-STEM$q, in the iteration that writes it" \
         "A brief already in the queue with DISPATCHED 0 and no such entry (written or started by hand, say) gets one here too" \
-        "its options are **[1] go** (step 10 starts the loop) and **[2] drop** (step 7 closes the brief)" "It offers no hold: an unanswered entry is the hold" \
-        "One go covers every run of the brief up to the cap" "read as absent (one waiting on its go included) or working"; do want "$a" "$f" || return 1; done
+        "its options are **[1] go** (step 10 starts the loop), **[2] drop** (step 7 closes the brief) and **[3] hold** (worth doing, but not while tokens are short" "Then file a new entry, slug ${q}reapprove-N-STEM$q" "no further run starts before its own go" \
+        "One go covers the brief end to end: every run up to the cap" "read as absent (one waiting on its go included) or working, plus those it sends back to a loop, less those the owner holds"; do want "$a" "$f" || return 1; done
     a="$(sect '### 7. Collect')"
     for f in "${q}Asked:$q items, merge entries and ${q}approve-STEM$q entry, less those on its ${q}Applied:$q line" \
-        "${q}keep$q is the go, item ${q}Q-NNN=go$q" "read every iteration until its brief closes, its ID on ${q}Applied:$q or not" "text after the option, and in an answers file the lines under it before the next ${q}Q-$q line, are a note that changes the brief" "${q}drop$q closes the brief as step 6's check does, replacing a ${q}go$q item, even after a run started: stop the loop's task, if this session runs it, as soon as you read the [2]" "take the ${q}go$q item off for text that withholds the go" "Any other answer, or a note you cannot apply, starts nothing and gets no ${q}Applied:$q item" "name its PATH:LINE and ask the owner for the same option in both places" "An ${q}approve-STEM$q answer that starts nothing gets no item (above)." "note and item together, so step 9 lands them and step 10 can start the brief in the same iteration" \
+        "${q}keep$q is the go, item ${q}Q-NNN=go$q" "read every iteration until its brief closes, its ID on ${q}Applied:$q or not" "text after the option, and in an answers file the lines under it before the next ${q}Q-$q line, are a note that changes the brief" "${q}drop$q closes the brief as step 6's check does, replacing a ${q}go$q item, even after a run started: stop the loop's task, if this session runs it, as soon as you read the [2]" "take the ${q}go$q item off for text that withholds the go" "Any other answer, or a note you cannot apply, starts nothing and gets no ${q}Applied:$q item" "name its PATH:LINE and ask the owner for the same option in both places" "An ${q}approve-STEM$q answer that is none of [1] to [3] gets no item (above)." "of a brief's several, only the newest, a ${q}reapprove-$q one included" "${q}done$q is **[3] hold**, item ${q}Q-NNN=hold$q, in place of a ${q}go$q one" "An ${q}OPEN$q entry stays so" "gets [3] in its place, else the old [1] would read as a go again" "A rewrite that is a substantial surprise asks the owner again" "note and item together, so step 9 lands them and step 10 can start the brief in the same iteration" \
         "${q}STEM spent: TOKENS tokens, TOOLS tools, MINUTES min$q" "${q}Spent today: N tokens$q" "it compares loops and is not a bill" "once it has the owner's go"; do want "$a" "$f" || return 1; done
     a="$(sect '### 10. Dispatch')"
-    for f in "- a brief's first run (DISPATCHED 0, absent or not) starts only when, on the default branch, its ${q}Applied:$q line holds its ${q}approve-STEM$q entry's ${q}Q-NNN=go$q and ${q}--check-answer Q-NNN$q prints ${q}keep$q" "otherwise it is not started" \
+    for f in "- a brief's first run (DISPATCHED 0, absent or not), and any run of a brief with a ${q}reapprove-$q entry or a ${q}hold$q item, starts only when, on the default branch, its ${q}Applied:$q line holds its newest ${q}approve-STEM$q or ${q}reapprove-$q entry's ${q}Q-NNN=go$q and ${q}--check-answer Q-NNN$q prints ${q}keep$q" "otherwise it is not started" \
         "${q}awaiting go: STEM$q" "${q}model: opus$q whatever this session runs on" "with its ${q}approve-STEM$q entry, whose question opens by saying that the health check failed" \
-        "${q}Spent today$q (step 7)" "a range only when it spans no entry outside the block" "saying whether step 10 started the loop or why not" "or an ${q}approve-STEM$q entry's [2] this iteration landed"; do want "$a" "$f" || return 1; done
+        "${q}Spent today$q (step 7)" "a range only when it spans no entry outside the block" "saying whether step 10 started the loop or why not" "the held briefs in roadmap order" "or an ${q}approve-STEM$q entry's [2] this iteration landed"; do want "$a" "$f" || return 1; done
     want "$(sect '### 5. Brainstorm (conditional)')" "it runs only when the user asks, in session." || return 1
     want "$(sect '### 5. Brainstorm (conditional)')" "Not asked: nothing runs; the ${q}5.$q line reads ${q}not due$q, naming each signal that holds" || return 1
     want "$(tr '\n' ' ' < "$K" | tr -s ' ')" "A merge or ${q}approve-STEM$q entry's answer counts only when" || return 1
     want "$(tr '\n' ' ' < "$K" | tr -s ' ')" "nor answers a [4] or an ${q}approve-STEM$q entry, whose own ID each go names" || return 1
     # The cycle lands a new brief with its open entry; the go lands with its Applied: item; the reader maps the options.
     mkdir -p docs/working; printf '%s\n' '# Questions' '' '## Open' > docs/working/questions.md; commit_all questions; git checkout -q -b chore/dev-cycle-2026-10-12
-    entry() { printf '%s\n' '# Questions' '' '## Open' '' '### Q-130 · approve-2026-10-01-x' "**Needs:** you: judgment · **Opened:** 2026-10-01 · **Status:** $1" ${2:+"$2"} '' 'Start x?' '' '| Option | What it means |' '|---|---|' '| **[1] go** | it starts |' '| **[2] drop** | it closes |' > docs/working/questions.md; }
+    entry() { printf '%s\n' '# Questions' '' '## Open' '' '### Q-130 · approve-2026-10-01-x' "**Needs:** you: judgment · **Opened:** 2026-10-01 · **Status:** $1" ${2:+"$2"} '' 'Start x?' '' '| Option | What it means |' '|---|---|' '| **[1] go** | it starts |' '| **[2] drop** | it closes |' '| **[3] hold** | it waits |' > docs/working/questions.md; }
     entry OPEN; brief x "Status: open" "Branch: feat/x" "Policy: review"; cd_is ok || return 1
     git checkout -q main; git merge -q --ff-only chore/dev-cycle-2026-10-12
     run bash "$REPO_ROOT/scripts/dev-cycle.sh" --check-answer Q-130; [ "$output" = "open Q-130" ] || { show; return 1; }
-    git checkout -q chore/dev-cycle-2026-10-12; entry ANSWERED 'Q-130: [1]'; echo 'Applied: Q-130=go' >> "$B"; git add -A
+    # A hold lands as the brief's item alone, its entry still open; the go then takes its place.
+    git checkout -q chore/dev-cycle-2026-10-12; echo 'Applied: Q-130=hold' >> "$B"; git add -A; cd_is ok || return 1; git commit -q -m hold
+    entry ANSWERED 'Q-130: [3]'; commit_all held; git checkout -q main; git merge -q --ff-only chore/dev-cycle-2026-10-12
+    run bash "$REPO_ROOT/scripts/dev-cycle.sh" --check-answer Q-130; [ "$output" = "done Q-130" ] || { show; return 1; }
+    git checkout -q chore/dev-cycle-2026-10-12; entry ANSWERED 'Q-130: [1]'; sed -i 's/=hold/=go/' "$B"; git add -A
     bl --cycle-diff --answered Q-130; [ "$status" -eq 0 ] && [ "$output" = ok ] || { show; return 1; }
     git commit -q -m go; git checkout -q main; git merge -q --ff-only chore/dev-cycle-2026-10-12
     run bash "$REPO_ROOT/scripts/dev-cycle.sh" --check-answer Q-130; [ "$output" = "keep Q-130" ] || { show; return 1; }
