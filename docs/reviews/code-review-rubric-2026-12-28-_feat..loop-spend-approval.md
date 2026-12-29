@@ -1,0 +1,66 @@
+Commit: 391df3ad
+Fact-check runs: 1
+
+# Code Review Rubric
+
+**Scope:** `main...feat/loop-spend-approval`, full branch (pass 1, `--loop-pass`) | **Reviewed:** 2026-12-28 | **Status: 🟡 PASS 1 FIXED** — a confirming pass follows
+
+## 🔴 Must Fix
+
+None.
+
+## 🟡 Must Address
+
+| # | Finding | Domain | Severity | Source | Legibility-target | Considered overrides | Status | Author note |
+|---|---|---|---|---|---|---|---|---|
+| A1 | Step 7's approve bullet: a session go lost a note the cycle could not apply | Security | Medium | security 1 | for-author | — | Fixed: the entry stays unanswered and gets no item | — |
+| A2 | Step 7's approve bullet: a note on the lines under an answers-file `[1]` was missed | Security | Medium | security 2 | for-author | — | Fixed: those lines are read as the note | — |
+| A3 | Step 8: one go covers a brief rewritten in place, even with changed paths or scope | Security | Medium | security 3 | for-author | — | Acknowledged | Same goal, never review to self-merge, cap of 4; named in the final message. Revisit if a rewritten brief spends a loop the owner would have refused |
+| A4 | An approve answer that is neither [1] nor [2] got `=noted`, was never read again and held its slot | API consistency | Inconsistent | api 1, security 4 | for-author | — | Fixed: no `Applied:` item; a session answer replaces the line | — |
+| A5 | Batch rule and final-message block disagreed on approve entries | API consistency | Inconsistent | api 2, security 5, fact-check 20 | for-author | — | Fixed: a block per kind, and labels for a session go or drop | — |
+| A6 | A brainstorm request "in an answers file" was never read | API consistency | Inconsistent | api 4 | for-author | — | Fixed: in session only | — |
+| A7 | `questions.sh counts` puts approve entries under "real choice" | API consistency | Inconsistent | api 3 | for-author | — | Deferred | Filed as a roadmap Idea, "Count go questions apart in the weekly ask counter" |
+| A8 | A brief whose branch already exists started its first loop with no go | API consistency | Inconsistent | api 5 | for-author | — | Fixed: the go is tied to the first run | — |
+| A9 | Commit 391df3ad says it differs from the proposal "in one place" | Docs | Mostly accurate | fact-check 26 | for-author | — | Won't-Fix | Commit message; the fix commit lists the differences |
+| A10 | `guides/harness-feedback.md` described an automatic brainstorm | Docs | Stale | fact-check 9, api 6 | for-author | — | Fixed | — |
+| A11 | Decision row 99: "third option", and "would have closed the brief" | Docs | Mostly accurate | fact-check 2a, 2c | for-author | — | Fixed | — |
+
+## 🟢 Consider
+
+| # | Finding | Source | Severity | Legibility-target | Considered overrides | Status |
+|---|---|---|---|---|---|---|
+| C1 | The go is instruction text only; `--start` does not check it | security 6 | Informational | for-author | — | Won't-Fix |
+| C2 | Record template and digest heading do not name the offer or the spend | api 6 | Minor | for-author | — | Won't-Fix |
+| C3 | The loop model is set in shared skill text | api 7 | Minor | for-author | — | Deferred |
+| C4 | Onboarding does not mention the go; `review` repos are asked twice | api 8 | Informational | for-author | — | Deferred |
+| C5 | The spend figure "leaves out" nested agents: not measured | fact-check 13b | Unverifiable | for-author | — | Fixed: "may leave out" |
+| C6 | The new test missed single edits to the new text | fact-check 25 | Low | for-author | — | Fixed: the go, drop, no-item and step 9 phrases are pinned |
+
+## ↩️ Considered Overrides
+
+Scan: pre-filter, 249 of 1198 rows
+
+No prior overrides matched this diff.
+
+## ✅ Confirmed Good
+
+| Item | Verdict | Evidence | Source | Legibility-target |
+|---|---|---|---|---|
+| The gate takes a go given in session or in an answers file, a [2] drop and a fix brief's entry | ✅ Confirmed | four cases run through `--cycle-diff`, `--start` after each go | fact-check (executed) | for-orchestrator-synthesis |
+
+## ⚠️ Unverified Findings
+
+All findings' evidence resolved.
+
+## ⏭️ Skipped Core Critics
+
+| Critic | Reason | Signal |
+|---|---|---|
+| performance-reviewer | Instruction text, docs and one test; no code path changes | `git diff --stat`: no file under `scripts/` or `hooks/` |
+
+## 🧩 Composition check
+
+| Cluster | File / lines | Fragments | Disposition |
+|---|---|---|---|
+| 1 | `skills/dev-cycle/SKILL.md` step 7, approve bullet | security 1, 2, 4; api 1 | distinct defects: each states its own mechanism and fix |
+| 2 | `skills/dev-cycle/SKILL.md` step 9 batch rule and Final message | fact-check 20; security 5; api 2 | distinct defects: the same finding, stated whole by each |

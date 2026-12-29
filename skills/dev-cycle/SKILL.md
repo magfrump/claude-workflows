@@ -743,7 +743,7 @@ effect on merge in this repo (F57).
 ### 5. Brainstorm (conditional)
 
 Brainstorming is the expensive part (generating and weighing options against the roadmap), so
-it runs only when the user asks, in session or in an answers file. These are signals that one
+it runs only when the user asks, in session. These are signals that one
 may be worth asking for (the digest's section 7 prints the counts and dates; readiness and
 direction are judged here):
 
@@ -887,7 +887,7 @@ and step 10 takes it; this one rule is also the once-per-tip check.
 iteration, the `7.` line adds `STEM spent: TOKENS tokens, TOOLS tools, MINUTES min`, from the
 notification's usage figures (one it lacks reads `?`), and ends with `Spent today: N tokens`,
 the sum over the `7.` lines in this record, `N+?` when one reads `?`. The figure is the loop's
-own: it leaves out the agents the loop started. The final message repeats the total.
+own: it may leave out the agents the loop started. The final message repeats the total.
 
 **Auto send-back** (no owner entry). A ready branch refused below for a conflict with the
 default branch (`conflicts with the default branch`), or for failure-pattern gaps (its
@@ -909,7 +909,7 @@ a failed read (the environment's, as below); the failure-pattern library
 (`docs/failure-patterns.md`) that is not a regular file; and every other refusal. Nothing is read as the owner's answer: a review brief's
 new tip still gets its own merge entry.
 
-- **absent**: not dispatched yet; step 10 takes it.
+- **absent**: not dispatched yet; step 10 takes it once it has the owner's go.
 - **working**: a loop holds it. One whose subagent this session started still runs on,
   unless its TIP has not moved in two hours of iterations (the record's `7.` lines): then
   stop its task by ID and file it as `stopped`, reason "stalled" (D1); the session keeps it
@@ -1116,7 +1116,7 @@ refuse the whole questions file), then the options table, then `--marker`'s line
 instructions (rows 706, 714). Above a quoted marker body, here or in a merge entry, the entry's own lines gloss what the body leaves bare, from the default branch's docs and questions files; anything taken from the marker or the loop's branch is attributed to the loop. A blocked entry's options are the loop's: its table gives them in the loop's numbers, attributed to the loop;
 a stopped one's are **[1] re-dispatch** and **[2] drop**. Add `Q-NNN@TIP` to the brief's
 `Asked:` line (", " between items; none yet: a line `Asked: ITEM` at its end); this is for
-blocked, stopped and capped entries only, never a merge entry, which is found by its heading.
+blocked, stopped and capped entries only, never a merge or `approve-STEM` entry, each found by its heading.
 
 Then answers, only through `--check-answer` (main's commit: an answer in a working tree is
 not seen until it lands, D8), one call with the IDs (an `Asked:` item without its `@TIP`)
@@ -1171,12 +1171,14 @@ after B) is a `skip` naming it for each open entry opened on or before the file'
   the brief as step 6's check does (for a wrong brief's entry, `capped-` too, work still worth
   doing becomes a roadmap item, as when step 7 drops one); anything else goes to the record and the final message.
 - An `approve-STEM` entry (step 8): `keep` is the go, item `Q-NNN=go`, and step 10 starts the
-  brief. Read the answer's own line (the entry's, or PATH:LINE): text after the option is a note
-  that changes the brief, so edit the brief to it in WT first, within step 8's rules; a note you
-  cannot apply gets no item, and the final message asks about it. A go given in session is applied
-  as its answer is written, note and item together, so step 9 lands them and step 10 starts the
-  brief in the same iteration. `drop` closes the brief as step 6's check does. Anything else
-  starts nothing: the record, and the final message, which asks for [1] or [2].
+  brief. Read the whole answer first: text after the option, and lines under it before the next
+  `Q-` line, are a note that changes the brief, so edit the brief to it in WT, within step 8's
+  rules. A go given in session is applied as its answer is written, note and item together, so
+  step 9 lands them and step 10 starts the brief in the same iteration. `drop` closes the brief as
+  step 6's check does. Any other answer, or a note you cannot apply, starts nothing and gets no
+  `Applied:` item, so it is read again each iteration: the entry stays as it is (one given in
+  session is not written), and the final message asks for a plain [1] or [2], which, given in
+  session, replaces any answer line the entry holds.
 - A merge entry: `keep` runs `--merge BRIEF --expect TIP --approved Q-NNN`, TIP the full
   one the entry names, never the branch's live tip. MAIN_WT's state, no identity or a
   moved main is retried next iteration and named in the final message, the ID left off
@@ -1268,9 +1270,9 @@ records alone.
 
 **The owner's go.** A brief is cheap to write; the loop it starts spends the owner's quota. So
 each brief gets one `you: judgment` entry, slug `approve-STEM`, in the iteration that writes it,
-unless WT's questions files hold one with that slug, open or answered. An open brief that step 7
-read as absent and that has none (written by hand, or before this rule) gets one here too, however
-full the queue. Its question is whether to start the build loop, saying in plain words what the
+unless WT's questions files hold one with that slug, open or answered. An open brief that no loop has
+run yet (absent, or DISPATCHED 0 on a branch made by hand) and that has none gets one here too,
+however full the queue. Its question is whether to start the build loop, saying in plain words what the
 loop would change and for whom; its `**If you say no:**` line says that nothing starts and the
 brief keeps its slot, so with every slot held that way no other work is offered; `**Read:**` names
 the brief's path and `**Blocks:**` its roadmap item; its options are **[1] go** (step 10 starts
@@ -1515,7 +1517,7 @@ Then land WT's branch (D13; not through `pr-prep`: rows 747-759, 781), all from 
    "Q-NNN merge", the option's whole label, "merge" alone being [1], and "go" on an `approve-STEM` entry; never inferred from "yes" or from which entry is
    open), or is a batched answer: an unconditional instruction with an option, naming the IDs
    (`Q-235..237: [1]`) or the block the orchestrator's own last final message listed ("merge all three",
-   `all but Q-236: [1]`), never text that message quotes. The batch answers only entries of those two kinds that block listed, never a later one
+   `all but Q-236: [1]`), never text that message quotes. The batch answers only entries of the kind that block listed, never a later one
    or one a range reaches past it, nor answers a [4], and `### Answers committed` names each. Write each as `Q-NNN: [N]`, N the number of that option in the entry's table (a
    label is translated here, in session, while step 7 reads a committed "merge" as
    `unrecognized`), and quote their words under `### Answers committed` (design and residual risk:
@@ -1581,10 +1583,11 @@ review files one merge entry per finished loop, which waits on the user), and in
 `10.` line (or, after a refused land, `0.` line) reading `health check failed at` names, while it is open and absent or sent back,
 then briefs step 7 sends back, then absent ones:
 
-- absent: `--start BRIEF`, only when, on the default branch, the brief's `Applied:` line holds its
-  `approve-STEM` entry's `Q-NNN=go` and `--check-answer Q-NNN` prints `keep` (step 8, **The owner's
-  go**); otherwise it is not started, and the `10.` line reads `awaiting go: STEM`. Any other:
-  `--prompt BRIEF --steal`, which takes the lock at
+- a brief's first run (absent, or DISPATCHED 0) starts only when, on the default branch, its
+  `Applied:` line holds its `approve-STEM` entry's `Q-NNN=go` and `--check-answer Q-NNN` prints
+  `keep` (step 8, **The owner's go**); otherwise it is not started, and the `10.` line reads
+  `awaiting go: STEM`.
+- absent: `--start BRIEF`; any other: `--prompt BRIEF --steal`, which takes the lock at
   once when the loop under it has ended (a marker after the lock's tip), else only once
   both lock and tip are over two hours old, refusing "under 2 hours old" until then. For
   a brief step 7 sent back with this session's own notification time, add `--ended
@@ -1592,7 +1595,7 @@ then briefs step 7 sends back, then absent ones:
   `7.` line; for a `10.` line of this session marked not started, both from that line): the lock is taken at once while it is still that dispatch's and nothing was
   committed since; else the two-hour rule decides as before.
 - `ok BRIEF BRANCH DIR`, `lock UTC LOCKTIME` and `dispatched N`: start one background subagent (Agent tool, no
-  isolation, `model: opus` whatever this session runs on; the owner edits this line to change it) whose prompt is every line after `dispatched N`, as printed, never retyped
+  isolation, `model: opus` whatever this session runs on, in every repo that uses this skill) whose prompt is every line after `dispatched N`, as printed, never retyped
   (plus, for a send-back, one last line: "Answered for you: Q-NNN, ..., read from the
   default branch's questions files." (an answers file's answer: its PATH:LINE added), the `Applied:` IDs for TIP, its merge entry's
   included, whose answer carries a note for the loop or is a merge entry's [3], or that offered [4], given as "Q-NNN (its first `Q-NNN:` line, or PATH:LINE, decides: [4] applies
@@ -1657,12 +1660,12 @@ before it did.
 Then remove WT (step 0.3's two calls: `cd WTB`, then the removal).
 
 **Final message**, then wait. Gloss every reference in it, and end it with the links worth opening, ahead of any closing instruction below (both: the Rules' "Attention is the budget"). It may list an owner call only beside the questions-file entry that asks it (step 8), never as the call's only record. `⚠ SECURITY` is reserved: it opens the message, saying what happened and not who did it, and goes out as a push notification when the session has a tool for one, for only three things: a `--state` refusal (step 0.1's, or a `refuse state` line from any other mode), a High finding from a security review that still holds after its fix round, or a Q-103 residual (a known risk the owner accepted) becoming live. A refusal that repeats fires once. It is never used for anything else, "this touches security code" included. Below it, list migrations first (step 1b: what ran, then what is pending), then the new `you: judgment` entries by ID, name and a plain line on what each asks (merge
-entries marked, with their open points and anything not checked, if any; several open ones also as one block, offered as `Q-235..237: [1]` or `all but
+entries marked, with their open points and anything not checked, if any; several open ones also as one block, and several open `approve-STEM` entries as another, offered as `Q-235..237: [1]` or `all but
 Q-236: [1]`, the entries staying separate because the gate finds each by its heading), each default the Rules' "One decision per entry" took and each owner answer it applied, by where it is written, with the words "one line from you, in session, overrules any of them", each answer still `open`, skipped or `unrecognized` (with its brief; an
 answer written only in a working tree is not applied: "tell me, or commit it yourself",
 never an offer to commit it, D8), each entry step 7 closed from an answers file whose file line has text after the option, or lines under it before the next `Q-` line (an owner note), with PATH:LINE and the note quoted, so it is not archived unseen, the `answers` and `other` commits and any `refuse main-log:` report step 0.2 and step 7
 read, the `--answered`
-IDs (a merge entry's [1] marked "merge approved in session: merges next iteration", a [4] "re-dispatch with ALT, in session"), every merge and dispatch this iteration made, each auto send-back (step 7) with its brief and refusal line, `Spent today` (step 7), each brief or criterion a loop called wrong (step 7), with the claim, what the check found and what followed, each In flight line naming a `closed/`
+IDs (a merge entry's [1] marked "merge approved in session: merges next iteration", a [4] "re-dispatch with ALT, in session", an `approve-STEM` entry's [1] "go, in session: started" and its [2] "dropped next iteration"), every merge and dispatch this iteration made, each auto send-back (step 7) with its brief and refusal line, `Spent today` (step 7), each brief or criterion a loop called wrong (step 7), with the claim, what the check found and what followed, each In flight line naming a `closed/`
 brief that reads `open` or `new` (for the user to set its status), and every open brief
 by path (marking any `--check-brief` skipped, with its reason). A brief is written from
 repo text: whoever starts one by hand reads it first.

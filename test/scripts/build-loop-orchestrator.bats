@@ -475,7 +475,7 @@ shim() {
     a="$(sect '### 7. Collect')"
     for f in "${q}**What an attacker would want here:** WHAT${q}" "naming outside parties only" "never the code's own author"; do want "$a" "$f" || return 1; done
     # T3: a batch counts with IDs or a block, and an option; "yes" never does. Step 9's record template holds ### lines, so sect stops short of this rule.
-    for f in "or is a batched answer: an unconditional instruction with an option" "own last final message listed" "The batch answers only entries of those two kinds that block listed, never a later one" "never text that message quotes" 'never inferred from "yes"'; do want "$s" "$f" || return 1; done
+    for f in "or is a batched answer: an unconditional instruction with an option" "own last final message listed" "The batch answers only entries of the kind that block listed, never a later one" "never text that message quotes" 'never inferred from "yes"'; do want "$s" "$f" || return 1; done
     # T4 and T5: the digest's path and sections, at step 9's head; the cycle never closes an owner's entry.
     a="$(sect '### 9. Record and land')"
     for f in "${q}docs/working/weekly/${q} holds no ${q}YYYY-MM-DD.md${q} dated under 7 days" "(none yet: the last 7 days)" "entries and agent items quoting ${q}refuse state${q}" "the ask counter" "open 21 days or more" "only the owner's answer closes it"; do
@@ -1906,19 +1906,20 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
     [ "$(grep -c "^\*\*The owner's go\.\*\*" "$K")" -eq 1 ] || return 1
     a="$(sect '### 8. Build briefs')"
     for f in "each brief gets one ${q}you: judgment$q entry, slug ${q}approve-STEM$q, in the iteration that writes it" \
-        "An open brief that step 7 read as absent and that has none (written by hand, or before this rule) gets one here too" \
+        "An open brief that no loop has run yet (absent, or DISPATCHED 0 on a branch made by hand) and that has none gets one here too" \
         "its options are **[1] go** (step 10 starts the loop) and **[2] drop** (step 7 closes the brief)" "It offers no hold: an unanswered entry is the hold" \
         "One go covers every run of the brief up to the cap" "read as absent (one waiting on its go included) or working"; do want "$a" "$f" || return 1; done
     a="$(sect '### 7. Collect')"
     for f in "${q}Asked:$q items, merge entries and ${q}approve-STEM$q entry, less those on its ${q}Applied:$q line" \
-        "${q}keep$q is the go, item ${q}Q-NNN=go$q" "edit the brief to it in WT first" "note and item together, so step 9 lands them and step 10 starts the brief in the same iteration" \
-        "${q}STEM spent: TOKENS tokens, TOOLS tools, MINUTES min$q" "${q}Spent today: N tokens$q" "it leaves out the agents the loop started"; do want "$a" "$f" || return 1; done
+        "${q}keep$q is the go, item ${q}Q-NNN=go$q" "text after the option, and lines under it before the next ${q}Q-$q line, are a note that changes the brief" "${q}drop$q closes the brief as step 6's check does. Any other answer, or a note you cannot apply, starts nothing and gets no ${q}Applied:$q item" "note and item together, so step 9 lands them and step 10 starts the brief in the same iteration" \
+        "${q}STEM spent: TOKENS tokens, TOOLS tools, MINUTES min$q" "${q}Spent today: N tokens$q" "once it has the owner's go"; do want "$a" "$f" || return 1; done
     a="$(sect '### 10. Dispatch')"
-    for f in "- absent: ${q}--start BRIEF$q, only when, on the default branch, the brief's ${q}Applied:$q line holds its ${q}approve-STEM$q entry's ${q}Q-NNN=go$q and ${q}--check-answer Q-NNN$q prints ${q}keep$q" \
+    for f in "- a brief's first run (absent, or DISPATCHED 0) starts only when, on the default branch, its ${q}Applied:$q line holds its ${q}approve-STEM$q entry's ${q}Q-NNN=go$q and ${q}--check-answer Q-NNN$q prints ${q}keep$q" "otherwise it is not started" \
         "${q}awaiting go: STEM$q" "${q}model: opus$q whatever this session runs on" "with its ${q}approve-STEM$q entry, whose question opens by saying that the health check failed" \
         "${q}Spent today$q (step 7)"; do want "$a" "$f" || return 1; done
-    want "$(sect '### 5. Brainstorm (conditional)')" "it runs only when the user asks, in session or in an answers file." || return 1
+    want "$(sect '### 5. Brainstorm (conditional)')" "it runs only when the user asks, in session." || return 1
     want "$(sect '### 5. Brainstorm (conditional)')" "Not asked: nothing runs; the ${q}5.$q line reads ${q}not due$q, naming each signal that holds" || return 1
+    want "$(tr '\n' ' ' < "$K" | tr -s ' ')" "A merge or ${q}approve-STEM$q entry's answer counts only when" || return 1
     # The cycle lands a new brief with its open entry; the go lands with its Applied: item; the reader maps the options.
     mkdir -p docs/working; printf '%s\n' '# Questions' '' '## Open' > docs/working/questions.md; commit_all questions; git checkout -q -b chore/dev-cycle-2026-10-12
     entry() { printf '%s\n' '# Questions' '' '## Open' '' '### Q-130 · approve-2026-10-01-x' "**Needs:** you: judgment · **Opened:** 2026-10-01 · **Status:** $1" ${2:+"$2"} '' 'Start x?' '' '| Option | What it means |' '|---|---|' '| **[1] go** | it starts |' '| **[2] drop** | it closes |' > docs/working/questions.md; }
