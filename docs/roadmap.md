@@ -73,6 +73,13 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   from an iteration's start to its first build was 7.7 minutes, down from 20.5. First step:
   decide whether the order still matters now that one build runs at a time and each waits for
   the owner's go; if not, keep the text as it is and close this with that reason.
+- **Agent: 643 "shared harness changed since generation" warnings in each health check**
+  (filed 2026-12-29, step 1). Motive: a warning on every run hides a real one. All 22 skills
+  with stored test reports print it since d579db1d (2026-12-23), whose no-workflow arm changed
+  `test/skills/generate-reports.bash` (0f0912f1, a4d677a8, 3147a00a); fb75ff9e fixed a case of
+  24. First step: check that the change leaves the ordinary arm's output as it was, then stamp
+  the reports again without regenerating them, as fb75ff9e did
+  (`docs/working/research-2026-11-25-restamp-test-strategy-reports.md`).
 
 ## In flight
 
