@@ -25,7 +25,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-382](#q-382--self-merge-briefs-after-review-answer) | deferred | Q-382: met — `docs/working/questions-archive.md` on main (8532febe) holds the heading for Q-377, and the ... | 2026-11-25 |
 | [Q-393](#q-393--gradle-fronting-host-probe) | deferred | Q-393: met — the five lines are on record in this entry, sent back 2026-12-15 (answers file under Q-458, ... | 2026-12-01 |
 | [Q-496](#q-496--git-exec-state-release-checks) | deferred | Make the two checks owed once an image holds the git exec-state check (merged at 6977b1a4 on Q-487 [1]: the... | 2026-12-22 |
-| [Q-497](#q-497--loop-spend-revisit-2026-12-27) | deferred | Ask the owner again how many build loops the cycle may start, and whether it asks first, once this week's e... | 2026-12-22 |
+| [Q-497](#q-497--loop-spend-revisit-2026-12-27) | deferred | Q-497: met — the owner answered before the cycle asked: `docs/human-author/direction-12-28-26.txt` (85512... | 2026-12-22 |
 | [Q-511](#q-511--mod-check-at-launch-host-run) | deferred | Q-511: met — the owner's lines, sent back in session 2026-12-25 after the Q-528 install, show the pass: t... | 2026-12-23 |
 | [Q-520](#q-520--subagent-refusal-after-release) | deferred | After the release that holds 30f1c08c is installed: are background agents' shell commands refused instead o... | 2026-12-23 |
 | [Q-529](#q-529--guard-no-space-after-release) | deferred | Q-529: met — in the image 8e4c1ed1, with the session marked as having fetched a page, the guard asks abou... | 2026-12-24 |
@@ -387,16 +387,6 @@ Make the two checks owed once an image holds the git exec-state check (merged at
 - **2026-12-23 (iteration 2026-12-24-0344 UTC), check 1 passes:** in the image `09bb6e06` both files print `root:root 555`. Check 2, the owner's look at a session's exit, is not on record: the release entry (Q-495) closed with no lines sent back, so this stays open.
 - **2026-12-25 (iteration 2026-12-25-2146 UTC):** check 1 passes again in the image 8e4c1ed1 (both files `root:root 555`). The release entry Q-528 closed with no word on the exit, so check 2 waits for the next release.
 
-### Q-497 · loop-spend-revisit-2026-12-27
-**Needs:** deferred · **Opened:** 2026-12-22 · **Status:** OPEN
-
-Ask the owner again how many build loops the cycle may start, and whether it asks first, once this week's extra quota is over.
-
-- **Read:** Q-493 (the owner's answer of 2026-12-22: "[3] for now; this week is double usage with a free reset, we can revisit on 12/27") · `git show 6d147331` (the unmerged proposal of 2026-12-16: one loop at a time, and the owner's go before each).
-- **Condition:** the first cycle iteration on or after 2026-12-27.
-- **When it fires:** file one `you: judgment` entry with Q-493's three options (adopt the whole proposal; one loop at a time with no question; keep three loops), giving what the loops started from 2026-12-22 on cost, by each loop's reported tokens, and what they landed. Then close this watch.
-- **Interim:** up to three loops at a time, with no question before each, as `docs/dev-cycle.md` says.
-
 ### Q-509 · dispatch-before-check-ends-works
 **Needs:** trigger · **Opened:** 2026-12-23 · **Status:** OPEN
 
@@ -574,6 +564,17 @@ After the release that installs the shorter global instructions and the options-
 - **Interim:** the warning and the guide stand.
 
 ## Closed
+
+### Q-497 · loop-spend-revisit-2026-12-27
+**Needs:** deferred · **Opened:** 2026-12-22 · **Status:** ANSWERED
+Q-497: met — the owner answered before the cycle asked: `docs/human-author/direction-12-28-26.txt` (8551227f, 2026-12-28) says "brief approval (Q-493 [1])", and 71d9cbf3 set one slot. Built on `feat/loop-spend-approval` (decision log row 99).
+
+Ask the owner again how many build loops the cycle may start, and whether it asks first, once this week's extra quota is over.
+
+- **Read:** Q-493 (the owner's answer of 2026-12-22: "[3] for now; this week is double usage with a free reset, we can revisit on 12/27") · `git show 6d147331` (the unmerged proposal of 2026-12-16: one loop at a time, and the owner's go before each).
+- **Condition:** the first cycle iteration on or after 2026-12-27.
+- **When it fires:** file one `you: judgment` entry with Q-493's three options (adopt the whole proposal; one loop at a time with no question; keep three loops), giving what the loops started from 2026-12-22 on cost, by each loop's reported tokens, and what they landed. Then close this watch.
+- **Interim:** up to three loops at a time, with no question before each, as `docs/dev-cycle.md` says.
 
 ### Q-535 · scratch-pass-and-hook-removal-after-release
 **Needs:** deferred · **Opened:** 2026-12-24 · **Status:** ANSWERED

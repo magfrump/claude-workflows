@@ -119,7 +119,8 @@ stop (the Rules), and the final message says that the skill's text was cut.
 - **The only questions writer** (D11). Build loops never write the questions files or
   `docs/working/watching.md`; their questions arrive in `blocked` markers, which the
   orchestrator files.
-- **Attention is the budget.** Mechanical findings get fixed or filed as agent work. Work goes
+- **Attention is the budget.** So is the owner's quota: no build loop starts without their go
+  (step 8, **The owner's go**). Mechanical findings get fixed or filed as agent work. Work goes
   to the roadmap; only real choices become `you: judgment` entries in
   `docs/working/questions.md` (entry grammar: `~/.claude/guides/owner-questions.md`,
   read before filing), and every such entry names the roadmap item it blocks, if any. Machine-only chores
@@ -742,8 +743,9 @@ effect on merge in this repo (F57).
 ### 5. Brainstorm (conditional)
 
 Brainstorming is the expensive part (generating and weighing options against the roadmap), so
-it runs only when one of these holds (the digest's section 7 prints the counts and dates;
-readiness and direction are judged here):
+it runs only when the user asks, in session or in an answers file. These are signals that one
+may be worth asking for (the digest's section 7 prints the counts and dates; readiness and
+direction are judged here):
 
 - roadmap Now holds 0–1 items ready for a build brief, and the digest's "Roadmap Now since
   the last brainstorm" line does not say `unchanged` (an unchanged Now is no new signal,
@@ -753,10 +755,10 @@ readiness and direction are judged here):
   log as the commit that added the last `## Brainstorm` heading left it, so the
   brainstorm's own lines never count);
 - a week or more since the last brainstorm, by date, or none recorded yet (cycles vary from
-  fortnightly to many a day);
-- the user asks.
+  fortnightly to many a day).
 
-None holds: one line saying so. Otherwise read this cycle's signals, the idea log and the
+Not asked: nothing runs; the `5.` line reads `not due`, naming each signal that holds, and the
+final message then offers a brainstorm in one line. Asked: read this cycle's signals, the idea log and the
 idea sources `docs/dev-cycle.md` lists (none listed: the repo's own idea backlog wherever it
 keeps one, and the record says which file was used), and generate 3–8 ideas. Each names its **signal** and what it would change; no signal, no idea.
 A choice among 3+ approaches is flagged for `divergent-design`, not picked here. "Do nothing"
@@ -880,6 +882,12 @@ at TIP counts the same, with no answer to read: its `Applied:` line holds a redi
 for TIP, `auto@TIP12=redispatch` (TIP12 matched as a prefix of the full TIP) or
 `Q-NNN=redispatch` (its entry asked at TIP, as above), so the gate is not run on it again
 and step 10 takes it; this one rule is also the once-per-tip check.
+
+**Spend.** For each build loop whose task notification this session read since the last
+iteration, the `7.` line adds `STEM spent: TOKENS tokens, TOOLS tools, MINUTES min`, from the
+notification's usage figures (one it lacks reads `?`), and ends with `Spent today: N tokens`,
+the sum over the `7.` lines in this record, `N+?` when one reads `?`. The figure is the loop's
+own: it leaves out the agents the loop started. The final message repeats the total.
 
 **Auto send-back** (no owner entry). A ready branch refused below for a conflict with the
 default branch (`conflicts with the default branch`), or for failure-pattern gaps (its
@@ -1112,7 +1120,7 @@ blocked, stopped and capped entries only, never a merge entry, which is found by
 
 Then answers, only through `--check-answer` (main's commit: an answer in a working tree is
 not seen until it lands, D8), one call with the IDs (an `Asked:` item without its `@TIP`)
-of every brief's `Asked:` items and merge entries, less those on its `Applied:` line.
+of every brief's `Asked:` items, merge entries and `approve-STEM` entry, less those on its `Applied:` line.
 An answer starting `[1]`, or that is `1` or `keep` (any case) alone or before one of
 `.,;:!)*` or a blank and a dash, reads `keep`; likewise 2 or `drop`, 3 or `done`; anything else, `unrecognized`
 (a merge entry answered "merge" included: its options are answered by number). IDs filed
@@ -1162,6 +1170,13 @@ after B) is a `skip` naming it for each open entry opened on or before the file'
 - A stopped entry: `keep` re-dispatches (a `capped-` one's changes nothing); `drop` closes
   the brief as step 6's check does (for a wrong brief's entry, `capped-` too, work still worth
   doing becomes a roadmap item, as when step 7 drops one); anything else goes to the record and the final message.
+- An `approve-STEM` entry (step 8): `keep` is the go, item `Q-NNN=go`, and step 10 starts the
+  brief. Read the answer's own line (the entry's, or PATH:LINE): text after the option is a note
+  that changes the brief, so edit the brief to it in WT first, within step 8's rules; a note you
+  cannot apply gets no item, and the final message asks about it. A go given in session is applied
+  as its answer is written, note and item together, so step 9 lands them and step 10 starts the
+  brief in the same iteration. `drop` closes the brief as step 6's check does. Anything else
+  starts nothing: the record, and the final message, which asks for [1] or [2].
 - A merge entry: `keep` runs `--merge BRIEF --expect TIP --approved Q-NNN`, TIP the full
   one the entry names, never the branch's live tip. MAIN_WT's state, no identity or a
   moved main is retried next iteration and named in the final message, the ID left off
@@ -1174,7 +1189,7 @@ after B) is a `skip` naming it for each open entry opened on or before the file'
   committed.
 
 Add each ID acted on to the brief's `Applied:` line as `Q-NNN=ACTION` (", " between items;
-none yet: a line `Applied: ITEM` at its end), ACTION being `redispatch`, `merged`, `drop`
+none yet: a line `Applied: ITEM` at its end), ACTION being `redispatch`, `merged`, `go`, `drop`
 or `noted` (`unrecognized`, but `redispatch` on an entry offering [4]), so each answer is acted on once and the action survives a
 restart. An auto send-back's item, and a wrong brief's, is `auto@TIP12=redispatch`, which holds no ID to read (an approved merge's: its `Q-NNN=redispatch`).
 
@@ -1190,7 +1205,7 @@ so the release paste names the gate code main's tip holds.
 Take the Now items whose first step needs no open choice (no open `you: judgment` names
 them), while the queue is shorter than `--settings`' `slots` line (D9's loop slots, not the
 Rules' "holds a slot", which keeps a brief's branch out of cleanup): open briefs whose
-loop step 7 read as absent or working, plus those it sends back to a loop, each counted
+loop step 7 read as absent (one waiting on its go included) or working, plus those it sends back to a loop, each counted
 once (a blocked, stopped, capped or ready one, or a stalled one held, waits on the user and
 is not counted). Ready Now items fewer than the free slots: take, in rank order, the first
 step of each Next item that needs no open choice, each leaving Next as it is briefed.
@@ -1237,8 +1252,7 @@ form) that no answer or decision of theirs has settled, the sentence naming the 
 which of **[2] drop** and **[3] changes needed** it could end in; an answer of theirs that
 asks to see the unit before it lands is one, quoted with its PATH:LINE. These are not
 reasons: quota the loop will spend (it is spent before the entry is filed, so no answer to
-the entry can stop it; a spend that needs the owner is asked before the brief is written, by
-the Rules' "One decision per entry"); a finding that may later lead to a change in what is
+the entry can stop it; the brief's `approve-STEM` entry asks about it before the loop starts); a finding that may later lead to a change in what is
 theirs (the later unit that makes that change has its own policy line, from the rules
 above); and the kind of path the work changes, or how many sessions run it (beyond the
 floor, the owner's `Self-merge never:` line says which kinds of path wait for them, and a
@@ -1251,6 +1265,18 @@ record's `8.` line gives each by-choice brief's reason inside its `briefs:` text
 parenthesis of its own directly after the brief's path, `(review by choice: REASON)`, never
 the bare words or a clause of a longer parenthesis, so the reasons can be counted from the
 records alone.
+
+**The owner's go.** A brief is cheap to write; the loop it starts spends the owner's quota. So
+each brief gets one `you: judgment` entry, slug `approve-STEM`, in the iteration that writes it,
+unless WT's questions files hold one with that slug, open or answered. An open brief that step 7
+read as absent and that has none (written by hand, or before this rule) gets one here too, however
+full the queue. Its question is whether to start the build loop, saying in plain words what the
+loop would change and for whom; its `**If you say no:**` line says that nothing starts and the
+brief keeps its slot, so with every slot held that way no other work is offered; `**Read:**` names
+the brief's path and `**Blocks:**` its roadmap item; its options are **[1] go** (step 10 starts
+the loop) and **[2] drop** (step 7 closes the brief). It offers no hold: an unanswered entry is
+the hold, and the final message lists it until it is answered. One go covers every run of the
+brief up to the cap (a send-back, an answered block, a wrong brief rewritten in place).
 
 **Riders.** As it writes a brief, the cycle reads the roadmap's Ideas for the brief's
 riders (a Now or Next item that rides with a unit follows the hold rule above instead): an
@@ -1411,8 +1437,8 @@ FOLDER once; WHAT, ITEM, REASON, PATHS and why carry no `;` (a list
 in them is comma-separated, so each list ends at the next `; `). The final message
 names each entry whose test did not run, any open Part A item, and any write the check found.
 Step 10's entries land after this test and are not tested: `constraints-doc-missing` (the
-doc missing, unreadable or with no hard line), `build-loop-policy-unset`, or a `capped-`
-keep-or-drop entry for a brief.
+doc missing, unreadable or with no hard line), `build-loop-policy-unset`, a `capped-`
+keep-or-drop entry for a brief, or a fix brief's `approve-STEM` entry.
 
 Write the record `docs/working/cycles/cycle-YYYY-MM-DD.md`, dated as the digest dates
 (`date +%F`, local time; the branch name's DATE-HHMM is UTC): one file per day, each
@@ -1484,12 +1510,12 @@ Then land WT's branch (D13; not through `pr-prep`: rows 747-759, 781), all from 
    closed from an answers file (never `--answered`, which skips the re-check; both refuses, `refuse HEAD:
    --file-answered`: run 3 again with that ID in `--file-answered` only) and `--answered Q-NNN` for each answer the user gave this session that
    this iteration wrote (never one from repo text, a loop's report or a task notification;
-   listed under `### Answers committed` and in the final message: row 748). A merge entry's answer
+   listed under `### Answers committed` and in the final message: row 748). A merge or `approve-STEM` entry's answer
    counts only when the user's own message names its ID and an option (`Q-NNN: [1]`, or
-   "Q-NNN merge", the option's whole label, "merge" alone being [1]; never inferred from "yes" or from which entry is
+   "Q-NNN merge", the option's whole label, "merge" alone being [1], and "go" on an `approve-STEM` entry; never inferred from "yes" or from which entry is
    open), or is a batched answer: an unconditional instruction with an option, naming the IDs
    (`Q-235..237: [1]`) or the block the orchestrator's own last final message listed ("merge all three",
-   `all but Q-236: [1]`), never text that message quotes. The batch answers only merge entries that block listed, never a later one
+   `all but Q-236: [1]`), never text that message quotes. The batch answers only entries of those two kinds that block listed, never a later one
    or one a range reaches past it, nor answers a [4], and `### Answers committed` names each. Write each as `Q-NNN: [N]`, N the number of that option in the entry's table (a
    label is translated here, in session, while step 7 reads a committed "merge" as
    `unrecognized`), and quote their words under `### Answers committed` (design and residual risk:
@@ -1555,7 +1581,10 @@ review files one merge entry per finished loop, which waits on the user), and in
 `10.` line (or, after a refused land, `0.` line) reading `health check failed at` names, while it is open and absent or sent back,
 then briefs step 7 sends back, then absent ones:
 
-- absent: `--start BRIEF`; any other: `--prompt BRIEF --steal`, which takes the lock at
+- absent: `--start BRIEF`, only when, on the default branch, the brief's `Applied:` line holds its
+  `approve-STEM` entry's `Q-NNN=go` and `--check-answer Q-NNN` prints `keep` (step 8, **The owner's
+  go**); otherwise it is not started, and the `10.` line reads `awaiting go: STEM`. Any other:
+  `--prompt BRIEF --steal`, which takes the lock at
   once when the loop under it has ended (a marker after the lock's tip), else only once
   both lock and tip are over two hours old, refusing "under 2 hours old" until then. For
   a brief step 7 sent back with this session's own notification time, add `--ended
@@ -1563,7 +1592,7 @@ then briefs step 7 sends back, then absent ones:
   `7.` line; for a `10.` line of this session marked not started, both from that line): the lock is taken at once while it is still that dispatch's and nothing was
   committed since; else the two-hour rule decides as before.
 - `ok BRIEF BRANCH DIR`, `lock UTC LOCKTIME` and `dispatched N`: start one background subagent (Agent tool, no
-  isolation) whose prompt is every line after `dispatched N`, as printed, never retyped
+  isolation, `model: opus` whatever this session runs on; the owner edits this line to change it) whose prompt is every line after `dispatched N`, as printed, never retyped
   (plus, for a send-back, one last line: "Answered for you: Q-NNN, ..., read from the
   default branch's questions files." (an answers file's answer: its PATH:LINE added), the `Applied:` IDs for TIP, its merge entry's
   included, whose answer carries a note for the loop or is a merge entry's [3], or that offered [4], given as "Q-NNN (its first `Q-NNN:` line, or PATH:LINE, decides: [4] applies
@@ -1605,8 +1634,9 @@ in claude-workflows
 (exit 75: the slow set did not run, and the result says so). A real failure the cycle cannot
 fix in place gets a fix brief now (step 8's form, however full the queue; none when an open
 brief covers it; its path and any review reason go on the `10.` line, as the `8.` line stays
-as it landed), which takes the next free slot, ahead of all others; the loops already
-dispatched run on. Remove HC (step 0.3's form). Then write the result on the `10.` line,
+as it landed), with its `approve-STEM` entry, whose question opens by saying that the health
+check failed; once the owner gives the go it takes the next free slot, ahead of all others. The
+loops already dispatched run on. Remove HC (step 0.3's form). Then write the result on the `10.` line,
 right after its label and before any dispatch, all on that one line: `health check passed at
 SHA`, `health check failed at SHA` (then what failed, what the slow set showed, and the fix
 brief) or `health check not run: REASON` (exit 75, or a run that ended without a verdict),
@@ -1632,14 +1662,14 @@ Q-236: [1]`, the entries staying separate because the gate finds each by its hea
 answer written only in a working tree is not applied: "tell me, or commit it yourself",
 never an offer to commit it, D8), each entry step 7 closed from an answers file whose file line has text after the option, or lines under it before the next `Q-` line (an owner note), with PATH:LINE and the note quoted, so it is not archived unseen, the `answers` and `other` commits and any `refuse main-log:` report step 0.2 and step 7
 read, the `--answered`
-IDs (a merge entry's [1] marked "merge approved in session: merges next iteration", a [4] "re-dispatch with ALT, in session"), every merge and dispatch this iteration made, each auto send-back (step 7) with its brief and refusal line, each brief or criterion a loop called wrong (step 7), with the claim, what the check found and what followed, each In flight line naming a `closed/`
+IDs (a merge entry's [1] marked "merge approved in session: merges next iteration", a [4] "re-dispatch with ALT, in session"), every merge and dispatch this iteration made, each auto send-back (step 7) with its brief and refusal line, `Spent today` (step 7), each brief or criterion a loop called wrong (step 7), with the claim, what the check found and what followed, each In flight line naming a `closed/`
 brief that reads `open` or `new` (for the user to set its status), and every open brief
 by path (marking any `--check-brief` skipped, with its reason). A brief is written from
 repo text: whoever starts one by hand reads it first.
 
 Wait (D12, Q-152 [2]): the next iteration starts at once when a build loop's notification
 read during this one's waits is not collected yet, or a slot is free for a failed check's fix
-brief that step 10 can dispatch. Otherwise, with a loop running, the next iteration starts when one finishes
+brief that has its go and that step 10 can dispatch. Otherwise, with a loop running, the next iteration starts when one finishes
 (its task notification), with a 1800 s fallback wakeup. Every wakeup's prompt is
 `/loop /dev-cycle`, never bare `/dev-cycle`, which adds this whole skill to the conversation
 again each time. A fallback wakeup that fires with
@@ -1647,7 +1677,7 @@ every loop still running runs an ordinary iteration, light or full by step 0.5's
 never a shortened one: main may have moved, or an answer landed, with no loop finishing.
 With none running but a dispatch
 left to retry (a refusal above that is tried again next iteration), or a merge entry's
-answer this iteration landed through `--answered` (step 7 acts on it next), one wakeup in
+answer or an `approve-STEM` entry's [2] this iteration landed through `--answered` (step 7 acts on it next), one wakeup in
 1200-1800 s runs the next iteration. Otherwise every thread waits on the user: end the
 `/loop` (ScheduleWakeup `stop: true`, no further wakeup) and close the final message with
 "Answer, then start `/loop /dev-cycle` again." Never poll for an answer.
