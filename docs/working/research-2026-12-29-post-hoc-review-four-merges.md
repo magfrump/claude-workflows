@@ -1,4 +1,4 @@
-**Nothing has to be fixed before the next build is started or counted: the spend count matched a second count to the token on every finished build it gives a figure for. But an owner's later "no" does not always stop a build or its merge (F1, F2). Until that is fixed, give a [2] in session, say in the same message that the finished branch must not be merged, and change any answers-file line that says otherwise. A [3] stops only later runs.**
+**Nothing has to be fixed before the next build is started or counted: the spend count matched a second count to the token on every finished build it gives a figure for. But an owner's later "no" does not always stop a build or its merge (F1, F2). Until that is fixed, give a [2] or [3] in session, and change and commit any answers-file line that says otherwise. With a [2], say in the same message that no further run may start and the finished branch must not be merged. A [3] stops only later runs.**
 
 # Post-hoc review of the unread commits in four merges
 
@@ -44,12 +44,12 @@ Line numbers are main's at c1cc01a3. "The skill" is `skills/dev-cycle/SKILL.md`.
 The skill, `:932` (step 7, the self-merge bullet), against `:1190-1192`: "no later run starts and its branch does not merge."
 
 - **What happens:** step 7 merges ready branches first and reads answers later ("Then answers", `:1130`). Nothing in the merge bullet looks at the go question. In a scratch copy, an entry reading [2] printed `drop`, and `--merge` then merged the branch [observed].
-- **It is wider than the order.** When the session and an answers file disagree, the answer check prints `skip`, which is only reported. The branch merged in that state too [observed]. So did one with a [2] on a `reapprove-` entry, the second ask after a big surprise [observed]. And once a go is recorded, a "no" written in words in the file still reads as `keep` [observed].
+- **It is wider than the order.** When the session and an answers file disagree, the answer check prints `skip`, which is only reported. The branch merged in that state too [observed]. So did one with a [2] on a `reapprove-` entry, the second ask after a big surprise [observed]. And once a go is recorded, a "no" written in words in the file still reads as `keep`, unless the words replace the line the go was recorded from, which reads as `skip` [observed].
 - **A [3] is not part of this.** The text says a run already going finishes and still merges.
 - **Limits:** only briefs that may merge themselves, only within their allowed paths, and a merge can be reverted.
-- **Add to the self-merge bullet, before `--merge`:** "First run `--check-answer` on the brief's newest `approve-STEM` or `reapprove-` entry, if it has one, and read the answers files' own lines for its ID. Do not merge on `drop`, on a [2] given in session, on a `skip` that names a `drop`, or when a line's words say to stop or not to merge. `drop` closes the brief as below. The others wait: the final message quotes the answers and says the finished branch is held. Any other `skip` (a file that can't be read, a [1] against a [3]) is quoted there and does not hold the merge."
+- **Add to the self-merge bullet, before `--merge`:** "First run `--check-answer` on the brief's newest `approve-STEM` or `reapprove-` entry, if it has one, and on its older ones, and read the answers files' own lines for their IDs. Do not merge on `drop`, on a [2] given in session or recorded in an entry, on a `skip` that names a `drop`, or when a line for one of those IDs reads [2] or says to stop or not to merge, even in a file the check can't read. A [1] the owner gave on the newest entry after such an answer on an older one settles it. `drop` closes the brief as below. The others wait: the final message quotes the answers and says the finished branch is held. Any other `skip` (a file that can't be read, a [1] against a [3]) is quoted there and does not hold the merge."
 - **Why not hold on every `skip`:** one malformed answers file makes every go question it could answer read `skip` [observed], so all self-merges would stop, which `docs/constraints.md` S1 rules out.
-- **Add to the merge-entry bullet:** the same check comes before `--merge --approved` [inferred: nothing orders a [1] on the merge entry against a later [2] on the go question].
+- **Add to the merge-entry bullet:** the same check comes before `--merge --approved`, but only a "no" given after the merge entry was filed holds the merge, since that entry's [1] answers any earlier one [inferred: nothing orders a [1] on the merge entry against a later [2] on the go question].
 
 ### F2. Medium: a changed answer does not reliably stop the next run
 
@@ -58,10 +58,10 @@ The skill, `:1624-1628` (step 10), `:1175`, `:1186` and `:1194-1202` (step 7), `
 - **What happens:** once a go is recorded, a [2] or [3] written only in an answers file reads as `skip`, not `drop` or `done` [observed]. Nothing says that the running loop goes on, or that the owner has to answer in session. A [1] in a file after a [3] in session also reads as `skip`, so nothing starts.
 - **Then step 10 may start the next run anyway.** It rereads the answer only for a first run, or when the brief has a `reapprove-` entry or a hold. With a plain go and one run made, `--prompt` dispatched run 2 while the check read `drop` or `skip` [observed: the script allows it; no live cycle was run].
 - **Worst case:** the owner writes [1] in a file and later says [2] in session. The cycle stops the loop and asks for the same answer in the file too (`:1199-1202`). Until the owner changes that line, the brief stays open and step 10 may start the loop again.
-- **Change the start of `:1624` to:** "every first run (DISPATCHED 0, absent or not), and any run of a brief with an `approve-STEM` or `reapprove-` entry or a `hold` item, starts only when", and at `:1628` add a third label: "or, on a `skip`, `answers disagree: STEM`".
+- **Change the start of `:1624` to:** "every first run (DISPATCHED 0, absent or not), and any run of a brief with an `approve-STEM` or `reapprove-` entry or a `hold` item, starts only when", and at `:1628` add a third label: "or, on a `skip`, `answer not read: STEM (WHY)`", WHY the `skip` line's reason.
 - **At `:1186` change** "Until the run a go allows starts, read" **to** "Before each run and before a self-merge, read".
 - **Add in step 7 after "A later [1] is the go.":** "To change a recorded answer, the owner gives the new one in session and changes any answers-file line that reads the old one. A new option number in a file alone reads as `skip`: say in the final message that a running loop goes on and that nothing new starts, and ask for the answer in session."
-- **At `:1307` change the end of the [3] text to:** "a later [1], given in session, starts it; if the [3] is in an answers file, that line must change too". `docs/dev-cycle.md:43-44` needs "in session" as well.
+- **At `:1307` change the end of the [3] text to:** "a later [1], given in session, starts it; if the [3] is in an answers file, that line must change too". The final message (`:1707`, "[1] starts it") and `docs/dev-cycle.md:43-44` need "in session" as well.
 
 ### F3. Low: a raw log saved by a review turns a text-only branch into a full one
 
@@ -98,7 +98,7 @@ The skill, `:1188-1190`, `:1707`, `:1722`. A go acts in the same iteration, and 
 
 `scripts/loop-spend.py`. None changes a figure it prints today, as far as the logs here show.
 
-- **`:186-188`, one agent logged in two sessions prints `?`.** This happened to 3 finished build loops on this machine. A session was ended and continued in another. In two cases one folder is a copy; in the third, each holds messages the other lacks, so only both together give the total. Read every folder found and merge their agents, taking "finished" from the copy with the newest message. The script counts each message ID once, but each compaction mark once per row, so those need counting once too, or a complete total gets a false `+`. An earlier review set this as the reason to come back to it.
+- **`:186-188`, one agent logged in two sessions prints `?`.** This happened to 3 finished build loops on this machine. A session was ended and continued in another. In two cases one folder is a copy; in the third, each holds messages the other lacks, so only both together give the total. Read every folder found and merge their agents, taking "finished" from the copy with the newest message, or from any copy that says so when they end on the same one. The script counts each message ID once, but each compaction mark once per row, so those need counting once too, or a complete total gets a false `+`. An earlier review set this as the reason to come back to it.
 - **`:26-29`, the docstring promises more than the check does.** A new count inside a known field, or usage in a known row type, passes with a plain total [observed with made-up logs]. Change to: "an unknown file, top-level usage count, row type that carries usage, or parent agent ends here; a new count inside a known field may pass unseen (one in `cache_creation`, or a new kind of `iterations` step, does not)".
 - **`:230-233`, two opposite gaps cancel out.** One compaction (a summary of a full context) that is marked but not logged, and one that is logged but not marked, give no `+`. Not seen in real logs. Add to the comment: "one of each in the same agent cancels out and is not seen".
 - **`:45-46`, the comment names the wrong row.** The repeated usage sits in `attachment` rows, not `user` rows. Change to: "(an `attachment` row can repeat a nested agent's totals from its notification; that agent's log is read itself)".
@@ -114,7 +114,7 @@ The skill, `:886`. A `spent:` line is written only for a build whose end notice 
 
 | Where | Fault | Change |
 |---|---|---|
-| The skill, `:1196` | A [2] or [3] on an older entry counts for the newest, but only the newest is read from an answers file | Keep the sentence and add: "Run `--check-answer` on the older entries too. When one reads `drop` or `done`, or a `skip` that names either, start nothing, and on a `drop` merge nothing; ask for the answer on the newest." |
+| The skill, `:1196` | A [2] or [3] on an older entry counts for the newest, but only the newest is read from an answers file | Keep the sentence and add: "Run `--check-answer` on the older entries too. When one reads `drop` or `done`, or a `skip` that names either, start nothing, and on a `drop`, or a `skip` that names one, merge nothing. Ask for the answer on the newest: a [1] given there after that older answer settles it, and the older reading no longer counts. If it is not clear which came later, ask." |
 | The skill, `:1314` | `reapprove-N-STEM` takes N from the run count, so a second surprise before the next run gets the same slug and no new question | "(N one more than the highest `reapprove-` for that brief in either questions file; file one only for a surprise that no `reapprove-` entry of the brief, open or answered, already describes)". Without the last clause, each iteration could ask again |
 | The skill, `:1300` | "small: one area and one review pass" cannot happen for code, which needs at least two passes | "small: one area and the fewest passes its review rules allow; medium: a few files with tests; large: gate code, several areas, or all three passes" |
 | `skills/code-review/SKILL.md:164` | A change that fails only condition 2 of the text-only test keeps two critics, but that is said only where the reader has just been sent to the full review. Stage 1.5, which picks the critics, does not say it | Move it to the start of Stage 1.5: "A branch whose files pass the text-only scope's command but which fails its condition 2 keeps the security and API-consistency critics on each pass that reaches Stage 2." |
@@ -158,7 +158,7 @@ Each answer history was run through `--check-answer` in a scratch repo [observed
 | Go in an answers file | Step 7 records it from the file and line; step 10 starts the build | Yes | Yes |
 | Hold, then go, both in session | The brief leaves the queue, then the go replaces the hold | Yes for the go; when the hold acts is not said (F5) | Yes |
 | Hold in session, then go in a file | `skip`: nothing starts | No: nothing tells the owner to answer in session (F2) | No: step 8 says "a later [1] starts it" |
-| Go, then a "no" in words in a file | Reads as `keep`: the next run starts and the branch merges | No: the words are read only before the first run (F1, F2) | No: only step 7 reads the words, and only then |
+| Go, then a "no" in words in a file | Reads as `keep`, or as `skip` when the words replace the recorded line. Either way the next run may start and the branch merges | No: the words are read only before the first run (F1, F2) | No: only step 7 reads the words, and only then |
 | Hold in a file, then go in session | `skip` until the file line changes too | Yes: step 8 says so | Yes |
 | [2] in session after the build started | The loop is stopped, and the brief closes in the next iteration | Yes, unless a file still says [1] (F2) | No: step 7 can merge a finished branch first (F1), and step 10 does not reread the answer (F2) |
 | [2] in a file after the build started | `skip` when a go is recorded in the entry | No: the loop runs on (F2) | No, as above |
@@ -190,6 +190,7 @@ The prompt in `scripts/build-loop.sh` does not name the `--no-gate` flag; the wo
 
 - No plan document: the brief is the plan and allows only this report, its own status line and the review records. No choice had three or more viable options, so divergent design was not run.
 - The critics ran although the fact-check had already found a blocking-tier item. The review skill allows skipping them then, because a later pass follows the fix. No fix follows here.
+- Three review passes: one on the unread commits, two on this report. The last pass's corrections to this report were not read by a further pass.
 - Raw logs of the review were left out of the branch. The review records name the scratch files, which will not outlast this machine's temporary folder.
 - F1 and F2 are Medium and not High: each needs an owner to change an answer, and a merge can be reverted.
 
@@ -226,9 +227,9 @@ Nothing here is fixed. The next build may start and be counted. Three pieces of 
 1. **Make a later "no" stop the build and its merge: F1, F2, F5, and F9's `:1196` and `:1314` rows.** Do this first.
    - Files: `skills/dev-cycle/SKILL.md` and `test/scripts/build-loop-orchestrator.bats`, whose quotes at `:1914` and `:1917` change with it. No script changes.
    - Test: pin the new sentence in step 7's self-merge bullet, the one in step 10, and "no later run starts and its branch does not merge", which has no test today.
-   - Until it lands: before each self-merge and each run, the cycle checks the go question and reads the answers files' lines for it. On `drop`, a [2] in session, a `skip` that names a `drop`, or words that say stop, it starts nothing and merges nothing. On any other `skip` it starts nothing.
+   - Until it lands: before each self-merge and each run, the cycle checks the go question and reads the answers files' lines for it. On `drop`, a [2] in session or recorded in the entry, a `skip` that names a `drop`, or a line that reads [2] or says stop, it starts nothing and merges nothing. On any other `skip` it starts nothing.
 2. **Make the spend figures mean one thing: F4, F7, F8 and F9's `:1300` row.** F4 is cheapest before the first `spent:` line is written.
-   - Files: `skills/dev-cycle/SKILL.md`, `scripts/loop-spend.py`, `test/scripts/loop-spend.bats`, and `test/scripts/build-loop-orchestrator.bats`, whose quotes at `:890`, `:1910` and `:1915` change with it.
+   - Files: `skills/dev-cycle/SKILL.md`, `scripts/loop-spend.py`, `test/scripts/loop-spend.bats`, and `test/scripts/build-loop-orchestrator.bats`, whose quotes at `:1910` and `:1915` change with it.
    - Test: one agent in two session folders, once as a copy that includes a compaction and once as a continuation, in place of the `2 logs for agent root` check. Pin the size definitions.
 3. **Close the text-only edge cases: F3, F6, and F9's code-review row.** Each is a sentence. Files: `workflows/review-fix-loop.md`, `skills/code-review/SKILL.md`. It can wait for the next change to either file.
 
