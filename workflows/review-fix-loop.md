@@ -70,7 +70,7 @@ Within those limits, exit the loop at the end of any iteration where one of thes
 
 Document any Consider items that remain as exit 2 documents its findings.
 
-A [text-only branch](#text-only-branches) has a lower cap.
+A [text-only branch](#text-only-branches) can have a lower cap.
 
 If none of these conditions holds at the end of iteration 3, you have hit the cap. Do not begin iteration 4 implicitly — proceed to the gate below.
 

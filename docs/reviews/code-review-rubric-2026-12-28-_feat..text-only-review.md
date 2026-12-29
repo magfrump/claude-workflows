@@ -4,6 +4,7 @@ Fact-check runs: 1, 3
 # Code Review Rubric
 
 **Scope:** `main...feat/text-only-review`, full branch in both passes (pass 1 a loop pass, pass 2 a confirming pass) | **Reviewed:** 2026-12-28 | **Status: 🟡 CONDITIONAL PASS** — 0 red; every amber is fixed, and a third and last pass follows
+Fix-commit drift check: run after each fix batch; the second ran on the fixes without `docs/reviews/`, whose reports took the diff over the tool's size limit. All five findings are fixed.
 
 ## 🔴 Must Fix
 

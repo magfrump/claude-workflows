@@ -1041,8 +1041,8 @@ gate could not check the rubrics: REASON"); one naming a failed
 read (above) adds "this time", the environment's. A `fact-check-runs` line: "fact-check
 runs per pass in PATH: WORDS", WORDS the line's own words after the PATH (the count, which
 says it is the loop's own and not checked, or why the gate has none), then ", a text-only
-review" when that rubric's `**Scope:**` line says `text-only at`, the one clause here read from
-the rubric itself. A `superseded` line: nothing. The `none` that counts paths
+review" when that rubric's `**Scope:**` line says `text-only at` (read that
+from the rubric itself; the gate prints no such line). A `superseded` line: nothing. The `none` that counts paths
 outside `docs/`: "no review record is committed that the gate could read, for a change to
 N paths outside `docs/`", whatever the loop's marker or research doc says of its own
 review; `unread` lines alone (with or without `superseded` ones), none of them naming a
