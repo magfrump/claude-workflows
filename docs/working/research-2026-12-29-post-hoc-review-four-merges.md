@@ -196,7 +196,7 @@ The prompt in `scripts/build-loop.sh` does not name the `--no-gate` flag; the wo
 
 ## Tests
 
-`scripts/confine-tests.sh --probe` exits 3: "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." So this relies on `scripts/run-tests.sh` with the four suites the brief names, at c1cc01a3 (exit 0, 129 of 129 pass), and on `scripts/hermeticity-lint --root .` (pass).
+`scripts/confine-tests.sh --probe` exits 3: "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." So this relies on `scripts/run-tests.sh` with the four suites the brief names, at c1cc01a3 and again with this report in the tree (exit 0, 129 of 129 pass both times), and on `scripts/hermeticity-lint --root .` (pass).
 
 ## Files read
 
