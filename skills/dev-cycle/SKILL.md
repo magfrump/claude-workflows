@@ -889,7 +889,7 @@ adds up, from Claude Code's own logs, every token logged for the loop and the ag
 W, R and AGENTS as the script prints them, a `+` ("at least") kept; TOOLS and MINUTES from the notification
 (one it lacks reads `?`); SIZE from its go question, step 8. When the script is missing, prints `?` or exits with anything but 0, W and R
 are not known: write `STEM spent: ? (REASON; last context N tokens), TOOLS tools, MINUTES min, SIZE`, N the
-notification's token figure, which is a small part of what was used (about a thirtieth for a typical build loop) and is never added to a total. The line ends with `Spent today: N weighted`,
+notification's token figure, which is a small part of what was used and is never added to a total. The line ends with `Spent today: N weighted`,
 the sum of W over the `7.` lines in this record, `N+` when one has a `+`, `N+?` when the W of one is `?`. Weighted counts each kind of
 token at its list-price ratio (cache reads at a tenth): it compares loops and is not a bill, since how
 the owner's plan meters use is not published. The final message repeats the total, saying so.

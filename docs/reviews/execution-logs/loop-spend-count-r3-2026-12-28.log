@@ -1,0 +1,533 @@
+Fact-check r3 of feat/loop-spend-count at 428b7668. Counts, IDs and metadata only, no message text. Script sources at the end.
+
+$ /workspace/.worktrees/wt-loop-spend-count/scripts/loop-spend.py ad782943a64d7d163
+cwd: /tmp/claude-1000/s/428213306903/scratchpad/code-fact-check-report-r3
+start: 2026-12-28T19:55:48-08:00
+spent 9.09M+ weighted (26.48M+ raw), 15 agents; at least: 1 compaction not counted
+parts: input 332, cache write 5m 4,063,522, cache write 1h 0, cache read 22,050,477, output 361,819
+exit: 0
+
+$ python3 -I recount.py
+cwd: /tmp/claude-1000/s/428213306903/scratchpad/code-fact-check-report-r3
+start: 2026-12-28T19:55:48-08:00
+ad782943a64d7d163 15 ([332, 4063522, 0, 22050477, 361819], 26476150, 9093877.2)
+['12-28 16:04', '12-28 16:04', '12-28 16:04', '12-28 16:04', '12-28 16:04', '12-28 16:04', '12-28 16:04', '12-28 16:04', '12-28 16:04', '12-28 16:04', '12-28 16:04', '12-28 16:04', '12-28 16:04', '12-28 17:47', '12-28 17:47', '12-28 17:47']
+16 ([334, 2891221, 0, 20754499, 402843], 24048897, 7704025.15)
+exit: 0
+
+$ python3 -I s6.py
+cwd: /tmp/claude-1000/s/428213306903/scratchpad/code-fact-check-report-r3
+start: 2026-12-28T19:55:48-08:00
+thinking>output 0 logs with 0 assistant Counter()
+boundaries with a usage record naming the agent Counter({True: 77, False: 37}) {False: ('2026-12-02', '2026-12-24'), True: ('2026-12-15', '2026-12-26')}
+record requestIds also in agent logs 0
+agent compaction calls with usage 125 median raw 332704
+loop session compaction ['ad782943a64d7d163', 'model-calls'] ((20169, 0, 311371, 6576), 338116, 84186.1)
+loop session compaction ['ace694fac8eb4f437', 'model-calls'] ((5572, 0, 319636, 4662), 329870, 60845.600000000006)
+loop session compaction ['ad782943a64d7d163', 'model-calls'] ((3115, 0, 321348, 4920), 329383, 59849.8)
+loop session compaction [None, 'model-calls'] ((1884, 0, 320585, 5005), 327474, 58967.5)
+compacted agent agent-ad782943a64d7d163 None
+nolog True True 2 background
+nolog True True 2 background
+nolog True True 1 background
+nolog True True 2 background
+nolog True True 1 background
+nolog True True 1 background
+nolog True True 2 background
+nolog True True 2 background
+nolog True True 2 background
+nolog None None None foreground
+notifs 2075 Counter({('subagent_tokens', 'tool_uses', 'duration_ms'): 5256})
+notif ids that are agent files 2075
+with children 139 weighted/notif min,med,max 6.820077656501762 32.420057313329856 829.1723768098672 raw/notif 32.03534484866764 160.60872064569756 5952.809390454627 weighted<2x: 0
+no children 136 weighted/notif min,med,max 1.5028554253080855 2.8431024727592886 9.333469367704685 raw/notif 1.932242689681824 11.275472594630308 70.70008577722861 weighted<2x: 21
+notif figure vs last context Counter({'within1%': 277, 'other': 1})
+exit: 0
+
+$ python3 -I s7.py
+cwd: /tmp/claude-1000/s/428213306903/scratchpad/code-fact-check-report-r3
+start: 2026-12-28T19:56:13-08:00
+a271a47084ee054a6 1 calls raw 0.33M weighted 0.078M | spent 4.64M weighted (22.76M raw), 12 agents
+a6434426726ca8550 1 calls raw 0.33M weighted 0.069M | spent 30.88M+ weighted (239.09M+ raw), 15 agents; at least: 1 compaction not counted
+ac0a6ebc4e4273ab6 1 calls raw 0.34M weighted 0.078M | spent 11.47M+ weighted (63.39M+ raw), 16 agents; at least: 1 compaction not counted
+a54963c1b8615adc0 1 calls raw 0.33M weighted 0.075M | spent 10.29M+ weighted (61.57M+ raw), 10 agents; at least: 1 compaction not counted
+a9349d974d0fb0668 1 calls raw 0.33M weighted 0.075M | spent 11.25M+ weighted (69.01M+ raw), 9 agents; at least: 1 compaction not counted
+a6f77bca93b17f3cc 1 calls raw 0.34M weighted 0.075M | spent 8.89M+ weighted (46.08M+ raw), 12 agents; at least: 1 compaction not counted
+ad4af54e680e7936c 1 calls raw 0.35M weighted 0.089M | spent 10.13M+ weighted (59.25M+ raw), 12 agents; at least: 1 compaction not counted
+a188fdfa34e35603c 1 calls raw 0.35M weighted 0.094M | spent 7.38M+ weighted (38.72M+ raw), 13 agents; at least: 1 compaction not counted
+a4883a977733ea0bc 1 calls raw 0.32M weighted 0.093M | spent 8.60M+ weighted (30.20M+ raw), 14 agents; at least: 1 compaction not counted
+ac506edccbe1d5fcf 1 calls raw 0.33M weighted 0.081M | spent 7.83M+ weighted (32.01M+ raw), 14 agents; at least: 1 compaction not counted
+a6d0ad0321c3b040c 1 calls raw 0.33M weighted 0.069M | spent 9.23M+ weighted (28.55M+ raw), 17 agents; at least: 3 not marked finished, 1 compaction not counted
+a89436ec6a78779c0 1 calls raw 0.34M weighted 0.080M | spent 5.46M+ weighted (20.36M+ raw), 11 agents; at least: 1 compaction not counted
+a9c865480fb9c8f48 1 calls raw 0.34M weighted 0.108M | spent 7.51M+ weighted (20.38M+ raw), 7 agents; at least: 1 not marked finished, 1 compaction not counted
+af5a07cd7d595653f 1 calls raw 0.33M weighted 0.065M | spent 4.16M weighted (17.84M raw), 7 agents
+aa12255001d216593 2 calls raw 0.68M weighted 0.156M | spent 11.98M+ weighted (45.11M+ raw), 20 agents; at least: 1 compaction not counted
+ac9474f21c5019c97 1 calls raw 0.33M weighted 0.062M | spent 4.54M weighted (15.60M raw), 10 agents
+a816b11fb68c7cd8f 2 calls raw 0.68M weighted 0.188M | spent 11.39M+ weighted (39.92M+ raw), 17 agents; at least: 2 compactions not counted
+a1ef7b4c9dc9aeeb6 1 calls raw 0.33M weighted 0.061M | spent 7.42M+ weighted (28.42M+ raw), 10 agents; at least: 1 compaction not counted
+a1625266f5d1d395a 1 calls raw 0.33M weighted 0.083M | spent 7.52M+ weighted (22.38M+ raw), 10 agents; at least: 1 compaction not counted
+a6cbfe1d09c627bfb 1 calls raw 0.34M weighted 0.104M | spent 6.79M+ weighted (22.65M+ raw), 8 agents; at least: 1 not marked finished, 1 compaction not counted
+a53fda74d0f0ddc77 1 calls raw 0.36M weighted 0.102M | spent 8.59M+ weighted (27.77M+ raw), 15 agents; at least: 1 compaction not counted
+a4aaef39989e47600 1 calls raw 0.34M weighted 0.109M | spent 2.51M+ weighted (11.79M+ raw), 2 agents; at least: 1 not marked finished
+a9a0ab1599366fe4c 1 calls raw 0.34M weighted 0.068M | spent 8.13M+ weighted (25.81M+ raw), 10 agents; at least: 1 compaction not counted
+affc528410b299c94 1 calls raw 0.33M weighted 0.072M | spent 7.88M+ weighted (30.51M+ raw), 12 agents; at least: 1 compaction not counted
+acb4c9db7777bd244 3 calls raw 1.02M weighted 0.321M | spent 11.93M+ weighted (62.57M+ raw), 12 agents; at least: 2 compactions not counted
+ae44b092d71a45e29 3 calls raw 1.04M weighted 0.352M | ? 2 logs for agent ae44b092d71a45e29 under /home/node/.claude/projects
+a44935679617807c8 1 calls raw 0.35M weighted 0.128M | spent 18.15M+ weighted (102.62M+ raw), 18 agents; at least: 2 compactions not counted
+a95ea1e205f3eea13 2 calls raw 0.68M weighted 0.201M | ? 2 logs for agent a95ea1e205f3eea13 under /home/node/.claude/projects
+ad782943a64d7d163 2 calls raw 0.67M weighted 0.144M | spent 9.09M+ weighted (26.48M+ raw), 15 agents; at least: 1 compaction not counted
+ace694fac8eb4f437 1 calls raw 0.33M weighted 0.061M | spent 3.09M weighted (11.01M raw), 7 agents
+ac5301645f74844ac 1 calls raw 0.33M weighted 0.085M | spent 7.64M+ weighted (22.26M+ raw), 14 agents; at least: 1 compaction not counted
+a97e6b92cccdba027 2 calls raw 0.67M weighted 0.133M | spent 10.91M+ weighted (40.93M+ raw), 20 agents; at least: 1 compaction not counted
+a40aaa8af30992a84 3 calls raw 1.03M weighted 0.256M | spent 11.10M+ weighted (36.88M+ raw), 17 agents; at least: 2 compactions not counted
+ac47de99fba0922f0 1 calls raw 0.34M weighted 0.088M | spent 6.27M+ weighted (21.05M+ raw), 14 agents; at least: 1 compaction not counted
+a6d94e9cb9f102884 1 calls raw 0.33M weighted 0.080M | spent 11.32M+ weighted (40.93M+ raw), 15 agents; at least: 1 compaction not counted
+a1fc911898512db1a 1 calls raw 0.34M weighted 0.091M | spent 8.35M+ weighted (26.38M+ raw), 18 agents; at least: 1 compaction not counted
+a5127fdbac94fc109 1 calls raw 0.33M weighted 0.080M | spent 6.46M+ weighted (20.13M+ raw), 12 agents; at least: 1 compaction not counted
+a50805e8ebf7e399d 1 calls raw 0.33M weighted 0.069M | spent 5.50M+ weighted (17.94M+ raw), 12 agents; at least: 1 compaction not counted
+a5c5b032296ba60fb 1 calls raw 0.34M weighted 0.074M | spent 6.32M+ weighted (22.75M+ raw), 10 agents; at least: 1 compaction not counted
+ae3a1b2ce53ae24a4 1 calls raw 0.33M weighted 0.072M | spent 8.27M+ weighted (29.45M+ raw), 12 agents; at least: 1 compaction not counted
+a4c9f3ab8bde41218 1 calls raw 0.33M weighted 0.074M | spent 6.95M+ weighted (19.10M+ raw), 11 agents; at least: 1 not marked finished, 1 compaction not counted
+abaa36a4ee6dd8a69 1 calls raw 0.36M weighted 0.092M | spent 5.28M+ weighted (19.80M+ raw), 10 agents; at least: 1 compaction not counted
+a11d7591192e7612c 1 calls raw 0.33M weighted 0.083M | spent 9.76M+ weighted (27.24M+ raw), 13 agents; at least: 1 compaction not counted
+aff0be18645a5a8a3 2 calls raw 0.69M weighted 0.189M | spent 11.18M+ weighted (32.95M+ raw), 15 agents; at least: 2 compactions not counted
+a089ee71c4bf25128 1 calls raw 0.33M weighted 0.070M | spent 10.65M+ weighted (35.19M+ raw), 15 agents; at least: 1 compaction not counted
+a0ea8348b7fc3a7de 1 calls raw 0.33M weighted 0.073M | spent 8.76M+ weighted (33.21M+ raw), 15 agents; at least: 1 compaction not counted
+a0c0e4761b99dcc3f 1 calls raw 0.33M weighted 0.109M | spent 9.71M+ weighted (35.48M+ raw), 18 agents; at least: 1 compaction not counted
+a73a2d2ee5766c8e3 1 calls raw 0.34M weighted 0.099M | spent 8.10M+ weighted (30.69M+ raw), 11 agents; at least: 1 compaction not counted
+adbfb9e39cb6a5229 3 calls raw 1.03M weighted 0.259M | spent 11.46M+ weighted (46.52M+ raw), 19 agents; at least: 2 compactions not counted
+ad385751e85b6d7c9 1 calls raw 0.33M weighted 0.078M | spent 5.69M+ weighted (18.53M+ raw), 14 agents; at least: 1 compaction not counted
+a3a6e2073a80d6237 3 calls raw 1.03M weighted 0.261M | spent 11.49M+ weighted (39.90M+ raw), 15 agents; at least: 2 compactions not counted
+a4bf82426f6f7b729 2 calls raw 0.69M weighted 0.187M | spent 8.03M+ weighted (27.29M+ raw), 12 agents; at least: 2 compactions not counted
+af7ec92827bd46d35 2 calls raw 0.70M weighted 0.185M | spent 13.34M+ weighted (45.96M+ raw), 18 agents; at least: 2 compactions not counted
+a42ce9784ff8df559 1 calls raw 0.33M weighted 0.066M | spent 8.01M+ weighted (28.16M+ raw), 14 agents; at least: 1 compaction not counted
+a8b3b758e91f436bc 2 calls raw 0.68M weighted 0.196M | spent 12.10M+ weighted (42.67M+ raw), 16 agents; at least: 2 compactions not counted
+a6402ecc5bfd897c3 1 calls raw 0.33M weighted 0.071M | spent 11.43M+ weighted (70.17M+ raw), 8 agents; at least: 1 compaction not counted
+a9f0bcff339382cc6 1 calls raw 0.33M weighted 0.070M | spent 20.04M+ weighted (110.77M+ raw), 18 agents; at least: 1 compaction not counted
+a9d5571c53ba0c2d9 2 calls raw 0.67M weighted 0.171M | spent 20.57M+ weighted (126.22M+ raw), 22 agents; at least: 2 compactions not counted
+aa39fe5a74c6ee5d2 1 calls raw 0.33M weighted 0.075M | spent 19.85M+ weighted (135.33M+ raw), 14 agents; at least: 2 not marked finished, 1 compaction not counted
+aeb4a979a51bfb8cd 1 calls raw 0.33M weighted 0.076M | spent 8.87M+ weighted (28.82M+ raw), 21 agents; at least: 1 compaction not counted
+a91e67b30b2ccc644 1 calls raw 0.33M weighted 0.085M | spent 6.74M+ weighted (25.20M+ raw), 12 agents; at least: 1 compaction not counted
+ab195941c0935ccc3 1 calls raw 0.33M weighted 0.072M | spent 14.15M+ weighted (54.24M+ raw), 22 agents; at least: 1 compaction not counted
+a1eb921cf49281a06 1 calls raw 0.33M weighted 0.086M | spent 6.07M+ weighted (19.63M+ raw), 12 agents; at least: 1 compaction not counted
+af86357ef488d09ed 1 calls raw 0.34M weighted 0.097M | spent 7.44M+ weighted (27.36M+ raw), 17 agents; at least: 1 compaction not counted
+ac3597ad7d1a0671d 2 calls raw 0.67M weighted 0.183M | spent 11.71M+ weighted (44.92M+ raw), 11 agents; at least: 2 compactions not counted
+a99687944086a5c37 1 calls raw 0.33M weighted 0.077M | spent 7.75M+ weighted (30.19M+ raw), 13 agents; at least: 1 compaction not counted
+aac91b1f47f8d58e3 1 calls raw 0.34M weighted 0.085M | spent 7.42M+ weighted (27.43M+ raw), 17 agents; at least: 1 compaction not counted
+agents with a compaction usage record Counter({'boundary': 62, 'NO boundary': 6}) roots Counter({'plus': 61, 'plain': 4, '?': 2})
+exit: 0
+
+$ python3 -I s8.py
+cwd: /tmp/claude-1000/s/428213306903/scratchpad/code-fact-check-report-r3
+start: 2026-12-28T19:56:18-08:00
+first model-calls record 2026-12-15
+version, usage record names agent: ('2.1.334', False) 18
+version, usage record names agent: ('2.1.335', False) 1
+version, usage record names agent: ('2.1.336', False) 8
+version, usage record names agent: ('2.1.337', False) 8
+version, usage record names agent: ('2.1.347', True) 21
+version, usage record names agent: ('2.1.354', True) 9
+version, usage record names agent: ('2.1.356', True) 26
+version, usage record names agent: ('2.1.357', True) 9
+version, usage record names agent: ('2.1.358', True) 14
+exit: 0
+
+$ bash err.sh
+cwd: /tmp/claude-1000/s/428213306903/scratchpad/code-fact-check-report-r3
+start: 2026-12-28T19:56:26-08:00
+== unfinished, no log
+? no requests logged for agent a
+rc=1
+== unfinished, empty log
+? no requests logged for agent a
+rc=1
+== finished root, unfinished kid empty log
+spent 1.00M+ weighted (1.00M+ raw), 2 agents; at least: 1 not marked finished
+parts: input 1,000,000, cache write 5m 0, cache write 1h 0, cache read 0, output 0
+rc=0
+== finished root, unfinished kid no log
+spent 1.00M+ weighted (1.00M+ raw), 2 agents; at least: 1 not marked finished
+parts: input 1,000,000, cache write 5m 0, cache write 1h 0, cache read 0, output 0
+rc=0
+== finished kid no log
+? [Errno 2] No such file or directory: '/tmp/claude-1000/s/428213306903/scratchpad/code-fact-check-report-r3/cfg/projects/p/s/subagents/agent-b.jsonl'
+rc=1
+== finished kid empty log
+? no assistant messages in agent-b.jsonl
+rc=1
+== unknown key name
+? unknown token count 'SECRETKEY_tokens'
+rc=1
+== new NESTED token count
+spent 1.00M weighted (1.00M raw), 1 agent
+parts: input 1,000,000, cache write 5m 0, cache write 1h 0, cache read 0, output 0
+rc=0
+== new key not ending _tokens
+spent 1.00M weighted (1.00M raw), 1 agent
+parts: input 1,000,000, cache write 5m 0, cache write 1h 0, cache read 0, output 0
+rc=0
+== some rows of a new type with usage
+spent 1.00M weighted (1.00M raw), 1 agent
+parts: input 1,000,000, cache write 5m 0, cache write 1h 0, cache read 0, output 0
+rc=0
+== renamed compaction row
+spent 1.00M weighted (1.00M raw), 1 agent
+parts: input 1,000,000, cache write 5m 0, cache write 1h 0, cache read 0, output 0
+rc=0
+== agent whose named parent has no meta
+spent 1.00M weighted (1.00M raw), 1 agent
+parts: input 1,000,000, cache write 5m 0, cache write 1h 0, cache read 0, output 0
+rc=0
+exit: 0
+
+$ python3 -I survey.py
+cwd: /tmp/claude-1000/s/428213306903/scratchpad/code-fact-check-report-r3
+start: 2026-12-28T19:56:26-08:00
+metas 2130 logs 2120
+rglob agent logs 2120 elsewhere Counter({2: 2120})
+entries in subagents not agent-*: Counter({'dir': 14})
+metakeys Counter({'agentType': 2130, 'requestShape': 2130, 'requestNonInteractive': 2130, 'model': 2130, 'pickedEffortModel': 2130, 'description': 2129, 'toolUseId': 2129, 'spawnDepth': 2129, 'isBuiltIn': 2128, 'finished': 2081, 'parentAgentId': 1828, 'launchedOnNamedModel': 1274, 'modelNotNamed': 290, 'launchedWithDefaults': 282, 'skillDenies': 24, 'stoppedByUser': 18, 'sweptByStop': 18, 'worktreeCleanlyRemoved': 2})
+finished Counter({'True': 2081, 'None': 49})
+depth Counter({'2': 1828, '1': 301, 'None': 1})
+(nested,hasparent,parentfile) Counter({(True, True, True): 1828, (False, False, False): 302})
+dup ids ['agent-a279ffdfaa42def74.meta.json', 'agent-a61400afdffcffa07.meta.json', 'agent-a6a98843a29225aae.meta.json', 'agent-a7a9bb19439cd105c.meta.json', 'agent-a862553681879ffba.meta.json']
+fin/log/stopped Counter({('True', 'log', 'None'): 2081, ('None', 'log', 'None'): 30, ('None', 'nolog', 'True'): 9, ('None', 'log', 'True'): 9, ('None', 'nolog', 'None'): 1})
+stray logs 0
+usage keys Counter({'input_tokens': 114380, 'cache_creation_input_tokens': 114380, 'cache_read_input_tokens': 114380, 'output_tokens': 114380, 'service_tier': 114380, 'cache_creation': 114380, 'inference_geo': 114380, 'speed': 114380, 'output_tokens_details': 114375, 'server_tool_use': 114375, 'iterations': 114375, 'fallback_credit': 114375})
+nested keys Counter({'cache_creation.ephemeral_1h_input_tokens': 114380, 'cache_creation.ephemeral_5m_input_tokens': 114380, 'server_tool_use.web_search_requests': 114375, 'server_tool_use.web_fetch_requests': 114375, 'output_tokens_details.thinking_tokens': 114372})
+iterations Counter({"'list'message": 114368, "'NoneType'": 8, "'list'": 4})
+iter sum mismatch Counter({(1, ()): 114368, (0, ()): 4})
+models Counter({'claude-opus-5-5': 81894, 'claude-opus-5-6': 30493, 'claude-fable-5-2': 1901, 'claude-haiku-5-5': 50, 'claude-sonnet-5-5': 39, '<synthetic>': 3})
+row types Counter({'assistant': 114380, 'user': 80241, 'api-request': 59305, 'attachment': 42794, 'api-request-blob': 25583, 'data-flow-records': 2388, 'api-request-shape': 2336, 'system': 114})
+system subtypes Counter({'compact_boundary': 114})
+badlines 0 compact_boundary 114 isCompactSummary 114 Counter({('cumulativeDroppedTokens', 'durationMs', 'postTokens', 'preCompactNoAgentMessagedLast', 'preCompactOrganizations', 'preCompactOrganizationsCoverStart', 'preTokens', 'precomputed', 'preservedMessages', 'preservedSegment', 'trigger'): 61, ('cumulativeDroppedTokens', 'durationMs', 'postTokens', 'preCompactOrganizations', 'preCompactOrganizationsCoverStart', 'preTokens', 'precomputed', 'preservedMessages', 'preservedSegment', 'trigger'): 34, ('cumulativeDroppedTokens', 'durationMs', 'postTokens', 'preCompactDiscoveredTools', 'preCompactNoAgentMessagedLast', 'preCompactOrganizations', 'preCompactOrganizationsCoverStart', 'preTokens', 'precomputed', 'preservedMessages', 'preservedSegment', 'trigger'): 12, ('cumulativeDroppedTokens', 'durationMs', 'postTokens', 'preCompactDiscoveredTools', 'preCompactOrganizations', 'preCompactOrganizationsCoverStart', 'preTokens', 'precomputed', 'preservedMessages', 'preservedSegment', 'trigger'): 6, ('cumulativeDroppedTokens', 'durationMs', 'postTokens', 'preCompactOrganizations', 'preCompactOrganizationsCoverStart', 'preTokens', 'preservedMessages', 'preservedSegment', 'trigger'): 1})
+multi-line msgs 40491 distinct usage variants Counter({1: 59206, 'blocks>1 per line': 0})
+final stop Counter({"'tool_use'": 58981, "'end_turn'": 218, 'None': 4, "'stop_sequence'": 3}) nullstop low output? Counter({True: 3, False: 1})
+ids in >1 log 577 cross-session 577
+exit: 0
+
+$ python3 -I runall.py
+cwd: /tmp/claude-1000/s/428213306903/scratchpad/code-fact-check-report-r3
+start: 2026-12-28T19:56:35-08:00
+301
+193 (0, 'spent', False)
+96 (0, 'spent+', False)
+2 (1, '? # logs for agent ac#bf#afa# ', False)
+2 (1, '? # logs for agent adc#fac#ad# ', False)
+2 (1, '? # logs for agent a#ecd#eb#a#efb ', False)
+2 (1, '? # logs for agent ae#b#d#a#e# ', False)
+2 (1, '? # logs for agent a#ea#e#f#eea# ', False)
+2 (1, '? # logs for agent a#c#e#a#c#bad ', False)
+exit: 0
+
+$ python3 -I s2.py
+cwd: /tmp/claude-1000/s/428213306903/scratchpad/code-fact-check-report-r3
+start: 2026-12-28T19:56:40-08:00
+ids in >1 log of SAME folder 0
+agents in >1 session 7
+exit: 0
+
+$ bats test/scripts/loop-spend.bats
+cwd: /workspace/.worktrees/wt-loop-spend-count
+start: 2026-12-28T19:56:49-08:00
+1..5
+ok 1 adds up the agent and every agent below it, each message once, other agents left out, no message text
+ok 2 an unfinished agent, one stopped before it wrote a log, and a compaction each make the total 'at least'
+ok 3 missing or unplaceable logs print ?
+ok 4 a changed log shape prints ?
+ok 5 bad arguments, a wildcard or a path included, exit 2
+exit: 0
+
+$ bats -f starts no build loop before test/scripts/build-loop-orchestrator.bats
+cwd: /workspace/.worktrees/wt-loop-spend-count
+start: 2026-12-28T19:56:50-08:00
+1..1
+ok 1 SKILL.md starts no build loop before the owner's go on its brief, logs what each loop spent, runs loops on opus and brainstorms only when asked; the gate reads the entry's options as keep, drop and done and takes the edits, a hold included (Q-493 [1])
+exit: 0
+
+=== recount.py
+import json,sys,datetime as D,collections as C
+from pathlib import Path
+P=Path.home()/'.claude/projects'
+def tally(files):
+    best={}
+    for f in files:
+        for line in open(f):
+            r=json.loads(line)
+            if r.get('type')!='assistant':continue
+            u=r['message']['usage'];c=u['cache_creation']
+            v=(u['input_tokens'],c['ephemeral_5m_input_tokens'],c['ephemeral_1h_input_tokens'],u['cache_read_input_tokens'],u['output_tokens'])
+            o=best.get(r['message']['id'],v);best[r['message']['id']]=tuple(max(a,b) for a,b in zip(o,v))
+    t=[sum(x) for x in zip(*best.values())]
+    return t,sum(t),t[0]+1.25*t[1]+2*t[2]+.1*t[3]+5*t[4]
+root='ad782943a64d7d163'
+F=next(P.glob(f'*/*/subagents/agent-{root}.jsonl')).parent
+par={p.name[6:-10]:json.loads(p.read_text()).get('parentAgentId') for p in F.glob('*.meta.json')}
+def under(a):
+    while a:
+        if a==root:return True
+        a=par.get(a)
+A=[a for a in par if under(a)];print(root,len(A),tally([F/f'agent-{a}.jsonl' for a in A if (F/f'agent-{a}.jsonl').exists()]))
+F=next((P/'-workspace').glob('6b0f3725*/subagents'));L=[]
+for p in F.glob('*.meta.json'):
+    d=json.loads(p.read_text())
+    if d.get('spawnDepth')!=1:continue
+    f=F/(p.name[:-10]+'.jsonl')
+    ts=next((json.loads(x).get('timestamp') for x in open(f) if '"timestamp"' in x),None)
+    loc=D.datetime.fromisoformat(ts.replace('Z','+00:00')).astimezone()
+    L.append((loc,f,d.get('finished'),d.get('agentType')))
+L.sort();cut=D.datetime(2026,12,28,19).astimezone()
+print([x[0].strftime('%m-%d %H:%M') for x in L])
+K=[x[1] for x in L if x[0]<cut];print(len(K),tally(K))
+if len(K)!=16:
+  print(L and [(x[0].strftime('%H:%M'),tally([x[1]])[2]) for x in L])
+
+=== s6.py
+import json,re,collections as C,statistics as S
+from pathlib import Path
+P=Path.home()/'.claude/projects'
+W=lambda u:(u['input_tokens'],u['cache_creation_input_tokens'],u['cache_read_input_tokens'],u['output_tokens'])
+wt=lambda t:t[0]+1.25*t[1]+.1*t[2]+5*t[3]
+# 1 compaction records
+comp=C.defaultdict(list);logreq=set();cov=C.Counter();ver=C.Counter();dates=C.defaultdict(list)
+for f in P.glob('*/*/subagents/model-calls/*'):
+    sent=None
+    for line in open(f):
+        o=json.loads(line)
+        if o['type']!='attachment':continue
+        a=o['attachment']
+        if 'sent' in a: sent=[r.get('agentId') for r in a['sent']['from']['runs']]
+        else: comp[f.parent.parent].append((sent,a['came'].get('requestId'),a['came'].get('usage')))
+ids=set();thinkbad=0;zero=C.Counter()
+for l in P.glob('*/*/subagents/agent-*.jsonl'):
+    d=json.loads(l.with_name(l.name[:-6]+'.meta.json').read_text());n=0;cb=0
+    for line in open(l):
+        r=json.loads(line)
+        if r['type']=='assistant':
+            n+=1;ids.add(r.get('requestId'));u=r['message']['usage'];t=(u.get('output_tokens_details') or {}).get('thinking_tokens') or 0
+            thinkbad+=t>u['output_tokens']
+        if r['type']=='system':
+            cb+=1;a=l.stem[6:];has=any(s and a in s and u for s,_,u in comp.get(l.parent,[]));cov[has]+=1;dates[has].append(r['timestamp'][:10])
+    if n==0: zero[(d.get('finished'),d.get('stoppedByUser'))]+=1
+print('thinking>output',thinkbad,'logs with 0 assistant',zero)
+print('boundaries with a usage record naming the agent',cov,{k:(min(v),max(v)) for k,v in dates.items()})
+print('record requestIds also in agent logs',sum(q in ids for v in comp.values() for _,q,_ in v))
+raw=[sum(W(u)) for v in comp.values() for s,_,u in v if u and s and any(s)]
+print('agent compaction calls with usage',len(raw),'median raw',S.median(raw))
+root='ad782943a64d7d163';F=next(P.glob(f'*/*/subagents/agent-{root}.jsonl')).parent
+for s,q,u in comp.get(F,[]): print('loop session compaction', s,u and (W(u),sum(W(u)),wt(W(u))))
+for m in F.glob('*.meta.json'):
+    if any(json.loads(x).get('subtype')=='compact_boundary' for x in open(F/(m.name[:-10]+'.jsonl'))) : print('compacted agent',m.name[:-10],json.loads(m.read_text()).get('parentAgentId'))
+# 2 no-log agents
+for m in P.glob('*/*/subagents/agent-*.meta.json'):
+    if not m.with_name(m.name[:-10]+'.jsonl').exists(): d=json.loads(m.read_text());print('nolog',d.get('stoppedByUser'),d.get('sweptByStop'),d.get('spawnDepth'),d.get('requestShape'))
+# 3 notifications
+import subprocess
+note={};shape=C.Counter()
+for f in P.glob('*/*.jsonl'):
+    for line in open(f,errors='replace'):
+        if '<task-notification>' not in line: continue
+        for b in re.findall(r'<task-notification>.*?</task-notification>',line):
+            i=re.search(r'<task-id>(a[0-9a-f]{16})</task-id>',b)
+            u=re.search(r'<usage>(.*?)</usage>',b)
+            if i and u:
+                note[i[1]]={k:int(v) for k,v in re.findall(r'<(\w+)>(\d+)</\1>',u[1])};shape[tuple(note[i[1]])]+=1
+print('notifs',len(note),shape)
+M={}
+for m in P.glob('*/*/subagents/agent-*.meta.json'): M.setdefault(m.name[6:-10],m)
+print('notif ids that are agent files',sum(k in M for k in note))
+rr=[];rw=[];last=C.Counter();nk=C.Counter()
+for k,v in note.items():
+    if k not in M: continue
+    d=json.loads(M[k].read_text())
+    if d.get('spawnDepth')!=1: continue
+    t=next((v[x] for x in v if 'token' in x),None)
+    lg=M[k].with_name(f'agent-{k}.jsonl')
+    if t is None or not lg.exists(): continue
+    lu=None
+    for line in open(lg):
+        r=json.loads(line)
+        if r['type']=='assistant' and r['message']['model']!='<synthetic>': lu=r['message']['usage']
+    last['within1%' if lu and abs(sum(W(lu))-t)<=.01*t else 'other']+=1
+    kids=any(json.loads(p.read_text()).get('parentAgentId')==k for p in M[k].parent.glob('*.meta.json'))
+    p=subprocess.run(['/workspace/.worktrees/wt-loop-spend-count/scripts/loop-spend.py',k],capture_output=True,text=True)
+    g=re.search(r'([\d.]+)M\+? weighted \(([\d.]+)M',p.stdout)
+    if g and t: (rr if kids else rw).append((float(g[1])*1e6/t,float(g[2])*1e6/t))
+for n,x in(('with children',rr),('no children',rw)):
+    if x: w=sorted(a for a,_ in x);r=sorted(b for _,b in x);print(n,len(x),'weighted/notif min,med,max',w[0],S.median(w),w[-1],'raw/notif',r[0],S.median(r),r[-1], 'weighted<2x:',sum(a<2 for a in w))
+print('notif figure vs last context',last)
+
+=== s7.py
+import json,subprocess,collections as C
+from pathlib import Path
+P=Path.home()/'.claude/projects'
+S='/workspace/.worktrees/wt-loop-spend-count/scripts/loop-spend.py'
+silent=C.Counter();un=C.Counter();ratio=[]
+for f in sorted(P.glob('*/*/subagents/model-calls/*')):
+    F=f.parent.parent;par={};fin={}
+    for p in F.glob('*.meta.json'):
+        d=json.loads(p.read_text());par[p.name[6:-10]]=d.get('parentAgentId');fin[p.name[6:-10]]=d.get('finished')
+    calls=C.defaultdict(list);sent=None
+    for line in open(f):
+        o=json.loads(line)
+        if o['type']!='attachment':continue
+        a=o['attachment']
+        if 'sent' in a: sent=next((r.get('agentId') for r in a['sent']['from']['runs'] if r.get('agentId') in par),None)
+        elif sent and a['came'].get('usage'):
+            u=a['came']['usage'];calls[sent].append((u['input_tokens']+u['cache_creation_input_tokens']+u['cache_read_input_tokens']+u['output_tokens'],u['input_tokens']+1.25*u['cache_creation_input_tokens']+.1*u['cache_read_input_tokens']+5*u['output_tokens']))
+    b={a:sum('"compact_boundary"' in x and json.loads(x).get('subtype')=='compact_boundary' for x in open(F/f'agent-{a}.jsonl')) for a in calls}
+    for a in calls: silent[('boundary' if b[a] else 'NO boundary')]+=1
+    roots=C.defaultdict(lambda:[0,0,0])
+    for a,v in calls.items():
+        r=a
+        while par.get(r): r=par[r]
+        roots[r][0]+=len(v);roots[r][1]+=sum(x[0] for x in v);roots[r][2]+=sum(x[1] for x in v)
+    for r,v in roots.items():
+        o=subprocess.run([S,r],capture_output=True,text=True).stdout.split('\n')[0]
+        kind='plain' if o.startswith('spent') and '+' not in o else 'plus' if o.startswith('spent') else '?'
+        un[kind]+=1;print(r,v[0],'calls raw %.2fM weighted %.3fM'%(v[1]/1e6,v[2]/1e6),'|',o)
+print('agents with a compaction usage record',silent,'roots',un)
+
+=== s8.py
+import json,collections as C
+from pathlib import Path
+P=Path.home()/'.claude/projects';c=C.Counter();first=None
+for F in P.glob('*/*/subagents'):
+    named=set()
+    for f in F.glob('model-calls/*'):
+        for line in open(f):
+            o=json.loads(line)
+            if o['type']=='attachment' and 'sent' in o['attachment']:
+                first=min(first or o['timestamp'],o['timestamp']);named|={r.get('agentId') for r in o['attachment']['sent']['from']['runs']}
+    for l in F.glob('*.jsonl'):
+        for x in open(l):
+            r=json.loads(x)
+            if r.get('subtype')=='compact_boundary': c[(r['version'],l.stem[6:] in named)]+=1
+print('first model-calls record',first[:10]);[print('version, usage record names agent:',k,v) for k,v in sorted(c.items())]
+
+=== survey.py
+import json,glob,os,collections as C
+from pathlib import Path
+P=Path.home()/'.claude/projects'
+metas=sorted(P.glob('*/*/subagents/agent-*.meta.json')); logs=sorted(P.glob('*/*/subagents/agent-*.jsonl'))
+print('metas',len(metas),'logs',len(logs))
+allj=[p for p in P.rglob('agent-*.jsonl')]; print('rglob agent logs',len(allj),'elsewhere',C.Counter(str(p.parent.relative_to(P)).count('/') for p in allj))
+print('entries in subagents not agent-*:',C.Counter(('dir' if p.is_dir() else p.suffix) for p in P.glob('*/*/subagents/*') if not p.name.startswith('agent-')))
+keys=C.Counter();fin=C.Counter();dep=C.Counter();nest=C.Counter();ty=C.Counter()
+M={}
+for m in metas:
+    d=json.loads(m.read_text());M[m]=d
+    keys.update(list(d)); fin[repr(d.get('finished'))]+=1; dep[repr(d.get('spawnDepth'))]+=1
+    dd=d.get('spawnDepth')
+    nest[(isinstance(dd,int) and dd>1, 'parentAgentId' in d, 'parentAgentId' in d and (m.parent/f"agent-{d['parentAgentId']}.meta.json").exists())]+=1
+print('metakeys',keys);print('finished',fin);print('depth',dep);print('(nested,hasparent,parentfile)',nest)
+ids=C.Counter(m.name for m in metas);print('dup ids',[k for k,v in ids.items() if v>1][:5])
+haslog=C.Counter()
+for m,d in M.items():
+    l=m.with_name(m.name[:-10]+'.jsonl'); 
+    sz=l.stat().st_size if l.exists() else None
+    haslog[(repr(d.get('finished')),'nolog' if sz is None else 'empty' if sz==0 else 'log',repr(d.get('stoppedByUser')))]+=1
+print('fin/log/stopped',haslog)
+print('stray logs',sum(not l.with_name(l.name[:-6]+'.meta.json').exists() for l in logs))
+uk=C.Counter();it=C.Counter();nested=C.Counter();models=C.Counter();sr=C.Counter();sub=C.Counter();rowt=C.Counter();diff=0;multi=0;var=C.Counter();cc=C.Counter()
+bad=0;summ=0;cb=0;meta_after=C.Counter();itmis=C.Counter();shared=C.defaultdict(set)
+finalstop=C.Counter();maxnotlast=0;lowout=C.Counter()
+for l in logs:
+    by=C.OrderedDict();prev=None
+    for line in open(l,encoding='utf-8'):
+        try:r=json.loads(line)
+        except ValueError: bad+=1;continue
+        rowt[r.get('type')]+=1
+        if r.get('type')=='system': sub[r.get('subtype')]+=1; 
+        if r.get('subtype')=='compact_boundary':
+            cb+=1; meta_after[tuple(sorted(r.get('compactMetadata',{}) ))]+=1
+        if r.get('isCompactSummary'): summ+=1
+        if r.get('type')!='assistant': continue
+        m=r['message'];u=m.get('usage');models[m.get('model')]+=1
+        if not isinstance(u,dict): uk['NOUSAGE']+=1;continue
+        uk.update(list(u))
+        for k,v in u.items():
+            if isinstance(v,dict):
+                for a in v: nested[f'{k}.{a}']+=1
+        its=u.get('iterations'); it[repr(type(its).__name__)+(','.join(str(s.get('type')) for s in its) if isinstance(its,list) else '')]+=1
+        if isinstance(its,list):
+            t=C.Counter()
+            for s in its:
+                for k in('input_tokens','cache_creation_input_tokens','cache_read_input_tokens','output_tokens'): t[k]+=s.get(k,0) or 0
+            itmis[(len(its),tuple(k for k in t if t[k]!=u.get(k)))]+=1
+        by.setdefault(m.get('id'),[]).append((m.get('stop_reason'),u.get('output_tokens'),len(m.get('content') or []),(u.get('input_tokens'),u.get('cache_read_input_tokens'))))
+        shared[m.get('id')].add(l)
+    for i,v in by.items():
+        multi+=len(v)>1; var[len(set((x[1],x[3]) for x in v))]+=1
+        finalstop[repr(v[-1][0])]+=1
+        if all(x[0] is None for x in v): lowout[max(x[1] or 0 for x in v)<=10]+=1
+        var['blocks>1 per line']+=any(x[2]>1 for x in v)
+print('usage keys',uk);print('nested keys',nested);print('iterations',it);print('iter sum mismatch',itmis)
+print('models',models);print('row types',rowt);print('system subtypes',sub);print('badlines',bad,'compact_boundary',cb,'isCompactSummary',summ,meta_after)
+print('multi-line msgs',multi,'distinct usage variants',var);print('final stop',finalstop,'nullstop low output?',lowout)
+print('ids in >1 log',sum(len(s)>1 for s in shared.values()),'cross-session',sum(len({x.parent for x in s})>1 for s in shared.values()))
+
+=== runall.py
+import subprocess,json,collections as C,re,sys
+from pathlib import Path
+sys.dont_write_bytecode=True
+P=Path.home()/'.claude/projects';out=C.Counter();S='/workspace/.worktrees/wt-loop-spend-count/scripts/loop-spend.py'
+roots=[m for m in P.glob('*/*/subagents/agent-*.meta.json') if json.loads(m.read_text()).get('spawnDepth')==1]
+import concurrent.futures as F
+def go(m):
+    a=m.name[6:-10];r=subprocess.run([S,a],capture_output=True,text=True,timeout=60)
+    o=r.stdout.split('\n')[0]
+    return r.returncode,re.sub(r'a[0-9a-f]{16}','ID',re.sub(r'\d+(\.\d+)?','#',re.sub(r'under .*','',o))) if not o.startswith('spent') else ('spent+' if '+' in o else 'spent'),bool(r.stderr)
+with F.ThreadPoolExecutor(4) as x:
+    for k in x.map(go,roots): out[k]+=1
+print(len(roots));[print(v,k) for k,v in out.most_common()]
+
+=== s2.py
+import json,collections as C
+from pathlib import Path
+P=Path.home()/'.claude/projects'
+logs=sorted(P.glob('*/*/subagents/agent-*.jsonl'))
+def shape(o,d=0):
+    if isinstance(o,dict): return {k:shape(v,d+1) if d<2 else type(v).__name__ for k,v in o.items()}
+    if isinstance(o,list): return ['list',shape(o[0],d+1) if o and d<2 else '']
+    return type(o).__name__
+seen={};keyc=C.defaultdict(C.Counter);tok=C.defaultdict(C.Counter)
+def walk(o,p,out):
+    if isinstance(o,dict):
+        for k,v in o.items():
+            if 'token' in k.lower() or k=='usage': out.add(p+'.'+k)
+            if k not in('content','message','input') : walk(v,p+'.'+k,out)
+    elif isinstance(o,list):
+        for v in o[:3]: walk(v,p+'[]',out)
+withinfolder=C.defaultdict(C.Counter);agents=C.defaultdict(set)
+for l in logs:
+    agents[l.stem].add(l.parent)
+    for line in open(l,encoding='utf-8'):
+        r=json.loads(line);t=r.get('type')
+        if t=='assistant': withinfolder[(l.parent,r['message'].get('id'))][l.name]+=1
+        if t in('api-request','api-request-blob','data-flow-records','api-request-shape','system'):
+            keyc[t].update(list(r)); s=set();walk(r,'',s);tok[t].update(s)
+            seen.setdefault(t,shape(r))
+for t in seen: print(t,json.dumps(seen[t])[:1800]);print('  keys',dict(keyc[t]));print('  tokenpaths',dict(tok[t]))
+sh=[(k,v) for k,v in withinfolder.items() if len(v)>1]
+print('ids in >1 log of SAME folder',len(sh))
+print('agents in >1 session',sum(len(v)>1 for v in agents.values()))
+=== err.sh
+W=/workspace/.worktrees/wt-loop-spend-count
+export CLAUDE_CONFIG_DIR=$PWD/cfg; D=$CLAUDE_CONFIG_DIR/projects/p/s/subagents; rm -rf cfg; mkdir -p $D
+L='{"type":"assistant","message":{"id":"m1","usage":{"input_tokens":1000000,"cache_creation_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"cache_read_input_tokens":0,"output_tokens":0}}}'
+r(){ echo "== $1"; timeout 10 $W/scripts/loop-spend.py a; echo "rc=$?"; }
+echo '{"spawnDepth":1}' > $D/agent-a.meta.json; r "unfinished, no log"
+: > $D/agent-a.jsonl; r "unfinished, empty log"
+echo '{"spawnDepth":2,"parentAgentId":"a"}' > $D/agent-b.meta.json; : > $D/agent-b.jsonl
+echo '{"spawnDepth":1,"finished":true}' > $D/agent-a.meta.json; echo "$L" > $D/agent-a.jsonl; r "finished root, unfinished kid empty log"
+rm $D/agent-b.jsonl; r "finished root, unfinished kid no log"
+echo '{"spawnDepth":2,"parentAgentId":"a","finished":true}' > $D/agent-b.meta.json; r "finished kid no log"
+: > $D/agent-b.jsonl; r "finished kid empty log"
+rm $D/agent-b.*; 
+echo "${L/\"output_tokens\":0/\"output_tokens\":0,\"SECRETKEY_tokens\":1}" > $D/agent-a.jsonl; r "unknown key name"
+echo "${L/\"output_tokens\":0/\"output_tokens\":0,\"output_tokens_details\":{\"new_billed_tokens\":9}}" > $D/agent-a.jsonl; r "new NESTED token count"
+echo "${L/\"output_tokens\":0/\"output_tokens\":0,\"extra_usage\":9}" > $D/agent-a.jsonl; r "new key not ending _tokens"
+{ echo "$L"; echo '{"type":"model","message":{"usage":{"input_tokens":5000000}}}'; } > $D/agent-a.jsonl; r "some rows of a new type with usage"
+{ echo "$L"; echo '{"type":"system","subtype":"compacted"}'; } > $D/agent-a.jsonl; r "renamed compaction row"
+echo '{"spawnDepth":2,"parentAgentId":"gone","finished":true}' > $D/agent-c.meta.json; echo "$L" > $D/agent-c.jsonl;echo "$L" > $D/agent-a.jsonl; r "agent whose named parent has no meta"
