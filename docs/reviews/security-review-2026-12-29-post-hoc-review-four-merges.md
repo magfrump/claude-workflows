@@ -1,226 +1,166 @@
-Commit: 3b713f7e
+Commit: 159378f9
 
-# Security Review: report on the unread commits of four merges (pass 2)
+# Security Review: report on the unread commits of four merges (pass 3)
 
-**Scope:** `git diff main...HEAD`: the new report's proposed words, its first line and its "For the dev cycle" section, plus the rubric
+**Scope:** the report `docs/working/research-2026-12-29-post-hoc-review-four-merges.md` whole, weighted to `git diff 3b713f7e..159378f9`
 **Date:** 2026-12-29
-**Based on:** pass 1's records on this branch; no fact-check of this pass was available
-**Threat model:** S1 and H1 from `docs/constraints.md`
+**Based on:** pass 2's `sec2.md`; no fact-check of this pass was given to me
+**Threat model:** S1 in `docs/constraints.md` (honest slips; no restriction may stop all self-merges)
 
-Commit: 3b713f7e
+Commit: 159378f9
 
-**Result:** four Medium and three Low findings, all fixable by changing words in the report. F1 and F2 are real and correctly rated Medium. But F1's proposed sentence is too wide in one direction and too narrow in the other, and the first line's advice does not protect the owner in the main F1 case. No private text is disclosed.
+> ⚠️ **No code fact-check report provided.** Claims below rest on my own reading and probe.
 
-**Probe:** `/tmp/claude-1000/s/518660937503/scratchpad/2026-12-29-post-hoc-review-four-merges/sec2/zz.bats`, which runs `--check-answer` on throwaway repos. "SKILL" below is `skills/dev-cycle/SKILL.md`; "report" is `docs/working/research-2026-12-29-post-hoc-review-four-merges.md`.
+**Result:** two Medium and two Low findings, each fixed by a few words. None needs a redesign. Of pass 2's seven findings, 4, 6 and 7 are closed. Findings 1, 2, 3 and 5 are closed for the case they named, but the new words for 1, 2 and 5 leave a gap. No rule in the new words would hold all self-merges. The first line is safe for a [2] once the file change is committed. It is not safe for a [3].
 
-### Trust Boundary Map
+**Probe:** `/tmp/claude-1000/s/518660937503/scratchpad/2026-12-29-post-hoc-review-four-merges/sec3/p.bats` runs `--check-answer` on throwaway repos with 14 answer histories. It passed and has ended. "SKILL" is `skills/dev-cycle/SKILL.md`; "report" is the report above.
 
-```
-B1: [owner's answer, session or file]  → [--check-answer + step 7 text]    → [go, hold or drop]
-B2: [open brief + owner's answer]      → [step 10's go rule]               → [next run starts]
-B3: [ready branch + owner's answer]    → [F1's proposed check] (new)       → [main]
-B4: [review loop's own records]        → [`Loop closed at`, text-only test] → [how much review a branch gets]
-B5: [private session logs]             → [report and review records]       → [committed text]
-```
+## Trust Boundary Map
 
 ```
-S1: answer in session      request-time     trusted for go/hold/drop
-S2: answers file on main   runtime-mutable  trusted for go/hold/drop; may be prose, malformed or in conflict with S1
-S3: `Applied:` go item     runtime-mutable  stale copy of S1/S2; UNTRUSTED for start and merge
-S4: rubric marker lines    runtime-mutable  UNTRUSTED for reducing review
-S5: session logs           runtime-mutable  private; trusted for counts only
+B1: [owner's answer, session or file] → [--check-answer + reading the lines] → [go, hold, drop]
+B2: [go question + open brief]        → [F2's step 10 rule] (moved)          → [next run]
+B3: [ready branch + go question]      → [F1's check] (new)                   → [main]
+B4: [merge entry's [1]]               → [F1's same check] (new)              → [main]
 ```
 
-The proposals make `--check-answer` decide merges as well as starts. Its `skip` was built to mean "cannot tell". It covers far more than two owner answers that disagree.
+```
+S1: answer given in session     request-time     trusted for go/hold/drop; gone when the session ends
+S2: answer recorded in entry    runtime-mutable  trusted; the lasting copy of S1
+S3: answers-file line on main   runtime-mutable  trusted, but may be malformed, stale or uncommitted
+S4: --check-answer's `skip`     derived          UNTRUSTED as "no objection": it can hide a [2]
+```
 
-### Findings
+F1 now lets some `skip` results merge. That is right for S1, but a `skip` about an unreadable file says nothing of what the entry itself holds.
 
-#### 1. The first line's advice, and the interim rule, still let a dropped branch merge
+## Findings
+
+#### 1. A recorded [2] still merges when an answers file can't be read
 
 **Severity:** Medium
-**Location:** report `:1` and `:220`
-**Boundary:** B3, B2
+**Location:** report `:50` and `:229`
+**Boundary:** B3
+**Move:** #3 (error path)
+**Confidence:** High on the reading (executed); Low on how often it happens
+**Legibility-target:** for-author
+**Evidence:**
+- report `:50`: "Any other `skip` (a file that can't be read, a [1] against a [3]) is quoted there and does not hold the merge."
+- probe, entry recorded [2], file with an unclosed fence: `skip Q-130: an answers file on or after its Opened: date cannot be read: the code fence opened at line 2 of docs/human-author/answers-2026-10-02.txt is never closed, so the file is not read`
+
+The `skip` does not name the `drop`, although the entry reads [2]. A NUL byte gives the same result. The skip also stops step 7 from closing the brief. A later session did not hear the [2], so it could read "given in session" as not met and merge. The same happens when the unreadable file itself holds `Q-130: [2]`: that is an option, not "words", and the last sentence says such a file does not hold the merge. The interim rule has the same gap. This does not reopen the settled point: only the brief with the [2] would be held.
+
+**Recommendation:**
+- At `:50`, replace "on a [2] given in session, on a `skip` that names a `drop`, or when a line's words say to stop or not to merge" with "on a [2] given in session or recorded in the entry, on a `skip` that names a `drop`, or when a line for its ID reads [2] or says to stop or not to merge, even in a file the check can't read".
+- At `:229`, replace "a [2] in session" with "a [2] in session or recorded in the entry", and "words that say stop" with "a line that reads [2] or says stop".
+
+#### 2. The first line no longer says to give a [3] in session, or to commit the file change
+
+**Severity:** Medium
+**Location:** report `:1`
+**Boundary:** B1, B2
 **Move:** #4 (check and use)
 **Confidence:** High
 **Legibility-target:** for-author
 **Evidence:**
-- report `:1`: "until F1 and F2 are fixed, give a [2] or [3] in session and also change any answers-file line that says otherwise."
-- report `:46`: "In a scratch copy, an entry reading [2] printed `drop`, and `--merge` then merged the branch [observed]."
-- report `:220`: "Until it lands, treat a `skip` on a go question as "start nothing, merge nothing"."
+- report `:1`: "and change any answers-file line that says otherwise. A [3] stops only later runs."
+- report `:58`: "once a go is recorded, a [2] or [3] written only in an answers file reads as `skip`, not `drop` or `done` [observed]."
+- report `:59`: "With a plain go and one run made, `--prompt` dispatched run 2 while the check read `drop` or `skip`"
+- SKILL `:1130-1131`: "an answer in a working tree is" / "not seen until it lands, D8"
 
-An owner who follows line 1 exactly gets a clean `drop`. The report itself shows that a ready branch still merges on `drop`, because step 7 merges before it reads answers. The next run can also start in the same iteration: step 9 lands the [2], the brief closes only next iteration, and step 10 does not reread the answer. The interim rule names only `skip`, so it misses both. Pass 1's security review said this in its Escalate line ("Even then, a branch that is already ready can merge"), and the report's first line dropped it.
+- **The [3]:** pass 2's text said "give a [2] or [3] in session". Now only the [2] has that instruction, and the [3] is said to stop later runs. An owner who writes the [3] in a file gets a `skip`, and today's step 10 may start the next run.
+- **The file change:** an edit that is not committed is not read, so the check still sees the old [1] and the brief stays open.
+
+**Recommendation:** End line 1 with: "Until that is fixed, give a [2] or [3] in session, and change and commit any answers-file line that says otherwise. With a [2], say in the same message that the finished branch must not be merged and no new run started. A [3] stops only later runs."
+
+#### 3. The check before `--merge --approved` can block a merge the owner has just approved
+
+**Severity:** Low
+**Location:** report `:52`
+**Boundary:** B4
+**Move:** #5
+**Confidence:** Medium (read from the text; not run)
+**Legibility-target:** for-author
+**Evidence:**
+- report `:52`: "the same check comes before `--merge --approved`"
+- SKILL `:1275-1276`: "an answer of theirs that" / "asks to see the unit before it lands is one"
+
+An owner may answer the go question with "[1], but do not merge before I have seen it". The cycle then files a merge entry, as it should, and the owner answers [1]. The new check still finds the old words "do not merge" and holds the branch. It fails on the cautious side and affects one branch at a time. But it overrides a newer yes with an older no, and the owner must edit an old line to get out.
+
+**Recommendation:** At `:52` write: "the same check comes before `--merge --approved`, but only a no given after the merge entry was filed holds the merge: its [1] answers any earlier one."
+
+#### 4. The rule for older questions is missing from the merge check, and an old [3] can outlast a newer [1]
+
+**Severity:** Low
+**Location:** report `:117`, with `:50`
+**Boundary:** B2, B3
+**Move:** #5
+**Confidence:** Medium (read from the text)
+**Legibility-target:** for-author
+**Evidence:**
+- report `:117`: "Run `--check-answer` on the older entries too. When one reads `drop` or `done`, or a `skip` that names either, start nothing, and on a `drop` merge nothing; ask for the answer on the newest."
+- report `:50`: "First run `--check-answer` on the brief's newest `approve-STEM` or `reapprove-` entry"
+
+- **Order:** the row sits in step 7's answers part, which runs after the merges. F1's bullet reads only the newest entry, so a [2] in a file on the older question can still come too late. This is F1's own fault again.
+- **No way out:** the owner writes [3] on the old question, is asked to answer the newest, and later gives [1] there. The old line still reads as a hold, so nothing starts, and nothing tells the owner to change that line.
+
+It is Low because it needs a second ask and an answer on the wrong ID.
 
 **Recommendation:**
-- End line 1 with: "until F1 and F2 are fixed, give a [2] in session, say in the same message "do not merge or start STEM", and change and commit any answers-file line that says otherwise. A [3] stops later runs, not the merge of a finished one."
-- In `:220` write: "Until it lands, before each self-merge and each run, check the go question. On `drop`, or a [2] given in session, start nothing and merge nothing. Treat a `skip` as F1's new text does."
+- At `:117`, replace "ask for the answer on the newest" with "ask for the answer on the newest and for that older line to be changed to match". Replace "on a `drop` merge nothing" with "on a `drop`, or a `skip` that names one, merge nothing".
+- At `:50`, after "if it has one," add "and on its older ones,".
 
-#### 2. F1's "do not merge" on any `skip` lets one malformed answers file hold every self-merge that has a go
+## Pass 2's findings
 
-**Severity:** Medium
-**Location:** report `:49` (repeated at `:59` and `:220`)
-**Boundary:** B3, B1
-**Move:** #3 (error path), #5
-**Confidence:** High on the mechanism (executed); Medium on how often it happens
-**Legibility-target:** for-author
-**Evidence:** report `:49`: "On `drop` or `skip`, or when the owner gave a [2] in session, do not merge." and "A `skip` waits: the final message names both answers and says the finished branch is held."
-
-| State on main | `--check-answer` for two briefs, both [1] in session |
+| Pass 2 | State at 159378f9 |
 |---|---|
-| Answers file with an unclosed code fence | `skip` for both |
-| Answers file holding a NUL byte | `skip` for both |
-| Answers file is a symlink | `skip` for both |
-| File says [3] for the first brief only | `skip` for that brief, `keep` for the other |
+| 1. First line and interim rule miss `drop` | Closed for `drop`; finding 2 is what is left in the first line, finding 1 in the interim rule |
+| 2. Any `skip` holds merges | Closed; finding 1 is the opposite gap |
+| 3. A "no" in words reads `keep` | Closed by `:50`, `:62`, `:63` and the new case row at `:161` |
+| 4. `reapprove-` numbering | Closed |
+| 5. "No" on an older question | The silence is closed; finding 4 is left |
+| 6. `Loop closed at` on a send-back | Closed |
+| 7. F3 dropped required evidence | Closed; F3 is now Low |
 
-- **Rows 1 to 3:** one owner slip in one file makes every go question opened on or before that file's date read `skip`. Every brief now gets a go question, so this would hold all of their self-merges. S1 says "no restriction may stop all self-merges". There are also no "both answers" to name.
-- **Row 4:** both [1] and [3] let finished work merge (SKILL `:1194`), yet the proposal blocks it.
+## Untested bypass candidates
 
-**Recommendation:** Replace the sentence at `:49` with the text below. It also closes finding 3.
+- **A [2] given in session between the check and `--merge`.** The window is seconds long.
+- **A live cycle following any of the proposed sentences.** They are instruction text, so only their inputs could be run.
 
-> "First run `--check-answer` on the brief's newest `approve-STEM` or `reapprove-` entry, if it has one, and read the answers files' own lines for that ID. Do not merge on `drop`, on a [2] given in session, on a `skip` whose line names a `drop`, or when a line's text says to stop the work or not to merge it. `drop` closes the brief as below. The others wait, and the final message quotes the answers and says the finished branch is held. Any other `skip` (an unreadable file, a [1] against a [3]) does not hold the merge: the final message quotes it."
+One bypass was tested and needs no change here: `Q-130-131: [2]`, a dash where the range needs two dots, reads `keep` for both questions once a go is recorded. That is a limit of the answer reader. For the first ID, reading the lines as F1 now asks would show it.
 
-At `:59`, change "nothing new starts or merges" to "nothing new starts, and on a [2] nothing merges". Step 10 may still need `keep`: that stops new runs, as it does today for first runs, but no merge.
+## Endorsement Claims
 
-#### 3. A "no" written in words after the go still reads `keep`, so F1 and F2 stay open for it
-
-**Severity:** Medium
-**Location:** report `:49`, `:58`, `:59`
-**Boundary:** B1, B2, B3
-**Move:** #11 (bypasses)
-**Confidence:** High (executed)
-**Legibility-target:** for-author
-**Evidence:**
-- report `:59`: "A new answer in a file alone reads as `skip`"
-- SKILL `:1186-1187`: "Until the run a go" / "allows starts, read an answers file's own lines for the ID each time too, since `--check-answer` prints"
-
-With a recorded [1], the file line `Q-130: stop this, do not merge` prints `keep`, not `skip`. The skill reads the file's own words only until the run starts. After that, both new checks see `keep`, so the next run starts and the branch merges. The final message is not told to mention the line. The quoted sentence in the proposal is therefore also untrue for prose.
-
-**Recommendation:**
-- In SKILL `:1186`, replace "Until the run a go allows starts, read" with "Before each run and before a self-merge, read".
-- At report `:59`, write "A new [1], [2] or [3] in a file alone reads as `skip`; one in words reads as the old answer, so read the line itself."
-- Add a "go, then prose no in a file" row to the case table.
-
-#### 4. F9's `reapprove-` numbering removes the only guard against asking twice, and can void a go
-
-**Severity:** Medium
-**Location:** report `:113`
-**Boundary:** B1, B2
-**Move:** #3, #8
-**Confidence:** Medium (read from the text; no live cycle was run)
-**Legibility-target:** for-author
-**Evidence:**
-- report `:113`: "(N one more than the highest `reapprove-` for that brief in either questions file)"
-- SKILL `:1294`: "unless WT's questions files hold one with that slug, open or answered."
-- SKILL `:1182`: "of a brief's several, only the newest"
-
-Today N is the run count, so the slug stays the same until the next run, and the "holds one with that slug" rule prevents a repeat. With "one more than the highest", the slug is always new and that rule never applies. A brief waiting for its second go could get another question each iteration. Only the newest is read, so the owner's [1] on `reapprove-1` stops counting once `reapprove-2` is filed. That blocks work the owner approved and spends their attention.
-
-**Recommendation:** Write: "(N one more than the highest `reapprove-` for that brief in either questions file; file one only for a surprise that no `reapprove-` entry of the brief, open or answered, already describes)".
-
-#### 5. F9's `:1196` row turns a file "no" on an older question into silence
-
-**Severity:** Low
-**Location:** report `:112`
-**Boundary:** B1
-**Move:** #5
-**Confidence:** Medium
-**Legibility-target:** for-author
-**Evidence:** report `:112`: "A [2] or [3] given in session that names an older entry"
-
-The row found a real gap: an answers-file line on the older `approve-STEM` is never read once a `reapprove-` entry exists. The fix narrows the promise to match the gap. An owner who writes [2] on the original question in a file is then ignored without notice. It is Low because the `reapprove-` entry still needs its own [1].
-
-**Recommendation:** Keep the current sentence and add: "Run `--check-answer` on the older entries too. When one reads `drop`, or a `skip` naming a `drop` or `done`, start and merge nothing, and ask for the answer on the newest."
-
-#### 6. F6's "whenever another pass follows" also removes a line that send-backs need
-
-**Severity:** Low
-**Location:** report `:89-91`
-**Boundary:** B4
-**Move:** #5
-**Confidence:** High on the text; Medium on the effect
-**Legibility-target:** for-author
-**Evidence:**
-- report `:91`: "Whenever another pass follows, first remove the `Loop closed at` line the last pass wrote."
-- `workflows/review-fix-loop.md:30`: "(a `Loop closed at` line resets the review range, not this counter)"
-- `workflows/review-fix-loop.md:47`: "On any other exit, a missing `Loop closed at` line's included, the merge or fix commit and its test run stand as an uncounted pass, and the cap decision comes before any further fix, review or test run."
-
-- **Too wide:** a pass also follows when the dev cycle sends a finished branch back for a merge conflict. The exemption for that case reads this line. If it is removed first, the check fails and the loop must stop for a cap decision, which blocks routine work.
-- **Partly wrong premise:** `:89` says the "pass count" starts again, but `:30` says the counter never does. What restarts is the loop and its `Fact-check runs:` line.
-
-**Recommendation:** Write: "When a fix for a Consider item makes another pass due in the same loop, first remove the `Loop closed at` line the last pass wrote. On a send-back leave it: the exemption above reads it." In `:89`, replace "Its pass count and `Fact-check runs:` line start again" with "Its `Fact-check runs:` line starts again, though the branch's pass counter does not".
-
-#### 7. F3's fix tells reviewers to drop the evidence that two other rules require
-
-**Severity:** Low
-**Location:** report `:68`
-**Boundary:** B4
-**Move:** #5
-**Confidence:** High
-**Legibility-target:** for-author
-**Evidence:**
-- report `:68`: "Quote the lines that matter in the report."
-- `skills/code-fact-check/SKILL.md:237-239`: "Raw output must be" / "captured to a file" and "reader must be able to open the captured output"
-- `skills/code-review/references/rubric.md:629`: "output captured under `docs/reviews/execution-logs/`"
-
-A loop would hold two opposite instructions, and following the new one leaves "executed" verdicts that nobody can open later. The scope command accepts any plain `.md` file outside a test or fixture folder, so there is a way that keeps both.
-
-**Severity of F3 itself:** it can only cause more review and cost tokens, by the report's own account. Low fits better than Medium, beside F4 and F6.
-
-**Recommendation:** Write: "Save a review's raw output as a `.md` file, the output in a code block, under `docs/reviews/execution-logs/`: any other file type there makes the scope `full`."
-
-### Untested bypass candidates
-
-- **Merge entries:** F1's check sits only in the self-merge bullet. If a merge entry reads [1] and the go question then gets a [2], step 7 has no order between them, though SKILL `:1191` promises the branch "does not merge". Not run. One added clause covers it: "the same check comes before `--merge --approved`".
-- **A [2] given in session between the check and `--merge`:** the window is seconds long. Not tested.
-- **F7's "count an agent as finished if any copy says so":** an agent finished in one session and resumed in another could print a plain total that is too low. This is an accuracy point, not a security one. Not tested. Safer words: "if the copy with the newest message says so".
-
-### Endorsement Claims
-
-- **Claim:** The report and its six review records hold token counts, agent IDs and row-type or field names from session logs, and no quoted message text was found.
-  **Location:** `docs/working/research-2026-12-29-post-hoc-review-four-merges.md:125-144`; `docs/reviews/code-fact-check-report-2026-12-29-post-hoc-review-four-merges.md:228-240`, `:498-510`
-  **Evidence:** read-static
-  **Verified:** the report, the rubric and the security review read whole; the whole diff searched for log paths, `.jsonl` names and transcript wording; the fact-check's log passages read.
-  **Not verified:** a line-by-line reading of the API-consistency, performance and tech-debt records.
+- **Claim:** With a recorded [1], each of these file forms of [2] prints a `skip` holding the word `drop`: plain, with text after it, a range, a range with text, a range over 20 entries, on the line after a bare ID, and a second line that contradicts the first.
+  **Location:** report `:50`; `scripts/lib/dev-cycle-read.sh:1652-1695`
+  **Evidence:** executed
+  **Verified:** the seven histories in `p.bats`.
+  **Not verified:** the same forms on a `reapprove-` entry.
   **route: code-fact-check**
-- **Claim:** F2's step 10 wording requires `keep` on main for every run of a brief with a go question, so `drop`, `done`, `skip` and `open` each leave the run unstarted.
-  **Location:** report `:58`; `skills/dev-cycle/SKILL.md:1624-1628`
+- **Claim:** Under F1's words, an unreadable answers file alone does not hold a self-merge whose go question is recorded [1].
+  **Location:** report `:50-51`
   **Evidence:** read-static
-  **Verified:** the replaced clause read together with the unchanged rest of the bullet.
-  **Not verified:** a live cycle following it; a prose "no" is finding 3.
-- **Claim:** F5's wording for a hold agrees with the rule that a run already going finishes and merges.
-  **Location:** report `:85`; `skills/dev-cycle/SKILL.md:1188-1194`
-  **Evidence:** read-static
-  **Verified:** both passages.
-  **Not verified:** the wakeup rule at `:1722` when a hold is the only change.
+  **Verified:** the sentence, read against the `skip` lines the probe printed.
+  **Not verified:** a live cycle following it.
 
 Primitive sweep: no dangerous primitives in scope (the branch adds only Markdown).
 
-### Summary Table
+## Summary Table
 
 | # | Finding | Severity | Boundary | Location | Confidence |
 |---|---|---|---|---|---|
-| 1 | First-line advice and interim rule miss the `drop` case | Medium | B3, B2 | report `:1`, `:220` | High |
-| 2 | Any `skip` holds merges, so one bad file can hold them all | Medium | B3, B1 | report `:49` | High / Medium |
-| 3 | A prose "no" reads `keep` | Medium | B1, B2, B3 | report `:49`, `:58`, `:59` | High |
-| 4 | New `reapprove-` numbering allows repeats and can void a go | Medium | B1, B2 | report `:113` | Medium |
-| 5 | A file "no" on an older question is ignored | Low | B1 | report `:112` | Medium |
-| 6 | Removing `Loop closed at` breaks the send-back exemption | Low | B4 | report `:91` | High / Medium |
-| 7 | F3's fix drops required evidence; F3 is Low | Low | B4 | report `:68` | High |
+| 1 | Recorded [2] merges when a file can't be read | Medium | B3 | report `:50`, `:229` | High / Low |
+| 2 | First line: a [3] must be in session too, and the file change committed | Medium | B1, B2 | report `:1` | High |
+| 3 | An old "do not merge" blocks a newer approval | Low | B4 | report `:52` | Medium |
+| 4 | Older questions: missing from the merge check, and no way out | Low | B2, B3 | report `:117`, `:50` | Medium |
 
-### Overall Assessment
+## Overall Assessment
 
-The report finds the right faults, and its fixes need no redesign. As worded, it should not be briefed yet: the fix for F1 would hold too much on an unreadable file and too little on a plain-words "no". Fix finding 1 first, because the owner relies on that line today. The rubric's tiers for F1 and F2 match what I found. Its A3 row (F3) is higher than the harm warrants. Outside these findings there are none within the text read; endorsement claims are pending execution verification.
+The fixes now go the right way and respect S1. Correct the first line first, because the owner acts on it today. Finding 1 should be in the text before unit 1 is briefed, or the brief will carry the gap. Findings 3 and 4 can be corrected in the same edit. Beyond these there are no findings within the text read; endorsement claims are pending execution verification.
 
 ## Goal-Alignment Note
 
 - **Success criterion:** "a short report in the security-reviewer format, returned as your final message, each finding saying what words to change. No findings is a fine result."
-- **Answered:**
-  - Gaps in the proposals: findings 2 to 6.
-  - Part of F1 or F2 left open: finding 3, and the merge-entry candidate.
-  - S1: finding 2.
-  - Weaker review: finding 7.
-  - Private text: none found.
-  - Severity: F3 should be Low; the others stand.
-  - First line: unsafe as written, finding 1.
-- **Out of scope:** the settled points, and whether the report's token counts are right.
-- **Escalate:** finding 1, since the owner may act on line 1 before any fix lands.
-- **Decisions I made:** I rated finding 2 Medium because it breaches S1 through one honest slip, although it fails on the cautious side. Nothing in the repository was changed, and the probe has ended.
+- **Answered:** whether each pass 2 finding is closed (table above); whether the new words open anything (findings 1, 3 and 4); a rule that would hold all self-merges (none found); the first line (safe for a [2] once the file change is committed, not for a [3]: finding 2).
+- **Out of scope:** the settled points, the rubric, and whether the token counts are right.
+- **Escalate:** finding 2, since this is the last pass and the owner relies on that line.
+- **Decisions I made:** I rated finding 1 Medium although it needs two slips at once, because the result is a merge against a recorded "no". Nothing in the repository was changed.
