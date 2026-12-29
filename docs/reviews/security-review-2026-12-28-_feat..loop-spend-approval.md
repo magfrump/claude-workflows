@@ -1,147 +1,157 @@
-Commit: 2db38759
+Commit: 2f16eca3
 
 # Security Review — feat/loop-spend-approval
 
-**Scope:** whole branch diff `main...HEAD` without `docs/reviews/`, confirming pass
+**Scope:** whole branch diff `main...HEAD` without `docs/reviews/`, last confirming pass
 **Date:** 2026-12-28
-**Based on:** `docs/reviews/code-fact-check-report-r{1,2,3}-2026-12-28-_feat..loop-spend-approval.md` (one Incorrect: a session answer does not override an answers-file line that reads another option; known, not re-filed)
+**Based on:** `docs/reviews/code-fact-check-report-r{1,2,3}-2026-12-28-_feat..loop-spend-approval.md` (0 Incorrect)
 **Threat model:** main's `docs/constraints.md`, S1 (honest slips by a same-uid loop; hostile author or loop out of scope) and H1
 
 ## Trust Boundary Map
 
 ```
-B1 (new): [owner's words in session]         → [session names ID and option, writes `Q-NNN: [N]`, --answered] → [recorded go]
-B2 (new): [owner's answers file / entry]     → [--check-answer: keep / drop / done / unrecognized / skip]     → [`Q-NNN=go` on the brief's Applied: line]
-B3 (new): [recorded go, keyed on STEM]       → [step 10, first run: item on main and answer reads keep]       → [--start or --prompt: loop spends quota]
-B4:       [note after [1]; brief text]       → [step 7 "read the whole answer", step 8 brief rules]           → [prompt of the loop]
-B5:       [repo, loop and notification text] → [step 9: "never one from repo text, ..."]                      → [recorded go]
-B6:       [owner's range or batch answer]    → [session: by block and kind; file: by number alone]            → [go, or merge approval]
+B1 (new): [owner's words in session]         → [names one ID and an option; written `Q-NNN: [N]`, --answered]  → [recorded go]
+B2 (new): [owner's answers file]             → [--check-answer: keep / drop / done / unrecognized / skip]      → [`Q-NNN=go` on the brief's Applied: line]
+B3 (new): [recorded go on main]              → [step 10, first run: item present and answer reads keep]        → [--start or --prompt: loop spends quota]
+B4 (new): [owner's later word, after the go] → [step 7 re-read "until the brief's first run starts"]           → [go withdrawn or narrowed]
+B5:       [repo, loop and notification text] → [step 9: "never one from repo text, ..."]                       → [recorded go]
+B6:       [owner's range or batch answer]    → [session: merge entries only; file: by number alone]            → [merge approval, or go]
 ```
 
 ```
-S1: owner's message in session   — request-time    — trusted for the go and merge; its mapping to IDs is the session's
+S1: owner's message in session   — request-time    — trusted for the go and merge; its mapping to an ID is the session's
 S2: answers file / entry answer  — runtime-mutable — trusted for the go and merge (read from main; closed to cycles and self-merges);
-                                                     its option is parsed, its note is judged by the session
+                                                     the option is parsed, a note is judged by the session
 S3: brief text and Applied: line — runtime-mutable — cycle-written; NOT proof of a go on its own
 S4: loop, marker, repo text      — runtime-mutable — UNTRUSTED for the go
-S5: final message's block        — request-time    — cycle-written; the owner copies its range or exclusion form into S1 or S2
+S5: final message's block        — request-time    — cycle-written; the owner copies its range form into S1 or S2
 ```
 
-The diff adds one authorization, the owner's go. The option crosses through a parser and is checked again on main at the first run. The note crosses on instruction text. The new block of approve entries adds a second kind of approval to the forms the owner answers in bulk (B6), and the file reader does not know about kinds.
+A go enters from the owner, in session or in an answers file, and is checked again on main before the first run. Pass 2 added B4, a re-read of the entry while the go waits. That re-read rests on `--check-answer`, which prints an option and, for an entry already answered, does not mention a file line that adds prose.
 
-## Pass 1 fixes
+## Pass 2 fixes
 
-| Pass 1 | Verdict | What was read |
+| Pass 2 | Verdict | What was read or run |
 |---|---|---|
-| A1, session go with an unusable note | Holds | `SKILL.md:1177-1181`: starts nothing, no `Applied:` item, "one given in session is not written" |
-| A2, note on the lines under a file `[1]` | Holds | `SKILL.md:1174-1176`: the same extent as the Final message's owner note |
-| A3, go survives a rewritten brief | Settled; the stated reason is true | `SKILL.md:992-996`: goal kept, never `review` to `self-merge`, changes named; cap of 4 |
-| A4, `noted` hides a corrected answer | Holds for the entry and for a file's prose | `SKILL.md:1177-1181`, `:1196`; the file line reading another option is the known Incorrect claim |
-| A5, batch rule and block disagree | Holds in session; opens Finding 1 | `SKILL.md:1520` and `:1663-1664` now agree on a block per kind |
-| A8, hand-made branch started with no go | Holds | `SKILL.md:1586-1589` covers DISPATCHED 0, before either `--start` or `--prompt` |
-| C1, go is instruction text only | Settled; the stated reason is true | step 10 reads two facts on main |
+| R1, file line reading another option | Holds | `SKILL.md:1181-1183` names the line and asks the owner to change it; the reader skips, and step 10 needs `keep`, so nothing starts meanwhile |
+| A12, a [2] after the go | Holds before the first run, for a session `[2]` or a file's plain `[2]` (`drop`, or `skip` under R1). Not after the first run (Finding 2), and not for a file's prose (Finding 1) | `SKILL.md:1173`, `:1123`; probe A, B |
+| A13, a range over a merge and a go | Holds for open entries, in session and in the offered range. Narrow gap for an entry answered but not yet applied (Finding 3) | `SKILL.md:1522-1523`, `:1666`; probe C |
+| A14, "started" with a busy slot | Holds | the label now says whether step 10 started the loop or why not |
+| C7, finished branches | Holds | `SKILL.md:1275-1277`: queue only. A hand-run brief sent back joins the queue and gets its entry; step 10 waits for it |
+| C8, note lines limited to answers files | Holds | `SKILL.md:1174-1176` |
+| C9, `Applied:` exception | Holds | `SKILL.md:1198` matches the approve bullet |
+| C10, brainstorm offer | Holds; no security bearing | step 5 |
+
+The settled rows A3, A7, C1, C3 and C4 were not reopened; no stated reason was found false.
 
 ## Findings
 
-#### 1. The approve block is offered as a range, and in an answers file a range answers merge entries inside it too
+#### 1. A note or a "wait" the owner adds in an answers file after the go is not reported, and the loop starts without it
 
 **Severity:** Medium
-**Location:** `skills/dev-cycle/SKILL.md:1663-1664`, with `:1520-1521` and `:1151-1153`
-**Boundary:** B6
-**Move:** 5 (cases the check does not cover), 11 (guardrail bypass)
+**Location:** `skills/dev-cycle/SKILL.md:1173-1176`, with `:1588-1591`
+**Boundary:** B2, B4
+**Move:** 4 (check to use), 2 (assumed check elsewhere)
 **Confidence:** Medium
 **Legibility-target:** for-author
 
 **Evidence:**
-> `several open ones also as one block, and several open `approve-STEM` entries as another, offered as `Q-235..237: [1]` or `all but` (1663, starts mid-line)
+> `- An `approve-STEM` entry (step 8), read every iteration until the brief's first run starts, its` (1173, whole line)
 
-> `The batch answers only entries of the kind that block listed, never a later one` / `or one a range reaches past it` (1520-1521, truncated both ends)
+> `# 22 | otherwise: H with every file line agreeing, or R1 unrecognized against a recorded H | H ID` (`scripts/lib/dev-cycle-read.sh`, `check_answer` table, truncated at the end)
 
-> `is read as that` / `line for each entry numbered A to B` (1151-1152, truncated both ends)
-
-The kind rule binds answers given in session. The answers-file reader goes by number alone. Merge and approve entries take IDs from one sequence, so a block's first and last ID can span an entry of the other kind, and nothing says a range is offered only when it spans none. An owner who copies the offered approve range into an answers file, a form they have used (`docs/human-author/answers-12-14-26.txt:9`, `Q-463..469: [1]`), then also approves the merge in the middle, which step 7 lands with `--approved`. The other way round, a merge range gives a go to a brief it spans.
-
-Executed, entries approve, merge, approve on main and the file line `Q-130..132: [1]`:
+With one slot, a go often waits for the running loop. If the owner then writes in an answers file, `--check-answer` still prints a bare `keep`, with no PATH:LINE, because the entry already holds an option. Executed on main, entry `Q-130: [1]`, `Applied: Q-130=go`:
 
 ```
-keep Q-130 from docs/human-author/answers-2026-10-02.txt:1
-keep Q-131 from docs/human-author/answers-2026-10-02.txt:1
-keep Q-132 from docs/human-author/answers-2026-10-02.txt:1
+Q-130: [1] but only docs        → keep Q-130
+Q-130: wait, not this week      → keep Q-130
 ```
 
-`approval()` in `scripts/build-loop.sh` then asks only for `keep` and the merge entry's exact heading, both of which hold. The merge block could already be offered as a range; the second block makes both directions possible. In session there is a smaller sibling: with both blocks listed, `all: [1]` names neither, and no line says which it answers.
+The same holds when the go itself came from the file and the owner edits that line to add the note. "Read the whole answer first" tells the session to look for a note, but the output points at none and the entry shows a plain `[1]`, so both of step 10's conditions hold and the loop spends quota on a scope, or at a time, the owner had just changed. The `answers` commit is listed by `--main-log`, but no text says to compare it with a waiting go. The re-read added by pass 2 now promises this case is covered. The reader's behaviour is older than the branch. Confidence is Medium because it needs the owner to use a file for the second word.
 
-**Recommendation:** In the Final message, offer a range only when every ID in it belongs to that block, and otherwise list the IDs. Add to step 9 that with two blocks listed, an answer that names neither an ID nor the kind answers neither. Both are text, with no gate change.
+**Recommendation:** In the approve bullet, say that while a go waits, the session also looks for that ID's own line in the answers files main holds (the `answers` commits step 7 lists), and treats text there as the note, or as "any other answer", even when `--check-answer` prints `keep`. Text only; no gate change.
 
-#### 2. A [2] given after the go is never read, so the brief stays open and holds its slot
+#### 2. A [2] given after the first run is never read, later runs still start, and the final message says "dropped next iteration"
 
-**Severity:** Low
-**Location:** `skills/dev-cycle/SKILL.md:1121-1123`, with `:1586-1589` and `:1668`
-**Boundary:** B1, B3
-**Move:** 4 (check to use), 3 (error path)
-**Confidence:** High
+**Severity:** Medium
+**Location:** `skills/dev-cycle/SKILL.md:1173`, with `:1588` and `:1670`
+**Boundary:** B3, B4
+**Move:** 5 (cases the check does not cover)
+**Confidence:** Medium
 **Legibility-target:** for-author
 
 **Evidence:**
-> `of every brief's `Asked:` items, merge entries and `approve-STEM` entry, less those on its `Applied:` line.` (1123, whole line)
+> `read every iteration until the brief's first run starts` (1173, truncated both ends)
 
-> `an `approve-STEM` entry's [1] "go, in session: started" and its [2] "dropped next iteration"` (1668, truncated both ends)
+> `- a brief's first run (DISPATCHED 0, absent or not) starts only when, on the default branch, its` (1588, whole line)
 
-A go can be recorded and wait: the slot is busy, `constraints` is not ok, or `--start` was refused. If the owner then changes their mind with a session `[2]`, step 10 does the right thing and starts nothing, because the answer no longer reads `keep`. But `Q-NNN=go` is already on `Applied:`, so step 7 leaves the ID out of its read and never closes the brief. Step 8 files no new entry, since one with that slug exists. The final message promises "dropped next iteration", which does not happen, and at one slot the brief blocks all other work.
+> `an `approve-STEM` entry's [1] "go, in session", saying whether step 10 started the loop or why not, and its [2] "dropped next iteration"` (1670, truncated both ends)
 
-Executed: with `Applied: Q-130=go` on main, a session `[2]` passed `--cycle-diff --answered` (`ok`), then `--check-answer` printed `drop Q-130` while the brief read `open review feat/x absent - - 0` with its `Applied:` line unchanged. It fails closed (no quota is spent), so the Medium floor does not apply.
+An owner who sees a loop's spend and answers `Q-130: [2]` on the go entry has it recorded, listed as "dropped next iteration", and given a wakeup by the Wait paragraph. Nothing then acts on it: step 7 stopped reading the entry when the first run started, and step 10 checks the go only for that first run. A send-back or an answered block starts run 2, 3 or 4. Executed with `Dispatched: 1` and the entry at `[2]` on main: `--check-answer` printed `drop Q-130`, `--status` read `open`, and `--start` printed `dispatched 2`. A `[2]` in an answers file is quieter still, since the ID is no longer queried. A12's fix covered the wait before the start, which failed closed; this side spends. "One go covers every run" is the design; the gap is that the withdrawal is accepted and confirmed, then ignored. The owner can still stop a loop by saying so in plain words.
 
-**Recommendation:** Keep reading an `approve-STEM` ID whose item is `go` until the first run starts, and let a `drop` then close the brief. One clause in the approve bullet, or in step 10's `awaiting go` case.
+**Recommendation:** Keep reading the entry until the brief closes, and let a `drop` after the first run close the brief as step 6's check does once no loop runs, with no further dispatch. If that is not wanted, the smaller fix is to the label: after the first run, the final message says the `[2]` came too late and asks whether to drop the brief.
+
+#### 3. The offered merge range may span a go entry that is answered [2] but not yet applied
+
+**Severity:** Low
+**Location:** `skills/dev-cycle/SKILL.md:1666`
+**Boundary:** B4, B6
+**Move:** 11 (guardrail bypass)
+**Confidence:** Medium
+**Legibility-target:** for-author
+
+**Evidence:**
+> `a range only when it spans no other open entry` (1666, truncated both ends)
+
+A `[2]` given in session lands this iteration and is applied in the next, so its entry is no longer open when the final message offers the merges as a range. If the owner puts `Q-130..132: [1]` in an answers file and the dropped go is Q-131, executed output was `keep Q-130`, `skip Q-131: ... reads drop but ... reads keep`, `keep Q-132`. The brief is not dropped and keeps the slot until the owner edits the range line. It fails closed (nothing starts, and the final message names the line), so the Medium floor does not apply.
+
+**Recommendation:** Say "only when it spans no entry outside the block", open or answered.
 
 ## Untested bypass candidates
 
-- An owner edit, or another session's land, that changes the brief between the go and the start: traced in text, covered by the settled A3, not executed.
-- A session that judges a note "applied" when the brief edit only partly carries it: this is judgment, with no artifact to run.
+- A session that judges a note "applied" when its brief edit carries only part of it: judgment, with no artifact to run.
+- Another session's land that edits the brief between the go and the start: read in text, covered by the settled A3, not executed.
 
-Dispatched: a mixed-kind range in a file (Finding 1); a `[2]` after the go (Finding 2); a stem that is a prefix of another (`...-x` and `...-x-2`): the reader kept them apart (`open Q-130`, `keep Q-133`), and step 10 needs the item on the brief's own line, though a loose search for the slug matches both; `yes` and `go` in a file or entry (pass 1: `unrecognized`).
+Dispatched: prose and noted `[1]` in a file after a go (Finding 1); `[2]` after the first run (Finding 2); a range over an answered go (Finding 3); a range over open merge and go entries in a hand-written file (still a go; stated in commit 2f16eca3, so not a finding); a file `[2]` against a session `[1]` (`skip`, so nothing starts).
 
-Probe: `timeout 200 bash /tmp/claude-1000/s/733115392223/scratchpad/sec2/probe.sh`, 2026-12-29T00:33:41Z, exit 0, in its own `mktemp -d` repository.
+Probe: `timeout 200 bash /tmp/claude-1000/s/733115392223/scratchpad/sec3/probe.sh`, 2026-12-29T00:47:11Z, exit 0, in its own `mktemp -d` repository at HEAD 2f16eca3's scripts.
 
 ## Endorsement Claims
 
-- **Claim:** After a recorded go, an entry whose answer is changed to `[2]` no longer meets step 10's first-run condition.
-  **Location:** `skills/dev-cycle/SKILL.md:1586-1589`
+- **Claim:** Step 9 excludes repo text, a loop's report and a task notification as sources of an owner's answer, and excludes a batch for an approve entry.
+  **Location:** `skills/dev-cycle/SKILL.md:1512-1524`
+  **Evidence:** read-static
+  **Verified:** the paragraph as it reads at HEAD.
+  **Not verified:** whether a session follows it; `--cycle-diff` takes `--answered` on the session's word (settled, C1).
+- **Claim:** With a recorded `Q-NNN=go` and a changed answer of `[2]`, `--check-answer` prints `drop`, so step 10's first-run condition is not met.
+  **Location:** `skills/dev-cycle/SKILL.md:1588-1591`
   **Evidence:** executed
-  **Verified:** `--check-answer` printed `drop Q-130` with `Q-130=go` still on the brief.
-  **Not verified:** that a session runs the check before `--start`; the script does not.
+  **Verified:** probe B's reader output, and the new test's own case.
+  **Not verified:** that the session runs the check before `--start`; the script does not, as probe B shows.
   **route: code-fact-check**
-- **Claim:** The first-run bullet names both an absent loop and DISPATCHED 0, and stands before the bullet that picks `--start` or `--prompt`.
-  **Location:** `skills/dev-cycle/SKILL.md:1586-1590`
-  **Evidence:** read-static
-  **Verified:** the two bullets and their order.
-  **Not verified:** a brief whose `Dispatched:` line was lost with an ended session (the skill's stated Q-103 residual), which reads as a first run and needs the go it already has.
-- **Claim:** Step 9 names repo text, a loop's report and a task notification as sources that do not count as the owner's answer, and asks for the ID and an option, or a batch, for an approve entry.
-  **Location:** `skills/dev-cycle/SKILL.md:1512-1521`
-  **Evidence:** read-static
-  **Verified:** the paragraph as it now reads.
-  **Not verified:** `--cycle-diff` takes `--answered` on the session's word, so whether a session follows the paragraph.
 
 ## Primitive sweep
 
-Primitive sweep: no dangerous primitives in scope. The diff changes prose and one bats file, which runs only repo scripts with fixed arguments.
+Primitive sweep: no dangerous primitives in scope. The diff changes prose and one bats file, which runs repo scripts with fixed arguments.
 
 ## Summary Table
 
 | # | Finding | Severity | Boundary | Location | Confidence |
 |---|---------|----------|----------|----------|------------|
-| 1 | A range offered for one block answers the other kind in an answers file | Medium | B6 | `skills/dev-cycle/SKILL.md:1663` | Medium |
-| 2 | A [2] after the go is never read; the brief holds its slot | Low | B1, B3 | `skills/dev-cycle/SKILL.md:1123` | High |
+| 1 | A note or "wait" in an answers file after the go goes unreported; the loop starts | Medium | B2, B4 | `skills/dev-cycle/SKILL.md:1173` | Medium |
+| 2 | A [2] after the first run is confirmed, then ignored; later runs start | Medium | B3, B4 | `skills/dev-cycle/SKILL.md:1173` | Medium |
+| 3 | The offered range may span an answered, unapplied [2] | Low | B4, B6 | `skills/dev-cycle/SKILL.md:1666` | Medium |
 
 ## Overall Assessment
 
-The pass 1 fixes hold. A note can no longer be dropped on the way to a start, a hand-made branch needs the go, and an answer that is not a plain option stays readable. Both new findings are fixable in place with a clause or two, and neither shows an architectural problem. Finding 1 matters most: it is the one path where a slip about spend can land a merge the owner did not mean to approve. Beyond these and the fact-check's known claim, there are no findings within the text and code paths read; endorsement claims marked for routing are pending execution verification.
+Every pass 2 fix does what its row says. What remains is at the edges of the re-read that A12 added: it does not see prose in an answers file, and it ends at the first run while the final message still confirms a later `[2]`. All three findings are fixable in place with a clause each, and none shows an architectural problem. No path was found by which a go is inferred from other words or taken from repo text. The most important one to address is Finding 2, because the owner is told the spend stops when it does not. Beyond these there are no findings within the text and code paths read; endorsement claims are pending execution verification where marked.
 
 ## Goal-Alignment Note
 
 **Success criterion (verbatim):** the report saved at that path, structured per the skill.
 
-**Answered:** whether a go can be inferred (not from prose in a file or entry; in session the text asks for an ID and an option, with the two-block gap in Finding 1); forged from repo text (step 9 excludes it, by text only, settled as C1); reused (one go per brief, settled as A3; a stem that extends another does not carry over); or applied by an honest slip (Finding 1). What the fixes opened: Finding 1, from the block per kind. Finding 2 was in the first commit and pass 1 missed it.
+**Answered:** a go is not inferred or forged by any text path read (exclusion by instruction only, settled as C1). It is reused only within one brief's runs, by design, but cannot be withdrawn after the first (Finding 2). An honest slip can apply it against the owner's later word (Finding 1). What pass 2 opened: no new way to start a loop; Findings 1 and 2 are gaps the A12 fix left at its edges, and Finding 3 is one A13's wording left.
 
-**Out of scope:** a hostile author or loop (S1); the fact-check's known claims; whether a hand-built branch that is already ready should get an approve entry at all (attention cost, not security).
+**Out of scope:** a hostile author or loop (S1); the three known points in the brief for this pass (watch Q-498's text, the spend figure, the "If you say no" line).
 
-**Escalate:** nothing. No HALT pattern matched, and nothing contradicts S1 or H1.
+**Escalate:** nothing. No HALT pattern matched, and nothing contradicts S1 or H1. Findings 1 and 2 need the orchestrator's call, since this is the loop's last pass: a clause each, or an acknowledged row.

@@ -1,9 +1,10 @@
-Commit: 2db38759
-Fact-check runs: 1, 3
+Commit: 2f16eca3
+Loop closed at 2f16eca3
+Fact-check runs: 1, 3, 3
 
 # Code Review Rubric
 
-**Scope:** `main...feat/loop-spend-approval`, full branch (pass 2, confirming, k=3) | **Reviewed:** 2026-12-28 | **Status: 🟡 PASS 2 FIXED** — the last pass follows
+**Scope:** `main...feat/loop-spend-approval`, full branch (pass 3, the last, k=3) | **Reviewed:** 2026-12-28 | **Status: 🟢 CLOSED AT THE CAP** — 0 red in pass 3; its findings are fixed in 8cdfeb62, which no later pass reviewed (its fix-drift check raised two Low "source not in the diff" notes, both sourced)
 
 ## 🔴 Must Fix
 
@@ -29,6 +30,11 @@ Fact-check runs: 1, 3
 | A12 | A [2] after the go but before the loop starts was never read | API consistency, Security | Inconsistent | api 1, security 2 (pass 2) | for-author | — | Fixed: the entry is read until the first run starts | — |
 | A13 | An ID range could answer a merge and a go together | Security | Medium | security 1 (pass 2) | for-author | — | Fixed: go answers take no batch, and a range is offered only when it spans no other open entry. This replaces A5's second block | — |
 | A14 | "Starts in the same iteration" and the label "started" ignored a busy slot | Docs | Mostly accurate | fact-check 15b, 26b (pass 2) | for-author | — | Fixed | — |
+| A15 | A [2] given after the loop started was announced as "dropped" while the loop ran on | API consistency, Security | Inconsistent | api 1, security 2 (pass 3) | for-author | — | Fixed: the entry is read until the brief closes, and a [2] stops the loop; the new test runs the close and the refusals after it | — |
+| A16 | Text added to an answers file after the go was not read, since `--check-answer` prints a bare `keep` | Security | Medium | security 1 (pass 3) | for-author | — | Fixed: the file's own lines are read until the first run starts | — |
+| A17 | Watch Q-498 said watch Q-497 would still ask | Docs | Stale | fact-check 44 (pass 3) | for-author | — | Fixed | — |
+| A18 | The spend figure was described as the loop's own spend | Docs | Mostly accurate | fact-check 13 (pass 3) | for-author | — | Fixed: described as the final context's size, with a measured example | — |
+| A19 | "If you say no" said a [2] keeps the slot | Docs | Mostly accurate | fact-check 25 (pass 3) | for-author | — | Fixed | — |
 
 ## 🟢 Consider
 
@@ -44,6 +50,9 @@ Fact-check runs: 1, 3
 | C8 | "Lines under it" was not limited to answers files | api 3 (pass 2) | Minor | for-author | — | Fixed |
 | C9 | The `Applied:` exception named only `unrecognized` | api 4 (pass 2) | Minor | for-author | — | Fixed |
 | C10 | The brainstorm offer has no questions entry | api 5 (pass 2) | Informational | for-author | — | Fixed: the text says it needs none |
+| C11 | A merge range could span a go entry answered in session | security 3 (pass 3) | Low | for-author | — | Fixed |
+| C12 | A go changed to [2] on the file's own line skips | api 2 (pass 3) | Minor | for-author | — | Fixed: the owner is asked for the same option in both places |
+| C13 | A go entry stays open when its brief closes another way | api 3 (pass 3) | Minor | for-author | — | Fixed: listed as needing only a [2] to clear it |
 
 ## ↩️ Considered Overrides
 

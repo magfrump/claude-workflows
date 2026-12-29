@@ -1,78 +1,78 @@
 # Code Fact-Check Report
 
-**Repository:** /workspace (claude-workflows), worktree `/workspace/.worktrees/wt-loop-spend-approval`
-**Scope:** whole branch diff `main...HEAD` of feat/loop-spend-approval without review artifacts other than the override log, and its three commit messages
+**Repository:** /workspace/.worktrees/wt-loop-spend-approval (claude-workflows)
+**Scope:** `main...HEAD` on feat/loop-spend-approval, without the review reports (override-log rows included), plus the four commit messages
 **Checked:** 2026-12-28
-**Commit:** 2db38759
+**Commit:** 2f16eca3
 **Replication:** k=3
-**Total claims checked:** 34
-**Summary:** 30 verified, 3 mostly accurate, 0 stale, 1 incorrect, 0 unverifiable
+**Total claims checked:** 44
+**Summary:** 39 verified, 3 mostly accurate, 1 stale, 0 incorrect, 1 unverifiable
 
-Sub-claims count as claims. No claim matches a pattern in `docs/reviews/hallucination-patterns.md`, and the Incorrect one is not a fabricated symbol, so none is added. Captured outputs are in the session scratchpad because this run may write only this report; they do not outlive the session.
+No claim matches a pattern in `docs/reviews/hallucination-patterns.md`. Executed output is in the session scratchpad, because this pass may edit only this file.
 
 ---
 
-## Claim 1: "No build loop starts before the owner's go on its brief, one loop runs at a time, loops run on `opus`, each loop's spend is logged, and a brainstorm runs only when the owner asks"
+## Claim 1: "No build loop starts before the owner's go on its brief, one loop runs at a time, loops run on `opus`, each loop's spend is logged, and a brainstorm runs only when the owner asks ... One slot is this repo's setting; the rest applies in every repo"
 
 **Location:** `docs/decisions/log.md:122`
-**Type:** Reference / Configuration
+**Type:** Behavioral / Configuration
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers that the skill and settings text state each of the five rules; does not establish that a script enforces the go or that a session follows the text.
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers what the skill text and settings instruct; does not establish that a session follows it, or that `--start` enforces it (it does not: rubric C1, Won't-Fix).
+**Legibility-target:** for-author
 
-Each rule is in the text: "starts only when, on the default branch, its `Applied:` line holds" (`skills/dev-cycle/SKILL.md:1586-1587`), "Build-loop slots: 1" (`docs/dev-cycle.md:9`), "`model: opus` whatever this session runs on" (`skills/dev-cycle/SKILL.md:1598`), "`STEM spent: TOKENS tokens, TOOLS tools, MINUTES min`" (`skills/dev-cycle/SKILL.md:887`) and "it runs only when the user asks, in session" (`skills/dev-cycle/SKILL.md:746`).
+`docs/dev-cycle.md:9` reads `Build-loop slots: 1`. The other four are in the shared skill: `no build loop starts without their go` (`skills/dev-cycle/SKILL.md:122`), `model: opus` (`:1600`), `STEM spent: TOKENS tokens` (`:887`) and `it runs only when the user asks, in session.` (`:746`). No open brief is grandfathered: both files left in `docs/working/briefs/` read `Status: done`.
 
-**Evidence:** `skills/dev-cycle/SKILL.md:746`, `skills/dev-cycle/SKILL.md:887`, `skills/dev-cycle/SKILL.md:1586-1589`, `skills/dev-cycle/SKILL.md:1598`, `docs/dev-cycle.md:9`
+**Evidence:** `docs/dev-cycle.md:9`, `skills/dev-cycle/SKILL.md:122`, `skills/dev-cycle/SKILL.md:746`, `skills/dev-cycle/SKILL.md:886-890`, `skills/dev-cycle/SKILL.md:1588-1600`
 
 ---
 
-## Claim 2: "The proposal's `[2] hold` is left out: an unanswered entry already is the hold, and `--check-answer` reads `[2]` as drop"
+## Claim 2: "The proposal's `[2] hold` is left out: ... `--check-answer` reads `[2]` as drop"
 
 **Location:** `docs/decisions/log.md:122`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers an approve entry's OPEN and `[2]` readings; does not establish the reading when an answers file also names the entry (claim 14b).
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the option mapping for an `approve-STEM` entry; does not cover free-text answers.
+**Legibility-target:** for-author
 
-The option rule is `if (substr(s, 1, 3) == "[2]") return "drop"` in `OPTION_AWK` (`scripts/lib/dev-cycle-read.sh`, function `option`). The proposal's options were "**[2] hold** (it stays open and waiting) and **[3] drop**" (`git show 6d147331`). Run: an open entry printed `open Q-130`; answered `[2]` it printed `drop Q-130`. Command `timeout 300 bash /tmp/claude-1000/s/733115392223/scratchpad/r3/probe.sh` (cwd /tmp/claude-1000/s/733115392223/scratchpad/r3; the script works only in its own `mktemp -d` repo), 2026-12-29T00:24:23Z, ran to its last line (its exit code was not captured).
+6d147331's message lists `[1] go, [2] hold, [3] drop`. In the probe an entry answered `[2]` printed `drop Q-130`. Executed: `timeout 200 bats --show-output-of-passing-tests probe.bats`, cwd `/tmp/claude-1000/s/733115392223/scratchpad/r2p` (each case in its own throwaway repo), exit 0, 2026-12-29T00:40Z.
 
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1173`, /tmp/claude-1000/s/733115392223/scratchpad/r3/probe.log
+**Evidence:** `/tmp/claude-1000/s/733115392223/scratchpad/r2-probe.txt`, `scripts/lib/dev-cycle-read.sh:1575-1677`
 
 ---
 
-## Claim 3: "Owner, `docs/human-author/direction-12-28-26.txt`: "brief approval (Q-493 [1])", replacing the `[3] for now` of 2026-12-22; S10 as reworded at 8551227f ...; The slot line landed by hand at 71d9cbf3"
+## Claim 3: "Owner, `docs/human-author/direction-12-28-26.txt`: 'brief approval (Q-493 [1])', replacing the `[3] for now` of 2026-12-22; S10 as reworded at 8551227f ...; The slot line landed by hand at 71d9cbf3"
 
 **Location:** `docs/decisions/log.md:122`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the quotes, dates and commits; does not establish the go-back condition, which is a judgment.
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the quotes, dates and commits; does not judge the go-back condition.
+**Legibility-target:** for-author
 
-The file reads "one unit only, brief approval (Q-493 [1])" (`docs/human-author/direction-12-28-26.txt:1`). The archive holds "Q-493: [3] for now; this week is double usage" (`docs/working/questions-archive.md:16574`), first committed 2026-12-22 (ca257fe30). 8551227f rewrote S10 to "Spend the user's attention where it steers the most: approving and prioritizing which work gets built"; 71d9cbf3 changed "Build-loop slots: 3" to "1".
+The direction file says `one unit only, brief approval (Q-493 [1])`; Q-493's answer line is `[3] for now; this week is double usage`; the 8551227f diff replaces S10 with `Spend the user's attention where it steers the most: approving and prioritizing which work gets built`; 71d9cbf3 changes `-Build-loop slots: 3` to `+Build-loop slots: 1`.
 
-**Evidence:** `docs/human-author/direction-12-28-26.txt:1`, `docs/working/questions-archive.md:16572-16574`, `docs/constraints.md`, `git show 71d9cbf3 8551227f`
+**Evidence:** `docs/human-author/direction-12-28-26.txt:1`, `docs/working/questions-archive.md:16574`, `docs/constraints.md:31`, `docs/dev-cycle.md:9`
 
 ---
 
-## Claim 4: "No loop starts until you answer its brief's `approve-STEM` entry with `[1] go` ...; a brief waiting on that keeps its slot"
+## Claim 4: "No loop starts until you answer its brief's `approve-STEM` entry with `[1] go` ...; a brief waiting on that keeps its slot. The queue counts open briefs whose loop is absent (not yet dispatched) or working, plus those sent back"
 
-**Location:** `docs/dev-cycle.md:41-43`
+**Location:** `docs/dev-cycle.md:41-45`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers agreement with the skill's steps 8 and 10; does not establish enforcement by `--start`, which checks no answer. A reader who opens Q-493 finds [3]; the [1] is in the direction file.
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers agreement with steps 8 and 10; does not cover the owner starting a loop by hand.
+**Legibility-target:** for-author
 
-Step 10: "otherwise it is not started" (`skills/dev-cycle/SKILL.md:1588`). Step 8 counts "absent (one waiting on its go included) or working" (`skills/dev-cycle/SKILL.md:1210`).
+Step 8 counts `open briefs whose loop step 7 read as absent (one waiting on its go included) or working, plus those it sends back` (`skills/dev-cycle/SKILL.md:1211-1213`), and step 10 gates `a brief's first run` (`:1588`).
 
-**Evidence:** `skills/dev-cycle/SKILL.md:1210`, `skills/dev-cycle/SKILL.md:1586-1589`
+**Evidence:** `skills/dev-cycle/SKILL.md:1207-1214`, `skills/dev-cycle/SKILL.md:1588-1591`
 
 ---
 
@@ -83,537 +83,677 @@ Step 10: "otherwise it is not started" (`skills/dev-cycle/SKILL.md:1588`). Step 
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers agreement with step 5; does not establish that a request outside the session is read (the skill says in session only).
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers step 5 as written; does not cover other skills that read these sources.
+**Legibility-target:** for-author
 
-Step 5: "it runs only when the user asks, in session" (`skills/dev-cycle/SKILL.md:746`) and "Not asked: nothing runs" (`skills/dev-cycle/SKILL.md:760`).
+Step 5: `Not asked: nothing runs` and `Asked: read this cycle's signals, the idea log and the idea sources` (`skills/dev-cycle/SKILL.md:760-762`).
 
-**Evidence:** `skills/dev-cycle/SKILL.md:745-761`
+**Evidence:** `skills/dev-cycle/SKILL.md:743-771`
 
 ---
 
-## Claim 6: "`questions.sh counts` puts each `approve-STEM` entry ... under "real choice" ... an `approve` class in `ask_class` in `scripts/questions.sh` (the gate's own code)"
+## Claim 6: "`questions.sh counts` puts each `approve-STEM` entry under 'real choice', so ... their waiting time cannot be read ... `ask_class` in `scripts/questions.sh` (the gate's own code)"
 
 **Location:** `docs/roadmap.md:101`
-**Type:** Behavioral
+**Type:** Behavioral / Architectural
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the class an `approve-` slug gets and the file's gate-code status; does not establish how many such entries there will be.
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers classification and gate-code membership; does not establish the size of the effect.
+**Legibility-target:** for-author
 
-`ask_class` names only `merge-*`, `stopped-*` and `blocked-*`, then `else printf 'real choice'; fi` (`scripts/questions.sh:946-952`, whole function read). GATE_CODE, as copied in the skill, matches "scripts/(build-loop|cc-mod-check|d6|dev-cycle|questions)\.sh" (`skills/dev-cycle/SKILL.md`, step 7's review bullet).
+`ask_class` tests `merge-*`, then `stopped-*` or `blocked-*`, `else printf 'real choice'` (`scripts/questions.sh:949-951`), and waits are pooled as `waits[$class]` (`:1035`). `GATE_CODE` holds `^scripts/(build-loop|cc-mod-check|d6|dev-cycle|questions)\.sh$` (`scripts/lib/dev-cycle-read.sh:1065`).
 
-**Evidence:** `scripts/questions.sh:945-952`, `scripts/questions.sh:1019-1035`
+**Evidence:** `scripts/questions.sh:946-952`, `scripts/questions.sh:1034-1035`, `scripts/lib/dev-cycle-read.sh:1065`
 
 ---
 
-## Claim 7: "2026-12-28: the owner chose [1] (`docs/human-author/direction-12-28-26.txt`), so the unit on `feat/loop-spend-approval` replaces this Idea"
+## Claim 7: "2026-12-28: the owner chose [1] (...), so the unit on `feat/loop-spend-approval` replaces this Idea: a brainstorm only on request, and the owner's go before each loop"
 
 **Location:** `docs/roadmap.md:137`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the reference and the two rules named; does not establish that the Idea's other proposal (a harness-research brief states its value) was built: it is replaced, not implemented.
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the owner's choice and the two behaviours; does not cover the Idea's own N-items setting, which was not built.
+**Legibility-target:** for-author
 
-The direction file holds "brief approval (Q-493 [1])" (`docs/human-author/direction-12-28-26.txt:1`); both rules are in the skill (`skills/dev-cycle/SKILL.md:746`, "it runs only when the user asks"; `skills/dev-cycle/SKILL.md:1586`, "a brief's first run (absent, or DISPATCHED 0) starts only when").
+The direction file names `Q-493 [1]`; the behaviours are at `skills/dev-cycle/SKILL.md:746` and `:1588`, both quoted above.
 
-**Evidence:** `docs/human-author/direction-12-28-26.txt:1`, `skills/dev-cycle/SKILL.md:746`, `skills/dev-cycle/SKILL.md:1586`
+**Evidence:** `docs/human-author/direction-12-28-26.txt:1`, `skills/dev-cycle/SKILL.md:746`, `skills/dev-cycle/SKILL.md:1588`
 
 ---
 
-## Claim 8: "Q-497: met — the owner answered before the cycle asked ... and 71d9cbf3 set one slot. Built on `feat/loop-spend-approval` (decision log row 99)"
+## Claim 8: "Q-497: met — the owner answered before the cycle asked: ... (8551227f, 2026-12-28) says 'brief approval (Q-493 [1])', and 71d9cbf3 set one slot"
 
-**Location:** `docs/working/watching.md:568-577`
+**Location:** `docs/working/watching.md:570`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the citations, that no later question was filed, and the questions grammar; does not establish an observed cycle run, which the closing condition does not ask for.
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the closing line, the index row and the entry's body being unchanged by the move; does not cover the promised cost figures, which the early answer made moot.
+**Legibility-target:** for-author
 
-The last commit to `docs/working/questions.md` is 6d570644 of 2026-12-25, before the 2026-12-27 condition date, and its only open entry is Q-548 (paraphrased — no quote available because this is an absence in `git log`). The entry moved unchanged but for its Status and the added line. Commands `scripts/questions.sh check`, `scripts/lib/migrations.sh check` and `bats --jobs 8 test/scripts/build-loop-orchestrator.bats` (cwd /workspace/.worktrees/wt-loop-spend-approval), ended 2026-12-29T00:24:51Z, exit 0 each (80 of 80 tests pass).
+The commit date of 8551227f is 2026-12-28 and both facts hold as quoted for row 99. A diff of removed against added lines differs only in the index row, `**Status:** OPEN` to `ANSWERED` and the new closing line (paraphrased — no quote available because the evidence is the absence of other diff lines). `timeout 60 bash scripts/questions.sh check`, cwd the worktree, exit 0, 2026-12-29T00:43Z, printed `✓ questions: structure valid, indexes current`; that one line is the whole output and was not saved to a file.
 
-**Evidence:** `docs/working/watching.md:28`, `docs/working/watching.md:568-577`, /tmp/claude-1000/s/733115392223/scratchpad/r3/checks.log
-
----
-
-## Claim 9: "Override-log rows of 2026-12-28 for `feat/loop-spend-approval` (seven rows)"
-
-**Location:** `docs/reviews/override-log.md:1278-1284`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers each row's factual reason and its rubric ID; does not establish "The owner is told in the hand-off", a future act, or the merit of the dispositions.
-**Legibility-target:** for-orchestrator-synthesis
-
-A rewrite "never turn[s] `Policy: review` into `self-merge`" and the "final message name[s] any change" to paths or scope (`skills/dev-cycle/SKILL.md`, step 7, wrong brief). `DISPATCH_CAP=4` (`scripts/build-loop.sh:2207`). Step 10 reads the go from the `Applied:` line and from `--check-answer`, both on the default branch (`skills/dev-cycle/SKILL.md:1586-1588`). The record template is fingerprinted: `roadmap|record)` (`scripts/lib/migrations.sh`, `conv_source`). `workflows/codebase-onboarding.md` has no match for the go, and the diff touches no file under `workflows/` (paraphrased — no quote available because both are absences).
-
-**Evidence:** `docs/reviews/override-log.md:1278-1284`, `skills/dev-cycle/SKILL.md:1586-1588`, `scripts/lib/migrations.sh:75-110`
+**Evidence:** `docs/working/watching.md:28`, `docs/working/watching.md:568-580`
 
 ---
 
-## Claim 10: "new seeds count toward the signal on which the cycle offers a brainstorm, and a brainstorm, which runs only when the owner asks, moves surviving ideas to the roadmap's Ideas"
+## Claim 9: "new seeds count toward the signal on which the cycle offers a brainstorm, and a brainstorm, which runs only when the owner asks, moves surviving ideas to the roadmap's Ideas"
 
 **Location:** `guides/harness-feedback.md:143`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers agreement with step 5; does not establish that any one seed count triggers the offer (other signals exist).
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers step 5's signal and output; does not re-check the seeding path.
+**Legibility-target:** for-author
 
-Step 5 lists "10+ ideas seeded since the last brainstorm" as a signal (`skills/dev-cycle/SKILL.md:754`), then "final message then offers a brainstorm in one line" (`skills/dev-cycle/SKILL.md:761`) and "surviving ideas go to the roadmap's Ideas" (same paragraph).
+`10+ ideas seeded since the last brainstorm` is a listed signal (`skills/dev-cycle/SKILL.md:754`), and `The surviving ideas go to the roadmap's Ideas` follows a run (`:766-767`).
 
-**Evidence:** `skills/dev-cycle/SKILL.md:745-772`
+**Evidence:** `skills/dev-cycle/SKILL.md:743-771`
 
 ---
 
-## Claim 11: "the cycle's next iteration adds its In flight line ... and files an `approve-STEM` question for it, as it does for a brief it wrote itself; once you answer `[1] go` and a loop slot is free, it dispatches a build loop"
+## Claim 10: "the cycle's next iteration adds its In flight line ... and files an `approve-STEM` question for it, as it does for a brief it wrote itself; once you answer `[1] go` and a loop slot is free, it dispatches a build loop"
 
 **Location:** `guides/parallel-sessions.md:49`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers a readable hand-written brief no loop has run; does not establish what happens to one `--status` skips (the guide says it is not dispatched).
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers a hand-written open brief with DISPATCHED 0 that is in the queue; does not cover one whose hand-started loop already handed off, which gets its question when it is sent back.
+**Legibility-target:** for-author
 
-Step 8: "An open brief that no loop has run yet (absent, or DISPATCHED 0 on a branch made by hand) and that has none gets one here too, however full the queue" (`skills/dev-cycle/SKILL.md:1273-1275`).
+Step 8: `A brief already in the queue with DISPATCHED 0 and no such entry (written or started by hand, say) gets one here too` (`skills/dev-cycle/SKILL.md:1275-1276`).
 
-**Evidence:** `skills/dev-cycle/SKILL.md:1271-1281`, `skills/dev-cycle/SKILL.md:1586-1590`
+**Evidence:** `skills/dev-cycle/SKILL.md:1273-1284`, `skills/dev-cycle/SKILL.md:1588-1591`
 
 ---
 
-## Claim 12: "So is the owner's quota: no build loop starts without their go (step 8, **The owner's go**)"
+## Claim 11: "no build loop starts without their go (step 8, **The owner's go**)"
 
-**Location:** `skills/dev-cycle/SKILL.md:122-123`
-**Type:** Reference
+**Location:** `skills/dev-cycle/SKILL.md:122`
+**Type:** Invariant
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers that the named paragraph exists once and step 10 applies it to first runs; does not establish a separate go for later runs, which step 8 says one go covers.
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers every dispatch route in step 10 for a brief's first run, later runs being covered by the same go; does not establish enforcement in code (C1).
+**Legibility-target:** for-author
 
-`**The owner's go.** A brief is cheap to write` (`skills/dev-cycle/SKILL.md:1271`) and the first-run bullet (`skills/dev-cycle/SKILL.md:1586`).
+`One go covers every run of the brief up to the cap` (`:1282`), and step 10's first bullet precedes both `--start` and `--prompt`: `(DISPATCHED 0, absent or not) starts only when` (`:1588`).
 
-**Evidence:** `skills/dev-cycle/SKILL.md:1271-1281`, `skills/dev-cycle/SKILL.md:1586-1589`
+**Evidence:** `skills/dev-cycle/SKILL.md:1273-1284`, `skills/dev-cycle/SKILL.md:1580-1600`
 
 ---
 
-## Claim 13: "it runs only when the user asks, in session. These are signals ... (the digest's section 7 prints the counts and dates) ... Not asked: nothing runs; the `5.` line reads `not due`"
+## Claim 12: "it runs only when the user asks, in session ... the `5.` line reads `not due`, naming each signal that holds"
 
 **Location:** `skills/dev-cycle/SKILL.md:746-761`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the digest's output and the template value `not due`; does not establish that the digest's own heading, still "brainstorm triggers", was updated (rubric C2, settled).
-**Legibility-target:** for-orchestrator-synthesis
-
-`scripts/dev-cycle.sh:757` prints "- Last brainstorm: $last_bs (... day(s) ago)" and `:772` "- Roadmap Now since the last brainstorm: $bs_now". The template reads "5. brainstorm: <ran: trigger / not due>" (`skills/dev-cycle/SKILL.md:1472`).
-
-**Evidence:** `scripts/dev-cycle.sh:713-776`, `skills/dev-cycle/SKILL.md:1472`
-
----
-
-## Claim 14a: "asks for a plain [1] or [2], which, given in session, replaces any answer line the entry holds"
-
-**Location:** `skills/dev-cycle/SKILL.md:1180-1181`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the land through `--cycle-diff --answered`, a replaced prose line in the entry, a session [1] after a file's prose or [1]-with-note, and a session [2] after a file's prose; does not establish a session [2] after a file's [1], nor either option against a bare `Q-NNN:` line whose next line is the other option (14b).
-**Legibility-target:** for-orchestrator-synthesis
-
-An entry marked ANSWERED with `Q-130: maybe later`, replaced by `Q-130: [1]`, passed `--cycle-diff --answered Q-130` (`ok`) and then read `keep Q-130`. With `Q-130: hold it for now` in an answers file, session [1] read `keep` and session [2] `drop`. With `Q-130: [1] but only docs` (or the note on the next line), session [1] read `keep`. Command `timeout 300 bash /tmp/claude-1000/s/733115392223/scratchpad/r3/probe.sh` (cwd /tmp/claude-1000/s/733115392223/scratchpad/r3; the script works only in its own `mktemp -d` repo), 2026-12-29T00:24:23Z, ran to its last line (its exit code was not captured).
-
-**Evidence:** `scripts/build-loop.sh:2752`, /tmp/claude-1000/s/733115392223/scratchpad/r3/probe.log
-
----
-
-## Claim 14b: "a note you cannot apply ... the final message asks for a plain [1] or [2], which, given in session, replaces any answer line [the session [2] is then acted on: "`drop` closes the brief", "dropped next iteration", "step 7 acts on it next"]"
-
-**Location:** `skills/dev-cycle/SKILL.md:1177-1181`
-**Type:** Behavioral
-**Verdict:** Incorrect
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers a session [2] when an owner's answers file on main still holds a `[1]` line (with a note the cycle could not apply) for the same entry, and the mirrored bare-line cases; does not touch a [2] with no conflicting answers-file line, which works.
+**Scope:** Covers consistency with the record template, the light-pass rule and the digest; does not cover the template naming the offer (C2, Won't-Fix).
 **Legibility-target:** for-author
 
-The answer lands but is never acted on. The session line replaces only the entry's own line; the answers file, which the cycle never writes, keeps its `[1]`. `check_answer` then compares the two and skips:
+The template line is `5. brainstorm: <ran: trigger / not due>` (`:1474`). The digest prints `Step 5 (brainstorm triggers; the thresholds are the skill's` (`scripts/dev-cycle.sh:713`).
 
-```bash
-# scripts/lib/dev-cycle-read.sh:1695, check_answer (row 19 of its table)
-if [[ -n "$src" && "$hit" != open && "$hit" != "$fr" && "$fr" != unrecognized ]]; then echo "skip $a: its entry in $where reads $hit but $src reads $fr"; return; fi
-```
-(excerpt is one statement; enclosing check_answer() is :1575-1702 — read)
-
-Run, answers file `Q-130: [1] but only docs`, session `[2]`:
-
-```
-before: keep Q-130 from docs/human-author/answers-2026-10-02.txt:1
-cycle-diff --answered: ok
-after: skip Q-130: its entry in docs/working/questions.md reads drop but docs/human-author/answers-2026-10-02.txt:1 reads keep
-```
-
-The same skip came with the note on the line under `[1]`. Step 7 sends a skip to "the record and the final message" only, so the brief is not dropped, keeps its slot, and the skip repeats each iteration until the owner edits the answers file. This is the bullet's own case: an unusable note is one of the two states in which it asks for "a plain [1] or [2]". So `skills/dev-cycle/SKILL.md:1668` ("its [2] \"dropped next iteration\"") and `skills/dev-cycle/SKILL.md:1683` ("step 7 acts on it next") are false in this case too. A bare `Q-130:` line with `[2]` on its next line blocks a session [1] the same way (step 10's `--check-answer` does not print `keep`, so the brief stays `awaiting go`), and `[1]` there blocks a session [2]. The precise version: the session answer decides only when no answers-file line for the entry reads another option; otherwise the message must ask the owner to change that line. Command `timeout 300 bash /tmp/claude-1000/s/733115392223/scratchpad/r3/probe.sh` (cwd /tmp/claude-1000/s/733115392223/scratchpad/r3; the script works only in its own `mktemp -d` repo), 2026-12-29T00:24:23Z, ran to its last line (its exit code was not captured).
-
-**Evidence:** `skills/dev-cycle/SKILL.md:1177-1181`, `skills/dev-cycle/SKILL.md:1668`, `skills/dev-cycle/SKILL.md:1683`, `scripts/lib/dev-cycle-read.sh:1433`, `scripts/lib/dev-cycle-read.sh:1575-1702`, /tmp/claude-1000/s/733115392223/scratchpad/r3/probe.log
+**Evidence:** `skills/dev-cycle/SKILL.md:743-771`, `skills/dev-cycle/SKILL.md:1474`, `scripts/dev-cycle.sh:713-776`
 
 ---
 
-## Claim 15a: "Read the whole answer first: text after the option, and lines under it ... are a note ... A go given in session is applied as its answer is written, note and item together, so step 9 lands them"
+## Claim 13: "`STEM spent: TOKENS tokens, TOOLS tools, MINUTES min`, from the notification's usage figures ... `Spent today: N tokens` ... The figure is the loop's own: it may leave out the agents the loop started"
 
-**Location:** `skills/dev-cycle/SKILL.md:1173-1177`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers that the gate takes the brief edit, the `Applied:` item and the closed entry in one land, for a session go and an answers-file go; does not establish that the reader prints the note (it does not: the session reads the file line).
-**Legibility-target:** for-orchestrator-synthesis
-
-An answers-file `[1]` with a note under it printed `keep Q-130 from ...:1`; the land with a brief edit and `Applied: Q-130=go` printed `ok` under `--file-answered`, after which the entry read `keep Q-130` and `--start` printed `dispatched 1`. The session form passes in the new bats case (claim 27). Command `timeout 200 bash probe2.sh` (cwd /tmp/claude-1000/s/733115392223/scratchpad/r3), 2026-12-29T00:28:48Z, exit 0.
-
-**Evidence:** `skills/dev-cycle/SKILL.md:1173-1177`, /tmp/claude-1000/s/733115392223/scratchpad/r3/probe2.log, /tmp/claude-1000/s/733115392223/scratchpad/r3/checks.log
-
----
-
-## Claim 15b: "and step 10 starts the brief in the same iteration"
-
-**Location:** `skills/dev-cycle/SKILL.md:1176-1177`
+**Location:** `skills/dev-cycle/SKILL.md:886-890`
 **Type:** Behavioral
 **Verdict:** Mostly accurate
 **Confidence:** Medium
 **Verification mode:** static
-**Scope:** Covers whether the start follows from the go alone; does not dispute that steps 7, 9 and 10 allow it when a slot is free.
+**Scope:** Covers what this repo has recorded about the notification's token figure; does not establish the figure's meaning in the installed Claude Code version, which was not measured here.
 **Legibility-target:** for-author
 
-The order allows it, but step 10 starts it only while "`--settings` prints `constraints ok`" and only into "free slots (`--settings`' `slots` less the loops this session runs), first the fix brief ..., then briefs step 7 sends back, then absent ones" (`skills/dev-cycle/SKILL.md`, step 10, first paragraph). With one slot, a send-back in the same iteration, or a loop still running when a failed check's fix brief gets its go, leaves the brief unstarted. Precise version: "step 10 can start the brief in the same iteration, when a slot is free".
+The figures exist: the A8 ledger has columns `tokens | tool_uses | duration` (`runs/review-arms/a8-2026-11-20/token-ledger.md:11`). But this repo's own research says of the same figure: `It counts the agent's final context, not every token processed` (`docs/working/research-2026-11-25-skill-pass-vs-one-reviewer.md:50`). So `spent` and `Spent today` understate use for a second reason the text does not give. Precise version: the figure is the loop's final context size, and may also leave out the agents it started.
 
-**Evidence:** `skills/dev-cycle/SKILL.md:1565-1589`, `skills/dev-cycle/SKILL.md:1640-1643`
+**Evidence:** `skills/dev-cycle/SKILL.md:886-890`, `docs/working/research-2026-11-25-skill-pass-vs-one-reviewer.md:50`, `runs/review-arms/a8-2026-11-20/token-ledger.md:11`
 
 ---
 
-## Claim 16: "Any other answer, or a note you cannot apply, starts nothing and gets no `Applied:` item, so it is read again each iteration ... An `approve-STEM` entry's `unrecognized` answer gets no item (above)"
+## Claim 14: "absent: not dispatched yet; step 10 takes it once it has the owner's go"
 
-**Location:** `skills/dev-cycle/SKILL.md:1177-1196`
+**Location:** `skills/dev-cycle/SKILL.md:912`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers that no other rule in step 7 marks the answer read or closes the entry; does not establish what a later answer does (14a, 14b).
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers LOOP absent; other states with DISPATCHED 0 are the step 10 claim's.
+**Legibility-target:** for-author
 
-Step 7 reads "`approve-STEM` entry, less those on its `Applied:` line" (`skills/dev-cycle/SKILL.md:1123`), so no item means it is read again. The file-close rule needs both an option and that "the ID goes on an `Applied:` line below" (step 7, answers files), so an unusable `[1]` note leaves the entry open. The `noted` action is excepted at `skills/dev-cycle/SKILL.md:1196`.
+Matches `otherwise it is not started` (`:1590`).
 
-**Evidence:** `skills/dev-cycle/SKILL.md:1123`, `skills/dev-cycle/SKILL.md:1177-1181`, `skills/dev-cycle/SKILL.md:1192-1196`
+**Evidence:** `skills/dev-cycle/SKILL.md:912`, `skills/dev-cycle/SKILL.md:1588-1591`
 
 ---
 
-## Claim 17: "never a merge or `approve-STEM` entry, each found by its heading ... of every brief's `Asked:` items, merge entries and `approve-STEM` entry, less those on its `Applied:` line"
+## Claim 15: "never a merge or `approve-STEM` entry, each found by its heading ... less those on its `Applied:` line (but for the `approve-STEM` one, below)"
 
-**Location:** `skills/dev-cycle/SKILL.md:1119-1123`
+**Location:** `skills/dev-cycle/SKILL.md:1118-1123`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the `Asked:` rule and the exception; does not cover merge headings, unchanged here.
+**Legibility-target:** for-author
+
+The gate would refuse such an item: an `Asked:` ID's heading must match `WORDS-STEM-N` (`-"${f%.md}"-[0123456789]+$`, `scripts/build-loop.sh`, `cycle_rules`), and `approve-STEM` has no N. The exception agrees with `read every iteration until the brief's first run starts, its ID on Applied: or not` (`:1173-1174`).
+
+**Evidence:** `skills/dev-cycle/SKILL.md:1118-1123`, `skills/dev-cycle/SKILL.md:1173-1174`, `scripts/build-loop.sh:2935-3039`
+
+---
+
+## Claim 16: "An `approve-STEM` entry, read every iteration until the brief's first run starts ...: `keep` is the go, item `Q-NNN=go` ... text after the option, and in an answers file the lines under it ..., are a note that changes the brief"
+
+**Location:** `skills/dev-cycle/SKILL.md:1173-1176`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers that the heading form is readable in either questions file; does not establish a mechanical lookup by slug (none exists for either kind).
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the reader's output and the gate taking the close, the go item and the edited brief in one land; does not establish that the reader prints the note (it prints only PATH:LINE, so the session must read the file).
+**Legibility-target:** for-author
 
-An entry headed `### Q-130 · approve-2026-10-01-x` read `keep Q-130` in `questions.md` and again after a move to `questions-archive.md`. Command `timeout 200 bash probe2.sh` (cwd /tmp/claude-1000/s/733115392223/scratchpad/r3), 2026-12-29T00:28:48Z, exit 0. (The later `skip ... both` line in that log is the probe's own leftover archive copy.)
+With `Q-130: [1] only docs` and a second line in an answers file, the reader printed `keep Q-130 from docs/human-author/answers-2026-10-02.txt:1`; the closed entry, an edited brief and `Applied: Q-130=go` passed `--cycle-diff --file-answered Q-130` with `ok`; the reader then printed `keep Q-130`. The same ID in both flags is refused, as step 9 says. Executed: `timeout 200 bats --show-output-of-passing-tests probe.bats`, cwd `/tmp/claude-1000/s/733115392223/scratchpad/r2p` (each case in its own throwaway repo), exit 0, 2026-12-29T00:40Z.
 
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1575-1702`, /tmp/claude-1000/s/733115392223/scratchpad/r3/probe2.log
-
----
-
-## Claim 18: "**Spend.** For each build loop whose task notification this session read ... from the notification's usage figures (one it lacks reads `?`) ... The figure is the loop's own: it may leave out the agents the loop started. The final message repeats the total"
-
-**Location:** `skills/dev-cycle/SKILL.md:886-890`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** Covers that past notifications gave token figures and that the final message carries the total; does not establish the notification's exact fields or whether nested agents are counted (the text says "may").
-**Legibility-target:** for-orchestrator-synthesis
-
-An earlier cycle recorded such figures: "the four whose use was reported spent about 187,000, 288,000, 327,000 and 330,000 tokens, not counting the review agents they started" (`docs/working/questions-archive.md`, Q-493's body). The Final message lists "`Spent today` (step 7)" (`skills/dev-cycle/SKILL.md:1668`).
-
-**Evidence:** `docs/working/questions-archive.md:16572-16584`, `skills/dev-cycle/SKILL.md:1668`
+**Evidence:** `/tmp/claude-1000/s/733115392223/scratchpad/r2-probe.txt`
 
 ---
 
-## Claim 19: "loop step 7 read as absent (one waiting on its go included) or working, plus those it sends back to a loop"
+## Claim 17: "A go given in session is applied as its answer is written ... so step 9 lands them and step 10 can start the brief in the same iteration"
 
-**Location:** `skills/dev-cycle/SKILL.md:1210`
+**Location:** `skills/dev-cycle/SKILL.md:1176-1178`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers that a waiting brief reads `absent` and so is counted; does not establish a count in code (the session counts).
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the gate, the reader and `--start` in sequence with `constraints ok` and no lock; does not cover a busy slot, which `can` allows for.
+**Legibility-target:** for-author
 
-`--status` on an undispatched brief printed `open review feat/x absent - - 0`; an answer on an entry changes no field of that line. Command `timeout 300 bash /tmp/claude-1000/s/733115392223/scratchpad/r3/probe.sh` (cwd /tmp/claude-1000/s/733115392223/scratchpad/r3; the script works only in its own `mktemp -d` repo), 2026-12-29T00:24:23Z, ran to its last line (its exit code was not captured).
+`--cycle-diff --answered Q-130` printed `ok`, `--check-answer` printed `keep Q-130`, and `--start` printed `dispatched 1`. Executed: `timeout 200 bats --show-output-of-passing-tests probe.bats`, cwd `/tmp/claude-1000/s/733115392223/scratchpad/r2p` (each case in its own throwaway repo), exit 0, 2026-12-29T00:40Z.
 
-**Evidence:** `scripts/build-loop.sh:1318-1360`, /tmp/claude-1000/s/733115392223/scratchpad/r3/probe.log
-
----
-
-## Claim 20: "quota the loop will spend (it is spent before the entry is filed, so no answer to the entry can stop it; the brief's `approve-STEM` entry asks about it before the loop starts)"
-
-**Location:** `skills/dev-cycle/SKILL.md:1256-1257`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the order of the two entries; does not establish anything about the other listed non-reasons, which this diff leaves alone.
-**Legibility-target:** for-orchestrator-synthesis
-
-The merge entry is filed on a `ready` tip (step 7), after the loop ran; the approve entry is filed "in the iteration that writes" the brief (`skills/dev-cycle/SKILL.md:1272`).
-
-**Evidence:** `skills/dev-cycle/SKILL.md:1249-1262`, `skills/dev-cycle/SKILL.md:1271-1273`
+**Evidence:** `/tmp/claude-1000/s/733115392223/scratchpad/r2-probe.txt`
 
 ---
 
-## Claim 21: "**The owner's go.** ... each brief gets one `you: judgment` entry, slug `approve-STEM` ... An open brief that no loop has run yet (absent, or DISPATCHED 0 on a branch made by hand) ... One go covers every run of the brief up to the cap"
+## Claim 18: "`drop` closes the brief as step 6's check does, replacing a `go` item"
 
-**Location:** `skills/dev-cycle/SKILL.md:1271-1281`
+**Location:** `skills/dev-cycle/SKILL.md:1178-1179`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers what the reader prints for the two unrun cases, the cap and the options' readings; does not establish that a rewritten brief is asked about again (it is not: rubric A3, settled).
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers a [2] after a go and the closing land; does not cover a [2] landing after the first run has started, which the text excludes.
+**Legibility-target:** for-author
 
-A hand-made branch printed `working ... 0`, an absent one `absent - - 0`. The cap is `DISPATCH_CAP=4` (`scripts/build-loop.sh:2207`), and step 10's bullet is limited to "a brief's first run", so later runs need no new go. Command `timeout 300 bash /tmp/claude-1000/s/733115392223/scratchpad/r3/probe.sh` (cwd /tmp/claude-1000/s/733115392223/scratchpad/r3; the script works only in its own `mktemp -d` repo), 2026-12-29T00:24:23Z, ran to its last line (its exit code was not captured).
+The brief moved to `closed/` with `Status: dropped` and `Applied: Q-130=drop` in place of `Q-130=go` passed `--cycle-diff` with `ok`; `--status` then read it as `dropped`. Executed: `timeout 200 bats --show-output-of-passing-tests probe.bats`, cwd `/tmp/claude-1000/s/733115392223/scratchpad/r2p` (each case in its own throwaway repo), exit 0, 2026-12-29T00:40Z.
 
-**Evidence:** `skills/dev-cycle/SKILL.md:1586`, `scripts/build-loop.sh:1318-1360`, /tmp/claude-1000/s/733115392223/scratchpad/r3/probe.log
-
----
-
-## Claim 22: "Step 10's entries land after this test and are not tested: ... or a fix brief's `approve-STEM` entry"
-
-**Location:** `skills/dev-cycle/SKILL.md:1441-1443`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers where the entry is written; does not establish the other listed entries' order, unchanged here.
-**Legibility-target:** for-orchestrator-synthesis
-
-The fix brief is written in step 10's "The check's result", "with its `approve-STEM` entry" (`skills/dev-cycle/SKILL.md:1640`), after step 9's land.
-
-**Evidence:** `skills/dev-cycle/SKILL.md:1625-1660`
+**Evidence:** `/tmp/claude-1000/s/733115392223/scratchpad/r2-probe.txt`
 
 ---
 
-## Claim 23: "The batch answers only entries of the kind that block listed ... "go" on an `approve-STEM` entry ... and several open `approve-STEM` entries as another [block]"
+## Claim 19: "Any other answer, or a note you cannot apply, starts nothing and gets no `Applied:` item ... Given in session, that replaces any answer line the entry holds"
 
-**Location:** `skills/dev-cycle/SKILL.md:1515-1520`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers agreement between step 9's rule and the Final message; does not establish a script check of either (none exists).
-**Legibility-target:** for-orchestrator-synthesis
-
-The Final message offers merge entries "as one block, and several open `approve-STEM` entries as another, offered as `Q-235..237: [1]`" (`skills/dev-cycle/SKILL.md:1663`), so each block holds one kind, which is what step 9 lets a batch answer (`skills/dev-cycle/SKILL.md:1520`).
-
-**Evidence:** `skills/dev-cycle/SKILL.md:1515-1522`, `skills/dev-cycle/SKILL.md:1663-1664`
-
----
-
-## Claim 24: "a brief's first run (absent, or DISPATCHED 0) starts only when ... `Applied:` line holds its `approve-STEM` entry's `Q-NNN=go` and `--check-answer Q-NNN` prints `keep`"
-
-**Location:** `skills/dev-cycle/SKILL.md:1586-1589`
+**Location:** `skills/dev-cycle/SKILL.md:1179-1182`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers that DISPATCHED is 0 before any recorded dispatch, that `--start` serves the absent case and `--prompt` the hand-made branch; does not establish a refusal by either mode without a go (neither checks).
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers replacing a committed [3] and a prose answer with --answered; does not cover how the session judges a note as not applicable.
+**Legibility-target:** for-author
 
-`--start` on a brief whose branch exists printed `refuse ...: its branch feat/x exists; --prompt re-dispatches it`; `--prompt --steal` on it printed `ok`, `lock UTC ...` and `dispatched 1`; `--start` on an absent one printed the same three lines. `disp=0` stands without a `Dispatched:` line (`scripts/build-loop.sh:1319`, whole function read). A count lost with a dead session also reads 0, but that brief's go is already on main. Command `timeout 300 bash /tmp/claude-1000/s/733115392223/scratchpad/r3/probe.sh` (cwd /tmp/claude-1000/s/733115392223/scratchpad/r3; the script works only in its own `mktemp -d` repo), 2026-12-29T00:24:23Z, ran to its last line (its exit code was not captured).
+A committed `[3]` read `done Q-130`, prose read `unrecognized Q-130`, and an `--answered` land replacing the line with `[1]` passed and read `keep Q-130`. Executed: `timeout 200 bats --show-output-of-passing-tests probe.bats`, cwd `/tmp/claude-1000/s/733115392223/scratchpad/r2p` (each case in its own throwaway repo), exit 0, 2026-12-29T00:40Z.
 
-**Evidence:** `scripts/build-loop.sh:1318-1360`, `scripts/build-loop.sh:2256-2305`, /tmp/claude-1000/s/733115392223/scratchpad/r3/probe.log
+**Evidence:** `/tmp/claude-1000/s/733115392223/scratchpad/r2-probe.txt`
 
 ---
 
-## Claim 25: "isolation, `model: opus` whatever this session runs on, in every repo that uses this skill"
+## Claim 20: "an answers file's line that reads another option still makes `--check-answer` skip, so name its PATH:LINE and ask the owner to change that line too"
 
-**Location:** `skills/dev-cycle/SKILL.md:1598`
+**Location:** `skills/dev-cycle/SKILL.md:1182-1183`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers a line of the entry's own in a file inside the entry's window; does not cover a prose line, which does not refuse, or a file older than the entry and unchanged since.
+**Legibility-target:** for-author
+
+After a go closed from a file, a session `[2]` printed `skip Q-130: its entry in docs/working/questions.md reads drop but docs/human-author/answers-2026-10-02.txt:1 reads keep`; once that line read `[2]`, `drop Q-130`. So the remedy works and row R1's fix holds. Executed: `timeout 200 bats --show-output-of-passing-tests probe.bats`, cwd `/tmp/claude-1000/s/733115392223/scratchpad/r2p` (each case in its own throwaway repo), exit 0, 2026-12-29T00:40Z.
+
+**Evidence:** `/tmp/claude-1000/s/733115392223/scratchpad/r2-probe.txt`, `scripts/lib/dev-cycle-read.sh:1695`
+
+---
+
+## Claim 21: "ACTION being `redispatch`, `merged`, `go`, `drop` or `noted` ... An `approve-STEM` answer that starts nothing gets no item (above)"
+
+**Location:** `skills/dev-cycle/SKILL.md:1195-1199`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers agreement with the approve bullet; no script parses `Applied:` items, so nothing enforces the list.
+**Legibility-target:** for-author
+
+The bullet says `gets no Applied: item` (`:1180`), and `go` is its item (`:1174`).
+
+**Evidence:** `skills/dev-cycle/SKILL.md:1173-1199`
+
+---
+
+## Claim 22: "read as absent (one waiting on its go included) or working, plus those it sends back to a loop"
+
+**Location:** `skills/dev-cycle/SKILL.md:1211-1213`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers what `--status` prints for DISPATCHED 0 briefs; does not count slots by script, as none does.
+**Legibility-target:** for-author
+
+For one brief never dispatched, `--status` printed LOOP `working`, `blocked`, `stopped` and `ready` with DISPATCHED `0` as its hand-made branch's tip changed. Only the first is in the queue; the others join when sent back, and step 8 then files the entry in that iteration, before step 10. Executed: `timeout 200 bats --show-output-of-passing-tests probe.bats`, cwd `/tmp/claude-1000/s/733115392223/scratchpad/r2p` (each case in its own throwaway repo), exit 0, 2026-12-29T00:40Z.
+
+**Evidence:** `/tmp/claude-1000/s/733115392223/scratchpad/r2-probe.txt`, `scripts/build-loop.sh:1318-1360`
+
+---
+
+## Claim 23: "the entry can stop it; the brief's `approve-STEM` entry asks about it before the loop starts"
+
+**Location:** `skills/dev-cycle/SKILL.md:1258-1259`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers order of the two entries; does not cover spend by a loop the owner starts by hand.
+**Legibility-target:** for-author
+
+Step 8 files the entry `in the iteration that writes it` (`:1274`) and step 10 waits for its go (`:1588-1590`).
+
+**Evidence:** `skills/dev-cycle/SKILL.md:1256-1259`, `skills/dev-cycle/SKILL.md:1273-1275`
+
+---
+
+## Claim 24: "each brief gets one `you: judgment` entry ... A brief already in the queue with DISPATCHED 0 and no such entry ... gets one here too"
+
+**Location:** `skills/dev-cycle/SKILL.md:1273-1277`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers reachability of the entry for absent, hand-started, blocked, stopped and ready briefs once queued; does not say what becomes of the entry when a hand-run brief merges first.
+**Legibility-target:** for-author
+
+The states come from the `--status` runs above. An open `approve-STEM` entry filed with its brief passes `--cycle-diff` (the new bats case, `cd_is ok`). Executed: `timeout 200 bats --show-output-of-passing-tests probe.bats`, cwd `/tmp/claude-1000/s/733115392223/scratchpad/r2p` (each case in its own throwaway repo), exit 0, 2026-12-29T00:40Z.
+
+**Evidence:** `/tmp/claude-1000/s/733115392223/scratchpad/r2-probe.txt`, `test/scripts/build-loop-orchestrator.bats:1927`
+
+---
+
+## Claim 25: "its `**If you say no:**` line says that nothing starts and the brief keeps its slot, so with every slot held that way no other work is offered"
+
+**Location:** `skills/dev-cycle/SKILL.md:1278-1279`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers both meanings the Rules give the line; does not establish how the owner will read it.
+**Legibility-target:** for-author
+
+The Rules define the line as `what happens if they decline or never answer` (`:129-130`). True for no answer. For a decline, `[2] drop`, `step 7 closes the brief` (`:1281`), and the queue counts only `open briefs` (`:1211`), so the slot is freed. Precise version: with no answer nothing starts and the brief keeps its slot; `[2] drop` closes it and frees the slot.
+
+**Evidence:** `skills/dev-cycle/SKILL.md:128-130`, `skills/dev-cycle/SKILL.md:1211-1214`, `skills/dev-cycle/SKILL.md:1277-1282`
+
+---
+
+## Claim 26: "its options are **[1] go** (step 10 starts the loop) and **[2] drop** (step 7 closes the brief) ... the final message lists it until it is answered. One go covers every run of the brief up to the cap"
+
+**Location:** `skills/dev-cycle/SKILL.md:1280-1284`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the option mapping, the listing of open entries and later runs needing no second go; does not cover a rewritten brief's changed scope (A3, Acknowledged).
+**Legibility-target:** for-author
+
+The reader gives `keep` and `drop`. Step 7: `open: wait; the final message lists it with its brief`. Step 10's gate names `a brief's first run (DISPATCHED 0` only. Executed: `timeout 200 bats --show-output-of-passing-tests probe.bats`, cwd `/tmp/claude-1000/s/733115392223/scratchpad/r2p` (each case in its own throwaway repo), exit 0, 2026-12-29T00:40Z.
+
+**Evidence:** `/tmp/claude-1000/s/733115392223/scratchpad/r2-probe.txt`, `skills/dev-cycle/SKILL.md:1166-1167`, `skills/dev-cycle/SKILL.md:1588`
+
+---
+
+## Claim 27: "Step 10's entries land after this test and are not tested: ... or a fix brief's `approve-STEM` entry"
+
+**Location:** `skills/dev-cycle/SKILL.md:1442-1445`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the order of steps 9 and 10; does not cover ordinary approve entries, filed in step 8 before the test.
+**Legibility-target:** for-author
+
+Step 10 files the fix brief `with its approve-STEM entry` (`:1642`) after the check ends, and step 9's test runs `Before the record's last write` (`:1333`).
+
+**Evidence:** `skills/dev-cycle/SKILL.md:1442-1445`, `skills/dev-cycle/SKILL.md:1639-1644`
+
+---
+
+## Claim 28: "A merge or `approve-STEM` entry's answer counts only when the user's own message names its ID and an option ... The batch answers only merge entries that block listed ... nor answers a [4] or an `approve-STEM` entry, whose own ID each go names"
+
+**Location:** `skills/dev-cycle/SKILL.md:1517-1524`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers answers given in session and the final message's offer; does not cover a range the owner writes in an answers file, which the reader still takes for approve entries.
+**Legibility-target:** for-author
+
+The Final message offers `a range only when it spans no other open entry` (`:1666`), so an offered range, even pasted into an answers file, reaches no open approve entry. A hand-written `Q-129..131: [1]` in a file printed `keep Q-130 from ...:1`, as commit 2f16eca3's note says. The two texts and the reader do not conflict. Executed: `timeout 200 bats --show-output-of-passing-tests probe.bats`, cwd `/tmp/claude-1000/s/733115392223/scratchpad/r2p` (each case in its own throwaway repo), exit 0, 2026-12-29T00:40Z.
+
+**Evidence:** `/tmp/claude-1000/s/733115392223/scratchpad/r2-probe.txt`, `skills/dev-cycle/SKILL.md:1514-1530`, `skills/dev-cycle/SKILL.md:1665-1666`
+
+---
+
+## Claim 29: "a brief's first run (DISPATCHED 0, absent or not) starts only when ... its `Applied:` line holds ... `Q-NNN=go` and `--check-answer Q-NNN` prints `keep`; otherwise it is not started, and the `10.` line reads `awaiting go: STEM`"
+
+**Location:** `skills/dev-cycle/SKILL.md:1588-1591`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers reachability for `--start` and `--prompt` and the reader's output after a go; does not establish enforcement: `--prompt` on a hand-made branch with no go ran (C1, Won't-Fix).
+**Legibility-target:** for-author
+
+A hand-run ready brief sent back at DISPATCHED 0: `--start` refused (`its branch feat/x exists; --prompt re-dispatches it`) and `--prompt --steal` printed `dispatched 1`, so the `absent or not` wording is needed and covers it. Executed: `timeout 200 bats --show-output-of-passing-tests probe.bats`, cwd `/tmp/claude-1000/s/733115392223/scratchpad/r2p` (each case in its own throwaway repo), exit 0, 2026-12-29T00:40Z.
+
+**Evidence:** `/tmp/claude-1000/s/733115392223/scratchpad/r2-probe.txt`
+
+---
+
+## Claim 30: "start one background subagent (Agent tool, no isolation, `model: opus` whatever this session runs on, in every repo that uses this skill)"
+
+**Location:** `skills/dev-cycle/SKILL.md:1599-1600`
 **Type:** Configuration
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers that the Agent tool takes `opus` as a model value and that the text is the shared skill's; does not establish which Opus version it resolves to.
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers `opus` being a value the Agent tool's `model` parameter takes; does not establish which model version it resolves to.
+**Legibility-target:** for-author
 
-The Agent tool's `model` parameter in this session lists `sonnet`, `opus`, `haiku`, `fable` (paraphrased — no quote available because the schema is the harness's, not a repo file). No settings line overrides it: `docs/dev-cycle.md` names no model (paraphrased — absence).
+The Agent tool's schema in this session lists `"enum": ["sonnet", "opus", "haiku", "fable"]` for `model` (paraphrased — no quote available because the schema is session state, not a repo file).
 
-**Evidence:** `skills/dev-cycle/SKILL.md:1597-1599`, `docs/dev-cycle.md`
+**Evidence:** `skills/dev-cycle/SKILL.md:1599-1600`
 
 ---
 
-## Claim 26a: "with its `approve-STEM` entry, whose question opens by saying that the health check failed; once the owner gives the go it takes the next free slot ... or a slot is free for a failed check's fix brief that has its go and that step 10 can dispatch"
+## Claim 31: "with its `approve-STEM` entry ...; once the owner gives the go it takes the next free slot, ahead of all others"
 
-**Location:** `skills/dev-cycle/SKILL.md:1640-1684`
+**Location:** `skills/dev-cycle/SKILL.md:1639-1644`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers agreement of the fix-brief text, the slot order and the Wait paragraph, and the wakeup after a landed [2]; does not establish the [2] being acted on when an answers file disagrees (14b).
-**Legibility-target:** for-orchestrator-synthesis
-
-Step 10 fills slots with "first the fix brief that the newest `10.` line ... names" (`skills/dev-cycle/SKILL.md`, step 10, first paragraph), under the first-run bullet. Wait requires the go (`skills/dev-cycle/SKILL.md:1675`), so an unanswered fix brief does not restart the cycle at once. A session [2] is read by `--check-answer` only once on main, so a wakeup is needed (`skills/dev-cycle/SKILL.md:1683`); a [1] is applied in the same iteration and needs none.
-
-**Evidence:** `skills/dev-cycle/SKILL.md:1565-1589`, `skills/dev-cycle/SKILL.md:1640-1643`, `skills/dev-cycle/SKILL.md:1673-1687`
-
----
-
-## Claim 26b: "an `approve-STEM` entry's [1] "go, in session: started""
-
-**Location:** `skills/dev-cycle/SKILL.md:1668`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** Covers the fixed label for a session go; the [2] label is covered by 14b.
+**Scope:** Covers dispatch order and the go; does not cover a slot already in use when the go lands.
 **Legibility-target:** for-author
 
-The label says "started" unconditionally, but step 10 may leave the brief unstarted for want of a free slot, for constraints that do not read `ok`, or on a `--start` refusal (claim 15b). Precise version: "started" only when the `10.` line says `STEM dispatched N`, else "go recorded, starts when a slot is free".
+Dispatch order is `first the fix brief that the newest 10. line ... names, while it is open and absent or sent back` (`:1583-1585`), and the first-run bullet applies to it.
 
-**Evidence:** `skills/dev-cycle/SKILL.md:1565-1610`, `skills/dev-cycle/SKILL.md:1668`
+**Evidence:** `skills/dev-cycle/SKILL.md:1580-1591`, `skills/dev-cycle/SKILL.md:1639-1644`
 
 ---
 
-## Claim 27: "SKILL.md starts no build loop before the owner's go on its brief, logs what each loop spent, runs loops on opus and brainstorms only when asked; the gate reads the entry's two options as keep and drop and takes the edits (Q-493 [1])"
+## Claim 32: "several open ones also as one block ..., a range only when it spans no other open entry ... an `approve-STEM` entry's [1] 'go, in session', saying whether step 10 started the loop or why not, and its [2] 'dropped next iteration'"
+
+**Location:** `skills/dev-cycle/SKILL.md:1664-1670`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers agreement with steps 7, 9 and 10 and the Wait paragraph; a session [2] that an answers file contradicts is skipped instead, as step 7 says.
+**Legibility-target:** for-author
+
+A session [2] is read once it is on main, and Wait gives it a wakeup: `an approve-STEM entry's [2] this iteration landed through --answered (step 7 acts on it next)` (`:1685`).
+
+**Evidence:** `skills/dev-cycle/SKILL.md:1173-1183`, `skills/dev-cycle/SKILL.md:1664-1670`, `skills/dev-cycle/SKILL.md:1683-1686`
+
+---
+
+## Claim 33: "a slot is free for a failed check's fix brief that has its go and that step 10 can dispatch ... or an `approve-STEM` entry's [2] this iteration landed"
+
+**Location:** `skills/dev-cycle/SKILL.md:1676-1686`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers every approve outcome reaching a next step: a session go starts now or waits on a running loop or a retry, a session [2] gets a wakeup, no answer ends the loop; does not cover wakeup delivery.
+**Legibility-target:** for-author
+
+`Otherwise every thread waits on the user: end the /loop` (`:1686-1687`) covers the unanswered case.
+
+**Evidence:** `skills/dev-cycle/SKILL.md:1674-1688`
+
+---
+
+## Claim 34: "the paragraph sits outside the block the brief convention is fingerprinted from"
+
+**Location:** `test/scripts/build-loop-orchestrator.bats:1905`
+**Type:** Architectural
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the brief, record and other registered conventions being unchanged; does not cover future edits.
+**Legibility-target:** for-author
+
+`conv_source` stops at `/line a loop.s merge changes\./` (`scripts/lib/migrations.sh:105`), which is before `**The owner's go.**`. `bash scripts/lib/migrations.sh check`, cwd the worktree, exit 0, 2026-12-29T00:42Z; it printed nothing, so no output file was saved.
+
+**Evidence:** `scripts/lib/migrations.sh:75-110`, `skills/dev-cycle/SKILL.md:1273`
+
+---
+
+## Claim 35: "SKILL.md starts no build loop before the owner's go ..., logs ..., runs loops on opus and brainstorms only when asked; the gate reads the entry's two options as keep and drop and takes the edits"
 
 **Location:** `test/scripts/build-loop-orchestrator.bats:1902`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers that the test fails when what its title names is removed, and the changed older cases; does not establish coverage of lines it does not pin, listed below.
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the five behaviours the name lists, each failing when its wording goes; does not pin five other phrases: the Rules sentence, `N+?`, the `Asked:` exception, `go` in the ACTION list, and step 9's `"go" on an approve-STEM entry`.
+**Legibility-target:** for-author
 
-It passes at HEAD. Commands `scripts/questions.sh check`, `scripts/lib/migrations.sh check` and `bats --jobs 8 test/scripts/build-loop-orchestrator.bats` (cwd /workspace/.worktrees/wt-loop-spend-approval), ended 2026-12-29T00:24:51Z, exit 0 each (80 of 80 tests pass). Deleting each of the 59 added lines of the skill in turn, and running the file's skill-text cases: the lines for the go, its first-run bullet, the no-item rule, the slot count, `opus`, the spend format and the brainstorm gate each made a case fail. Making the reader map `[2]` to `done` failed the new test (`done Q-130`). Added lines whose removal no test notices: 1180-1181 (what the final message asks for, and the replacement rule of claim 14b), 1194 and 1196 (the `go` action and the `Applied:` exception), 1275-1277 (the entry's question and `If you say no`), 1443, 1119, 889-890 and 1683 (the wakeup after a [2]). The comment that the paragraph "sits outside the block the brief convention is fingerprinted from" holds: `migrations.sh check` exits 0. Command `timeout 580 bash /tmp/claude-1000/s/733115392223/scratchpad/r3/mut.sh` (a `git archive` of 2db38759 in its own `mktemp -d`), 2026-12-29T00:25:27Z to 00:30:02Z, exit 0.
+Of 26 single edits, 20 failed the new test, 1 (`that has its go` in Wait) failed an older one, and those 5 failed none; the unmutated copy passed. Executed: `timeout 570 python3 m.py` (one edit per copy of HEAD, then `bats -f SKILL.md test/scripts/build-loop-orchestrator.bats`), cwd a `mktemp -d` copy since removed, exit 0, 2026-12-29T00:40:08Z. The whole file: `timeout 580 bats --jobs 8 test/scripts/build-loop-orchestrator.bats`, cwd the worktree, exit 0, 80 of 80 ok, 2026-12-29T00:39Z.
 
-**Evidence:** `test/scripts/build-loop-orchestrator.bats:1902-1935`, `scripts/lib/migrations.sh:104-107`, /tmp/claude-1000/s/733115392223/scratchpad/r3/mut.log, /tmp/claude-1000/s/733115392223/scratchpad/r3/checks.log
+**Evidence:** `/tmp/claude-1000/s/733115392223/scratchpad/r2-mut.txt`, `/tmp/claude-1000/s/733115392223/scratchpad/r2-suite.txt`
 
 ---
 
-## Claim 28a: "Differs from the proposal in one place: no "[2] hold" option"
+## Claim 36: "A [2] after the go lands and reads as drop, unless an answers file holds the [1]: then the reader skips, naming it"
+
+**Location:** `test/scripts/build-loop-orchestrator.bats:1934`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the two cases the comment names; does not cover a file line that reads no option.
+**Legibility-target:** for-author
+
+The bats case and the separate probe agree; see the answers-file claim above. Executed: `timeout 200 bats --show-output-of-passing-tests probe.bats`, cwd `/tmp/claude-1000/s/733115392223/scratchpad/r2p` (each case in its own throwaway repo), exit 0, 2026-12-29T00:40Z.
+
+**Evidence:** `/tmp/claude-1000/s/733115392223/scratchpad/r2-probe.txt`, `/tmp/claude-1000/s/733115392223/scratchpad/r2-suite.txt`
+
+---
+
+## Claim 37: "(override-log rows for A3, A7, C1 to C4 and A9)"
+
+**Location:** `docs/reviews/override-log.md:1278-1284`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the stated reasons against the code; does not cover the promise that the owner is told in the hand-off, which is still to happen.
+**Legibility-target:** for-author
+
+A3: `never turn Policy: review into self-merge` (step 7) and `DISPATCH_CAP=4` (`scripts/build-loop.sh:2207`). C1: step 10 names both reads from the default branch. C2: the record template is fingerprinted, so an edit needs a `mig` line in `scripts/lib/migrations.sh`, which `GATE_CODE` matches. C4: the diff touches no file under `workflows/` (paraphrased — no quote available because the claim covers absence from the diff).
+
+**Evidence:** `skills/dev-cycle/SKILL.md:1588-1590`, `scripts/build-loop.sh:2207`, `scripts/lib/migrations.sh:93-101`, `scripts/lib/dev-cycle-read.sh:1065`
+
+---
+
+## Claim 38: "Differs from the proposal in one place: no '[2] hold' option"
 
 **Location:** `commit 391df3ad (message body)`
 **Type:** Reference
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the count of differences only; settled as Won't-Fix (rubric A9), and that reason, that the next commit lists them, is true.
+**Scope:** Covers the count of differences; the reason given for that one is right.
 **Legibility-target:** for-author
 
-The `[2] hold` difference is real, but there are others: the proposal started a brief on an in-session ID ("or in session: an `--answered` ID", `git show 6d147331`), without an `Applied:` item. Commit 1a25e7b6 says "Corrects 391df3ad: besides leaving out [2] hold, the text differs".
+The next commit's body lists five more: `needing the go on the brief's Applied: line, in its rules for a note after [1], in filing hand-written briefs' entries at step 8, in holding fix briefs for the go, and in a wakeup after a [2]`. Settled: rubric A9, Won't-Fix, since a commit message is fixed. Its reason still holds.
 
-**Evidence:** `git show 6d147331`, `git show 391df3ad`, commit 1a25e7b6
+**Evidence:** `commit 391df3ad`, `commit 1a25e7b6`, `commit 6d147331`
 
 ---
 
-## Claim 28b: "Step 8 files one approve-STEM entry per brief ... The one-slot setting already landed by hand at 71d9cbf3 ... a [2] drop closes the brief through step 7, and a batched answer covers approve entries ... Q-497 is closed here"
+## Claim 39: "(the rest of 391df3ad: what each step does; a [2] drop closes the brief through step 7; a batched answer covers approve entries)"
 
 **Location:** `commit 391df3ad (message body)`
-**Type:** Reference
+**Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the message's other statements against that commit; does not establish the present text, which the next commit changed.
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the text at that commit; the batched-answer part no longer holds at HEAD, and 2f16eca3 says so.
+**Legibility-target:** for-author
 
-At 391df3ad the skill holds the approve entry, the go bullet, "An `approve-STEM` entry (step 8): `keep` is the go" and "it runs only when the user asks, in session or in an answers file" (`git show 391df3ad:skills/dev-cycle/SKILL.md:746`, `:1173`, `:1270`). 71d9cbf3 is on main and changes the slots line.
+6d147331's message left both points open: `Untraced: whether step 7's close handles an approve entry's [3] drop ..., and whether a batched answer covers approve entries`.
 
-**Evidence:** `git show 391df3ad`, `git show 71d9cbf3`
+**Evidence:** `commit 391df3ad`, `commit 6d147331`
 
 ---
 
-## Claim 29: "A note under an answers-file [1] is read; a note that cannot be applied, or any answer but [1] or [2], leaves the entry to be read again ... Corrects 391df3ad: ... the text differs from the proposal in needing the go on the brief's Applied: line ..."
+## Claim 40: "(1a25e7b6's four bullets and its list of differences from the proposal)"
 
 **Location:** `commit 1a25e7b6 (message body)`
-**Type:** Reference
+**Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers each listed change and difference; does not establish that the list is exhaustive (narrower wording, such as the proposal's note that the owner may edit the model line, is not listed).
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the text at that commit; the separate batch block was removed later by 2f16eca3.
+**Legibility-target:** for-author
 
-Each item is in the text: `skills/dev-cycle/SKILL.md:1174` ("lines under it before the next"), `:1178-1179` ("gets no `Applied:` item"), `:1586` ("a brief's first run"), `:1663` (the second block), `:746` ("in session"). The proposal has none of the five listed differences: its bullet reads "only once its `approve-STEM` entry is answered **[1] go** (on the default branch, in an answers file step 7 applied, or in session: an `--answered` ID)".
+That commit adds `several open approve-STEM entries as another` block and `starts only when, on the default branch, its Applied: line holds`; 6d147331 has no `Applied:` condition and files a hand-written brief's entry in step 10 (`gets one now (as step 8 files it)`).
 
-**Evidence:** `git show 1a25e7b6`, `git show 6d147331`, `skills/dev-cycle/SKILL.md:1173-1181`
+**Evidence:** `commit 1a25e7b6`, `commit 6d147331`
 
 ---
 
-## Claim 30: "name the approve entry's exception in the Applied: rule"
+## Claim 41: "Found by the fix-drift check"
 
-**Location:** `commit 2db38759 (subject)`
+**Location:** `commit 2db38759 (message body)`
 **Type:** Reference
+**Verdict:** Unverifiable
+**Confidence:** Low
+**Verification mode:** static
+**Scope:** Covers only how the gap was found; the change itself is checked above.
+**Legibility-target:** for-author
+
+No committed artifact names that run (paraphrased — no quote available because the claim covers absence of a record). The session's log would be needed. Nothing depends on it.
+
+**Evidence:** `commit 2db38759`
+
+---
+
+## Claim 42: "(2f16eca3's four bullets: read until the first run starts; ask the owner to change a disagreeing line; a go takes no batched answer, reversing 391df3ad; the go is asked for briefs in the queue only)"
+
+**Location:** `commit 2f16eca3 (message body)`
+**Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the commit's one-line change; does not establish "Found by the fix-drift check", which leaves no record on the branch.
-**Legibility-target:** for-orchestrator-synthesis
+**Verification mode:** executed
+**Scope:** Covers each bullet against HEAD's text and the reader; does not establish that a session obeys them.
+**Legibility-target:** for-author
 
-The commit adds one sentence: "An `approve-STEM` entry's `unrecognized` answer gets no item (above)." (`skills/dev-cycle/SKILL.md:1196`).
+Each is at `skills/dev-cycle/SKILL.md:1173`, `:1183`, `:1524` and `:1275`, and the first two were run (claims above). Executed: `timeout 200 bats --show-output-of-passing-tests probe.bats`, cwd `/tmp/claude-1000/s/733115392223/scratchpad/r2p` (each case in its own throwaway repo), exit 0, 2026-12-29T00:40Z.
 
-**Evidence:** `git show 2db38759`, `skills/dev-cycle/SKILL.md:1196`
+**Evidence:** `/tmp/claude-1000/s/733115392223/scratchpad/r2-probe.txt`, `skills/dev-cycle/SKILL.md:1173-1183`, `skills/dev-cycle/SKILL.md:1275`, `skills/dev-cycle/SKILL.md:1522-1524`
 
 ---
+
+## Claim 43: "a range line the owner writes in an answers file is still read for every entry it spans, as before this branch"
+
+**Location:** `commit 2f16eca3 (message body)`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers a plain range over an approve entry already on main; does not cover the reader's limits (20 entries, no note, an entry filed after the line is skipped), which are also unchanged.
+**Legibility-target:** for-author
+
+`Q-129..131: [1]` printed `keep Q-130 from ...`. No file under `scripts/` differs from main (paraphrased — no quote available because the claim covers absence from the diff). Executed: `timeout 200 bats --show-output-of-passing-tests probe.bats`, cwd `/tmp/claude-1000/s/733115392223/scratchpad/r2p` (each case in its own throwaway repo), exit 0, 2026-12-29T00:40Z.
+
+**Evidence:** `/tmp/claude-1000/s/733115392223/scratchpad/r2-probe.txt`, `scripts/lib/dev-cycle-read.sh:1621-1646`
+
+---
+
+## Claim 44: "Leave out of N only entries filed because the owner chose, after 2026-12-22, to be asked before each build loop starts (watch Q-497 asks them on 2026-12-27)"
+
+**Location:** `docs/working/watching.md:417`
+**Type:** Staleness
+**Verdict:** Stale
+**Replicate verdicts:** r1=— · r2=— · r3=Stale · single-replicate detection
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the parenthesis only; the exclusion rule itself still works and now applies to every `approve-STEM` entry.
+**Legibility-target:** for-author
+
+The parenthesis sits in open watch Q-498, a line this branch did not change. The branch closes Q-497 with `Q-497: met — the owner answered before the cycle asked` (`docs/working/watching.md:570`), so Q-497 will not ask. Precise version: the owner chose this on 2026-12-28 (Q-497, closed). No session gets stuck on it.
+
+**Evidence:** `docs/working/watching.md:417`, `docs/working/watching.md:568-570`
+
+---
+
 
 ## Claims Requiring Attention
 
 ### Incorrect
-- **Claim 14b** (`skills/dev-cycle/SKILL.md:1177-1181`; also `:1668`, `:1683`): after an answers-file `[1]` whose note could not be applied, a session [2] lands but `--check-answer` then prints a skip, so the brief is never dropped and keeps its slot. Say that the answers-file line must be changed too, or give the drop another route.
+None.
 
 ### Stale
-- None.
+None.
 
 ### Mostly Accurate
-- **Claim 15b** (`skills/dev-cycle/SKILL.md:1176-1177`): "step 10 starts the brief in the same iteration" holds only when a slot is free and constraints read `ok`.
-- **Claim 26b** (`skills/dev-cycle/SKILL.md:1668`): the label "go, in session: started" is printed even when step 10 did not start it.
-- **Claim 28a** (commit 391df3ad): "in one place" undercounts; settled as Won't-Fix, corrected by 1a25e7b6.
+- **Claim 13** (`skills/dev-cycle/SKILL.md:886-890`): the token figure is the loop's final context, by this repo's own research, so `spent` understates use for a reason the text does not give; say so.
+- **Claim 25** (`skills/dev-cycle/SKILL.md:1278-1279`): "keeps its slot" is true when the owner never answers; a [2] drop frees the slot. Say both.
+- **Claim 38** (commit 391df3ad): "in one place"; there are at least six. Settled (rubric A9), corrected by 1a25e7b6.
 
 ### Unverifiable
-- None.
+- **Claim 41** (commit 2db38759): needs the session's log; nothing depends on it.
 
 ## Goal-Alignment Note
 
-**Success criterion (verbatim):** a report in the code-fact-check format at the path below with a verdict on every checkable claim.
-
-**Answered:** every item in the brief's list: the approve bullet and its answers-file cases (14a to 16), step 10's first run (24), the order of steps 7, 9 and 10 and the [2] close (15a, 15b, 14b), the batch rule and blocks (23), slots, fix brief, Wait and reasons (19, 20, 22, 26a), the docs, log row, Q-497 close, roadmap and override rows (1 to 11), the commit messages (28a to 30) and the test (27).
-
-**Out of scope:** whether the design is right, and whether a session follows instruction text. The unpinned lines in claim 27 are for the critics to weigh.
-
-**Escalate:** claim 14b, before the merge: pass 1's fix for rubric A4 ("a session answer replaces the line") does not hold for a session [2] over an answers-file `[1]`.
-
-**Decisions I made:** split 14b from 14a because the replacement works and its promised effect does not; kept captured outputs in the scratchpad; did not re-verdict rows the brief calls settled beyond checking their stated reasons.
+- **Answers the request:** yes. Every checkable claim in the diff and the four commit messages has a verdict.
+- **Fixed rows:** the ones for pass 2 (R1, A12 to A14, C7 to C10) hold at 2f16eca3, and no new contradiction was found among steps 7 to 10, the Final message and Wait.
+- **Not covered:** whether a session follows the text, and the wording of the review reports themselves.
+- **Worth a decision:** the two open Mostly accurate claims are wording fixes; neither leaves a brief stuck.
 
 ## Merge note
 
-This merged report carries replicate 3's claims, because it holds the most severe verdict on every cluster the replicates disputed. Clusters where another replicate said something different or more:
+This merged report carries replicate 2's claims, because it holds the most severe verdict on two of the three clusters the replicates disputed, plus replicate 3's Stale claim as Claim 44. Per-replicate verdicts on the disputed clusters:
 
-- **Claim 14b (session answer against an answers-file line):** r1=Mostly accurate (its 19b) · r2=Mostly accurate (its 13b) · r3=Incorrect. r1 adds that a file `[3]` blocks both a session [1] and [2], and that a skipped [1] shows only as `awaiting go`.
-- **Claims 15b and 26b (same iteration; the "started" label):** all three Mostly accurate.
-- **Claim 28a (commit 391df3ad, "in one place"):** all three Mostly accurate.
-- **What the task notification counts (`Spend` paragraph):** r1=Verified as hedged text · r2=Unverifiable, because it comes from Claude Code · r3=Verified.
-- **"Found by the fix-drift check" (commit 2db38759):** r1 and r2=Unverifiable, no committed record of the run · r3=Verified or not raised.
+- **Claim 13 (what the spend figure counts):** r1=Unverifiable · r2=Mostly accurate · r3=Verified. Measured afterwards on replicate 2 itself: its notification read 221,912 tokens, equal to the token total of its last call; its 14 calls add up to 2,221,041, cache reads included.
+- **Claim 25 ("If you say no"):** r1=Verified · r2=Mostly accurate · r3=Verified or not raised.
+- **Claim 44 (watch Q-498's reference to Q-497):** r3 only.
+- **Claims 38 and 41 (two commit messages):** 38 Mostly accurate in all three; 41 Unverifiable in r1 and r2.
 
 ## Escalations
 
-- None unrouted: both critics ran after these reports and were given the disputed claims.
+- None unrouted: both critics ran after these reports.
 
 ## Verdict stability
 
-Clusters disputed: 3 (claim 14b, the spend figure, the drift-check line). Every other cluster more than one replicate raised had the same verdict.
+Clusters disputed: 3 of 44. Every other cluster more than one replicate raised had the same verdict.
