@@ -1,13 +1,15 @@
-Commit: 391df3ad
-Fact-check runs: 1
+Commit: 2db38759
+Fact-check runs: 1, 3
 
 # Code Review Rubric
 
-**Scope:** `main...feat/loop-spend-approval`, full branch (pass 1, `--loop-pass`) | **Reviewed:** 2026-12-28 | **Status: 🟡 PASS 1 FIXED** — a confirming pass follows
+**Scope:** `main...feat/loop-spend-approval`, full branch (pass 2, confirming, k=3) | **Reviewed:** 2026-12-28 | **Status: 🟡 PASS 2 FIXED** — the last pass follows
 
 ## 🔴 Must Fix
 
-None.
+| # | Finding | Domain | Severity | Source | Location | Legibility-target | Considered overrides | Status |
+|---|---|---|---|---|---|---|---|---|
+| R1 | A session [1] or [2] was said to replace an earlier answer, but an answers file's line that reads another option makes `--check-answer` skip, so the brief kept its slot | Behaviour | Incorrect | fact-check 14b (pass 2) | `skills/dev-cycle/SKILL.md` step 7, approve bullet | for-author | — | Fixed: the cycle names the line and asks the owner to change it; the new test pins the skip |
 
 ## 🟡 Must Address
 
@@ -24,6 +26,9 @@ None.
 | A9 | Commit 391df3ad says it differs from the proposal "in one place" | Docs | Mostly accurate | fact-check 26 | for-author | — | Won't-Fix | Commit message; the fix commit lists the differences |
 | A10 | `guides/harness-feedback.md` described an automatic brainstorm | Docs | Stale | fact-check 9, api 6 | for-author | — | Fixed | — |
 | A11 | Decision row 99: "third option", and "would have closed the brief" | Docs | Mostly accurate | fact-check 2a, 2c | for-author | — | Fixed | — |
+| A12 | A [2] after the go but before the loop starts was never read | API consistency, Security | Inconsistent | api 1, security 2 (pass 2) | for-author | — | Fixed: the entry is read until the first run starts | — |
+| A13 | An ID range could answer a merge and a go together | Security | Medium | security 1 (pass 2) | for-author | — | Fixed: go answers take no batch, and a range is offered only when it spans no other open entry. This replaces A5's second block | — |
+| A14 | "Starts in the same iteration" and the label "started" ignored a busy slot | Docs | Mostly accurate | fact-check 15b, 26b (pass 2) | for-author | — | Fixed | — |
 
 ## 🟢 Consider
 
@@ -35,6 +40,10 @@ None.
 | C4 | Onboarding does not mention the go; `review` repos are asked twice | api 8 | Informational | for-author | — | Deferred |
 | C5 | The spend figure "leaves out" nested agents: not measured | fact-check 13b | Unverifiable | for-author | — | Fixed: "may leave out" |
 | C6 | The new test missed single edits to the new text | fact-check 25 | Low | for-author | — | Fixed: the go, drop, no-item and step 9 phrases are pinned |
+| C7 | "DISPATCHED 0 on a branch made by hand" also matched a finished branch | api 2 (pass 2) | Minor | for-author | — | Fixed: only briefs in the queue |
+| C8 | "Lines under it" was not limited to answers files | api 3 (pass 2) | Minor | for-author | — | Fixed |
+| C9 | The `Applied:` exception named only `unrecognized` | api 4 (pass 2) | Minor | for-author | — | Fixed |
+| C10 | The brainstorm offer has no questions entry | api 5 (pass 2) | Informational | for-author | — | Fixed: the text says it needs none |
 
 ## ↩️ Considered Overrides
 
@@ -64,3 +73,4 @@ All findings' evidence resolved.
 |---|---|---|---|
 | 1 | `skills/dev-cycle/SKILL.md` step 7, approve bullet | security 1, 2, 4; api 1 | distinct defects: each states its own mechanism and fix |
 | 2 | `skills/dev-cycle/SKILL.md` step 9 batch rule and Final message | fact-check 20; security 5; api 2 | distinct defects: the same finding, stated whole by each |
+| 3 | `skills/dev-cycle/SKILL.md` step 7, approve bullet (pass 2) | R1; A12; C8 | distinct defects: each states its own mechanism and fix |

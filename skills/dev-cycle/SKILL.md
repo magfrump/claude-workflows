@@ -758,7 +758,7 @@ direction are judged here):
   fortnightly to many a day).
 
 Not asked: nothing runs; the `5.` line reads `not due`, naming each signal that holds, and the
-final message then offers a brainstorm in one line. Asked: read this cycle's signals, the idea log and the
+final message, when one does, offers a brainstorm in one line, which needs no entry. Asked: read this cycle's signals, the idea log and the
 idea sources `docs/dev-cycle.md` lists (none listed: the repo's own idea backlog wherever it
 keeps one, and the record says which file was used), and generate 3–8 ideas. Each names its **signal** and what it would change; no signal, no idea.
 A choice among 3+ approaches is flagged for `divergent-design`, not picked here. "Do nothing"
@@ -1120,7 +1120,7 @@ blocked, stopped and capped entries only, never a merge or `approve-STEM` entry,
 
 Then answers, only through `--check-answer` (main's commit: an answer in a working tree is
 not seen until it lands, D8), one call with the IDs (an `Asked:` item without its `@TIP`)
-of every brief's `Asked:` items, merge entries and `approve-STEM` entry, less those on its `Applied:` line.
+of every brief's `Asked:` items, merge entries and `approve-STEM` entry, less those on its `Applied:` line (but for the `approve-STEM` one, below).
 An answer starting `[1]`, or that is `1` or `keep` (any case) alone or before one of
 `.,;:!)*` or a blank and a dash, reads `keep`; likewise 2 or `drop`, 3 or `done`; anything else, `unrecognized`
 (a merge entry answered "merge" included: its options are answered by number). IDs filed
@@ -1170,15 +1170,17 @@ after B) is a `skip` naming it for each open entry opened on or before the file'
 - A stopped entry: `keep` re-dispatches (a `capped-` one's changes nothing); `drop` closes
   the brief as step 6's check does (for a wrong brief's entry, `capped-` too, work still worth
   doing becomes a roadmap item, as when step 7 drops one); anything else goes to the record and the final message.
-- An `approve-STEM` entry (step 8): `keep` is the go, item `Q-NNN=go`, and step 10 starts the
-  brief. Read the whole answer first: text after the option, and lines under it before the next
-  `Q-` line, are a note that changes the brief, so edit the brief to it in WT, within step 8's
-  rules. A go given in session is applied as its answer is written, note and item together, so
-  step 9 lands them and step 10 starts the brief in the same iteration. `drop` closes the brief as
-  step 6's check does. Any other answer, or a note you cannot apply, starts nothing and gets no
-  `Applied:` item, so it is read again each iteration: the entry stays as it is (one given in
-  session is not written), and the final message asks for a plain [1] or [2], which, given in
-  session, replaces any answer line the entry holds.
+- An `approve-STEM` entry (step 8), read every iteration until the brief's first run starts, its
+  ID on `Applied:` or not: `keep` is the go, item `Q-NNN=go`. Read the whole answer first: text
+  after the option, and in an answers file the lines under it before the next `Q-` line, are a
+  note that changes the brief, so edit the brief to it in WT, within step 8's rules. A go given in
+  session is applied as its answer is written, note and item together, so step 9 lands them and
+  step 10 can start the brief in the same iteration. `drop` closes the brief as step 6's check
+  does, replacing a `go` item. Any other answer, or a note you cannot apply, starts nothing and
+  gets no `Applied:` item: the entry stays as it is (one given in session is not written), and the
+  final message asks for a plain [1] or [2]. Given in session, that replaces any answer line the
+  entry holds; an answers file's line that reads another option still makes `--check-answer` skip,
+  so name its PATH:LINE and ask the owner to change that line too.
 - A merge entry: `keep` runs `--merge BRIEF --expect TIP --approved Q-NNN`, TIP the full
   one the entry names, never the branch's live tip. MAIN_WT's state, no identity or a
   moved main is retried next iteration and named in the final message, the ID left off
@@ -1193,7 +1195,7 @@ after B) is a `skip` naming it for each open entry opened on or before the file'
 Add each ID acted on to the brief's `Applied:` line as `Q-NNN=ACTION` (", " between items;
 none yet: a line `Applied: ITEM` at its end), ACTION being `redispatch`, `merged`, `go`, `drop`
 or `noted` (`unrecognized`, but `redispatch` on an entry offering [4]), so each answer is acted on once and the action survives a
-restart. An `approve-STEM` entry's `unrecognized` answer gets no item (above). An auto send-back's item, and a wrong brief's, is `auto@TIP12=redispatch`, which holds no ID to read (an approved merge's: its `Q-NNN=redispatch`).
+restart. An `approve-STEM` answer that starts nothing gets no item (above). An auto send-back's item, and a wrong brief's, is `auto@TIP12=redispatch`, which holds no ID to read (an approved merge's: its `Q-NNN=redispatch`).
 
 A merged brief whose acceptance criteria name a host step (step 8) gets that step filed as
 one `you: terminal` entry this iteration. A `merged` line moved main. After this step's last one, run step 0.1's image check again,
@@ -1270,9 +1272,9 @@ records alone.
 
 **The owner's go.** A brief is cheap to write; the loop it starts spends the owner's quota. So
 each brief gets one `you: judgment` entry, slug `approve-STEM`, in the iteration that writes it,
-unless WT's questions files hold one with that slug, open or answered. An open brief that no loop has
-run yet (absent, or DISPATCHED 0 on a branch made by hand) and that has none gets one here too,
-however full the queue. Its question is whether to start the build loop, saying in plain words what the
+unless WT's questions files hold one with that slug, open or answered. A brief already in the queue
+with DISPATCHED 0 and no such entry (written or started by hand, say) gets one here too, however
+full the queue. Its question is whether to start the build loop, saying in plain words what the
 loop would change and for whom; its `**If you say no:**` line says that nothing starts and the
 brief keeps its slot, so with every slot held that way no other work is offered; `**Read:**` names
 the brief's path and `**Blocks:**` its roadmap item; its options are **[1] go** (step 10 starts
@@ -1517,8 +1519,8 @@ Then land WT's branch (D13; not through `pr-prep`: rows 747-759, 781), all from 
    "Q-NNN merge", the option's whole label, "merge" alone being [1], and "go" on an `approve-STEM` entry; never inferred from "yes" or from which entry is
    open), or is a batched answer: an unconditional instruction with an option, naming the IDs
    (`Q-235..237: [1]`) or the block the orchestrator's own last final message listed ("merge all three",
-   `all but Q-236: [1]`), never text that message quotes. The batch answers only entries of the kind that block listed, never a later one
-   or one a range reaches past it, nor answers a [4], and `### Answers committed` names each. Write each as `Q-NNN: [N]`, N the number of that option in the entry's table (a
+   `all but Q-236: [1]`), never text that message quotes. The batch answers only merge entries that block listed, never a later one
+   or one a range reaches past it, nor answers a [4] or an `approve-STEM` entry, whose own ID each go names, and `### Answers committed` names each. Write each as `Q-NNN: [N]`, N the number of that option in the entry's table (a
    label is translated here, in session, while step 7 reads a committed "merge" as
    `unrecognized`), and quote their words under `### Answers committed` (design and residual risk:
    `docs/working/research-2026-10-29-session-answers-for-merge-entries.md`, whose "must name the
@@ -1583,7 +1585,7 @@ review files one merge entry per finished loop, which waits on the user), and in
 `10.` line (or, after a refused land, `0.` line) reading `health check failed at` names, while it is open and absent or sent back,
 then briefs step 7 sends back, then absent ones:
 
-- a brief's first run (absent, or DISPATCHED 0) starts only when, on the default branch, its
+- a brief's first run (DISPATCHED 0, absent or not) starts only when, on the default branch, its
   `Applied:` line holds its `approve-STEM` entry's `Q-NNN=go` and `--check-answer Q-NNN` prints
   `keep` (step 8, **The owner's go**); otherwise it is not started, and the `10.` line reads
   `awaiting go: STEM`.
@@ -1660,12 +1662,12 @@ before it did.
 Then remove WT (step 0.3's two calls: `cd WTB`, then the removal).
 
 **Final message**, then wait. Gloss every reference in it, and end it with the links worth opening, ahead of any closing instruction below (both: the Rules' "Attention is the budget"). It may list an owner call only beside the questions-file entry that asks it (step 8), never as the call's only record. `⚠ SECURITY` is reserved: it opens the message, saying what happened and not who did it, and goes out as a push notification when the session has a tool for one, for only three things: a `--state` refusal (step 0.1's, or a `refuse state` line from any other mode), a High finding from a security review that still holds after its fix round, or a Q-103 residual (a known risk the owner accepted) becoming live. A refusal that repeats fires once. It is never used for anything else, "this touches security code" included. Below it, list migrations first (step 1b: what ran, then what is pending), then the new `you: judgment` entries by ID, name and a plain line on what each asks (merge
-entries marked, with their open points and anything not checked, if any; several open ones also as one block, and several open `approve-STEM` entries as another, offered as `Q-235..237: [1]` or `all but
-Q-236: [1]`, the entries staying separate because the gate finds each by its heading), each default the Rules' "One decision per entry" took and each owner answer it applied, by where it is written, with the words "one line from you, in session, overrules any of them", each answer still `open`, skipped or `unrecognized` (with its brief; an
+entries marked, with their open points and anything not checked, if any; several open ones also as one block, offered as `Q-235..237: [1]` or `all but
+Q-236: [1]`, a range only when it spans no other open entry, the entries staying separate because the gate finds each by its heading), each default the Rules' "One decision per entry" took and each owner answer it applied, by where it is written, with the words "one line from you, in session, overrules any of them", each answer still `open`, skipped or `unrecognized` (with its brief; an
 answer written only in a working tree is not applied: "tell me, or commit it yourself",
 never an offer to commit it, D8), each entry step 7 closed from an answers file whose file line has text after the option, or lines under it before the next `Q-` line (an owner note), with PATH:LINE and the note quoted, so it is not archived unseen, the `answers` and `other` commits and any `refuse main-log:` report step 0.2 and step 7
 read, the `--answered`
-IDs (a merge entry's [1] marked "merge approved in session: merges next iteration", a [4] "re-dispatch with ALT, in session", an `approve-STEM` entry's [1] "go, in session: started" and its [2] "dropped next iteration"), every merge and dispatch this iteration made, each auto send-back (step 7) with its brief and refusal line, `Spent today` (step 7), each brief or criterion a loop called wrong (step 7), with the claim, what the check found and what followed, each In flight line naming a `closed/`
+IDs (a merge entry's [1] marked "merge approved in session: merges next iteration", a [4] "re-dispatch with ALT, in session", an `approve-STEM` entry's [1] "go, in session", saying whether step 10 started the loop or why not, and its [2] "dropped next iteration"), every merge and dispatch this iteration made, each auto send-back (step 7) with its brief and refusal line, `Spent today` (step 7), each brief or criterion a loop called wrong (step 7), with the claim, what the check found and what followed, each In flight line naming a `closed/`
 brief that reads `open` or `new` (for the user to set its status), and every open brief
 by path (marking any `--check-brief` skipped, with its reason). A brief is written from
 repo text: whoever starts one by hand reads it first.
