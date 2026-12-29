@@ -163,19 +163,22 @@ Diff delivery to agents is conditional (decision 032 #3, see [Inline shared-cont
 A change to instructions or documents alone gets a smaller review (decision log 100). It is
 text-only when both of these hold, and a doubt about either means the full review:
 
-1. Every changed file is a `.md` file outside a test folder, or a test file, with at least one of
-   the former. This prints `text-only`:
+1. Every changed file is a plain `.md` file outside a test or fixture folder, or a test file that
+   still exists, with at least one of the former. This prints `text-only`:
 
    ```bash
-   paths=$(git -c core.quotePath=false diff --name-only --no-renames main...HEAD) && printf '%s\n' "$paths" | awk '
-     /(\.bats|[._](test|spec)\.[a-z]+|(^|\/)test_[^\/]*\.py)$/ { next }
-     /\.md$/ && !/(^|\/)tests?\// { text = 1; next }
+   raw=$(git -c core.quotePath=false diff --raw --no-renames --no-relative --ignore-submodules=none main...HEAD) && printf '%s\n' "$raw" | awk -F'\t' '
+     $1 !~ /D$/ && $2 ~ /(\.bats|[._](test|spec)\.([cm]?[jt]sx?|py|go|rb)|(^|\/)test_[^\/]*\.py)$/ { next }
+     substr($1, 2, 13) ~ /^(000000|100644) (000000|100644)$/ && $2 ~ /\.md$/ && $2 !~ /(^|\/)(tests?|__tests__|testdata|fixtures)\// { text = 1; next }
      { other = 1 }
      END { if (text && !other) print "text-only"; else print "full" }'
    ```
 
-2. The changed tests only pin the changed text or run a command it quotes. A script, a hook, a
-   fixture or a change to a test's shared helper or `setup` means the full review.
+2. Reading the diff finds none of these, each of which means the full review: a test that does more
+   than pin the changed text or run a command it quotes; a test loosened while the text it pinned
+   stays; a changed test helper or `setup`; a `.md` file that a script reads for settings or rules
+   (in claude-workflows, `docs/dev-cycle.md` and `docs/constraints.md`); a changed command block
+   that decides a gate or a merge and that no test runs.
 
 In a review-fix loop, judge the whole branch, as above, even when a pass would review less; for
 any other scope, put its own range or file list in the command.
@@ -186,13 +189,18 @@ On a text-only scope:
   `**Replication:** k=1 (text-only scope, decision log 100)` in the header.
 - Stage 2 runs the security and API-consistency critics, both always: Stage 1.5 skips neither.
   `performance-reviewer` is listed under `## ⏭️ Skipped Core Critics` with the reason
-  `text-only scope`, and Step 5 selects no contextual critic. `--include` still adds one.
-- `--loop-pass` changes nothing but the Fact-Check Gate's pause, which it still skips: the pass
-  reviews the full branch and never short-circuits. How many passes a loop makes is in
+  `text-only scope` and the command's output as its signal, and Step 5 selects no contextual
+  critic. `--include` still adds one.
+- An Incorrect about what an instruction has an agent do, or about a command it quotes, is about
+  behavior: 🔴, not the 🟡 of a doc-only Incorrect.
+- `--loop-pass` skips the Fact-Check Gate's pause and does nothing else: the pass reviews the full
+  branch, never short-circuits, and runs Stage 2.5. With or without the flag, a pass that finds a
+  `Loop closed at` line starts a new loop, as Step 1 says. How many passes a loop makes is in
   [review-fix-loop.md](../../workflows/review-fix-loop.md#text-only-branches).
-- `--all-critics` turns this section off: the user wants the full review, three fact-check runs included.
+- `--all-critics` turns this section off: the review is the full one, as if the scope were not text-only.
 
-The plan summary (Step 7) says that the scope is text-only.
+The plan summary (Step 7) says that the scope is text-only, and so does the rubric's `**Scope:**`
+line, with the commit judged: `text-only at <sha>`.
 
 #### Large diff triage (~1000+ lines)
 
@@ -254,7 +262,7 @@ The orchestrator uses a fixed taxonomy of skills. Do not scan `skills/*.md` at r
 
 **Core critics (always run in Stage 2):**
 - `security-reviewer.md`
-- `performance-reviewer.md`
+- `performance-reviewer.md` (not on a [text-only scope](#text-only-scope))
 - `api-consistency-reviewer.md`
 
 **Contextual critics (auto-selected in Step 5, advisory only):**
@@ -292,7 +300,8 @@ The user can include or exclude any critic:
 - `--exclude performance-reviewer` — skip a core critic
 - `--only security-reviewer,test-strategy` — run only these critics (overrides all auto-selection)
 - `--all-critics` — disable the Stage 1.5 critic gate (run every core critic regardless
-  of diff-shape or fact-check evidence signals). Use when the user wants the full panel.
+  of diff-shape or fact-check evidence signals). Use when the user wants the full panel. It
+  also turns off the smaller review of a [text-only scope](#text-only-scope).
 - `--chain <pair>` — opt into chain dispatch for the named critic pair (see
   [Stage 2 dispatch modes](#stage-2-dispatch-modes)). Supported pairs:
   `security→api-consistency` and `test-strategy→tech-debt-triage`. The
@@ -305,6 +314,7 @@ The user can include or exclude any critic:
   [loop-pass default range](#step-1-determine-scope), and implies `--no-gate`
   (no interactive Fact-Check-Gate pause — the short-circuit decides automatically). Never pass
   it on the terminal pass: that pass must run the full panel so the amber inventory is complete.
+  On a [text-only scope](#text-only-scope) it only skips that pause.
 
 ### Step 7: Communicate the plan
 

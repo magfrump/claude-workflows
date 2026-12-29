@@ -34,7 +34,7 @@ file has one more line, `Fact-check runs: N, N, ...`: one number for each review
 so far, in pass order, each the count of Stage 1 fact-check runs (replicates) that pass
 made. SKILL.md's Stage 1 sets that count (1 on a `--loop-pass` or a text-only scope, 3 on any other run), so two
 loop passes and a confirming pass read `Fact-check runs: 1, 1, 3` and a standalone review
-reads `Fact-check runs: 3`. The Stage 2.5 submitted-claims pass is not counted, and a pass
+reads `Fact-check runs: 3`. A text-only branch's two passes read `Fact-check runs: 1, 1`, and the `**Scope:**` line says `text-only at <sha>`. The Stage 2.5 submitted-claims pass is not counted, and a pass
 that made no fact-check run writes `0`. Grammar, exact: `Fact-check runs:` at the start of
 the line, one space, then whole numbers from 0 to 99 with no leading zero, separated by a
 comma and one space, and nothing else on the line (no bold, no list mark, no note; blanks at
@@ -173,7 +173,7 @@ findings' evidence resolved." The heading must still appear so the check is audi
 ## ⏭️ Skipped Core Critics
 
 Core critics downgraded by the Stage 1.5 critic gate (diff-shape skip and/or absence of
-corroborating fact-check evidence). This section makes coverage limits auditable across runs.
+corroborating fact-check evidence) or left out on a text-only scope. This section makes coverage limits auditable across runs.
 
 | Critic | Reason | Signal |
 |---|---|---|

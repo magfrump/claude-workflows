@@ -9,7 +9,8 @@ the merged text, and what does it cost?
 
 ## Method
 
-Five merged branches whose changes outside `docs/` are Markdown and tests that pin it. Each had
+Five merged branches whose changes outside `docs/`, as reviewed in their three passes, are
+Markdown and tests that pin it. (`feat/loop-spend-approval` took two unrelated test fixes later.) Each had
 three review passes: one fact-check run in the first, three planned in each later one, with the
 security and API-consistency critics.
 
@@ -52,7 +53,7 @@ came from critics, and A18, A19 and the last branch's A16 were each raised by on
 | (a) one fact-check, security, API consistency; one pass | 20 | 0 | 5.3 (20%) |
 | (b) the same, a second pass only after a red | 20 | 0 | 5.3 (20%) |
 | (c) `scripts/lite-review.py --mode full` alone | 0 | 0 | not measured; five calls |
-| (d) (a)'s agents, a second pass after fixes to the text, a third after a red in the second | about 33 | 2 | 12.9 (49%) |
+| (d) (a)'s agents, a second pass after fixes to the text, a third after a red, or three or more reds and ambers in the text, in the second | about 33 | 2 | 12.9 (49%) |
 
 - (b) equals (a) here because no first pass found a red. Both reds came in second passes. One, on
   `feat/loop-spend-approval`, was in text that the first pass's fix had added. The other, a git
@@ -60,8 +61,13 @@ came from critics, and A18, A19 and the last branch's A16 were each raised by on
 - (c) was run on 2026-12-28 on the first commit of each branch, once each, with the installed
   script: 3, 1, 1, 2 and 0 findings, none of them one of the 36. This is one run of one model.
 - In both branches with a red in pass 2, pass 3 found more in the merged text. In the three
-  without, pass 3 found only green rows and faults in the records. That is why a red decides on
-  the third pass.
+  without, pass 3 found only green rows and faults in the records.
+- A red alone is a weak trigger for the third pass. On `feat/loop-spend-approval` one of three runs
+  called R1 Incorrect and two called it Mostly accurate, an amber. With that trigger pass 3 would
+  run there one time in three, for about 31 of 36 faults at 46%. So a count is a second trigger:
+  that pass raised four faults in the text whichever run is used (R1 and A14 were raised by all
+  three, A12 and A13 by critics), and the three branches that needed no third pass raised one, two
+  and none. The first review pass of this branch found this.
 - The fault the roadmap item names, a [2] announced as a stop while the loop ran on (A15 of
   `feat/loop-spend-approval`), is kept: critics raised it in pass 3, which (d) runs there.
 
@@ -78,12 +84,15 @@ without the performance and tech-debt critics and the submitted-claims check.
 | `feat/dev-cycle-skill-read-back` | 0.82, 1.90, 1.92 | 0.82, 0.90, none |
 | `feat/merge-entry-open-points` | 1.32, 1.84, 2.63 | 1.32, 1.31, 1.12 |
 
-The last branch's second pass had no critics; its (d) figure takes theirs from pass 3.
+The last branch's second pass had no critics; its (d) figure takes theirs from pass 3. One of its
+fact-check runs hung, so its 1.84 and the 26.0 total are floors.
 
 ## Limits
 
 - Five branches, all in this repo, and (d) was chosen after seeing them. Expect somewhat less on
   others. What the full review itself missed is not counted.
+- No branch had a clean first pass, so ending the loop after one, which the rule allows, is not
+  tested here. No branch's first pass found a red either.
 - What counts as a change to the merged text is one reader's reading of the rubrics.
 - A submitted-claims check, when a critic asks for one, adds 0.1 to 0.3M a pass to (d).
 

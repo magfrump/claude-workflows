@@ -2463,7 +2463,7 @@ free_worktrees() {
 # 2026-11-16-loop-may-merge-default-in): the gate judges the merge result
 # against main either way, so the merge adds no path the gate does not see.
 # The review line (brief 2026-11-26-code-review-every-pass; decision-log rows
-# 63 and 90) names the code-review skill for every review pass: before it,
+# 63, 90 and 100) names the code-review skill for every review pass: before it,
 # nine of the last ten code merges (since about 2026-11-20) had been reviewed
 # by one hand-briefed reviewer per pass. It names the installed rubric.md, not
 # the worktree's (brief 2026-12-24-loop-prompt-installed-rubric; H1). The line
