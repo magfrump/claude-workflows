@@ -50,7 +50,7 @@ For each finding:
 
 - [ ] One of the [exit conditions](../workflows/review-fix-loop.md#exit-conditions-iterations-13) holds
 - [ ] **Size re-check** — after each iteration and before merge, re-run step 1a's count: growth to 800 lines (or the limit a waiver set) is tolerated; past it, split the unit (in /away mode without asking) and ask the user for a waiver (a `Q-NNN` entry) only when it cannot be split; note a granted waiver in the PR description, citing that `Q-NNN`
-- [ ] If none holds after 3 loops, stop and record the [cap decision](../workflows/review-fix-loop.md#iteration-4-cap-exceeded-decision-gate)
+- [ ] If none holds after 3 loops ([fewer](../workflows/review-fix-loop.md#text-only-branches) on a text-only branch), stop and record the [cap decision](../workflows/review-fix-loop.md#iteration-4-cap-exceeded-decision-gate)
 
 ---
 

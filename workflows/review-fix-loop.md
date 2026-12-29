@@ -70,7 +70,7 @@ Within those limits, exit the loop at the end of any iteration where one of thes
 
 Document any Consider items that remain as exit 2 documents its findings.
 
-A [text-only branch](#text-only-branches) can have an earlier last pass, which is then its cap.
+A [text-only branch](#text-only-branches) has a lower cap.
 
 If none of these conditions holds at the end of iteration 3, you have hit the cap. Do not begin iteration 4 implicitly — proceed to the gate below.
 
@@ -78,14 +78,15 @@ If none of these conditions holds at the end of iteration 3, you have hit the ca
 
 A branch whose whole diff is [text-only](../skills/code-review/SKILL.md#text-only-scope) (instructions, documents and the tests that pin them) runs a shorter loop:
 
-- Every pass is a confirming pass: run it without `--loop-pass`. It makes one fact-check run.
+- Every pass is a confirming pass: run it without `--loop-pass`, and with `--no-gate`, so that it does not stop to ask. It makes one fact-check run.
 - The last pass is the second. It is the third only when the second raised a Must Fix finding, left one open, or raised three or more Must Fix and Must Address findings in the text the branch delivers.
-- A first or second pass is also the last when its fixes touch only the branch's own records (review files, commit messages, and a research doc, plan or brief that is not what the branch delivers) and it raised no Must Fix finding.
-- Before the loop ends, run the scope command again on the tip. If the branch is no longer text-only, because a fix added a script say, the pass just made was not the last: the next pass and the rest of the loop run under the full rules, with the same counter.
+- The first pass is the last when it raised no Must Fix finding and its fixes, if any, touch only the branch's own records (review files, commit messages, and a research doc, plan or brief that is not what the branch delivers).
+- Before the loop ends, with the last fix committed, judge both conditions of the text-only scope again on the tip, and put that commit on the rubric's `**Scope:**` line. If one no longer holds, because a fix added a script or changed a test's `setup` say, the pass just made was not the last: the next pass and the rest of the loop run under the full rules, with the same counter. After a third pass that takes a cap decision first.
+- A branch that becomes text-only during its loop still needs one confirming pass within the three.
 
-The last pass is this loop's cap: where this document counts three iterations, for the [cap decision](#iteration-4-cap-exceeded-decision-gate) or a send-back, count to it instead. Everything else here holds, the exit conditions, the tests and the drift check included. So one clean pass ends the loop, after one fact-check run and two critics.
+The cap is two passes, or three once a third is due. Where this document counts three iterations, for the per-iteration header (`Iteration N of 2`), the [cap decision](#iteration-4-cap-exceeded-decision-gate) or a send-back, count to that number; a loop that ended sooner has not used it up. Everything else here holds, the exit conditions, the tests and the drift check included. So one clean pass ends the loop, after one fact-check run and two critics.
 
-Why: in a replay of five such branches, one pass found 20 of the 36 red and amber faults that three passes found in the merged text, and neither of the two red ones, which the second pass found. This rule keeps about 33 of the 36, both red ones among them, for about half the review tokens. It was chosen with those five branches in view, so expect it to do somewhat worse on others, and none of the five had a clean first pass, so ending after one is untested (`docs/working/research-2026-12-28-text-only-review.md` in claude-workflows; decision log 100).
+Why: in a replay of five branches that changed only Markdown and its tests, one pass found 20 of the 36 red and amber faults that three passes found in the merged text, and neither of the two red ones, which the second pass found. One of the five changed a settings file and would get the full review. On the other four, this rule keeps about 19 of 21 faults and the one red, for 46% of the review tokens. It was chosen with those branches in view, so expect it to do somewhat worse on others; the count of three rests on the fifth branch alone, and no branch had a clean first pass, so ending after one is untested (`docs/working/research-2026-12-28-text-only-review.md` in claude-workflows; decision log 100).
 
 ### Early split trigger (after any iteration)
 

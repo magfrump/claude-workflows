@@ -163,21 +163,24 @@ Diff delivery to agents is conditional (decision 032 #3, see [Inline shared-cont
 A change to instructions or documents alone gets a smaller review (decision log 100). It is
 text-only when both of these hold, and a doubt about either means the full review:
 
-1. Every changed file is a plain `.md` file outside a test or fixture folder, or a test file that
-   still exists, with at least one of the former. This prints `text-only`:
+1. Every changed file is a plain `.md` file outside a test or fixture folder (the names in the
+   command), or a test file that still exists, with at least one of the former. No symlink or
+   submodule counts as either. This prints `text-only`:
 
    ```bash
    raw=$(git -c core.quotePath=false diff --raw --no-renames --no-relative --ignore-submodules=none main...HEAD) && printf '%s\n' "$raw" | awk -F'\t' '
-     $1 !~ /D$/ && $2 ~ /(\.bats|[._](test|spec)\.([cm]?[jt]sx?|py|go|rb)|(^|\/)test_[^\/]*\.py)$/ { next }
-     substr($1, 2, 13) ~ /^(000000|100644) (000000|100644)$/ && $2 ~ /\.md$/ && $2 !~ /(^|\/)(tests?|__tests__|testdata|fixtures)\// { text = 1; next }
+     substr($1, 2, 13) ~ /^(000000|100(644|755)) 100(644|755)$/ && $2 ~ /(\.bats|[._](test|spec)\.([cm]?[jt]sx?|py|go|rb)|(^|\/)test_[^\/]*\.py)$/ { next }
+     substr($1, 2, 13) ~ /^(000000|100644) (000000|100644)$/ && $2 ~ /\.md$/ && $2 !~ /(^|\/)(tests?|__tests__|testdata|fixtures?|__fixtures__)\// { text = 1; next }
      { other = 1 }
      END { if (text && !other) print "text-only"; else print "full" }'
    ```
 
-2. Reading the diff finds none of these, each of which means the full review: a test that does more
-   than pin the changed text or run a command it quotes; a test loosened while the text it pinned
+2. Reading the diff finds none of these, each of which means the full review: a file the command took
+   for a test that is not one; a test that does more than pin the changed text or run a command it
+   quotes; a test loosened while the text it pinned
    stays; a changed test helper or `setup`; a `.md` file that a script reads for settings or rules
-   (in claude-workflows, `docs/dev-cycle.md` and `docs/constraints.md`); a changed command block
+   (in claude-workflows, `docs/dev-cycle.md` and `docs/constraints.md`; a build loop's own brief
+   does not count); frontmatter that grants tools or runs hooks; a changed command block
    that decides a gate or a merge and that no test runs.
 
 In a review-fix loop, judge the whole branch, as above, even when a pass would review less; for
@@ -186,13 +189,14 @@ any other scope, put its own range or file list in the command.
 On a text-only scope:
 
 - Stage 1 runs **one** fact-check agent, as its loop-pass paragraph describes, with
-  `**Replication:** k=1 (text-only scope, decision log 100)` in the header.
+  `**Replication:** k=1 (text-only scope, decision log 100)` in the header. Its brief names the
+  critics that will run, so that it escalates to those or to the orchestrator.
 - Stage 2 runs the security and API-consistency critics, both always: Stage 1.5 skips neither.
   `performance-reviewer` is listed under `## ⏭️ Skipped Core Critics` with the reason
-  `text-only scope` and the command's output as its signal, and Step 5 selects no contextual
-  critic. `--include` still adds one.
-- An Incorrect about what an instruction has an agent do, or about a command it quotes, is about
-  behavior: 🔴, not the 🟡 of a doc-only Incorrect.
+  `text-only scope` and the command's output as its signal, and Step 5 selects no critic,
+  `architecture-review` included. `--include` still adds one.
+- A wrong instruction or quoted command is about behavior, not doc-only: see
+  [rubric.md](references/rubric.md#unified-severity-mapping), "Fact-check red is scoped by subject".
 - `--loop-pass` skips the Fact-Check Gate's pause and does nothing else: the pass reviews the full
   branch, never short-circuits, and runs Stage 2.5. With or without the flag, a pass that finds a
   `Loop closed at` line starts a new loop, as Step 1 says. How many passes a loop makes is in
@@ -200,7 +204,7 @@ On a text-only scope:
 - `--all-critics` turns this section off: the review is the full one, as if the scope were not text-only.
 
 The plan summary (Step 7) says that the scope is text-only, and so does the rubric's `**Scope:**`
-line, with the commit judged: `text-only at <sha>`.
+line, with the commit on which both conditions were judged: `text-only at <sha>`.
 
 #### Large diff triage (~1000+ lines)
 

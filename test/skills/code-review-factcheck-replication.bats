@@ -258,6 +258,7 @@ text_only_block() {
     'full|a.md deploy_test.sh' \
     'full|a.md app.test.json' \
     'full|a.md __tests__/b.md' \
+    'full|a.md __fixtures__/b.md' \
     'full|test/a.bats'; do
     want="${spec%%|*}"
     git checkout -q -B unit main
@@ -266,11 +267,15 @@ text_only_block() {
     run bash "$blk"
     [ "$output" = "$want" ] || fail "$spec: printed '$output'"
   done
-  # A script renamed to .md still counts as a script.
+  # A script renamed to .md still counts as a script, and so does the reverse.
   git checkout -q main && mkdir -p s && printf 'a\nb\nc\n' > s/x.sh && git add -A && git commit -q -m script
   git checkout -q -B unit && git mv s/x.sh s/x.md && git commit -q -m rename
   run bash "$blk"
   [ "$output" = full ] || fail "a rename from .sh: printed '$output'"
+  git checkout -q main && printf 'a\nb\nc\n' > s/y.md && git add -A && git commit -q -m text
+  git checkout -q -B unit && git mv s/y.md s/y.sh && echo x > a.md && git add -A && git commit -q -m rename
+  run bash "$blk"
+  [ "$output" = full ] || fail "a rename to .sh: printed '$output'"
   # A test that is deleted, a symlink, an executable and a run from a subdirectory with diff.relative set.
   git checkout -q main && mkdir -p test && echo x > test/z.bats && git add -A && git commit -q -m test
   git checkout -q -B unit && git rm -q test/z.bats && echo x > a.md && git add -A && git commit -q -m deleted
@@ -279,6 +284,15 @@ text_only_block() {
   git checkout -q -B unit main && ln -s s/x.sh link.md && git add -A && git commit -q -m link
   run bash "$blk"
   [ "$output" = full ] || fail "a symlink named .md: printed '$output'"
+  git checkout -q -B unit main && echo x > a.md && ln -s s/x.sh l.bats && git add -A && git commit -q -m link
+  run bash "$blk"
+  [ "$output" = full ] || fail "a symlink named like a test: printed '$output'"
+  for f in sub.md sub.bats; do
+    git checkout -q -B unit main && echo x > a.md && git add -A
+    git update-index --add --cacheinfo "160000,$(git rev-parse HEAD),$f" && git commit -q -m sub
+    run bash "$blk"
+    [ "$output" = full ] || fail "a submodule named $f: printed '$output'"
+  done
   git checkout -q -B unit main && echo x > run.md && chmod +x run.md && git add -A && git commit -q -m exec
   run bash "$blk"
   [ "$output" = full ] || fail "an executable .md: printed '$output'"
@@ -288,8 +302,9 @@ text_only_block() {
   [ "$output" = full ] || fail "from a subdirectory with diff.relative: printed '$output'"
   cd ..
   git branch -q -D main
-  run bash "$blk"
-  [[ "$output" != *text-only* && "$output" != full ]] || fail "a failed git diff: printed '$output'"
+  # stdout alone: git's own error goes to stderr.
+  want="$(bash "$blk" 2>/dev/null)" && fail "a failed git diff exited 0"
+  [ -z "$want" ] || fail "a failed git diff: printed '$want'"
 }
 
 @test "text-only scope: one fact-check run, security and API consistency always, no performance critic, and the loop's pass count in the workflow (decision log 100)" {
@@ -300,9 +315,12 @@ text_only_block() {
     'Stage 1 runs **one** fact-check agent' \
     '`**Replication:** k=1 (text-only scope, decision log 100)`' \
     'Stage 2 runs the security and API-consistency critics, both always' \
-    'with the reason `text-only scope` and the command'"'"'s output as its signal, and Step 5 selects no contextual critic' \
+    'with the reason `text-only scope` and the command'"'"'s output as its signal, and Step 5 selects no critic, `architecture-review` included' \
+    '`docs/dev-cycle.md` and `docs/constraints.md`' \
+    'frontmatter that grants tools or runs hooks' \
+    'a changed command block that decides a gate or a merge and that no test runs' \
     'a test loosened while the text it pinned stays; a changed test helper or `setup`' \
-    'is about behavior: 🔴, not the 🟡 of a doc-only Incorrect' \
+    'A wrong instruction or quoted command is about behavior, not doc-only' \
     'reviews the full branch, never short-circuits, and runs Stage 2.5' \
     'a pass that finds a `Loop closed at` line starts a new loop' \
     '`text-only at <sha>`' \
@@ -314,15 +332,20 @@ text_only_block() {
     || fail "Stage 1 does not except a text-only scope from k=3"
   w="$(awk '/^### Text-only branches$/ { on = 1; next } on && /^##/ { exit } on' "$REPO_ROOT/workflows/review-fix-loop.md" | tr '\n' ' ')"
   for p in '(../skills/code-review/SKILL.md#text-only-scope)' \
-    'run it without `--loop-pass`. It makes one fact-check run.' \
+    'run it without `--loop-pass`, and with `--no-gate`' \
+    'It makes one fact-check run.' \
     'The last pass is the second. It is the third only when the second raised a Must Fix finding, left one open, or raised three or more Must Fix and Must Address findings in the text the branch delivers.' \
-    "is also the last when its fixes touch only the branch's own records" \
-    'and it raised no Must Fix finding' \
-    'Before the loop ends, run the scope command again on the tip.' \
-    "The last pass is this loop's cap" \
+    'The first pass is the last when it raised no Must Fix finding and its fixes, if any, touch only' \
+    'with the last fix committed, judge both conditions of the text-only scope again on the tip' \
+    'After a third pass that takes a cap decision first.' \
+    'The cap is two passes, or three once a third is due.' \
     'under the full rules, with the same counter'; do
     echo "$w" | grep -qF -- "$p" || fail "review-fix-loop.md's Text-only branches lacks: $p"
   done
+  p="$(tr '\n' ' ' < "$REPO_ROOT/skills/code-review/references/rubric.md" | tr -s ' ')"
+  [[ "$p" == *'a high-confidence Incorrect about what it has the agent do, or about a command it quotes, is 🔴'* ]] \
+    || fail "rubric.md does not rate a wrong instruction as behavior"
+  [[ "$p" == *'**Scope:** [branch/range][, text-only at <sha>] |'* ]] || fail "the rubric template does not show text-only"
   grep -qF 'item 1 and the short-circuit paragraph below the list do not apply' "$REPO_ROOT/workflows/pr-prep.md" \
     || fail "pr-prep step 3d sends a text-only branch's passes to --loop-pass"
   for p in workflows/pr-prep.md guides/pr-prep-quick-ref.md; do

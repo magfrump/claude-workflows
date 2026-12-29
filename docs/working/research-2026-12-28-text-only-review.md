@@ -55,6 +55,12 @@ came from critics, and A18, A19 and the last branch's A16 were each raised by on
 | (c) `scripts/lite-review.py --mode full` alone | 0 | 0 | not measured; five calls |
 | (d) (a)'s agents, a second pass after fixes to the text, a third after a red, or three or more reds and ambers in the text, in the second | about 33 | 2 | 12.9 (49%) |
 
+- **The rule as built covers four of the five.** The review of this branch added a condition that a
+  changed settings file means the full review, and `feat/loop-spend-approval` changed
+  `docs/dev-cycle.md`. The table replays (d) on all five. On the four it covers, (d) keeps about 19
+  of 21 faults and the one red, for 8.9 of 19.4M (46%); (a) keeps 13 and no red, for 20%. Over all
+  five, with that branch reviewed in full, about 34 of 36 are kept for 15.5M (60%).
+  `docs/push-rule-in-workflows` is arguable too: it changed `gh` and `git` commands that no test runs.
 - (b) equals (a) here because no first pass found a red. Both reds came in second passes. One, on
   `feat/loop-spend-approval`, was in text that the first pass's fix had added. The other, a git
   command that missed some merges, was in the original text.
@@ -67,9 +73,11 @@ came from critics, and A18, A19 and the last branch's A16 were each raised by on
   run there one time in three, for about 31 of 36 faults at 46%. So a count is a second trigger:
   that pass raised four faults in the text whichever run is used (R1 and A14 were raised by all
   three, A12 and A13 by critics), and the three branches that needed no third pass raised one, two
-  and none. The first review pass of this branch found this.
+  and none. The first review pass of this branch found this. Its only case is the branch the rule
+  now excludes; on the other four it changes nothing.
 - The fault the roadmap item names, a [2] announced as a stop while the loop ran on (A15 of
-  `feat/loop-spend-approval`), is kept: critics raised it in pass 3, which (d) runs there.
+  `feat/loop-spend-approval`), is kept: critics raised it in pass 3. (d) runs that pass there, and
+  the rule as built gives that branch the full review.
 
 ## Costs behind the table
 

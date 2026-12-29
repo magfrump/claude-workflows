@@ -24,7 +24,7 @@ each pass rewrites it to the HEAD that pass reviewed. The next loop pass compute
 range from it, and a loop-pass short-circuit adds a marker line directly under it; a pass that starts a new
 dated file copies any marker line from the previous one. Keep the canonical name (no `-iter2` or
 `-final` suffixes), or neither rule can find the file. When the final confirming pass is
-clean it adds `Loop closed at <sha>` under the `Commit:` line; a later loop pass that finds it
+clean it adds `Loop closed at <sha>` under the `Commit:` line; a later pass of a loop that finds it
 starts a new loop with full-branch scope and removes both marker lines (same file) or leaves them out (new file); this is the one case where a prior loop's rubric is updated in place, and in a build loop, whose key never changes, it is how every later loop on the same brief starts. Both rules
 are owned by SKILL.md: Step 1's loop-pass default range and the first-red short-circuit's
 once-per-loop bound.
@@ -74,7 +74,7 @@ here must be mirrored there in the same commit.
 ```markdown
 # Code Review Rubric
 
-**Scope:** [branch/range] | **Reviewed:** [date] | **Status: 🔴 DOES NOT PASS** — [N] red item(s) unresolved
+**Scope:** [branch/range][, text-only at <sha>] | **Reviewed:** [date] | **Status: 🔴 DOES NOT PASS** — [N] red item(s) unresolved
 
 ---
 
@@ -173,7 +173,8 @@ findings' evidence resolved." The heading must still appear so the check is audi
 ## ⏭️ Skipped Core Critics
 
 Core critics downgraded by the Stage 1.5 critic gate (diff-shape skip and/or absence of
-corroborating fact-check evidence) or left out on a text-only scope. This section makes coverage limits auditable across runs.
+corroborating fact-check evidence) or left out on a text-only scope. This section makes coverage
+limits auditable across runs.
 
 | Critic | Reason | Signal |
 |---|---|---|
@@ -433,7 +434,9 @@ api-consistency `Breaking` / the [Soundness-Contradiction Channel](#soundness-co
 When the code is correct and the claim's only consequence is that a *reader is
 misinformed* (e.g. a wrong runtime name in a comment, a stale "same pattern as X"
 pointer), map it to 🟡, not 🔴: a stale *comment* no longer carries a code
-defect's merge-blocking authority. **Immutable-history exception:** a fact-check Incorrect
+defect's merge-blocking authority. An instruction that an agent follows (a skill, a workflow, a
+prompt) is behavior, not a doc: a high-confidence Incorrect about what it has the agent do, or
+about a command it quotes, is 🔴. **Immutable-history exception:** a fact-check Incorrect
 about a claim in an *already-merged commit message* (or any artifact no new commit can
 edit) is not a tier at all — the orchestrator appends an `Accepted-immutable` row to
 `docs/reviews/override-log.md` (the one kind of row it may write mid-run; format and
