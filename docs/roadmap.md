@@ -80,7 +80,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   warning on every run hides a real one. 174 stored reports of 22 skills print it since d579db1d
   (2026-12-23), whose no-workflow arm changed `test/skills/generate-reports.bash`. The build
   checks that the change leaves the ordinary arm as it was, then stamps the reports again
-  without generating them, as fb75ff9e did. Waits for the owner's go, Q-555.
+  without generating them, as fb75ff9e did. The owner gave the go in session on 2026-12-29 (Q-555 [1]).
 
 ## Next
 

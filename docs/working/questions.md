@@ -26,13 +26,14 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
-| [Q-555](#q-555--approve-2026-12-29-restamp-reports-no-workflow-arm) | you: judgment | Start a build that clears the 643 identical warnings each health check prints? | 2026-12-29 |
+| [Q-555](#q-555--approve-2026-12-29-restamp-reports-no-workflow-arm) | you: judgment | Q-555: [1] | 2026-12-29 |
 <!-- index:end -->
 
 ## Open
 
 ### Q-555 · approve-2026-12-29-restamp-reports-no-workflow-arm
-**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** ANSWERED
+Q-555: [1]
 
 Start a build that clears the 643 identical warnings each health check prints?
 
