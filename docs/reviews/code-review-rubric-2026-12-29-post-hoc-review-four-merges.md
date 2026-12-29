@@ -5,7 +5,7 @@ Fact-check runs: 1, 1, 1
 
 **Scope:** the commits no pass had read in merges ecd983c8, 998be9ed, 0995b24a and e14b31f8 (8cdfeb62, 8156dc78, f51b6ddb, 782f0685, d8219e35, one line of e190166b, 44a9233c, 56f8fd72), as main stands at c1cc01a3 (pass 1: code already on main; its rows say what to change, and nothing is fixed on this branch), then this branch's report and records (passes 2 and 3, `git diff main...HEAD`), text-only at 5f740b13 | **Reviewed:** 2026-12-29 | **Status: ✅ PASSES REVIEW** — single-sample review; absence of findings is not an attestation
 
-The loop ended on exit 3 of the review-fix loop: the last pass's findings are fixed in 5f740b13, and no pass read those fixes. The lite drift check read them at 8c81b5b5, and its one finding is fixed in 5f740b13. Rows R1, A1 to A13, C1 to C9, the Confirmed Good rows and the composition check come from pass 1, whose reports are at 3b713f7e under the same names; R2 to R5 and A15 to A25 come from pass 2, whose reports are in the commit before this file's last change; A26 to A32 come from pass 3.
+The loop ended on exit 3 of the review-fix loop: the last pass's findings are fixed in 8c81b5b5, and no pass read those fixes. The lite drift check read them at 8c81b5b5, and its one finding is fixed in 5f740b13. Rows R1, A1 to A13, C1 to C9, the Confirmed Good rows and the composition check come from pass 1, whose reports are at 3b713f7e under the same names; R2 to R5 and A15 to A25 come from pass 2, whose reports are in the commit before this file's last change; A26 to A32 come from pass 3.
 
 F-numbers are the findings in `docs/working/research-2026-12-29-post-hoc-review-four-merges.md`. A `Split` row names follow-up unit 1, 2 or 3 in that report's "For the dev cycle" section. The ready marker carries the units for the cycle to file on the roadmap, which this branch may not edit; until then they are tracked only there.
 
@@ -51,13 +51,13 @@ F-numbers are the findings in `docs/working/research-2026-12-29-post-hoc-review-
 | A23 | Report: the interim rule left out `drop` | Docs | Mostly accurate | Pass 2 fact-check 22 | for-author | — | ✅ Fixed in 159378f9 | — |
 | A24 | Report: the first line claimed more for the count than was checked, and F2 left out a rule that asks for both answers | Docs | Mostly accurate | Pass 2 fact-check 2, 7a | for-author | — | ✅ Fixed in 159378f9 | — |
 | A25 | Report: unit 1 did not name the two untested phrases of A12 | Docs | Mostly accurate | Pass 2 fact-check 23c | for-author | — | ✅ Fixed in 159378f9 | — |
-| A26 | Report: F9's words for an older question could hold a brief for good after a newer [1] | Docs | Incorrect (medium) | Pass 3 fact-check 11a + security 4 | for-author | — | ✅ Fixed in 5f740b13 (not read by a further pass) | — |
-| A27 | Report: a recorded [2] still merged when an answers file can't be read | Docs | Medium | Pass 3 security 1 | for-author | — | ✅ Fixed in 5f740b13 (not read by a further pass) | — |
-| A28 | Report: the first line left out the [3], the next run and the commit of the file change | Docs | Medium; Mostly accurate | Pass 3 security 2 + fact-check 2b | for-author | — | ✅ Fixed in 5f740b13 (not read by a further pass) | — |
-| A29 | Report: "still reads as `keep`" had an exception, in F1 and in the case table | Docs | Mostly accurate | Pass 3 fact-check 3b, 12 | for-author | — | ✅ Fixed in 5f740b13 (not read by a further pass) | — |
-| A30 | Report: F7's rule for "finished" did not decide between two copies ending on the same message | Docs | Mostly accurate | Pass 3 fact-check 9b | for-author | — | ✅ Fixed in 5f740b13 (not read by a further pass) | — |
-| A31 | Report: unit 2 listed a test quote that does not change | Docs | Mostly accurate | Pass 3 fact-check 13b | for-author | — | ✅ Fixed in 5f740b13 (not read by a further pass) | — |
-| A32 | Report: an older "do not merge" could block a newer merge approval; a label and a final-message line did not fit F2's words | Docs | Low, Minor | Pass 3 security 3 + API consistency 1, 2 | for-author | — | ✅ Fixed in 5f740b13 (not read by a further pass) | — |
+| A26 | Report: F9's words for an older question could hold a brief for good after a newer [1] | Docs | Incorrect (medium) | Pass 3 fact-check 11a + security 4 | for-author | — | ✅ Fixed in 8c81b5b5 | no later pass read this fix |
+| A27 | Report: a recorded [2] still merged when an answers file can't be read | Docs | Medium | Pass 3 security 1 | for-author | — | ✅ Fixed in 8c81b5b5 | no later pass read this fix |
+| A28 | Report: the first line left out the [3], the next run and the commit of the file change | Docs | Medium; Mostly accurate | Pass 3 security 2 + fact-check 2b | for-author | — | ✅ Fixed in 8c81b5b5 | no later pass read this fix |
+| A29 | Report: "still reads as `keep`" had an exception, in F1 and in the case table | Docs | Mostly accurate | Pass 3 fact-check 3b, 12 | for-author | — | ✅ Fixed in 8c81b5b5 | no later pass read this fix |
+| A30 | Report: F7's rule for "finished" did not decide between two copies ending on the same message | Docs | Mostly accurate | Pass 3 fact-check 9b | for-author | — | ✅ Fixed in 8c81b5b5 | no later pass read this fix |
+| A31 | Report: unit 2 listed a test quote that does not change | Docs | Mostly accurate | Pass 3 fact-check 13b | for-author | — | ✅ Fixed in 8c81b5b5 | no later pass read this fix |
+| A32 | Report: an older "do not merge" could block a newer merge approval; a label and a final-message line did not fit F2's words | Docs | Low, Minor | Pass 3 security 3 + API consistency 1, 2 | for-author | — | ✅ Fixed in 8c81b5b5 | no later pass read this fix |
 
 ---
 
@@ -68,7 +68,7 @@ F-numbers are the findings in `docs/working/research-2026-12-29-post-hoc-review-
 | C1 | F8: `Spent today` is plain when a run was never logged (`skills/dev-cycle/SKILL.md:886`) | API consistency 5 | Minor | for-author | — | 🟢 Open: in follow-up unit 2 |
 | C2 | F9: `reapprove-N` can repeat and suppress a question (`skills/dev-cycle/SKILL.md:1314`) | API consistency 6 | Minor | for-author | — | 🟢 Open: in follow-up unit 1 |
 | C3 | F9: "small" needs a pass count code changes cannot have (`skills/dev-cycle/SKILL.md:1300`) | API consistency 9 | Minor | for-author | — | 🟢 Open: in follow-up unit 2 |
-| C4 | F9: the settings page omits the second ask (`docs/dev-cycle.md:41`) | API consistency 10 | Informational | for-author | — | 🟢 Open: in follow-up unit 3 |
+| C4 | F9: the settings page omits the second ask (`docs/dev-cycle.md:41`) | API consistency 10 | Informational | for-author | — | 🟢 Open: one of the report's two edits by hand |
 | C5 | F4: the size line's search of old records has no command or bound (`skills/dev-cycle/SKILL.md:1302`) | performance 1 | Low | for-author | — | 🟢 Open: in follow-up unit 2 |
 | C6 | F10: the loop's text-only claim is repeated, not checked (`skills/dev-cycle/SKILL.md:1043`) | security 3 | Informational | for-orchestrator-synthesis | — | 🟢 Open |
 | C7 | F7: one agent logged in two sessions prints `?` (`scripts/loop-spend.py:186`) | Orchestrator | Low | for-author | feat/loop-spend-count C11, whose revisit trigger is met | 🟢 Open: in follow-up unit 2 |
