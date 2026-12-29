@@ -52,7 +52,7 @@ How: `rg pipefail test` for each file, helper and body that sets it; every `sour
 | same file, PAYLOAD test: "in both lists" and "the image COPYs host tool" (expect no match) | `grep -qx` | fixed |
 | same file, by-hand command test and rebuild-hint test: `"$(echo "$output" \| head -1)"` compared with a string | `head -1` | safe: the test reads the printed line, and the status of a `$(…)` inside `[ ]` or `[[ ]]` is dropped. The padded run shows it for the second |
 | same file, every other pipe | `sort`, `sed` without `q`, `wc`, `tail -n +2`, `sha256sum`, `grep -v`, `cut`, `awk` without `exit` | safe: each reads to the end |
-| same file and `cc-push.bats`, `head -c 300 /dev/zero \| tr` | `tr` | safe: `head` is the writer here, and `tr` reads to the end |
+| same file, and a `cc-push.bats` test whose shell has no `pipefail`: `head -c 300 /dev/zero \| tr` | `tr` | safe: `head` is the writer here, and `tr` reads to the end |
 | `cc-memory.bats` | none | safe: no pipe in the file |
 | `cc-first-open.bats` | `tee` | safe: reads to the end |
 | `cc-push.bats`: two tests source `cc-push.sh` | none in those two tests | safe |
@@ -64,7 +64,7 @@ How: `rg pipefail test` for each file, helper and body that sets it; every `sour
 | `bash -c 'set -euo pipefail; …'` bodies in `scripts/dev-cycle.bats`, `scripts/build-loop-check.bats`, `scripts/dev-cycle-landings.bats`; `bash -euo pipefail -c` in `hooks/live-verify-gate.bats` and `cc-isolated-functions.bats` | safe: no pipe in any body. In the first four files the checks on the output run in the test's shell, which has no `pipefail`; the last file is in the table above |
 | `install-host.bats`, `run_pty` and `run_pty_feed`: `writer \| script … \| tr` | safe: not a search. The writer sends a few short answers, at once or at a prompt, and `tr` reads to the end |
 | `bash -c 'source "$1"; …'` bodies that load a script which sets it (`scripts/health-check.bats`, `cc-memory.bats`, `cc-first-open.bats`, `cc-push.bats`, `cc-host-tool-sources.bats`, `cc-isolated-functions.bats`) | safe: no pipe in any body |
-| bodies and subshells that load `scripts/lib/dev-cycle-read.sh` (`scripts/board.bats`, `scripts/dev-cycle.bats` and others) | safe: that file sets `pipefail` only inside functions, with `local -` |
+| bodies and subshells that load `scripts/lib/dev-cycle-read.sh` (`scripts/board.bats`, `scripts/dev-cycle.bats` and others) or `scripts/lib/runtime-log.sh` (`scripts/dev-cycle-runtime-log.bats`) | safe: each file sets `pipefail` only inside functions, with `local -` |
 | `init-firewall-rules.bats`, `scripts/confine-tests.bats`, `scripts/board.bats`, `scripts/health-check.bats` | safe: the word is in a comment or in searched text; none sets it |
 | `skills/generate-reports.bash` | safe: tests run this script and do not load it. Its one shell pipe goes into `claude`, not into a search |
 | `test/lib/`, `hooks/hermetic-git.bash` | safe: neither sets it |

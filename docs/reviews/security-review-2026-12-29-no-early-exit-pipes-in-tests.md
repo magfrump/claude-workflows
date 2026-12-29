@@ -1,38 +1,37 @@
-Commit: 7ff7a8da
+Commit: cb15b987
 
-# Security Review — test/no-early-exit-pipes
+# Security Review
 
-**Scope:** `git diff main...HEAD` (`test/cc-isolated-functions.bats`, one research doc)
+**Scope:** `git diff main...HEAD` on test/no-early-exit-pipes (`test/cc-isolated-functions.bats` and the research doc; the earlier reports under docs/reviews were not reviewed)
 **Date:** 2026-12-29
-**Based on:** the fact-check summary in `shared2.md`; threat model S1 and H1 from `docs/constraints.md` on main
+**Based on:** the fact-check summary in shared4.md (three runs), plus my own probes in scratch copies. I grepped the earlier pass's security report and rubric only after I had my findings.
 
-**Answer to the caller's question:** no changed assertion guards less than it did. For each of the 12 searches I planted the fault it exists to catch. The old and new test files both failed, each at that search. With long text, the new form is stricter. There is one Informational finding, with no action needed. A fault that was there before this branch, in the launcher itself, is under Escalate.
+**Verdict:** no finding against the branch above Informational, and no changed assertion guards less than it did. I see no security reason to hold the merge.
 
 ## Trust Boundary Map
 
 ```
-B1: [launcher trust lists: enforcement_files, host_tool_files, compute_manifest] → [bats searches, grep -q/-qx on a here-string] → [test verdict that gates a change to the lists]
-B2: [install.sh PAYLOAD, Dockerfile COPY lines] → [word split / awk, then used as a grep pattern] → [same test verdict]
+B1: [launcher trust lists: enforcement_files, host_tool_files, compute_manifest] → [bats searches: grep -q / -qx on a here-string] → [test verdict on a change to those lists]
+B2: [Dockerfile COPY lines, install.sh PAYLOAD line] → [grep/awk extraction, then grep -qx] → [test verdict: hashed / disjoint / not in the image]
 ```
 
 ```
-S1: output of enforcement_files / host_tool_files / compute_manifest / bless_manifest — fixed at commit time (repo code), run on a throwaway config dir — trusted for exec; input to the check as searched text
-S2: PAYLOAD items and COPY sources — fixed at commit time (repo files) — trusted for exec; used as grep patterns, so an odd value could be misread as an option or a regex
-S3: literal patterns in the tests — code-constant — trusted (all sinks)
-S4: TMPDIR / disk state of the test host — environment — trusted for exec; relevant only to whether a here-string can be set up
+S1: output of the launcher's list and manifest functions — code-constant plus the test's temp config dir — trusted for exec (never executed); it is the thing being checked, so UNTRUSTED as a verdict
+S2: Dockerfile and install.sh text in the repo — changes with a commit — used as a grep pattern only; no exec, eval or path sink
+S3: temp-file space on the test host — environment — matters only to whether a large here-string can be set up
 ```
 
-The diff adds, moves and removes no boundary. It changes only how text reaches `grep`. Nothing is evaluated by a second shell: every value is a quoted argument or a quoted here-string. The change touches no enforcement file, and under H1 it does not alter where any gate's logic comes from.
+The diff adds, moves and removes no boundary. It changes how text reaches `grep`, not what is searched or for what. Every value stays a quoted argument or a quoted here-string, and no shell re-parses it. No file under `devcontainer-config/`, `scripts/` or `hooks/` changes, so H1 is unaffected.
 
 ## Findings
 
-#### 1. If a large here-string cannot be set up, the two "must be absent" checks read it as "absent"
+#### 1. A large here-string that cannot be written reads as "absent" in the two must-be-absent checks
 
 **Severity:** Informational
-**Location:** `test/cc-isolated-functions.bats:1075` and `:1084`
-**Boundary:** B1
-**Move:** 3 (error path)
-**Confidence:** High on the mechanism; High that today's inputs do not reach it
+**Location:** `test/cc-isolated-functions.bats:1075`, `:1084`
+**Boundary:** B1, B2
+**Move:** #3 (error path)
+**Confidence:** High
 **Legibility-target:** for-orchestrator-synthesis
 
 **Evidence:**
@@ -41,80 +40,107 @@ The diff adds, moves and removes no boundary. It changes only how text reaches `
     if grep -qx "${copied%/}" <<< "$host"; then echo "the image COPYs host tool $copied"; return 1; fi
 ```
 
-Bash writes a large here-string to a temp file. If that write fails, the command's status is non-zero, and an `if` takes that as "no match". I forced this with `ulimit -f 0` and about 300 KB of text. Bash 5.2.15 printed `cannot create temp file for here-document: File too large` and took the no-match branch, although the text matched. A short here-string still matched under the same limit.
+- **Mechanism:** if bash cannot create the here-string's temp file, the command fails and `if` takes that as "no match", so the check passes. I forced this with `ulimit -f 0` and 200 KB of text. Bash printed `cannot create temp file for here-document: File too large` and took the no-match branch.
+- **Why it is not reachable today:** bash 5.2.15 backed here-strings of up to 60,000 bytes with a pipe, and used a temp file at 70,000. `host_tool_files` prints 70 bytes. `enforcement_files` printed 97 bytes with no config dir present. A small here-string still matched under the same limit.
+- **Compared with before:** the old form passed wrongly on long text with no fault needed, so the new form is stronger.
+- **Same as the rubric's row C1.**
 
-Today `enforcement_files` printed 97 bytes in my run (with no config dir present, so without the egress and claude-home entries), and `host_tool_files` prints 70. An unusable `TMPDIR` alone did not trigger it. The old pipe form failed the same way for long text on a healthy machine, so this is a net improvement.
+**Recommendation:** no change. Look again only if either list nears 64 KB.
 
-**Recommendation:** None for this branch. A guard here would cost more than the risk it removes (S1).
+#### 2. The "no host tool in the image" check does not see `ADD` or a second `COPY` source (already on main)
 
-## Untested bypass candidates
+**Severity:** Informational
+**Location:** `test/cc-isolated-functions.bats:1083-1085`
+**Boundary:** B2
+**Move:** #11 (guardrail bypasses)
+**Confidence:** High
+**Legibility-target:** for-orchestrator-synthesis
 
-None. The candidates for the guard were tested:
-- **Item in both lists:** caught at line 1075.
-- **Host tool COPYed into the image:** caught at line 1084.
-- **PAYLOAD item in neither list:** caught at line 1081, for four items.
-- **Match followed by text longer than a pipe holds:** the old form gave 141, the new form 0.
-- **Text that `echo` would alter:** backslashes, blank lines, glob characters and the empty string gave the same bytes in both forms. The one difference is the text `-n`, which `echo` swallows and a here-string keeps, so the new form is the more faithful.
+**Evidence:**
+```
+  done < <(grep -E '^COPY ' "$CONFIG_SRC/Dockerfile" | awk '{print $2}')
+```
 
-By reading only: a `COPY --flag …` line would hand `grep` an option-like pattern at line 1084, before and after this change. The next loop would then fail the test, because the flag is not in PAYLOAD. The Dockerfile's five COPY lines have no flags.
+- **Mechanism:** the loop reads only the first source of lines that start with `COPY`.
+- **Tested on both main's test file and the branch's, with the same results:**
+
+| Line added to a scratch Dockerfile | main | branch |
+|---|---|---|
+| `COPY init-firewall.sh cc-push.sh /usr/local/bin/` | passes (missed) | passes (missed) |
+| `ADD cc-push.sh /usr/local/bin/` | passes (missed) | passes (missed) |
+| `COPY --chmod=755 cc-push.sh /usr/local/bin/` | fails (caught) | fails (caught) |
+| `COPY ./cc-push.sh /usr/local/bin/` | fails (caught) | fails (caught) |
+
+- **Why Informational:** this is a gap in a regression test, not a live violation. All five `COPY` lines in the current Dockerfile have one source, and it has no `ADD` line. The branch neither causes nor widens the gap.
+
+**Recommendation:** not in this branch. If someone next edits this test, have it reject `ADD` and multi-source `COPY` lines.
+
+## Does any changed assertion guard less than it did?
+
+No. I compared the two forms directly, then planted faults in scratch copies.
+
+**Equivalence:** 420 combinations of text and pattern gave the same status in the old and new forms, including empty text, blank lines, trailing newlines and a backslash. This covers both the single-list search and the joined `"$enf"$'\n'"$host"` search.
+
+**Planted faults on the branch's file (all six affected tests pass unmodified):**
+
+| Fault | Result |
+|---|---|
+| `cc-sni-proxy.py` dropped from `enforcement_files` | manifest test and PAYLOAD test fail ("PAYLOAD item not hashed: cc-sni-proxy.py") |
+| `cc-push.sh` in both lists | PAYLOAD test fails ("in both lists: cc-push.sh") |
+| image COPYs `cc-push.sh` | PAYLOAD test fails ("the image COPYs host tool cc-push.sh") |
+| `claude-home` walk removed | all three claude-home tests fail |
+| symlinks left out of the walk | the symlink test fails |
+| trailing comment on the `Next:` line | the fresh-bless test fails |
+
+I did not plant a separate fault for the `devcontainer.json`, `cc-isolated.sh`, `link-claude-home.sh` or `egress/base.txt` searches. They have the same form as the `cc-sni-proxy.py` one.
 
 ## Endorsement Claims
 
-- **Claim:** Each of the 12 changed searches still fails the test when the fault it guards against is present, as the old form did.
+- **Claim:** the changed searches return the same status as the old ones on short text.
   **Location:** `test/cc-isolated-functions.bats:161-165, 1075, 1081, 1084, 1317, 1331, 1339, 1485`
   **Evidence:** executed
-  **Verified:** in a scratch copy, I ran main's test file and the branch's against the same planted faults:
-  - dropped each of the four named files from `enforcement_files`
-  - removed the egress glob
-  - removed the claude-home walk
-  - put `cc-push.sh` in both lists
-  - added `COPY cc-push.sh`
-  - added a trailing comment to the "Next:" line
-
-  Both versions failed every time, at the matching search.
-  **Not verified:** dropping `Dockerfile` or `init-firewall.sh`, which go through the same lookup at line 1081.
+  **Verified:** the 420-case comparison above.
+  **Not verified:** the text `-n`, which `echo` would swallow. I did not test it.
   **route: code-fact-check**
-
-- **Claim:** The lookup at line 1081 searches the same bytes as the old `printf '%s\n%s\n' "$enf" "$host"`.
-  **Location:** `test/cc-isolated-functions.bats:1081`
+- **Claim:** the "in both lists" and "image COPYs host tool" checks fail when a single-source `COPY` or a list entry breaks the rule.
+  **Location:** `test/cc-isolated-functions.bats:1074-1085`
   **Evidence:** executed
-  **Verified:** `cmp` on the two forms with two-line sample values reported no difference.
-  **Not verified:** the comparison was not repeated on the live output of the two list functions.
+  **Verified:** the planted faults above.
+  **Not verified:** `ADD` and multi-source `COPY` were tested and are missed (Finding 2).
   **route: code-fact-check**
-
-- **Claim:** With about 1 MB of text after the match and `pipefail` on, the old form returns 141 and the new form returns 0.
-  **Location:** `test/cc-isolated-functions.bats:1075` (the form used by all 12)
-  **Evidence:** executed
-  **Verified:** a direct run of both forms in bash 5.2.15.
-  **Not verified:** other bash versions, such as the host's.
-  **route: code-fact-check**
-
-- **Claim:** The six changed tests pass on the unmodified branch.
+- **Claim:** the whole test file passes at cb15b987.
   **Location:** `test/cc-isolated-functions.bats`
   **Evidence:** executed
-  **Verified:** a filtered bats run in a scratch copy: 6 of 6 ok.
-  **Not verified:** the full 224-test file was not rerun.
+  **Verified:** one full run with plain `bats`, exit 0, 224 of 224 ok.
+  **Not verified:** a run under `scripts/confine-tests.sh`. I did not try one; the research doc says no confinement primitive is available here.
+  **route: code-fact-check**
+
+## Untested bypass candidates
+
+None left untested for the changed checks. The candidates I tried were: a failed here-string, `ADD`, multi-source `COPY`, `COPY` with a flag, and `COPY` with a `./` prefix.
 
 ## Primitive sweep
 
-Primitive sweep: no dangerous primitives in scope. The diff adds no exec of data, `eval`, fetch, deserialization or path construction. The `bash -euo pipefail -c` body near line 1330 is unchanged, is static, and takes its path as `$1`.
+Primitive sweep: no dangerous primitives in scope. The changed lines add no exec, eval, fetch or path construction.
 
 ## Summary Table
 
 | # | Finding | Severity | Boundary | Location | Confidence |
 |---|---------|----------|----------|----------|------------|
-| 1 | A failed large here-string reads as "absent" | Informational | B1 | `test/cc-isolated-functions.bats:1075`, `:1084` | High |
+| 1 | A large here-string that cannot be written reads as "absent" | Informational | B1, B2 | `test/cc-isolated-functions.bats:1075`, `:1084` | High |
+| 2 | `ADD` and a second `COPY` source are not checked (already on main) | Informational | B2 | `test/cc-isolated-functions.bats:1083-1085` | High |
 
 ## Overall Assessment
 
-The change strengthens the tests that guard the launcher's trust lists. It removes a way for the two "must be absent" checks to pass wrongly on long text, and planted faults show that no assertion lost its ability to fail. Nothing here needs rework, and I see no security reason to hold the merge. That rests on executed checks, with the unverified steps named above. The most important item is outside the diff: the `memory_review` fault below.
+The change strengthens the tests that guard the launcher's trust lists: it removes a way for two must-be-absent checks to pass wrongly on long text. The planted faults show that the affected tests still fail when they should. Neither finding needs work on this branch. This rests on executed checks, with the unverified steps named above. The most important item is outside the diff: the `memory_review` fault below.
 
 ## Goal-Alignment Note
-- Success criterion (restated verbatim): "a security review returned as your final message, structured per the security-reviewer skill."
-- Answered: whether the diff introduces a security flaw (one Informational note), and whether any changed assertion guards less than before (no, by planted faults on all 12).
-- Out of scope: `memory_review` and the other scripts under test; the audit of the other test files, for which I relied on the fact-check; a hostile branch author (S1).
-- Escalate: **`memory_review` can skip the session-exit scan** (`devcontainer-config/cc-isolated.sh:906`, already on main; Legibility-target: for-orchestrator-synthesis).
-  - **Cause:** the line `mgit "$r" diff --cached HEAD --text --no-textconv --no-ext-diff -- | cat -v | head -c 200000` ends in 141 on a large memory change, and `set -e` then stops the launcher. After a session, `memory_review "$pid" exit` (line 1169) runs before `git_exit_scan` (line 1172).
-  - **Tested:** I called the real `memory_review` and then a stub scan, with `mgit` and `memory_root` also stubbed. A small diff gave status 0 and the scan ran. A diff of about 2.7 MB gave status 141 and the scan did not run. The research doc lists this step as "Read from the code, not tested"; this confirms the ordering, though not in a live container.
-  - **Why it matters:** the check of the checkout for planted git settings is lost without a message naming it; the only sign is exit status 141. A session needs no hostile intent to cause this, only a large memory change. I would rate it Medium.
-  - **Next step:** give it its own prioritized fix. As an enforcement file it needs a `Live-verified:` trailer.
+- Success criterion (restated verbatim): a security review returned as your final message, structured per the security-reviewer skill.
+- Answered: the security review of the branch diff at cb15b987, and whether any changed assertion guards less (none does).
+- Out of scope: fixing the scripts under test; the audit of the other test files, for which I relied on the fact-check; a hostile branch author (S1).
+- Escalate: **`memory_review` can skip the session-exit scan** (`devcontainer-config/cc-isolated.sh:906`, same line on main; Legibility-target: for-orchestrator-synthesis).
+  - **Cause:** `mgit "$r" diff --cached HEAD --text --no-textconv --no-ext-diff -- | cat -v | head -c 200000` can end in 141 on a large memory change, and `set -e` then stops the launcher. After a session, `memory_review "$pid" exit` (line 1169) runs before `git_exit_scan` (line 1172).
+  - **Why it matters:** the session writes that memory, so a session turned by outside text could plant git settings and also stop the check that looks for them. I would rate it Medium at least, as its own unit of work. It is an enforcement file, so the fix needs a `Live-verified:` trailer.
+  - **Basis:** I read the order in the code and did not run it. The fact-check summary lists the 141 and the skipped scan as verified.
+
+**State left behind:** I wrote nothing in the repository. The worktree already had one modified and three untracked fact-check reports in docs/reviews when I started. I began a second full test run that I did not need and stopped it by its task id; a process check afterwards showed none left.
