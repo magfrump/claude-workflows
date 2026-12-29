@@ -60,7 +60,9 @@ came from critics, and A18, A19 and the last branch's A16 were each raised by on
   `docs/dev-cycle.md`. The table replays (d) on all five. On the four it covers, (d) keeps about 19
   of 21 faults and the one red, for 8.9 of 19.4M (46%); (a) keeps 13 and no red, for 20%. Over all
   five, with that branch reviewed in full, about 34 of 36 are kept for 15.5M (60%).
-  `docs/push-rule-in-workflows` is arguable too: it changed `gh` and `git` commands that no test runs.
+  Two of the four are arguable: `docs/push-rule-in-workflows` changed `gh` and `git` commands that
+  no test runs, and `feat/merge-entry-open-points`, which holds the one red, has a test that also
+  runs an answer check the new text does not quote.
 - (b) equals (a) here because no first pass found a red. Both reds came in second passes. One, on
   `feat/loop-spend-approval`, was in text that the first pass's fix had added. The other, a git
   command that missed some merges, was in the original text.
@@ -107,14 +109,16 @@ fact-check runs hung, so its 1.84 and the 26.0 total are floors.
 ## Design
 
 - **What is text-only** is decided by path, with a command that prints `full` for anything it
-  does not know, and then by reading the changed tests. The whole branch is judged, so a
+  does not know, and then by reading the diff. The whole branch is judged, so a
   documents-only fix on a code branch does not get the smaller review.
 - **Security stays.** An earlier count found that it alone raised 78 of 391 findings in document
   loops (`docs/working/research-2026-12-22-fix-discipline-passes.md`). Performance goes: by the
   roadmap's reading of that count, dropping it would lose 1.
 - **Where it is stated**: the scope and the agents in `skills/code-review/SKILL.md`, the number of
   passes in `workflows/review-fix-loop.md`. `workflows/pr-prep.md`, its quick reference and the
-  build loop's prompt (`scripts/build-loop.sh`) point there. The prompt had to change: it tells
+  build loop's prompt (`scripts/build-loop.sh`) point there. How a wrong instruction is rated is in
+  `skills/code-review/references/rubric.md`, and step 7 of the dev-cycle skill says "text-only" in a
+  merge entry. The prompt had to change: it tells
   each loop to make three fact-check runs in the last pass.
 - **Roll-out**: sessions and build loops follow the installed copies, so this starts with the
   release that carries it.

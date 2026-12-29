@@ -1,242 +1,193 @@
-Commit: ea65edaf
+Commit: a34ad03a
 
-# API Consistency Review — feat/text-only-review (pass 2, confirming)
+# API Consistency Review — feat/text-only-review (pass 3, last)
 
 **Scope:** `git diff main...HEAD`, whole branch; `docs/reviews/` read as context only
 **Date:** 2026-12-28
-**Based on:** shared-p2b.md (fact-check summary F1–F8, k=3), pass 1's rubric and API-consistency report
-**Method:** by reading and grep. No test suite was run, and nothing in the worktree was changed.
+**Based on:** shared-p3b.md (fact-check summary G1–G4 and escalations, k=3), and the rubric and API-consistency report of pass 2
+**Method:** reading and grep. I ran no test suite and changed nothing in the worktree.
 
 ### Baseline Conventions
 
-- **One owner per rule, others link.** `review-fix-loop.md` says "Each rule is stated in one place; the others link to it."
-  - Pass counts and exits belong to `review-fix-loop.md`.
-  - Step order belongs to `pr-prep.md`.
-  - Tiers and rubric lines belong to `references/rubric.md`.
-  - Flags and agent selection belong to `SKILL.md`.
-- **Severity is read from `rubric.md`.** The build-loop prompt tells each loop to take "the rules that judge your work (severity, the words that close a row)" from that file.
-- **The rubric template has a mirror.** Changes to it are copied to `test/skills/code-review/rubric-current-format.md` in the same commit (`rubric.md:69-72`).
-- **An exception to an old rule is written where the old rule stands**, as a short clause with a link.
+- **One owner per rule; others link.** Pass counts and exits belong to `workflows/review-fix-loop.md`. Step order belongs to `workflows/pr-prep.md`. Tiers and rubric header lines belong to `skills/code-review/references/rubric.md`. Flags and agent selection belong to `skills/code-review/SKILL.md`.
+- **An exception is written where the old rule stands**, as a short clause with a link. This branch does so in SKILL.md's opening list, Step 4, Step 6, Step 7, Stage 1, Stage 2.5 and the reminders.
+- **User-facing flags are listed in SKILL.md Step 1 (scope) or Step 6 (critics and loop).**
+- **A narrowed decision-log row gets a short note in the older row**, as rows 63 and 90 now have.
+- **Build loops read severity from `rubric.md`** (`scripts/build-loop.sh:2485`).
 
 ### Name-Pattern Audit
 
 | New name | Category | Closest existing | Precedent path | Verdict |
 |---|---|---|---|---|
-| `#### Text-only scope` / "text-only scope" | section, term | "full-branch scope", "Partial-scope reviews", `#### Large diff triage` | `skills/code-review/SKILL.md` Step 1 | Consistent |
+| `#### Text-only scope` | section, term | "full-branch scope", `#### Large diff triage` | `skills/code-review/SKILL.md` Step 1 | Consistent |
 | `### Text-only branches` | section | `### Early split trigger`, `### Size re-check` | `workflows/review-fix-loop.md` | Consistent |
-| `text-only at <sha>` (Scope line) | rubric marker | `Loop closed at <sha>`, `Loop-pass short-circuit: used at <sha>` | `skills/code-review/references/rubric.md`, `SKILL.md` | Name consistent; missing from the template (finding 5) |
-| `k=1 (text-only scope, decision log 100)` | header value | `k=1 (loop pass, decision 031)`, `k=2 (one replicate failed)` | `SKILL.md` Stage 1 | Consistent |
-| `text-only scope` (skip reason) | rubric cell value | `loop-pass short-circuit (behavioral red confirmed)` | `SKILL.md`, First-red short-circuit | Consistent |
-| `text-only` / `full` (command output) | output token | `--full` (scope flag), `lite-review.py --mode full` | `SKILL.md:129`, `scripts/lite-review.py` | `full` collides with `--full` (finding 8) |
+| `text-only at <sha>` | rubric marker | `Loop closed at <sha>`, `used at <sha>` | `skills/code-review/references/rubric.md`, `skills/code-review/SKILL.md` | Consistent, and now in the template. No rule removes it (finding 3) |
+| `k=1 (text-only scope, decision log 100)` | header value | `k=1 (loop pass, decision 031)`, `k=2 (one replicate failed)` | `skills/code-review/SKILL.md` Stage 1 | Consistent |
+| `text-only scope` | skip reason | `loop-pass short-circuit (behavioral red confirmed)` | `skills/code-review/SKILL.md`, First-red short-circuit | Consistent |
+| `text-only` / `full` | command output | `--full` | `skills/code-review/SKILL.md:129` | Settled as C15; not raised again |
+| `Iteration N of 2` | header line | `Iteration N of 3`, `Iteration 4 of N` | `workflows/review-fix-loop.md` | Consistent |
+| ", a text-only review" | merge-entry clause | "docs only: no rubric expected" | `skills/dev-cycle/SKILL.md` step 7 | Consistent |
 
 ### Findings
 
-#### 1. The instruction-is-behavior red rule is missing from the file loops must take severity from
+#### 1. The new red rule changes ordinary loops through the first-red short-circuit, whose own definition was not updated
 
 **Severity:** Inconsistent
-**Location:** `skills/code-review/SKILL.md:194-195` against `skills/code-review/references/rubric.md`, "Unified Severity Mapping" and "Fact-check red is scoped by subject"; `scripts/build-loop.sh:2485`
-**Move:** 3 (consumer contract), 7 (asymmetry)
-**Confidence:** High
-**Legibility-target:** for-author
-
-**Evidence:**
-- `SKILL.md:194` "An Incorrect about what an instruction has an agent do, or about a command it quotes, is about behavior: 🔴, not the 🟡 of a doc-only Incorrect."
-- `rubric.md` mapping: 🟡 for "**Incorrect (high) on a comment/doc only**". `rubric.md` never mentions text-only scopes in its severity rules.
-- `build-loop.sh:2485` "Take the rules that judge your work (severity, the words that close a row) from that installed file", where the file is `rubric.md`.
-
-This builds on fact-check F4. The consequence F4 does not state is that tier now sets the loop's length:
-- A Must Fix in pass 2 is one of the triggers for a third pass.
-- A Must Fix also blocks the "first or second pass is also the last" rule.
-
-A loop that follows its prompt literally rates the fault amber and can stop at pass 2. One that follows `SKILL.md` rates it red and runs pass 3. That is the rating dependence pass 1's A1 fix was meant to remove. The count of three only covers the case where other faults are present.
-
-**Recommendation:** Move the rule to `rubric.md`'s "Fact-check red is scoped by subject" paragraph, with "high confidence". Leave a link in `SKILL.md`.
-
-#### 2. After a clean first pass, the loop's cap can be read as one or two
-
-**Severity:** Inconsistent
-**Location:** `workflows/review-fix-loop.md:82`, `:83` and `:86`, against the counter and send-back rules in "Hard cap (3 iterations)"
-**Move:** 3 (consumer contract)
-**Confidence:** Medium
-**Legibility-target:** for-author
-
-**Evidence:**
-- `:82` "The last pass is the second."
-- `:83` "A first or second pass is also the last when its fixes touch only the branch's own records … and it raised no Must Fix finding."
-- `:86` "The last pass is this loop's cap: where this document counts three iterations, for the cap decision or a send-back, count to it instead."
-
-Pass 1's A4 fix covers a loop that ends at pass 2. It is ambiguous when the loop ends at pass 1, on a clean pass or a records-only one. If "the last pass" means the pass that ended the loop, the cap is one. A branch the dev cycle then sends back (a non-exempt conflict, say) has used its cap, and must write a cap decision before any more work. With no separable parts that defaults to `escalate`, which stops for the owner after one pass. If the cap is two, the loop simply runs pass 2. An ordinary loop that closes on its first pass still has two iterations in hand.
-
-**Recommendation:** Make the cap a number, separate from the pass that ended the loop. For example: "The cap is two, or three when the third pass is due; a loop that ended earlier has not used it."
-
-#### 3. The rubric template changed but its required mirror did not
-
-**Severity:** Minor
-**Location:** `skills/code-review/references/rubric.md:175-176` against `test/skills/code-review/rubric-current-format.md:84-85`
-**Move:** 3 (test drift)
-**Confidence:** High
-**Legibility-target:** for-author
-
-**Evidence:**
-- `rubric.md:69-72` "changes to the template here must be mirrored there in the same commit."
-- Template at HEAD: "corroborating fact-check evidence) or left out on a text-only scope."
-- Worked example at HEAD: "corroborating fact-check evidence). This section makes coverage limits auditable across runs."
-
-The two sentences are identical on `main`; pass 1's C3 fix changed only one. The worked example is described as "kept in sync", so its reader sees the old definition.
-
-**Recommendation:** Copy the changed sentence into `rubric-current-format.md`.
-
-#### 4. Three-iteration wording remains at the places a text-only loop acts on
-
-**Severity:** Minor
-**Location:** `workflows/review-fix-loop.md`, "Per-iteration header"; `workflows/pr-prep.md:255`; `guides/pr-prep-quick-ref.md:53`
-**Move:** 3 (documentation drift)
+**Location:** `skills/code-review/references/rubric.md`, "Fact-check red is scoped by subject" and the Unified Severity Mapping table (`:397-398`), against `skills/code-review/SKILL.md:782-796` (short-circuit mechanics 1 and 2)
+**Move:** 3 (consumer contract, subtle semantic change)
 **Confidence:** High on the text, Medium on the effect
 **Legibility-target:** for-author
 
 **Evidence:**
-- The header rule requires the literal `Iteration N of 3` and says "Skipping the header is itself an error".
-- `review-fix-loop.md:86` limits its substitution to "the cap decision or a send-back", so the header is not covered.
-- `pr-prep.md:255` "**e. Exit or repeat (hard cap: 3 iterations).**"
-- `pr-prep-quick-ref.md:53` "If none holds after 3 loops, stop and record the cap decision".
+- `rubric.md`: "An instruction that an agent follows (a skill, a workflow, a prompt) is behavior, not a doc: a high-confidence Incorrect about what it has the agent do, or about a command it quotes, is 🔴."
+- `SKILL.md` mechanic 1: "A fact-check high-confidence Incorrect on **behavioral/contract** code is a red; a comment/doc-only Incorrect is 🟡 under T and does **not** trigger the short-circuit."
+- Mechanic 2: "most fact-check Incorrects are comment/doc (→🟡, no fire)", with an expected value from a "~1-in-225 trigger rate".
 
-A text-only loop must announce a bound of 3 while its cap is normally 2, although the header exists to show the live cap. The quick reference is a checklist; its only text-only pointer is at step 3a, so an agent working through 3e gets the wrong stopping point. Pr-prep's 3a and 3d both carry the exception, but 3e does not.
+The fact-check escalation already says that the rule reaches every review and that row 100 omits this. The consequence it does not state is in ordinary loops:
+- Take a mixed branch (a script plus skill text) on a `--loop-pass`. By `rubric.md`, a wrong instruction is now a behavioral red, so the pass skips the critic panel. By mechanic 1's "code", it does not. Two agents reading the installed files can run different critics.
+- In a repo whose product is instructions, the trigger will fire more often than mechanic 2's figure says.
+- The mapping table still reads "**Incorrect (high) on a comment/doc only**" with no pointer. An agent that uses only the table can rate a wrong skill instruction amber.
 
-**Recommendation:** Add the header to `:86`'s list (for example `Iteration N of 2`, and `of 3` once a third pass is due). Add the link at pr-prep 3e and quick-ref line 53.
+Pass 2's A14 fix holds for text-only branches. This is what moving the rule to the shared file brought with it. Ordinary loops are bounded: the short-circuit fires once per loop, never skips security on an enforcement file, and the confirming pass still runs the full panel.
 
-#### 5. `text-only at <sha>` is described in prose but absent from the template that sets the Scope line
+**Recommendation:** Say in mechanic 1 that a wrong instruction counts as behavioral, or that it does not trigger the short-circuit. Add "(an instruction an agent follows is behavioral; see below)" to the table's red cell. Add a clause to row 100 saying that this rule applies to every review.
+
+#### 2. Four old `--loop-pass` and gating statements still stand without the exception
 
 **Severity:** Minor
-**Location:** `skills/code-review/references/rubric.md`, template line `**Scope:** [branch/range] | …`, against its `Fact-check runs:` paragraph and `skills/code-review/SKILL.md:202-203`
-**Move:** 2 (naming), 3
-**Confidence:** Medium
+**Location:** `skills/code-review/SKILL.md:132-150` (Loop-pass default range), `:315-320` (Step 6), `:768-770` (First-red short-circuit), `:853-866` (Stage 1.5)
+**Move:** 3 (documentation drift)
+**Confidence:** High on the text, Low on the effect
 **Legibility-target:** for-author
 
-Precedent: conditional header lines are described at the template's Scope line, used in `skills/code-review/references/rubric.md` ("goes directly under the template's `**Scope:**` line" for `Skill file:`, `Fix-commit drift check:` and `Workflow file:`)
+**Evidence:**
+- `:148` "Only the final confirming pass (the one run to declare the branch clean) runs without `--loop-pass`". On a text-only branch every pass does.
+- `:315` `--loop-pass` is "set by `pr-prep`'s loop for every pass except the terminal clean check". Pr-prep no longer does that on a text-only branch. The clause added at the end of this entry covers what the flag does, not when it is set.
+- `:768` "Applies **only** when `--loop-pass` was passed". The text-only section says such a pass "never short-circuits".
+- Stage 1.5 may downgrade security and API consistency. The text-only section says it "skips neither".
 
-The rubric says "Use this exact format", and its Scope placeholder is only `[branch/range]`. The new marker appears in the middle of the paragraph on another line's grammar. It is the only rubric header text that separates a valid `1, 1` from a loop that skipped its three-run pass (pass 1's A8, and the reason given for deferring A9). An agent filling in the template can miss it, and nothing would report the omission.
+The text-only section does override all four, so an agent that keeps it in mind acts correctly. However, the short-circuit and Stage 1.5 sections sit about 600 lines later and are read at the moment of action. Stage 1 and Stage 2.5, in the same position, both carry the exception. The skip at `:768` matters only if someone passes the flag on a text-only branch, which the loop says not to do.
 
-**Recommendation:** Extend the placeholder to `[branch/range][, text-only at <sha>]` and mirror it, in the same edit as finding 3.
+**Recommendation:** Add "(not on a [text-only scope](#text-only-scope))" at `:148`, `:315`, `:768` and the opening of Stage 1.5.
 
-#### 6. The loop rule forbids the only flag that this section says skips the gate's pause
+#### 3. Nothing removes `text-only at <sha>` when a branch stops being text-only
 
 **Severity:** Minor
-**Location:** `workflows/review-fix-loop.md:81`, `workflows/pr-prep.md:159` and `:235`, `scripts/build-loop.sh:2485`, against `skills/code-review/SKILL.md:196` and "Fact-Check Gate"
-**Move:** 3 (subtle behavior change)
+**Location:** `workflows/review-fix-loop.md:84`, `skills/code-review/references/rubric.md` (Scope line), `skills/dev-cycle/SKILL.md:1040-1045`
+**Move:** 7 (asymmetry), 8 (when the field is absent)
 **Confidence:** Medium
 **Legibility-target:** for-author
 
 **Evidence:**
-- `SKILL.md:196` "`--loop-pass` skips the Fact-Check Gate's pause and does nothing else".
-- `review-fix-loop.md:81` "run it without `--loop-pass`".
-- The gate pauses on any high-confidence Incorrect and offers "Fix first" and "Skip critics".
+- `review-fix-loop.md:84` says to put the commit on the Scope line. For the case where a condition no longer holds, it says only that "the next pass and the rest of the loop run under the full rules".
+- Step 7 of the dev cycle adds ", a text-only review" whenever the Scope line "says `text-only at`".
+- For the other marker lines, `rubric.md` states both how to add and how to remove them ("removes both marker lines").
 
-With a user present, the first pass of a text-only loop used to go through without a pause, because `--loop-pass` implies `--no-gate`. Now every pass can pause. Two of the three choices end the pass without critics, though each pass is now meant to be a confirming one. Runs with no user are unaffected, since the gate takes Continue.
+The rubric is updated in place. A loop that turns into a full review at pass 3 can keep the marker from pass 2. The merge entry would then call `1, 1, 3` "a text-only review", although the last pass was a full one. The opposite case is unclear too: the marker has no wording for a loop whose earlier passes were not text-only.
 
-**Recommendation:** Have `review-fix-loop.md:81` say `--no-gate` without `--loop-pass`, or say that the pause is intended.
+A related edge has the same cause. A clean pass writes `Loop closed at`. If a Consider fix then breaks the scope, the next pass finds that line and starts a "new loop" (Step 1). That restarts the `Fact-check runs:` line, while `:84` says the loop continues "with the same counter". The iteration counter is safe, since "Hard cap" says that line does not reset it. Only the record of the earlier pass's runs is lost.
 
-#### 7. "Selects no contextual critic" does not clearly cover `architecture-review`
+**Recommendation:** In `:84`, add: "take `text-only at` off the Scope line, and any `Loop closed at` line the pass wrote".
+
+#### 4. The loop now depends on `--no-gate`, which the skill's flag list does not define and pr-prep does not mention
 
 **Severity:** Minor
-**Location:** `skills/code-review/SKILL.md:192-193` against the skill's opening list and Step 4
-**Move:** 2 (terms), 3
+**Location:** `workflows/review-fix-loop.md:81` against `skills/code-review/SKILL.md` Step 6 (`:301-321`), `workflows/pr-prep.md:159` and `:235`
+**Move:** 3 (consumer contract)
+**Confidence:** High on the text, Medium on the effect
+**Legibility-target:** for-author
+
+**Evidence:**
+- `review-fix-loop.md:81` "run it without `--loop-pass`, and with `--no-gate`".
+- In SKILL.md, `--no-gate` appears only as something `--loop-pass` "implies" (`:318`), in the gate's own section (`:762`) and in mechanic 6 (`:830`). It has no entry in Step 6.
+- `pr-prep.md:159` "fewer passes, none with `--loop-pass`, one fact-check run each"; `:235` "run every review skill on the full branch, without `--loop-pass`". Neither mentions `--no-gate`.
+
+Pass 2's C13 fix holds in the workflow that owns the rule. Pr-prep is where the command is composed, and its first line shows a literal `/code-review --loop-pass`. An agent with a user present that drops the flag as pr-prep says, without following the link, gets the pause back. The build-loop prompt has the same omission, but runs with no user never pause.
+
+**Recommendation:** Add a `--no-gate` entry to Step 6. In pr-prep 3a and 3d, write "with `--no-gate` instead of `--loop-pass`".
+
+#### 5. The skill's one-line version of the red rule is wider than the rule it links to
+
+**Severity:** Minor
+**Location:** `skills/code-review/SKILL.md:198-199` against `skills/code-review/references/rubric.md`, "Fact-check red is scoped by subject"
+**Move:** 7 (asymmetry)
 **Confidence:** Medium
 **Legibility-target:** for-author
 
-Precedent: `architecture-review` classed as "**Structural critic**", separate from "**Contextual critics**", used in `skills/code-review/SKILL.md` (opening list and Step 4)
+**Evidence:**
+- `SKILL.md`: "A wrong instruction or quoted command is about behavior, not doc-only".
+- `rubric.md`: "a high-confidence Incorrect about what **it** has the agent do, or about a command **it** quotes", where "it" is an instruction that an agent follows.
 
-Step 4 says it is "unlike the advisory contextual critics" and can raise a 🔴. Step 5's heading does call all of its rows contextual. An orchestrator reading a text-only change that moves or renames skills could therefore go either way. Row 100 fixes the panel at the fact-check and two critics, so the intent is that it does not run.
+By the first, a wrong command in a README or a research doc is behavioral. By the second, it is not. The text-only scope covers both kinds of file, so this is where the difference matters: a red in pass 2 makes a third pass due, and any red in pass 1 rules out stopping there. The skill's version also omits "high-confidence". Loops take severity from `rubric.md`, which limits the effect.
 
-**Recommendation:** Write "Step 5 selects no critic, `architecture-review` included".
+**Recommendation:** Reduce the bullet to the link: "How a wrong instruction is rated is in rubric.md, 'Fact-check red is scoped by subject'."
 
-#### 8. The command prints `full`, which is also the name of a scope flag
-
-**Severity:** Informational
-**Location:** `skills/code-review/SKILL.md:174` against `:129`
-**Move:** 2 (naming)
-**Confidence:** Medium
-**Legibility-target:** for-author
-
-Precedent: `--full` meaning full-branch scope used in `skills/code-review/SKILL.md:129`
-
-In this skill `--full` sets the diff range; here `full` means the full set of agents. A user who passes `--full` to get the whole review on a text-only branch still gets the small one. The flag that restores it is `--all-critics`, which Step 6 does say.
-
-**Recommendation:** No change is required. If the command is edited for F2, print `not text-only` instead and update the test.
-
-#### 9. Two remaining statements omit the exception
+#### 6. Decision-log rows 61 and 91 also state the narrowed rules, with no note
 
 **Severity:** Informational
-**Location:** `docs/decisions/log.md`, row 63; `skills/code-review/references/rubric.md`, the `Loop closed at` paragraph
+**Location:** `docs/decisions/log.md`, rows 61 and 91, against row 100
 **Move:** 3 (documentation drift)
 **Confidence:** High
 **Legibility-target:** for-author
 
-- **Row 63.** Row 100 says it narrows rows 90 and 63. Row 90 gained "(Narrowed by row 100 for text-only changes.)", but row 63 did not. Row 63 is the one that pr-prep 3a and the loop prompt cite, and it says "the flag alone sets k".
-- **`rubric.md`.** It says "a later loop pass that finds it starts a new loop". Text-only passes run without the flag and do the same (`SKILL.md:197-198`), so "loop pass" is too narrow there. The rubric names `SKILL.md` as the owner, so the risk is low.
+**Evidence:**
+- Row 91: k=1 "stays, paired with the three fact-check runs of a loop's final confirming pass (row 63)".
+- Row 91's accepted risk: "a defect one fact-check run misses on a middle pass is caught only if the final pass's three runs see it".
+- Row 61 (2): "Iterations 2+ run `/code-review --loop-pass --range <sha>..HEAD`".
+- Row 100 says it narrows rows 90 and 63 only.
 
-**Recommendation:** Add the same note to row 63. Change "a later loop pass" to "a later pass of a loop".
+Pass 2's C16 fix added the note to row 63, and row 90 already had it. Row 91 matters more than row 61: it is the owner's answer that accepted k=1 because the final pass runs three, and a text-only loop has no such pass. The owner asked for the lighter review, so this concerns the record, not permission.
 
-#### 10. An escalation to a critic that text-only never runs becomes an amber
+**Recommendation:** Add row 91 to row 100's "Narrows" sentence, and the same short note to row 91. Row 61 can have it too.
 
-**Severity:** Informational
-**Location:** `skills/code-review/SKILL.md:190-193` against its "Dead-letter rule"
-**Move:** 3
-**Confidence:** Low; from reading, not observed in a run
-**Legibility-target:** for-orchestrator-synthesis
+### Do the fixes of passes 1 and 2 hold?
 
-The dead-letter rule turns a fact-check escalation whose named critic never ran into a 🟡 row. On a text-only scope, `performance-reviewer`, `test-strategy` and the rest never run by default. An escalation to one of them therefore lands as a Must Address row that needs a fix or a note. If it concerns the delivered text, it also counts toward the three-finding trigger. The rule works as written, but its effect on a two-pass loop is not mentioned.
-
-**Recommendation:** Tell the single fact-check agent which critics will run, so it addresses escalations to those or to the orchestrator.
-
-### Pass 1 fixes: do they hold?
-
-| Pass 1 row | Holds? |
+| Row | Holds? |
 |---|---|
-| A4 (last pass is the cap) | For loops ending at pass 2 or 3. Ambiguous for pass 1 (finding 2); header and 3e left over (finding 4) |
-| A5 (`--loop-pass` wording) | Yes; Step 6, Stage 2.5 and the section agree. Finding 6 is a new consequence |
-| A6 (pr-prep 3d) | Yes |
-| A7 (`Loop closed at`) | Yes in `SKILL.md`; `rubric.md` wording is narrower (finding 9) |
-| A8 (rubric shows text-only) | Partly; the template lacks it (finding 5) |
-| A9 (merge entry) | Still deferred. See the note below |
-| C3 (skip signal) | Yes, but the edit broke the template mirror (finding 3) |
-| C4 (`--all-critics`) | Yes; both definitions agree |
-| C5 (old rule in lists) | Yes for the places it named |
-
-**A9 record note, for the orchestrator:** the row's Status is `Deferred`. `rubric.md`'s status words require an override-log row for that word, and this branch does not change `docs/reviews/override-log.md`. Add the row. Alternatively use `Acknowledged`, which fits a note with a revisit trigger, but pr-prep 3b still asks for a log row for any finding left unfixed.
+| A4, A16 (the cap) | Yes. The cap is a number, and a loop that ended sooner "has not used it up" |
+| A5 (`--loop-pass` wording) | Yes in Step 6 and Stage 2.5; other sites remain (finding 2) |
+| A6 (pr-prep 3d) | Yes. The lead-in cancels item 1 and the short-circuit paragraph |
+| A7, C16 (`Loop closed at`) | Yes. `SKILL.md` and `rubric.md` agree; row 91 remains (finding 6) |
+| A8, C11 (Scope line and mirror) | Yes. The template has the marker and the mirrored skip text matches; removal is not covered (finding 3) |
+| A9 (merge entry) | Yes, on the marker's presence (finding 3) |
+| A14 (red rule in `rubric.md`) | Yes for text-only loops; side effect on ordinary ones (finding 1), paraphrase too wide (finding 5) |
+| A15 (closing re-check) | Yes. Both conditions, on the committed tip, with a way on after a third pass |
+| C3, C4, C14 (skip signal, `--all-critics`, `architecture-review`) | Yes |
+| C5 (old rule in lists) | Yes for the places it named. `guides/skill-trigger-guide.md`, the skill's description and `AGENTS.md:30` are summaries, as settled |
+| C12 (the number 3) | Yes in the header rule, pr-prep 3e and the quick reference |
+| C13 (`--no-gate`) | Yes in the workflow; not in pr-prep or the flag list (finding 4) |
+| C17 (escalations) | Yes. The brief names the critics that will run |
 
 ### What Looks Good
 
-- The scope test and the pass count each have one owner. Pr-prep, the quick reference and the loop prompt link or point to them.
-- The k=1 exception appears at each place that sets or reports k: the opening list, Step 7, Stage 1, the reminders, and `rubric.md`'s `Fact-check runs:` rule.
-- `Fact-check runs: 1, 1` fits the existing grammar, so `scripts/lib/rubric-check.sh` needs no change.
-- The third-pass trigger is worded the same in the workflow, row 100 and the roadmap.
-- The loop prompt overrides `--loop-pass` in the sentence right after the one that requires it, and a test pins that.
+- The third-pass trigger has the same three conditions in the workflow, row 100 and the roadmap.
+- The k=1 exception appears at every place that sets or reports the fact-check count.
+- `Fact-check runs: 1, 1` fits the existing grammar, so the gate's parser needs no change.
+- The build-loop prompt puts its exception right after the rule it replaces, names the installed workflow, and has a test that pins it.
+- Condition 1 fails toward the full review. A stacked branch with code below it therefore gets the full review, which matches the skill's `main...HEAD` default.
+- Pr-prep 3e, the quick reference and the exit conditions all say the text-only cap is lower without restating the rule.
 
 ### Summary Table
 
 | # | Finding | Severity | Location | Confidence |
 |---|---|---|---|---|
-| 1 | Red rule for instructions missing from `rubric.md` | Inconsistent | `skills/code-review/SKILL.md:194` | High |
-| 2 | Cap is one or two after a clean first pass | Inconsistent | `workflows/review-fix-loop.md:82-86` | Medium |
-| 3 | Template mirror not updated | Minor | `skills/code-review/references/rubric.md:176` | High |
-| 4 | "3" remains in the header rule, pr-prep 3e and quick-ref | Minor | `workflows/pr-prep.md:255` | High / Medium |
-| 5 | `text-only at <sha>` not in the template | Minor | `skills/code-review/references/rubric.md` | Medium |
-| 6 | Attended text-only passes can now pause | Minor | `workflows/review-fix-loop.md:81` | Medium |
-| 7 | `architecture-review` not clearly excluded | Minor | `skills/code-review/SKILL.md:192` | Medium |
-| 8 | `full` output against `--full` flag | Informational | `skills/code-review/SKILL.md:174` | Medium |
-| 9 | Row 63 and `Loop closed at` wording | Informational | `docs/decisions/log.md` row 63 | High |
-| 10 | Escalations to critics that never run | Informational | `skills/code-review/SKILL.md:190` | Low |
+| 1 | New red rule reaches the short-circuit in ordinary loops, whose definition was not updated | Inconsistent | `skills/code-review/references/rubric.md:397`, `skills/code-review/SKILL.md:782` | High / Medium |
+| 2 | Four `--loop-pass` and gating statements lack the exception | Minor | `skills/code-review/SKILL.md:148`, `:315`, `:768`, `:853` | High / Low |
+| 3 | Nothing removes `text-only at <sha>` | Minor | `workflows/review-fix-loop.md:84` | Medium |
+| 4 | `--no-gate` missing from the flag list and pr-prep | Minor | `workflows/review-fix-loop.md:81` | High / Medium |
+| 5 | Skill's version of the red rule is wider than `rubric.md`'s | Minor | `skills/code-review/SKILL.md:198` | Medium |
+| 6 | Rows 61 and 91 lack the note | Informational | `docs/decisions/log.md` | High |
 
 ### Overall Assessment
 
-The change follows the repo's one-owner pattern, and nothing here breaks an existing consumer: ordinary reviews and loops behave as before. Findings 1 and 2 matter most, because two agents reading the installed files could run a different number of passes or stop for the owner at different points. Both can be fixed in a sentence or two. The minor findings are one-line edits, and 3 and 5 can share one edit to the template and its mirror.
+The change is consistent with the repo's one-owner pattern, and I found nothing Breaking. The pass counts, the cap and the fact-check count now read the same wherever a loop looks for them. Finding 1 is the one to fix before landing: it is the only place where a rule written for text-only changes alters how ordinary reviews run, and two installed files disagree on the result. The rest are clauses of a line or less. No pass reads the fixes, so prefer the smallest edits: deleting the paraphrase in finding 5 is safer than rewording it.
 
 ### Goal-Alignment Note
 
-- **Success criterion restated:** a critique structured per the api-consistency-reviewer skill, complete as the confirming pass's inventory, returned in full.
-- **Answered:** yes. I compared the skill's flags and sections, the rubric's header lines, the loop's pass and exit rules, pr-prep's steps, the quick reference and the build-loop prompt with each other and with `main`. Pass 1's API-related fixes were re-checked.
-- **Out of scope:** the replay figures (F1), what the scope command lets through (F2, F3, F6) and test strength (F7), except where a finding above adds a consequence. The branch's tests were not run.
+- **Success criterion restated:** a critique structured per the api-consistency-reviewer skill, with a complete inventory for the loop's last pass, returned in full.
+- **Answered:** yes. I compared the skill's flags and sections, the rubric's header lines and severity rules, the loop's pass and exit rules, pr-prep's steps, the quick reference, the dev cycle's merge entry and the build-loop prompt with one another. I also re-checked the API-related fixes of passes 1 and 2.
+- **Out of scope:** the replay figures (G1), the research doc's wording (G2), test coverage, and what the scope command lets through. G3, G4 and the waived-red escalation are the fact-check's; I add no consequence to them. I ran no tests.
 - **Escalate:** to the orchestrator:
-  - Finding 1 is where the fact-check's F4 escalation lands; merge the two rows.
-  - Finding 2 and F5 concern the same bullets (`review-fix-loop.md:82-86`), so fix them in one edit.
-  - A9's missing override-log row needs writing before the loop closes.
+  - Finding 1 is where the fact-check's escalation about the red rule's reach lands; merge the two rows.
+  - Finding 3 and G4 touch the same bullets in `workflows/review-fix-loop.md`, so fix them in one edit.
+  - `test/skills/code-review-factcheck-replication.bats` pins phrases that the fixes for findings 3, 4 and 5 may touch: the re-check bullet, pr-prep's "item 1 and the short-circuit paragraph" clause, and "A wrong instruction or quoted command is about behavior, not doc-only". Finding 5's fix needs that pin changed.

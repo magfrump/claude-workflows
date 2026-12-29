@@ -1,217 +1,197 @@
-Commit: ea65edaf
+Commit: a34ad03a
 
-# Security Review: feat/text-only-review (confirming pass)
+# Security Review: feat/text-only-review (pass 3, the last)
 
-**Scope:** `git diff main...HEAD`, whole branch at ea65edaf (`docs/reviews/` read as context only)
+**Scope:** `git diff main...HEAD`, whole branch at a34ad03a (`docs/reviews/` read as context only)
 **Date:** 2026-12-28
-**Based on:** the pass 2 fact-check summary (k=3, items F1 to F8) and the pass 1 rubric (rows A1 to A12, C1 to C7)
+**Based on:** the pass 3 fact-check summary (k=3, items G1 to G4 and its escalations) and the rubric of passes 1 and 2 (A1 to A20, C1 to C17)
 
 ## Trust Boundary Map
 
 ```
-B1 (new): [branch's paths, modes, diff content] → [scope command + condition 2]   → [one fact-check run, two critics, short loop]
-B2 (new): [one pass's findings and their tiers] → [last-pass rule, scope re-run]  → [loop ends, branch goes to merge]
-B3:       [the loop's own account of its review] → [rubric, --check's rubric lines] → [orchestrator or owner merges]
+B1 (new): [branch's paths, modes, diff content]  → [scope command + condition 2]     → [one fact-check run, two critics, short loop]
+B2 (new): [one pass's findings and their tiers]  → [last-pass rule, closing re-check] → [loop ends, branch goes to merge]
+B3:       [the loop's own account of its review] → [rubric Scope line, merge entry]   → [orchestrator or owner merges]
+B4 (moved): [fact-check verdict on instruction text] → [rubric.md red rule]           → [first-red short-circuit in full loops]
 ```
 
 | Source | Mutability | Trust per sink class |
 |---|---|---|
 | S1: changed paths, modes, diff content | per commit | UNTRUSTED for choosing review depth (honest slips) |
-| S2: checkout git config, working directory | runtime-mutable | UNTRUSTED for choosing review depth; the command now pins `--no-relative`, `--no-renames` and `--ignore-submodules=none` |
-| S3: one fact-check run's verdict, and the tier the loop gives it | per pass | UNTRUSTED as the sole trigger for more review |
-| S4: installed skill, workflow and `rubric.md` copies | deploy-time | trusted as the source of rules (H1); they must agree with each other |
+| S2: checkout git config, working directory | runtime-mutable | UNTRUSTED for choosing review depth; the command pins the options that matter |
+| S3: one fact-check run's verdict and its tier | per pass | UNTRUSTED as the sole trigger for more or less review |
+| S4: installed skill, workflow and `rubric.md` | deploy-time | trusted as the source of rules (H1); they must agree with each other |
+| S5: the rubric's `**Scope:**` line | per pass, loop-written | UNTRUSTED as proof of which review was made |
 
-The loop puts its own branch in the smaller review, and one pass's ratings then decide whether anyone reads the fixes. The entry test now leans well toward `full`. The two remaining Medium findings are where a pass 1 fix was only partly carried through: at the exit re-check, and in the file the loop is told to take severity from.
+The loop puts its own branch in the smaller review, and the ratings then decide how much more is read. The path test leans well toward `full`. B4 is the new crossing: a pass 2 fix changed a rule that every review uses, not only text-only ones.
 
 ## Findings
 
-#### 1. The exit re-check repeats only the path test, so a last fix that condition 2 excludes can end the loop unread
+#### 1. The new red rule makes full-review loops skip their critics more often, security included
 
 **Severity:** Medium
-**Location:** `workflows/review-fix-loop.md:84`; `skills/code-review/SKILL.md`, "Text-only scope", condition 2
-**Boundary:** B1, B2
-**Move:** #4 (check to use), #11
-**Confidence:** High on the command's output (executed); Medium that a loop follows the wording this narrowly
+**Location:** `skills/code-review/references/rubric.md:437-439`; `skills/code-review/SKILL.md`, "First-red short-circuit", mechanics 1, 2 and 7
+**Boundary:** B4
+**Move:** #5 (invert the control), #3
+**Confidence:** High on the text; Medium on how often it fires
 **Legibility-target:** for-author
 **Evidence:**
-> Before the loop ends, run the scope command again on the tip. If the branch is no longer text-only, because a fix added a script say, the pass just made was not the last
+> An instruction that an agent follows (a skill, a workflow, a prompt) is behavior, not a doc: a high-confidence Incorrect about what it has the agent do, or about a command it quotes, is 🔴.
 
-> 2. Reading the diff finds none of these, each of which means the full review: […] a changed test helper or `setup`; a `.md` file that a script reads for settings or rules […]; a changed command block that decides a gate or a merge and that no test runs.
+> If Stage 1 already yields a behavioral 🔴, skip the Stage-1.5/Stage-2 critic panel for this pass (all of it, except the security critic when mechanic 7 applies).
 
-This builds on F6, which says that only condition 1 is re-checked. The consequence is that A2's fix closes the "added a script" case but not the rest of the same class. Suppose pass 2 raises one or two ambers. The fix changes a test's `setup`, edits `docs/dev-cycle.md`, or rewrites an untested gate command block in a workflow. The re-run command prints `text-only`: I confirmed this for a `.bats` file with a new `setup`, for `docs/dev-cycle.md` and for a skill file. Exit 3 then holds, and the loop ends with a behavior change that no fact-check run or critic read. Each of those fixes would have required the full review had it been in the branch from the start.
+> most fact-check Incorrects are comment/doc (→🟡, no fire)
 
-The outcome line will say that the fixes went unread, but not that they took the branch out of the smaller review.
+The fact-check escalation says that the rule reaches every review. The consequence it does not state is the short-circuit. Take an ordinary branch that changes a script and a skill. A wrong sentence in the skill used to be amber, and the critics ran. It is now a behavioral red, so on a `--loop-pass` the security, performance and API critics are all skipped. Security still runs only if the diff touches an enforcement file. A text fault thus postpones the first security read of the script.
 
-**Recommendation:** Say "judge both conditions of the text-only scope again on the committed tip". Add that after a third pass a failed re-check goes to the cap decision, since there is no next pass (F6's other half). Pin "both conditions" in the bats test, which today pins the command-only wording.
+Two bounds limit this: it can happen once per loop, and the final pass runs the full panel. But in a three-pass loop it costs one of the two critic reads that come before the last pass, whose own fixes nobody reads. Row 60 was written after exactly this deferral. The short-circuit's "≈ 0.3%" trigger estimate also assumed that such faults were amber.
 
-#### 2. The rule that rates a wrong instruction red is missing from the file loops are told to take severity from, so the third pass can still be missed
+This came in with the fix for A14 (pass 2). Text-only scopes are unaffected, because they never short-circuit.
 
-**Severity:** Medium
-**Location:** `skills/code-review/SKILL.md:194`; `skills/code-review/references/rubric.md`, "Unified Severity Mapping"; `scripts/build-loop.sh:2485`
-**Boundary:** B2
-**Move:** #5 (invert the control)
-**Confidence:** High on the text; Medium on how often it decides a loop
-**Legibility-target:** for-author
-**Evidence:**
-> An Incorrect about what an instruction has an agent do, or about a command it quotes, is about behavior: 🔴, not the 🟡 of a doc-only Incorrect.
+**Recommendation:** In mechanic 1, say that a red about instruction text alone does not trigger the short-circuit. That keeps the merge-blocking tier and restores the old critic coverage. Also say in row 100 that the red rule applies to every review.
 
-> 🟡 Must Address | […] **Incorrect (high) on a comment/doc only**
+#### 2. A failed closing re-check can leave `text-only at <tip>` on the rubric
 
-> Take the rules that judge your work (severity, the words that close a row) from that installed file
-
-F4 notes the mismatch. Its consequence is for A1's fix. A build loop that obeys its prompt reads `rubric.md`, where a wrong instruction in a `.md` file is "doc only" and amber. If pass 2 raises that fault and at most one other amber, neither trigger fires: there is no Must Fix, and fewer than three in the text. The loop fixes the wrong instruction and ends, and no pass reads the fix. The count-of-three trigger does not cover this small case. By F1, its only supporting case is a branch that the rule now excludes. The replay's remaining red (`feat/merge-entry-open-points`) had two ambers beside it, each raised by one of two runs, so a single draw can fall short of three there too.
-
-**Recommendation:** Put the rule in `rubric.md`'s Fact-Check mapping, with the "high confidence" condition, and have `SKILL.md` point to it.
-
-#### 3. The rubric does not record the closing re-check, or that condition 2 was judged
-
-**Severity:** Low (the `text-only at <sha>` line does show which review was made; what is missing is evidence that it still applied)
-**Location:** `skills/code-review/SKILL.md:203-204`; `workflows/review-fix-loop.md:84`
+**Severity:** Low (a full pass or a cap decision still follows; the record is what is wrong)
+**Location:** `workflows/review-fix-loop.md:84`; `skills/code-review/SKILL.md:206-207`; `skills/dev-cycle/SKILL.md:1043-1045`
 **Boundary:** B3
-**Move:** #3, #11
-**Confidence:** High
-**Legibility-target:** for-automated-gate
+**Move:** #3 (error path)
+**Confidence:** High on the text; Medium that a loop follows it in this order
+**Legibility-target:** for-author
 **Evidence:**
-> so does the rubric's `**Scope:**` line, with the commit judged: `text-only at <sha>`.
+> judge both conditions of the text-only scope again on the tip, and put that commit on the rubric's `**Scope:**` line. If one no longer holds, […] the pass just made was not the last
 
-The sha is the commit the pass reviewed. The re-check runs later, on the tip after the last fixes, and no rule asks for its result to be written down. A forgotten re-check and a passed one leave the same record. The skipped-critic row carries the command's output, which speaks only for condition 1. A merger cannot tell whether the "reading the diff" half was done. A9, which is deferred and not raised again here, is the related gap in the owner's merge entry.
+The instruction to write the commit comes before the outcome and does not depend on it. No sentence says to take the `text-only at` words off when a condition fails. A loop that reads this literally records `text-only at <tip>` for a tip that is not text-only.
 
-**Recommendation:** After the closing re-check, rewrite the sha on the `**Scope:**` line to the tip judged. One added phrase, such as "both conditions", would cover condition 2.
+The words can then survive into a rubric with `Fact-check runs: 1, 1, 3`, or into a cap decision. The merge entry keys on `text-only at` and tells the owner "a text-only review" of a loop that left that scope. This came in with the fixes for A9, A15 and C8 together.
 
-#### 4. The path test still passes files that are neither text nor tests
+The dev-cycle clause also says to read the line "from the rubric itself" without naming the branch's copy. Read from the default branch before a merge, the file is absent and the label is silently dropped.
 
-**Severity:** Low (condition 2's reading must also slip, and the affected names are rare)
-**Location:** `skills/code-review/SKILL.md:166-175`
+**Recommendation:** Write "if both hold, put that commit on the `**Scope:**` line; if one does not, take `text-only at` off it". In dev-cycle, name `TIP:PATH`, as "Open points" does.
+
+#### 3. Condition 2 catches a gate's commands but not a gate's rules in prose
+
+**Severity:** Low (the security critic still reads the change on every pass; what is lost is two fact-check replicates, the performance critic and possibly a pass)
+**Location:** `skills/code-review/SKILL.md:178-184`
 **Boundary:** B1
 **Move:** #11
-**Confidence:** High (executed)
+**Confidence:** High (executed) on the command; Medium on the effect
 **Legibility-target:** for-author
 **Evidence:**
-> `$1 !~ /D$/ && $2 ~ /(\.bats|[._](test|spec)\.([cm]?[jt]sx?|py|go|rb)|(^|\/)test_[^\/]*\.py)$/ { next }`
+> a changed command block that decides a gate or a merge and that no test runs
 
-F2 covers symlinks and submodules with test names, and the unlisted fixture folders. Beyond F2, these also print `text-only` beside an `a.md`: `hooks/test_gate.py`, `src/test_utils.py` and `scripts/smoke_test.py` (product code with a test-like name), and an executable `.bats`. Condition 2 lists things a *test* may not do. It never says that a file matched as a test must be one, so a reader has no prompt to catch product code here.
+A change to `skills/code-review/references/rubric.md` and `workflows/review-fix-loop.md` prints `text-only`, and prose there matches nothing in condition 2. So an edit that loosens a severity tier, an exit condition or the text-only rule itself gets the smaller review. Finding 1 is such an edit: three sentences of prose that changed what every review runs.
 
-In this repo today, no tracked `.bats` or `test_*.py` file is a symlink or executable. The matching names outside `test/` are archived tests and saved probes, so the exposure is mostly in other projects that use the skill.
+The repo already treats some of this text as code: `GATE_CODE` in `scripts/lib/dev-cycle-read.sh` includes `^skills/dev-cycle/`. The choice may be deliberate, since three of the four covered replay branches changed such files. But no text states it as an accepted risk.
 
-**Recommendation:** Apply the mode check to both branches of the awk. Open condition 2's list with "a file the command took for a test that is not one".
+**Recommendation:** Either state in row 100 that gate and review rules in prose get the smaller review on purpose, or add them to condition 2. The second choice would take the review-rule and dev-cycle branches out of the replay's covered set, so the figures would need recounting. I recommend the first.
 
-#### 5. Uncommitted work is invisible to the command, and the exit re-check does not say to commit first
+#### 4. The clause on script-read Markdown can be read too narrowly or too widely
 
 **Severity:** Low
-**Location:** `workflows/review-fix-loop.md:84`; `skills/code-review/SKILL.md:167`
-**Boundary:** B1, B2
-**Move:** #4
-**Confidence:** High (executed) on the output; Low on likelihood
-**Legibility-target:** for-author
-**Evidence:**
-> git […] diff --raw --no-renames --no-relative --ignore-submodules=none main...HEAD
-
-With a staged or untracked `run.sh` in the worktree, the command prints `text-only`. A loop that writes its last fix, runs the re-check and only then commits gets a stale pass. "On the tip" implies committed work but does not say so. The cap-exemption block in the same document guards this exact slip with a `git status --porcelain` check.
-
-**Recommendation:** Say "after the last fix is committed" in the bullet. Finding 1's wording can carry it.
-
-#### 6. Condition 2 names Markdown that a script reads, but not Markdown whose frontmatter the harness reads
-
-**Severity:** Low (the security critic still reads the change; what is lost is the performance critic, the extra fact-check runs and possibly a pass)
-**Location:** `skills/code-review/SKILL.md`, condition 2
+**Location:** `skills/code-review/SKILL.md:181-183`
 **Boundary:** B1
-**Move:** #1
-**Confidence:** Medium (the frontmatter's effect is from general knowledge of Claude Code, not tested here)
+**Move:** #1, #11
+**Confidence:** High on the paths; Medium on the reading
 **Legibility-target:** for-author
 **Evidence:**
-> a `.md` file that a script reads for settings or rules (in claude-workflows, `docs/dev-cycle.md` and `docs/constraints.md`)
+> a `.md` file that a script reads for settings or rules (in claude-workflows, `docs/dev-cycle.md` and `docs/constraints.md`; a build loop's own brief does not count)
 
-A skill, agent or command file can carry `allowed-tools`, `tools` or `hooks` in its frontmatter. Those lines grant tools or run commands, so they are settings rather than instructions. Claude Code reads them, not "a script", so an honest reader can pass them. A skill file with such lines prints `text-only`. A search of this repo's live Markdown found none of these keys at the start of a line, so the gap is for other projects and later changes. F3's narrower point, a brief's `Policy:` and `Paths:` lines, errs toward the full review if read strictly.
+The parenthesis reads as the complete list. Scripts here also read these files:
+- `docs/reviews/override-log.md`, through `scripts/override-log-prefilter.py`. Its Won't-Fix rows suppress findings.
+- The questions files, whose answers the gate reads.
+- Three sections of `skills/dev-cycle/SKILL.md`, through `scripts/lib/migrations.sh`.
 
-**Recommendation:** Add "or frontmatter that grants tools or runs hooks" to that clause.
+Read narrowly, a change to an override row's verdict counts as text. Read widely, the dev-cycle skill is excluded too. That would remove two of the four covered replay branches, including the one with the only red (the same branch as G1). For the dev-cycle sections the exposure is small, because a changed convention also needs a line in `migrations.sh`, which prints `full`.
 
-#### 7. A branch that becomes text-only after its second pass has no fitting last pass
+In other projects, a prompt that product code loads (`src/prompts/system.md`) prints `text-only`, and "settings or rules" does not clearly name it.
 
-**Severity:** Informational (it fails toward stopping)
-**Location:** `workflows/review-fix-loop.md:81-86`
-**Boundary:** B2
-**Move:** #3
-**Confidence:** Medium
+**Recommendation:** Say "such as" before the two names, and add "or a prompt that a program loads". Say outright whether `skills/dev-cycle/SKILL.md` counts.
+
+#### 5. "Full review" can run fewer critics than the text-only review on the documents it is meant to protect
+
+**Severity:** Low
+**Location:** `skills/code-review/SKILL.md:164`, 194 and "Stage 1.5: Critic gating"
+**Boundary:** B1
+**Move:** #5
+**Confidence:** Medium (by reading; it depends on how a loop applies the skip table)
 **Legibility-target:** for-author
 **Evidence:**
-> The last pass is the second.
+> a doubt about either means the full review
 
-> Only a confirming pass […] can end the loop
+> `security-reviewer` | Diff is copy-only AND no string-literal change touches an HTML, SQL, shell, regex, auth, error-message, or URL/path context.
 
-If a split removes the only script after pass 2, the branch keeps its counter. Its second pass was a `--loop-pass` over part of the diff. The text-only rule calls that pass the last, while the exit rule says it cannot end the loop. "Only a confirming pass" should hold, so the likely cost is an unneeded cap decision and not an unread fault.
+A text-only scope always runs security and API consistency. The full review lets Stage 1.5 skip both on a copy-only diff. A branch that rewords only `docs/constraints.md` is sent to the full review because it matters more. It can then get three fact-check runs and no critic. Stage 1.5's "when in doubt, run the critic" makes this unlikely, but nothing forbids it.
 
-**Recommendation:** One clause: a branch that becomes text-only mid-loop still needs one confirming pass within the three.
+**Recommendation:** Add one clause to the section: a change that fails only condition 2 runs both critics, whatever Stage 1.5 would decide.
 
-### Pass 1 fixes checked
+### Fixes of passes 1 and 2 checked
 
-| Row | Holds? |
+| Rows | Holds? |
 |---|---|
-| A1 (third pass hung on one rating) | Partly: finding 2 |
-| A2 (script added after the last pass) | Yes for a committed script; partly for the rest of the class: findings 1 and 5 |
-| A3 (a single pass can be the whole review) | Yes: stated in row 100, the workflow and the research doc |
-| A4 (no way on after the last pass) | Yes for the normal case; F6 and finding 7 are the edges |
+| A1, A3, A4, A13, A16 (last-pass rule, figures, cap) | Yes. G1 and G4 are the remaining edges |
+| A2, A15 (re-check before the end) | Yes for the decision; its record is finding 2 |
 | A5, A6, A7 (`--loop-pass`, pr-prep 3d, `Loop closed at`) | Yes, by reading |
-| A8 (rubric shows the smaller review) | Yes for the pass; not for the closing re-check: finding 3 |
-| A9 (merge entry) | Deferred, unchanged |
-| C1 (path command) | Yes for `.md` names, deleted tests and `diff.relative`; not for test names: F2, finding 4 |
-| C2 (script-read Markdown) | Yes for the two files named; finding 6 widens it |
+| A8, A9, C8, C11 (which review was made) | Yes for a normal exit; not when the re-check fails: finding 2 |
+| A14 (wrong instruction is red) | Yes for text-only scopes; it opened finding 1 for the others |
+| A17, C1 (modes, test-like names) | Yes: re-run cases gave no wrong `text-only` on condition 1's own terms |
+| A18, C2, C9 (condition 2's names) | Yes for the files named; findings 3 and 4 are what is left |
+| A10, A11, A12, A19, A20, C3 to C7, C10, C12 to C17 | No security consequence found |
 
-F5 (the two last-pass bullets disagree) has no unsafe outcome that I could construct. An open red still meets no exit condition, and with three ambers closed without a text change there is no text fix left unread.
+G4 matters only on the reading at line 87: delivered text edited for a Consider item after a clean first pass would ship after one fact-check run. Line 83 is the safe reading, and G4's fix should follow it.
 
 ## Untested bypass candidates
 
-- A submodule named `x.bats`: taken from F2, not re-run here.
-- A local `main` behind the remote: a three-dot diff should only add files and so lean toward `full`; not run.
+- `a.md` with `Tests/x.md` or `spec/x.md`: run, prints `text-only`. The folder names are case-sensitive and `spec` is not listed. The text says "the names in the command", so this matches the rule. A fixture there is left to condition 2, which does not name fixtures.
+- A command file whose body runs shell when invoked: not tested. Condition 2 names frontmatter only. No such line was found under `skills/` or `workflows/`.
+- Cases for paths that a write-guard hook protects: not run, because the hook refused the script that named them. They were dropped, and the remaining cases ran without them.
 
 ## Endorsement Claims
 
-- **Claim:** The bats file that covers this change passes at ea65edaf.
+- **Claim:** The bats file that covers the scope command passes at a34ad03a.
   **Location:** `test/skills/code-review-factcheck-replication.bats`
   **Evidence:** executed
-  **Verified:** all 21 tests passed, both text-only ones included.
-  **Not verified:** `test/scripts/build-loop-dispatch.bats`, which pins the loop prompt's new sentence, was not run. F7 says what the git-failure case does not prove.
-- **Claim:** On this branch itself the command prints `full`, so this branch gets the full review.
-  **Location:** `skills/code-review/SKILL.md:166-175`
+  **Verified:** 21 of 21 tests passed.
+  **Not verified:** the wordings with no failing test that the fact-check escalated.
+- **Claim:** The build-loop prompt tests that match "review" or "prompt" pass.
+  **Location:** `test/scripts/build-loop-dispatch.bats`
   **Evidence:** executed
-  **Verified:** the extracted block, run in the worktree.
-  **Not verified:** the installed copy of the skill, which does not carry the section until a release.
-- **Claim:** The text-only section states that both critics are dispatched on each pass, with no Stage 1.5 skip and no short-circuit.
-  **Location:** `skills/code-review/SKILL.md`, "Text-only scope"
-  **Evidence:** read-static
-  **Verified:** the wording there, and in Steps 4 and 6 and pr-prep 3d.
-  **Not verified:** `--exclude` or `--only` on a text-only scope.
-  **route: code-fact-check**
-- **Claim:** The loop prompt sends the loop to the installed workflow for the text-only rule, in line with H1.
+  **Verified:** 12 of 12 selected tests passed, the review-line one included.
+  **Not verified:** the rest of that file.
+- **Claim:** The command prints `full` for this branch, for an empty diff, and when local `main` lacks a commit that adds a script.
+  **Location:** `skills/code-review/SKILL.md`, "Text-only scope", condition 1
+  **Evidence:** executed
+  **Verified:** the extracted block, run in the worktree and in a scratch repository. This also closes pass 2's untested stale-`main` case.
+  **Not verified:** a repository whose default branch is not `main`.
+- **Claim:** The added prompt sentence interpolates no variable and names the installed workflow, in line with H1.
   **Location:** `scripts/build-loop.sh:2485`
   **Evidence:** read-static
-  **Verified:** the added sentence names `~/.claude/workflows/review-fix-loop.md`. The script's diff is that sentence and one comment line.
-  **Not verified:** the prompt as rendered by a real dispatch.
+  **Verified:** the sentence in the script's diff.
+  **Not verified:** a real dispatch.
 
-The scope command gets no endorsement, because it has untested candidates and known bypasses.
+The scope rule as a whole gets no endorsement, because it has open candidates and findings 3 and 4.
 
 ## Primitive sweep
 
-Primitive sweep: no dangerous primitives in scope. The new shell block passes paths to awk as data. The added prompt sentence interpolates no variable.
+Primitive sweep: no dangerous primitives in scope. The shell block passes paths to awk as data.
 
 ## Summary Table
 
 | # | Finding | Severity | Boundary | Location | Confidence |
 |---|---|---|---|---|---|
-| 1 | Exit re-check covers condition 1 only | Medium | B1, B2 | `workflows/review-fix-loop.md:84` | High / Medium |
-| 2 | Red rule missing from `rubric.md` | Medium | B2 | `skills/code-review/SKILL.md:194`, `rubric.md` mapping | High / Medium |
-| 3 | Closing re-check leaves no record | Low | B3 | `skills/code-review/SKILL.md:203` | High |
-| 4 | Product code with a test-like name passes | Low | B1 | `skills/code-review/SKILL.md:166` | High |
-| 5 | Uncommitted work not seen | Low | B1, B2 | `workflows/review-fix-loop.md:84` | High / Low |
-| 6 | Frontmatter grants not named | Low | B1 | `skills/code-review/SKILL.md`, condition 2 | Medium |
-| 7 | Branch turning text-only mid-loop | Informational | B2 | `workflows/review-fix-loop.md:81` | Medium |
+| 1 | Red rule triggers the short-circuit in full loops | Medium | B4 | `references/rubric.md:437`; SKILL.md short-circuit | High / Medium |
+| 2 | Failed re-check can leave `text-only at <tip>` | Low | B3 | `workflows/review-fix-loop.md:84` | High / Medium |
+| 3 | Gate rules in prose count as text | Low | B1 | `skills/code-review/SKILL.md:178` | High / Medium |
+| 4 | Script-read Markdown clause is ambiguous | Low | B1 | `skills/code-review/SKILL.md:181` | High / Medium |
+| 5 | Full review may run fewer critics | Low | B1 | `skills/code-review/SKILL.md:164` | Medium |
 
 ## Overall Assessment
 
-There are no Critical or High findings and no HALT pattern. The design is sound, and the pass 1 fixes mostly hold; none of them opened a new hole that I found. Two are only partly carried through, and both can be fixed in place with a sentence or two. **Finding 1 matters most**: the entry test has two conditions and the exit test has one, so a fix that would have required the full review can be the last thing in the branch, unread. No findings beyond these within the code paths read; endorsement claims are pending execution verification.
+There are no Critical or High findings and no HALT pattern. The earlier fixes hold for text-only branches. All five findings can be fixed in place with a sentence each, and none needs a redesign. **Finding 1 matters most**, because it is the one place where this branch reduces review of ordinary code: a pass 2 fix changed a shared rule, and the short-circuit depends on that rule. Since no pass reads what follows, keep the fixes to those sentences. Beyond these, there are no findings within the code paths read; endorsement claims are pending execution verification.
 
 ## Goal-Alignment Note
 
 - **Success criterion restated:** a critique structured per the security-reviewer skill, returned in full, with a complete inventory of findings.
-- **Answered:** yes. A change that should get the full review but does not: findings 1, 4 and 6. A loop that ends with something unread: findings 1, 2 and 5. A record that hides something: finding 3. Both items escalated to me are covered: F2 in finding 4, F6 in finding 1.
-- **Out of scope:** a deliberately hostile author (S1); the replay's figures (F1), beyond their bearing on finding 2; the full test suite.
-- **Escalate:** to the API-consistency critic or the synthesis, finding 2 and F4 are one defect and need one fix. To the orchestrator, F1's choice affects finding 2: if condition 2 stays as it is, the count-of-three trigger has no supporting case left in the replay, and the text should say so.
+- **Answered:** yes. A change that should get the full review but does not: findings 3 and 4. Review lost elsewhere because of this branch: findings 1 and 5. A record that hides which review was made: finding 2. A loop that ends with something unread: nothing new beyond G4.
+- **Out of scope:** a deliberately hostile author (S1); the replay's figures, beyond their bearing on findings 3 and 4; the full test suite.
+- **Escalate:** to the orchestrator, finding 1 and the fact-check's first escalation are one defect and need one fix. If finding 3 or 4 is fixed by widening condition 2, the 19 of 21 and 46% figures no longer describe the rule. To the API-consistency critic, finding 2's missing `TIP:PATH`.

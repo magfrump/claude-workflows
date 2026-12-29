@@ -1,10 +1,10 @@
-Commit: ea65edaf
-Fact-check runs: 1, 3
+Commit: a34ad03a
+Fact-check runs: 1, 3, 3
 
 # Code Review Rubric
 
-**Scope:** `main...feat/text-only-review`, full branch in both passes (pass 1 a loop pass, pass 2 a confirming pass) | **Reviewed:** 2026-12-28 | **Status: 🟡 CONDITIONAL PASS** — 0 red; every amber is fixed, and a third and last pass follows
-Fix-commit drift check: run after each fix batch; the second ran on the fixes without `docs/reviews/`, whose reports took the diff over the tool's size limit. All five findings are fixed.
+**Scope:** `main...feat/text-only-review`, full branch in all three passes (pass 1 a loop pass, passes 2 and 3 confirming passes) | **Reviewed:** 2026-12-28 | **Status: ✅ PASSES REVIEW** — no red in any pass; every amber is fixed. The fixes made after pass 3 were read by no review pass, only by the tests and the drift check
+Fix-commit drift check: run after each of the three fix batches; the second and third ran on the fixes without `docs/reviews/`, whose reports took the diff over the tool's size limit. Their findings are fixed.
 
 ## 🔴 Must Fix
 
@@ -34,6 +34,11 @@ None.
 | A18 | "A `.md` file that a script reads for settings" also described each loop's own brief | Accuracy | Mostly accurate | fact-check 10 (pass 2) | for-author | — | Fixed: the brief is excepted | — |
 | A19 | The test could not fail when a failed git printed `full`, and had no `.md` to `.sh` rename | Accuracy | Mostly accurate | fact-check 14 (pass 2) | for-author | — | Fixed | — |
 | A20 | Commit ee0dfcd5 says a symlink means the full review; that held for `.md` names only | Accuracy | Mostly accurate | fact-check 20 (pass 2) | for-author | — | Fixed: A17's fix makes it true | — |
+| A21 | Pass 2's fix for A14 made a wrong instruction red in every review, so an ordinary loop could skip its critics through the first-red short-circuit | Security, API consistency | Medium; Inconsistent | security 1, api 1 (pass 3) | for-author | — | Fixed: the rule holds on a text-only scope only | — |
+| A22 | `feat/merge-entry-open-points`, which holds the one red of the four branches, is a close call under condition 2, and the figures did not say so | Accuracy | Mostly accurate | fact-check 21 (pass 3) | for-author | — | Fixed in the research doc, row 100 and the workflow | — |
+| A23 | The research doc said the second step reads "the changed tests" | Accuracy | Mostly accurate | fact-check 4 (pass 3) | for-author | — | Fixed | — |
+| A24 | dev-cycle step 7 said "and nothing else" beside the text-only note | Accuracy | Mostly accurate | fact-check 11 (pass 3) | for-author | — | Fixed | — |
+| A25 | Two sentences disagreed on a clean first pass whose Consider items are fixed in the delivered text | Accuracy | Mostly accurate | fact-check 16 (pass 3) | for-author | — | Fixed: a second pass follows | — |
 
 ## 🟢 Consider
 
@@ -56,6 +61,14 @@ None.
 | C15 | The command prints `full`, and `--full` is a scope flag (pass 2) | api 8 | Informational | for-author | — | Acknowledged: no change needed, says the critic |
 | C16 | Row 63 and the `Loop closed at` paragraph lacked the exception (pass 2) | api 9 | Informational | for-author | — | Fixed |
 | C17 | An escalation to a critic that never runs becomes an amber (pass 2) | api 10 | Informational | for-orchestrator-synthesis | — | Fixed: the brief names the critics that run |
+| C18 | A failed closing re-check could leave `text-only at` on the rubric (pass 3) | security 2, api 3 | Low; Minor | for-author | — | Fixed |
+| C19 | Gate and review rules written as prose count as text (pass 3) | security 3 | Low | for-orchestrator-synthesis | — | Accepted and stated in row 100, as the critic advised |
+| C20 | The clause on script-read Markdown could be read too narrowly or too widely (pass 3) | security 4 | Low | for-author | — | Fixed |
+| C21 | A full review could run fewer critics than the text-only one (pass 3) | security 5 | Low | for-author | — | Fixed |
+| C22 | Old `--loop-pass` statements lacked the exception, and `--no-gate` was not in the flag list or pr-prep (pass 3) | api 2, 4 | Minor | for-author | — | Fixed; Stage 1.5's own text relies on the scope section |
+| C23 | The skill's version of the red rule was wider than rubric.md's (pass 3) | api 5 | Minor | for-author | — | Fixed: only the link is left |
+| C24 | Rows 61 and 91 lacked the note (pass 3) | api 6 | Informational | for-author | — | Fixed for row 91; row 61 states a flag, not a count |
+| C25 | A red waived by the owner in pass 2 read two ways, and some guards had no test (pass 3) | fact-check escalations | — | for-orchestrator-synthesis | — | Fixed, but for `--ignore-submodules=none` and `core.quotePath`, which stay untested |
 
 ## ↩️ Considered Overrides
 
@@ -69,7 +82,7 @@ No prior overrides matched this diff.
 |---|---|---|---|---|
 | The review costs in the research doc match the logs of every review agent | ✅ Confirmed | `scripts/loop-spend.py` run on all of them | Fact-check 7 (executed) | for-orchestrator-synthesis |
 
-The security critic's routed claims (pass 1's three, pass 2's one) go to the third pass's fact-check as submitted claims.
+The security critic's routed claims were checked as submitted claims by pass 3's fact-check, each Verified by all three runs (18 to 20 there). They stay out of this table, since each carries a scope limit.
 
 ## ⚠️ Unverified Findings
 

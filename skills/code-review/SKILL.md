@@ -146,7 +146,7 @@ scope, treat the file as having no short-circuit marker, and remove both marker 
 pass updates the same file) or leave them out (if it starts a new one). If the branch has no name (detached HEAD), do not guess:
 require an explicit `--range` or `--full`. State the scope used and where it came from in the plan
 summary (Step 7). Only the final confirming pass (the one run to declare the branch clean) runs
-without `--loop-pass`, and it keeps the full-branch default; when it is clean, it adds
+without `--loop-pass` (on a [text-only scope](#text-only-scope) every pass does), and it keeps the full-branch default; when it is clean, it adds
 `Loop closed at <reviewed HEAD sha>` under the rubric's `Commit:` line. Each pass rewrites the
 rubric's `Commit:` line to the HEAD it reviewed, which is what makes the next pass's range correct.
 Cost to recall: by default, code no fix touches is redrawn only on each loop's first and final passes; the mitigation is that the
@@ -161,7 +161,8 @@ Diff delivery to agents is conditional (decision 032 #3, see [Inline shared-cont
 #### Text-only scope
 
 A change to instructions or documents alone gets a smaller review (decision log 100). It is
-text-only when both of these hold, and a doubt about either means the full review:
+text-only when both of these hold, and a doubt about either means the full review (one that fails
+only condition 2 still gets the security and API-consistency critics, whatever Stage 1.5 says):
 
 1. Every changed file is a plain `.md` file outside a test or fixture folder (the names in the
    command), or a test file that still exists, with at least one of the former. No symlink or
@@ -178,9 +179,9 @@ text-only when both of these hold, and a doubt about either means the full revie
 2. Reading the diff finds none of these, each of which means the full review: a file the command took
    for a test that is not one; a test that does more than pin the changed text or run a command it
    quotes; a test loosened while the text it pinned
-   stays; a changed test helper or `setup`; a `.md` file that a script reads for settings or rules
-   (in claude-workflows, `docs/dev-cycle.md` and `docs/constraints.md`; a build loop's own brief
-   does not count); frontmatter that grants tools or runs hooks; a changed command block
+   stays; a changed test helper or `setup`; a `.md` file that a script reads for settings or rules,
+   or a prompt that a program loads (in claude-workflows, such as `docs/dev-cycle.md` and
+   `docs/constraints.md`, but not a build loop's own brief or a skill file); frontmatter that grants tools or runs hooks; a changed command block
    that decides a gate or a merge and that no test runs.
 
 In a review-fix loop, judge the whole branch, as above, even when a pass would review less; for
@@ -195,7 +196,7 @@ On a text-only scope:
   `performance-reviewer` is listed under `## ⏭️ Skipped Core Critics` with the reason
   `text-only scope` and the command's output as its signal, and Step 5 selects no critic,
   `architecture-review` included. `--include` still adds one.
-- A wrong instruction or quoted command is about behavior, not doc-only: see
+- How a wrong instruction is rated is in
   [rubric.md](references/rubric.md#unified-severity-mapping), "Fact-check red is scoped by subject".
 - `--loop-pass` skips the Fact-Check Gate's pause and does nothing else: the pass reviews the full
   branch, never short-circuits, and runs Stage 2.5. With or without the flag, a pass that finds a
@@ -312,8 +313,10 @@ The user can include or exclude any critic:
   flag is the orchestrator's one-line signal to switch off the parallel
   default for that pair only; all other critics still run in parallel
   alongside the chain. Omit the flag to keep the parallel default.
+- `--no-gate` — do not pause at the [Fact-Check Gate](#fact-check-gate); go on to Stage 2.
 - `--loop-pass` — mark this run as a **non-final pass of a review-fix loop** (set by
-  `pr-prep`'s loop for every pass except the terminal clean check). Enables the
+  `pr-prep`'s loop for every pass except the terminal clean check, and for none on a text-only
+  scope). Enables the
   [first-red short-circuit](#first-red-short-circuit-decision-032-4) and the
   [loop-pass default range](#step-1-determine-scope), and implies `--no-gate`
   (no interactive Fact-Check-Gate pause — the short-circuit decides automatically). Never pass
@@ -765,7 +768,7 @@ In /away mode or any run with no user to answer (a build loop, a headless or sch
 
 ### First-red short-circuit (decision 032 #4)
 
-Applies **only** when `--loop-pass` was passed — i.e., this is a non-final pass of a review-fix
+Applies **only** when `--loop-pass` was passed, and never on a [text-only scope](#text-only-scope) — i.e., this is a non-final pass of a review-fix
 loop, so a fix and another full review pass are guaranteed to follow. Skip this section entirely
 on a normal (terminal or standalone) run.
 

@@ -1,431 +1,445 @@
-Commit: ea65edaf
+Commit: a34ad03a
 
 # Code Fact-Check Report
 
 **Repository:** /workspace/.worktrees/wt-text-only-review (claude-workflows)
-**Scope:** `git diff main...HEAD` on feat/text-only-review, full branch; `docs/reviews/` read as context only
-**Checked:** 2026-12-28 (runs stamped 2026-12-29 05:05 to 05:08 UTC)
+**Scope:** `git diff main...HEAD`, feat/text-only-review, whole branch (docs/reviews/ is context only)
+**Checked:** 2026-12-28 (executions 2026-12-29T05:21Z to about 05:30Z)
 **Total claims checked:** 23
-**Summary:** 15 verified, 7 mostly accurate, 0 stale, 0 incorrect, 1 unverifiable
-**Replication:** one run
+**Summary:** 20 verified, 3 mostly accurate, 0 stale, 0 incorrect, 0 unverifiable
+**Replication:** k=1 of this run
 
-Captured output is in `/tmp/claude-1000/s/972619912921/scratchpad/fc2r1/`, written `S/` below. It is not in `docs/reviews/execution-logs/`, because the brief allowed scratch files only there. No claim matches an entry in `docs/reviews/hallucination-patterns.md`.
+The hallucination log was read. No claim matches a logged pattern, and there is nothing to add. No worktree file was edited.
+
+Captured output, all in `/tmp/claude-1000/s/972619912921/scratchpad/fc3r1/`:
+
+| Tag | What ran | cwd | Exit | Time (UTC) | Output file |
+|---|---|---|---|---|---|
+| X1 | `timeout 60 bash probe.sh <dir>`: the block extracted from SKILL.md, over scratch repos | scratch repo | 0 (the calling shell line returned 1, from a later `which`) | 05:21:51 | `probe.out` |
+| X2 | `timeout 500 bats test/skills/code-review-factcheck-replication.bats test/skills/code-review-format-contract.bats test/skills/subagent-context-delivery.bats` | worktree | 0, 52 ok | 05:21:52 | `bats.out` |
+| X3 | `timeout 300 bats -f 'review pass\|prompt' test/scripts/build-loop-dispatch.bats` | worktree | 0 | after X2 | `bats2.out` |
+| X4 | `timeout 580 python3 -I mut.py <clone>`: 32 mutations, each followed by the matching bats test | scratch clone | not captured (piped through `tee`); all 32 results printed | 05:22:31 | `mut.out` |
 
 ---
 
-## Claim 1: Row 100: "at most two passes, or three when the second finds a red, leaves one open, or finds three or more red and amber faults in the delivered text"; "One clean pass ends the loop"; "Narrows row 90 … and row 63"
+## Claim 1: "one fact-check run, the security critic and the API-consistency critic on each pass, and at most two passes, or three when the second finds a red, leaves one open, or finds three or more red and amber faults in the delivered text … One clean pass ends the loop"
+
+**Location:** `docs/decisions/log.md:123` (with the "Narrowed by row 100" notes at `:86` and `:113`)
+**Type:** Behavioral / Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers agreement with the workflow and the skill; does not establish that agents will follow it.
+**Legibility-target:** for-orchestrator-synthesis
+
+It matches "The last pass is the second. It is the third only when the second raised a Must Fix finding, left one open, or raised three or more Must Fix and Must Address findings" (`workflows/review-fix-loop.md:82`). It also matches "So one clean pass ends the loop" (`:87`).
+
+**Evidence:** `workflows/review-fix-loop.md:81-87`, `skills/code-review/SKILL.md:189-204`
+
+---
+
+## Claim 2: "about 19 of the 21 … the one red among them, for 46% … over all five … about 34 of 36 for 60%"; "a single pass … keeps 20 of 36 and neither of the two reds"
 
 **Location:** `docs/decisions/log.md:123`
-**Type:** Reference / Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers agreement with the workflow, SKILL.md and rows 63 and 90; does not cover the replay's description as "text-only branches" (Claim 4).
-**Legibility-target:** for-orchestrator-synthesis
-
-The workflow has the same trigger: "It is the third only when the second raised a Must Fix finding, left one open, or raised three or more Must Fix and Must Address findings in the text the branch delivers" (`workflows/review-fix-loop.md:82`). It also says "So one clean pass ends the loop" (`:86`). Row 90 carries "(Narrowed by row 100 for text-only changes.)".
-
-**Evidence:** `docs/decisions/log.md:86`, `docs/decisions/log.md:113`, `workflows/review-fix-loop.md:82-86`
-
----
-
-## Claim 2: Roadmap item 3 build note: "(a) and (b) come out the same … miss both reds, and (c) found none"; "about 33 of 36 … 49%"
-
-**Location:** `docs/roadmap.md:80`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers agreement with the research doc and workflow; (c)'s result is Claim 8, and which branches qualify is Claim 4.
+**Scope:** Covers the arithmetic from the research doc's own tables; does not recount the 36 rows or the logs. Which branches the rule covers is Claim 4b.
 **Legibility-target:** for-orchestrator-synthesis
 
-No pass 1 row in the five rubrics is red (paraphrased — no quote available because it is an absence across five files). Both R1 rows name pass 2: "fact-check 14b (pass 2)" and "Fact-check pass 2, r1 18b and r3 24a, both executed".
+Recomputed (paraphrased — no quote available because these are sums over two tables):
+- **Faults on the four branches:** 13 + 6 + 2 = 21. Kept: 13 + 5 + 1⅓ = 19.3.
+- **Cost on the four:** 8.89 of 19.36 = 45.9%.
+- **All five:** 34.3 of 36 kept, for 15.54 of 26.01 = 59.7%.
 
-**Evidence:** `docs/roadmap.md:77-80`, the five rubrics at their merges
+**Evidence:** `docs/working/research-2026-12-28-text-only-review.md:31-38`, `:88-94`
 
 ---
 
-## Claim 3: "Findings by pass": 20, 10 and 6, total 36, with the row IDs listed
+## Claim 3: "The rule is (a)'s three agents, at most two passes, and a third when … on the other four, about 19 of 21 faults are kept, the one red among them, for 46%"
 
-**Location:** `docs/working/research-2026-12-28-text-only-review.md:29-41`
+**Location:** `docs/roadmap.md:102`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers row IDs, tiers, passes and sums; whether a row "changed the merged text" is a reading of each rubric, as the doc says.
+**Scope:** Covers agreement with row 100, the workflow and the research doc; the same doubt about coverage as Claim 4b applies.
 **Legibility-target:** for-orchestrator-synthesis
 
-- **Sums:** pass 1 is 7+2+3+1+7 = 20, pass 2 is 4+1+2+0+3 = 10, and pass 3 is 4+0+0+0+2 = 6.
-- **Left-out rows:** they fit the stated rule. For example, `docs/push-rule-in-workflows` A6 is Deferred, and `feat/dev-cycle-skill-read-back` A9 is a test comment (paraphrased — no quote available because the check spans about 60 rows in five rubrics).
+"(a) and (b) come out the same, since no first pass found a red" matches the research doc: "(b) equals (a) here because no first pass found a red" (`docs/working/research-2026-12-28-text-only-review.md:64`).
 
-**Evidence:** `docs/reviews/code-review-rubric-*.md` at c4baf0bd, 07d589a6, 20fe7a97, 6b161953 and a541fadf
+**Evidence:** `docs/roadmap.md:102`, the research doc `:50-64`
 
 ---
 
-## Claim 4: "Replayed on … five text-only branches" (row 100); "in a replay of five such branches" (workflow); "Five merged branches whose changes outside `docs/` … are Markdown and tests that pin it" (research)
+## Claim 4a: "On the four it covers, (d) keeps about 19 of 21 faults and the one red, for 8.9 of 19.4M (46%); (a) keeps 13 and no red, for 20%. Over all five … about 34 of 36 are kept for 15.5M (60%)"
 
-**Location:** `docs/decisions/log.md:123`, `workflows/review-fix-loop.md:88`, `docs/working/research-2026-12-28-text-only-review.md:12-15`
-**Type:** Reference / Behavioral
+**Location:** `docs/working/research-2026-12-28-text-only-review.md:60-62`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the arithmetic; does not establish the underlying rows, which passes 1 and 2 checked.
+**Legibility-target:** for-orchestrator-synthesis
+
+The sums are those in Claim 2. For (a): 13 faults, and 3.96 of 19.36M = 20.5%. That is 20% if cut and 20 or 21% if rounded, which is immaterial. Both finished pass-2 runs on `feat/merge-entry-open-points` called R1 Incorrect, so one run would also trigger the third pass there. That rubric reads "Fact-check pass 2, r1 18b and r3 24a, both executed".
+
+**Evidence:** the research doc `:31-38`, `:88-94`; `docs/reviews/code-review-rubric-2026-12-22-merge-entry-open-points.md:20`
+
+---
+
+## Claim 4b: "The rule as built covers four of the five … `docs/push-rule-in-workflows` is arguable too"
+
+**Location:** `docs/working/research-2026-12-28-text-only-review.md:58-63`
+**Type:** Reference
 **Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers whether the five branches meet the shipped definition; does not establish condition 2 for every branch, only for the clearest failure.
+**Confidence:** Medium
+**Verification mode:** static
+**Scope:** Covers which replayed branches meet condition 2 as written; does not settle how a judge would read "run a command it quotes".
 **Legibility-target:** for-author
 
-All five print `text-only` from the path command. At least one, `feat/loop-spend-approval`, fails condition 2, which sends these to the full review:
+- **What holds:** excluding `feat/loop-spend-approval` is right. The path command prints `text-only` for all five merges, and only that branch changes `docs/dev-cycle.md`.
+- **What is missing:** the list of arguable branches omits `feat/merge-entry-open-points`, the branch with the only red among the four.
+  - Condition 2 sends "a test that does more than pin the changed text or run a command it quotes" to the full review, and "a doubt about either means the full review" (`skills/code-review/SKILL.md:164`, `:180-181`).
+  - That branch's new test also runs `bash "$REPO_ROOT/scripts/dev-cycle.sh" --check-answer Q-120` on specimen entries (a541fadf, `test/scripts/build-loop-orchestrator.bats`). The new paragraph does not quote that command, though the skill does elsewhere.
+- **Not fixed:** pass 2's merged report raised this under its Claim 2 ("that second branch is arguable too"). The fix recorded only the other branch.
+- **Precise version:** name both branches as arguable, and say that the "one red" rests on the second. Row 100, the roadmap and the workflow repeat the figure without this caveat.
 
-> "a `.md` file that a script reads for settings or rules (in claude-workflows, `docs/dev-cycle.md` and `docs/constraints.md`)" (`skills/code-review/SKILL.md:179-180`)
-
-- That branch changed `docs/dev-cycle.md` in its first commit, 391df3ad ("docs/dev-cycle.md | 6 ++-"), so it was already in what pass 1 reviewed. Its changed test also runs `bl --start` and `bl --merge`.
-- The research's "outside `docs/`" wording hides this. Condition 2 looks to have been added after the replay, in answer to pass 1's row C2.
-- It matters because this branch holds 15 of the 36 faults and one of the two reds. It is also the only evidence for the count-of-three trigger.
-- Without it, by the doc's own method, four branches hold 21 faults and one red. The rule keeps about 19 of the 21, plus the red, for 46% of the tokens (8.89 of 19.36M). The conclusion holds, but on a smaller base.
-- `docs/push-rule-in-workflows` is arguable too: it changed untested `gh` and `git push` command blocks in `workflows/branch-strategy.md`.
-
-Precise version: say that one of the five would now get the full review because it changes `docs/dev-cycle.md`, and give the four-branch figures or a caveat.
-
-**Evidence:** `git show --stat 391df3ad`; path command per branch: `sed "s/main\.\.\.HEAD/M^1...M^2/" S/blk.sh | bash`, cwd the worktree, exit 0, 2026-12-29 about 05:06 UTC, printed `text-only` five times (output in this run's transcript only); `S/blk.sh`
+**Evidence:** `skills/code-review/SKILL.md:164`, `:179-186`; `git diff a541fadf^1...a541fadf^2 -- test`
 
 ---
 
-## Claim 5: "With one fact-check run, pass 2 keeps about 9 of its 10 … Pass 3 keeps about 4 of its 6", and the replicate counts behind them
+## Claim 5: "Its only case is the branch the rule now excludes; on the other four it changes nothing"
 
-**Location:** `docs/working/research-2026-12-28-text-only-review.md:43-47`
+**Location:** `docs/working/research-2026-12-28-text-only-review.md:71-78`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the replicate reports at 2f16eca3, c4baf0bd, 97b402c0 and a541fadf; does not test the share method itself.
+**Scope:** Covers the count trigger on the replayed branches; says nothing about future ones.
 **Legibility-target:** for-orchestrator-synthesis
 
-- **`feat/loop-spend-approval` R1:** r1 19b Mostly accurate, r2 13b Mostly accurate, r3 14b Incorrect.
-- **`feat/merge-entry-open-points` R1:** r1 18b and r3 24a, both Incorrect.
-- **Its A13:** only r1 18c raises the NUL byte. **Its A14:** only r3 25.
-- **A18, A19 and that branch's A16:** each was raised by r2 alone.
-- **Arithmetic:** pass 2 is 8 + 0.5 + 0.5 = 9, and pass 3 is 3 + 3×⅓ = 4.
+Of the four, three raised 1, 2 and 0 faults in pass 2, all below three. The fourth already gets its third pass from its red. "The other … was in the original text" also holds: the git command lacks `--sparse` in the branch's first commit, cbab1902 (paraphrased — no quote available because the evidence is an absent flag, found by grep).
 
-**Evidence:** `docs/reviews/code-fact-check-report-r{1,2,3}-*.md` at those commits; reader script `S/v.py`
+**Evidence:** the research doc `:31-38`, `:64-66`; commits cbab1902, 95abf87e
 
 ---
 
-## Claim 6: "about 31 of 36 faults at 46%"
+## Claim 6: "decided by path, with a command that prints `full` for anything it does not know, and then by reading the changed tests"
 
-**Location:** `docs/working/research-2026-12-28-text-only-review.md:66-67`
+**Location:** `docs/working/research-2026-12-28-text-only-review.md:109-110`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the description of the two conditions; the command half is Claim 7.
+**Legibility-target:** for-author
+
+The second half describes the first draft. Condition 2 now reads the whole diff: "Reading the diff finds none of these". Its list includes "a `.md` file that a script reads for settings or rules", "frontmatter that grants tools or runs hooks" and "a changed command block that decides a gate or a merge" (`skills/code-review/SKILL.md:179-186`). Precise version: "and then by reading the diff". This is a record, so nothing an agent follows is wrong.
+
+**Evidence:** `skills/code-review/SKILL.md:179-186`
+
+---
+
+## Claim 7: "Every changed file is a plain `.md` file outside a test or fixture folder (the names in the command), or a test file that still exists, with at least one of the former. No symlink or submodule counts as either. This prints `text-only`"
+
+**Location:** `skills/code-review/SKILL.md:166-177`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the shipped block under mawk 1.3.4 and this git; does not establish gawk or BSD awk, `--pr` scopes, or that a file named like a test is one (condition 2 covers that).
+**Legibility-target:** for-orchestrator-synthesis
+
+X1 results:
+- **`text-only`:** an edited, deleted or renamed `.md`; names with spaces and UTF-8; an executable `.bats` beside a `.md`.
+- **`full`:**
+  - renames `.sh` to `.md` and back; a deleted test
+  - an already-executable `.md`, or one made executable
+  - a `.md` or test turned into a symlink; submodules named `.md` or `.bats`, also with `diff.ignoreSubmodules=all`
+  - names with a tab, newline or quote; `.MD`; `docs/tests/a.md`; an empty diff
+  - a subdirectory with `diff.relative` set
+- **Hostile configuration:** `color.diff=always`, `diff.external`, `diff.noprefix` and `diff.renames=copies` change nothing.
+- **Git failing:** no `main`: empty stdout, exit 128. Outside a repo: empty stdout.
+- **Other scopes:** `--cached` and `main...HEAD -- docs/` in place of the range both work, as "put its own range or file list in the command" says.
+
+**Evidence:** `skills/code-review/SKILL.md:170-177`, `probe.out`
+
+---
+
+## Claim 8: "a `.md` file that a script reads for settings or rules (in claude-workflows, `docs/dev-cycle.md` and `docs/constraints.md`; a build loop's own brief does not count)"
+
+**Location:** `skills/code-review/SKILL.md:182-184`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** Medium
+**Verification mode:** static
+**Scope:** Covers the two named files and the brief exception; does not establish that the list is complete. Scripts also read `docs/failure-patterns.md` and `docs/roadmap.md`, as data rather than settings.
+**Legibility-target:** for-orchestrator-synthesis
+
+The policy setting is parsed by `=~ ^Build-loop\ policy:\ (self-merge|review)$` (`scripts/build-loop.sh:1235`; excerpt ends there, inside its if-chain). `docs/constraints.md` is quoted into the loop prompt and read by the same script (paraphrased — no quote available because it is read at about ten places).
+
+**Evidence:** `scripts/build-loop.sh:1233-1240`, `scripts/lib/dev-cycle-read.sh`
+
+---
+
+## Claim 9: "`--loop-pass` skips the Fact-Check Gate's pause and does nothing else: the pass reviews the full branch, never short-circuits, and runs Stage 2.5. With or without the flag, a pass that finds a `Loop closed at` line starts a new loop, as Step 1 says"
+
+**Location:** `skills/code-review/SKILL.md:200-203`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers agreement across the skill, the rubric reference and the workflow; does not establish that Step 1's range paragraph or the short-circuit section, read alone, mention the exception.
+**Legibility-target:** for-orchestrator-synthesis
+
+- **Step 6:** "On a text-only scope it only skips that pause" (`:321`).
+- **Stage 2.5:** "On a `--loop-pass` (but not on a text-only scope), skip it too" (`:1123`).
+- **Stage 1:** "but one on a text-only scope, which is k=1 too" (`:528`).
+- **New loop:** Step 1 says how a new loop starts, for `--loop-pass` runs. This bullet extends it to runs without the flag, and `rubric.md` now says "a later pass of a loop".
+
+**Evidence:** `skills/code-review/SKILL.md:132-151`, `:321`, `:528-531`, `:768-770`, `:1123`
+
+---
+
+## Claim 10: "Stage 2 runs the security and API-consistency critics, both always … `performance-reviewer` is listed under Skipped Core Critics … Step 5 selects no critic, `architecture-review` included. `--include` still adds one"; "`--all-critics` turns this section off"
+
+**Location:** `skills/code-review/SKILL.md:194-197`, `:204`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers agreement with Steps 4 to 7 and the rubric template; dispatch itself is Claim 20.
+**Legibility-target:** for-orchestrator-synthesis
+
+- **Steps 4 and 6:** "(not on a text-only scope)" (`:269`), and `--all-critics` "also turns off the smaller review" (`:307-308`).
+- **Rubric section:** it allows critics "left out on a text-only scope" (`rubric.md:176`). The worked example carries the same words.
+
+**Evidence:** `skills/code-review/SKILL.md:269`, `:302-321`, `:330`, `skills/code-review/references/rubric.md:173-178`, `test/skills/code-review/rubric-current-format.md:82-86`
+
+---
+
+## Claim 11: "An instruction that an agent follows (a skill, a workflow, a prompt) is behavior, not a doc: a high-confidence Incorrect about what it has the agent do, or about a command it quotes, is 🔴"
+
+**Location:** `skills/code-review/references/rubric.md`, "Fact-check red is scoped by subject"
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers consistency with the mapping table, the short-circuit's definition of red and the skill's pointer; does not establish its effect on other reviews. The sentence is not limited to text-only scopes.
+**Legibility-target:** for-orchestrator-synthesis
+
+- **Table:** 🔴 is "Incorrect (high confidence), **behavioral**" and 🟡 is "Incorrect (high) on a comment/doc only" (`rubric.md:397-398`). The sentence only assigns instructions to the first.
+- **Short-circuit:** it uses the same split: "Incorrect on **behavioral/contract** code is a red" (`SKILL.md:783`).
+- **Skill:** it points here and restates no tier (`SKILL.md:198-199`). The anchor and the quoted phrase both exist.
+
+**Evidence:** `skills/code-review/references/rubric.md:395-399`, `:429-441`, `skills/code-review/SKILL.md:198-199`, `:782-785`
+
+---
+
+## Claim 12: "1 on a `--loop-pass` or a text-only scope, 3 on any other run"; "two passes read `Fact-check runs: 1, 1`"; "`**Scope:**` … `text-only at <sha>`"; "a later pass of a loop that finds it starts a new loop"
+
+**Location:** `skills/code-review/references/rubric.md:27`, `:35-37`, `:77`
+**Type:** Behavioral / Configuration
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers agreement with Stage 1, the line's grammar and the format-contract tests; does not establish that any gate reads the Scope text (none does).
+**Legibility-target:** for-orchestrator-synthesis
+
+`1, 1` fits the stated grammar. The worked example has no text-only part on its Scope line. That is consistent, because the template marks the part optional: `[branch/range][, text-only at <sha>]`. The format-contract suite passes (X2).
+
+**Evidence:** `skills/code-review/references/rubric.md:32-50`, `:77`, `test/skills/code-review/rubric-current-format.md:6`, `bats.out`
+
+---
+
+## Claim 13: "WHAT being the gate's `rubric` lines in plain words and nothing else", with the new "then ", a text-only review" when that rubric's `**Scope:**` line says `text-only at` (read that from the rubric itself; the gate prints no such line)"
+
+**Location:** `skills/dev-cycle/SKILL.md:1034-1045`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the paragraph's consistency with itself; does not establish what the cycle will write.
+**Legibility-target:** for-author
+
+The new clause is right that the gate prints no such line. But the paragraph's opening still says the text is the gate's lines "and nothing else", and this addition comes from the rubric. The clause states its own exception, so an agent following it does the right thing. The general sentence is what became imprecise. Precise version: "and nothing else but the text-only note below".
+
+**Evidence:** `skills/dev-cycle/SKILL.md:1033-1057`
+
+---
+
+## Claim 14: the two test titles: "its command prints text-only for .md files and tests alone, full for anything else, and nothing when git fails"; "one fact-check run, security and API consistency always, no performance critic, and the loop's pass count in the workflow"
+
+**Location:** `test/skills/code-review-factcheck-replication.bats:239`, `:310`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers that both tests pass and fail on most breaks of the rule; does not establish every clause (survivors below).
+**Legibility-target:** for-orchestrator-synthesis
+
+- **Caught, 20 of 32 mutations (X4):**
+  - Command: dropping `--no-renames` or `--no-relative`; loosening each mode check; an unanchored `.md`; dropping the fixture names; `&&` changed to `;`; counting `_test.sh`; dropping the need for one `.md`.
+  - Rules: one run changed to three; the critics' "both always"; "never short-circuits"; `--all-critics`; the third-pass count; the cap; the 🔴 rule; pr-prep 3d; the loop prompt.
+- **Survived, 12:**
+  - Command: the `tests?` folder name (no case such as `a.md tests/b.md`), `--ignore-submodules=none`, `core.quotePath=false`.
+  - Skill: the Stage 2.5 exception, Step 6's `--loop-pass` line, the "(not on a text-only scope)" notes, "names the critics that will run", the brief exception.
+  - Elsewhere: "becomes text-only during its loop", "Everything else here holds", the rubric's `1, 1` sentence, dev-cycle's clause (only the tests matching "reviewed" were run; no test names it), pr-prep 3a's exception.
+  - The two "Elsewhere" and "Skill" groups are read from `mut.out`, where every survivor is listed by name.
+
+**Evidence:** `mut.out`, `bats.out`, `bats2.out`
+
+---
+
+## Claim 15: "fewer passes, none with `--loop-pass`, one fact-check run each"; "item 1 and the short-circuit paragraph below the list do not apply"; "hard cap: 3 iterations; usually 2 on a text-only branch"
+
+**Location:** `workflows/pr-prep.md:159`, `:235`, `:255`; `guides/pr-prep-quick-ref.md:23`, `:53`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers agreement with the workflow section; does not cover `--no-gate`, which these files leave to the linked section.
+**Legibility-target:** for-orchestrator-synthesis
+
+Item 1 is the "Diff only the fixes" item with `--loop-pass --range`, and the short-circuit paragraph does follow the list (`workflows/pr-prep.md:237`, `:243`). "Usually 2" matches "two passes, or three once a third is due". Every link target exists.
+
+**Evidence:** `workflows/pr-prep.md:235-255`, `workflows/review-fix-loop.md:77-87`
+
+---
+
+## Claim 16: the last-pass rules: "The last pass is the second. It is the third only when …"; "The first pass is the last when it raised no Must Fix finding and its fixes, if any, touch only the branch's own records"
+
+**Location:** `workflows/review-fix-loop.md:81-83`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers each path through exits 1 to 3; does not establish that "only when" is literally complete, since bullets 4 and 5 add two further ways to a third pass.
+**Legibility-target:** for-orchestrator-synthesis
+
+Walk-through (paraphrased — no quote available because each row combines several bullets):
+
+| Pass | Raised | Result |
+|---|---|---|
+| 1 | nothing | last; exit 1 |
+| 1 | ambers in records only, fixed | last; exit 3 |
+| 1 | an amber shipped unfixed with a note | last; exit 2 |
+| 1 | a red, or a fix to delivered text | second pass follows |
+| 2 | one or two ambers, fixed | last; exit 3 |
+| 2 | a red raised or left open, or three or more in the text | third pass, then exits 1 to 3 or the cap decision |
+
+This agrees with "is followed by another pass, unless it was the last" (`:63`).
+
+**Evidence:** `workflows/review-fix-loop.md:61-75`, `:77-87`
+
+---
+
+## Claim 17: "judge both conditions … again on the tip … the next pass and the rest of the loop run under the full rules, with the same counter. After a third pass that takes a cap decision first"; "The cap is two passes, or three once a third is due … count to that number"
+
+**Location:** `workflows/review-fix-loop.md:84-87`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the hard cap, the header, the cap gate and the send-back block; does not establish the case of a clean pass that already wrote `Loop closed at` before the re-check failed.
+**Legibility-target:** for-orchestrator-synthesis
+
+- **Fails after pass 2:** the full rules' cap is three, so a third, confirming pass (k=3) is allowed.
+- **Fails after pass 3:** the cap is used up, which matches "iteration 4 cannot begin until an explicit … decision" (`:26`).
+- **Send-back at the cap:** the block tests commits and `Loop closed at`, never a pass number, so it works for a cap of two.
+- **Send-back below the cap:** "a loop that ended sooner has not used it up", so the pass is an ordinary counted one.
+- **Branch that becomes text-only mid-loop:** it gets its confirming pass "within the three".
+
+**Evidence:** `workflows/review-fix-loop.md:24-47`, `:49-57`, `:107-127`
+
+---
+
+## Claim 18: the "Why" paragraph: "one pass found 20 of the 36 … neither of the two red ones … about 19 of 21 faults and the one red, for 46% … the count of three rests on the fifth branch alone"
+
+**Location:** `workflows/review-fix-loop.md:89`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Arithmetic from the doc's own table; does not re-derive token costs.
+**Scope:** Covers agreement with the research doc; carries Claim 4b's unstated caveat.
 **Legibility-target:** for-orchestrator-synthesis
 
-33 − ⅔×2.67 = 31.2. (12.87 − ⅔×1.34)/26.01 = 46.0%.
+"One of the five changed a settings file" is `docs/dev-cycle.md` in ecd983c8. The other statements match the research doc's tables and its Limits section: "No branch had a clean first pass".
 
-**Evidence:** `docs/working/research-2026-12-28-text-only-review.md:79-85`
+**Evidence:** the research doc `:31-38`, `:58-78`, `:98-103`
 
 ---
 
-## Claim 7: Count trigger: "that pass raised four faults in the text whichever run is used (R1 and A14 were raised by all three, A12 and A13 by critics), and the three branches that needed no third pass raised one, two and none"
+## Claim 19: commit bodies ee89fd60 and a34ad03a
 
-**Location:** `docs/working/research-2026-12-28-text-only-review.md:67-70`
-**Type:** Reference
+**Location:** commits ee89fd60, a34ad03a
+**Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the counts four, one, two and none; that the four come from a branch now outside the rule is Claim 4.
+**Scope:** Covers the bullets and row lists; earlier commits' superseded figures (33 of 36, 49%) were true of candidate (d) and are not re-judged.
 **Legibility-target:** for-orchestrator-synthesis
 
-- **A14:** r1 17, r2 12 and 22, r3 15b and 26b, all Mostly accurate.
-- **A12 and A13:** sourced "api 1, security 2 (pass 2)" and "security 1 (pass 2)".
-- **One:** `docs/push-rule-in-workflows` A10. **Two:** `fix/review-briefs-installed-skills` A9 and A10. **None:** `feat/dev-cycle-skill-read-back`, whose A6 to A10 are in its research doc or a test comment.
+Each bullet has its change in `git diff ea65edaf..HEAD` (paraphrased — no quote available because the evidence is one hunk per bullet over nine files). "The scope command checks modes on test files too" is confirmed by execution in Claim 7. "Rubric rows A9, A13 to A20 and C8 to C17" matches the rubric; C15 there reads "Acknowledged", not "Fixed".
 
-**Evidence:** as Claim 5, and the rubrics at 07d589a6, 20fe7a97 and 6b161953
+**Evidence:** `git show ee89fd60 a34ad03a`, `docs/reviews/code-review-rubric-2026-12-28-_feat..text-only-review.md`
 
 ---
 
-## Claim 8: "(c) was run … 3, 1, 1, 2 and 0 findings, none of them one of the 36"
+## Submitted Claims
 
-**Location:** `docs/working/research-2026-12-28-text-only-review.md:61-62`
-**Type:** Reference
-**Verdict:** Unverifiable
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers only that I found no saved output to check in the diff; does not suggest the figures are wrong.
-**Legibility-target:** for-orchestrator-synthesis
+## Claim 20: "The security and API-consistency critics are dispatched on each text-only pass, with no Stage 1.5 skip and no short-circuit"
 
-The diff saves no output of those five calls (paraphrased — no quote available because the claim is about absent files). I did not repeat them: each is a paid model call, and another draw would not confirm this one.
-
-**Evidence:** `docs/working/research-2026-12-28-text-only-review.md:61-62`
-
----
-
-## Claim 9: Candidate and cost tables: 26.0, 5.3 (20%), 12.9 (49%)
-
-**Location:** `docs/working/research-2026-12-28-text-only-review.md:51-57`, `:79-85`
-**Type:** Reference
+**Submitted by:** security-reviewer
+**Location:** `skills/code-review/SKILL.md`, "Text-only scope", with Steps 4 and 6 and pr-prep 3d
+**Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Arithmetic only, as briefed; the inputs were checked in pass 1.
+**Scope:** Covers what the instructions say; does not establish an actual dispatch, runs with `--only` or `--exclude`, or a present user choosing "Skip critics" at the gate when `--no-gate` was not passed.
 **Legibility-target:** for-orchestrator-synthesis
 
-The totals are 26.01, 5.27 (20.3%) and 12.87 (49.5%). The last sits at the rounding edge, and 49% is right.
+- **Skill:** "both always: Stage 1.5 skips neither" (`:194`) and "never short-circuits" (`:201`).
+- **Workflow:** passes run "without `--loop-pass`, and with `--no-gate`" (`workflows/review-fix-loop.md:81`), so neither the gate nor the short-circuit applies in the loop.
+- **Stage 1.5's own text:** it does not name the exception; the section above it does.
 
-**Evidence:** `docs/working/research-2026-12-28-text-only-review.md:79-85`
+**Evidence:** `skills/code-review/SKILL.md:194-201`, `:751-770`, `:853-912`, `workflows/pr-prep.md:235`
 
 ---
 
-## Claim 10: "it alone raised 78 of 391 findings in document loops … dropping it [performance] would lose 1"
+## Claim 21: "For .md files beside requirements.txt, amd or no main branch, the scope command does not print text-only"
 
-**Location:** `docs/working/research-2026-12-28-text-only-review.md:104-106`
-**Type:** Reference
+**Submitted by:** the brief (critic not named)
+**Location:** `skills/code-review/SKILL.md:170-177`
+**Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the quotation of the source; does not recount it.
+**Verification mode:** executed
+**Scope:** Covers these three cases; other names are in Claim 7.
 **Legibility-target:** for-orchestrator-synthesis
 
-The source says "Dropping only performance would lose 1 row", and roadmap line 143 repeats it.
+X1: a `.md` beside `requirements.txt` prints `full`; a `.md` beside `amd` prints `full`; with no `main` branch stdout is empty and the exit code is 128.
 
-**Evidence:** `docs/working/research-2026-12-22-fix-discipline-passes.md:223`, `docs/working/research-2026-12-22-fix-discipline-passes.md:635`, `docs/roadmap.md:143`
+**Evidence:** `probe.out`
 
 ---
 
-## Claim 11: The loop prompt: "follow 'Text-only branches' … instead: no --loop-pass, one fact-check run a pass, fewer passes"
+## Claim 22: "The loop prompt sends the loop to the installed workflow copy for the text-only rule"
 
+**Submitted by:** security-reviewer
 **Location:** `scripts/build-loop.sh:2485`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers agreement with the workflow and the printed prompt; does not establish that a loop obeys it.
+**Scope:** Covers the prompt printed by `--start` and `--prompt` in the test fixture; does not establish a real dispatch, or an image that lacks the new section (there the rule does not apply yet).
 **Legibility-target:** for-orchestrator-synthesis
 
-The workflow says "run it without `--loop-pass`. It makes one fact-check run" (`workflows/review-fix-loop.md:81`). The dispatch tests pass, and rewording the sentence turns its test red.
+The prompt says: `follow "Text-only branches" in ~/.claude/workflows/review-fix-loop.md instead: no --loop-pass, one fact-check run a pass, fewer passes`. An earlier line tells the loop never to use its worktree's workflow copy (`:2483`). The dispatch test passes for both modes (X3) and fails when the sentence is changed (X4).
 
-**Evidence:** `bats -f review test/scripts/build-loop-dispatch.bats`, cwd the worktree, exit 0, 2026-12-29 05:05 UTC, `S/bats2.out`; mutant exit 1, `S/pm.out`
-
----
-
-## Claim 12: "Every changed file is a plain `.md` file outside a test or fixture folder, or a test file that still exists, with at least one of the former. This prints `text-only`"
-
-**Location:** `skills/code-review/SKILL.md:166-175`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers about 45 scratch cases on this machine's git and awk; does not cover other awks, or condition 2.
-**Legibility-target:** for-author
-
-**What holds.**
-- These print `full`: a script renamed to `.md` or `.bats`; `.md` renamed to `.sh`; a deleted or renamed test; an executable or symlinked `.md`; a chmod; a type change; names with a tab, newline, quote or backslash; `.MD`; a submodule, also under `diff.ignoreSubmodules=all`; a run from a subdirectory with `diff.relative`; an empty diff.
-- Names with a space or an accent print `text-only`, as they should. Colour, rename, `noprefix`, `external` and `quotePath` settings change nothing.
-- A failing git prints nothing on stdout and exits non-zero.
-
-**What does not.**
-- **The test branch has no mode check.** `$1 !~ /D$/ && $2 ~ /(\.bats|…)$/ { next }` accepts a symlink named `test/l.bats` pointing at a script, and a submodule entry named `sub.bats`. Both printed `text-only`.
-- **"Test or fixture folder" is narrower in the command.** It is exactly `test`, `tests`, `__tests__`, `testdata` or `fixtures`; `spec/a.md` and `fixture/a.md` printed `text-only`.
-
-Condition 2's reading of the changed tests should catch the first two, so the effect is small. Precise version: name the folders, and say "a regular test file" with a mode check, or that test files' modes are not checked.
-
-**Evidence:** `bash S/scope.sh`, cwd a fresh repo under `S/`, exit 0, 2026-12-29 05:05:44 UTC, `S/scope.out`
-
----
-
-## Claim 13: "a `.md` file that a script reads for settings or rules (in claude-workflows, `docs/dev-cycle.md` and `docs/constraints.md`)"
-
-**Location:** `skills/code-review/SKILL.md:179-180`
-**Type:** Reference
-**Verdict:** Mostly accurate
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** Covers scripts that read tracked `.md` files here; does not enumerate every reader.
-**Legibility-target:** for-author
-
-Both named files are read that way (`scripts/build-loop.sh:1204`, `:1265`). The parenthesis reads as a full list, and it is not one. A brief's `Policy:` line is read as a setting too: `"${BRIEF[policy]-}" == "Policy: self-merge"` (`scripts/build-loop.sh:1338`). Every build loop edits its own brief's Status line, so read literally the general rule would exclude them all. Precise version: "here, only `docs/dev-cycle.md` and `docs/constraints.md`", or "such as", with the brief's Status line excepted.
-
-**Evidence:** `scripts/build-loop.sh:1204`, `scripts/build-loop.sh:1265`, `scripts/build-loop.sh:1338`, `scripts/lib/dev-cycle-read.sh:430`
-
----
-
-## Claim 14: "Stage 1 runs one fact-check agent, as its loop-pass paragraph describes"; "Stage 2 runs the security and API-consistency critics, both always"; performance listed as skipped; "`--include` still adds one"
-
-**Location:** `skills/code-review/SKILL.md:188-193`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers agreement across SKILL.md and the rubric format; does not establish what an agent does with it.
-**Legibility-target:** for-orchestrator-synthesis
-
-Stage 1 has the exception: "but one on a [text-only scope](#text-only-scope), which is k=1 too" (`:524`). Lines 20, 27, 265, 326 and 1423 agree. The rubric's skip section allows it: "or left out on a text-only scope" (`skills/code-review/references/rubric.md:176`).
-
-**Evidence:** `skills/code-review/SKILL.md:20`, `skills/code-review/SKILL.md:265`, `skills/code-review/SKILL.md:517-531`, `skills/code-review/references/rubric.md:173-183`
-
----
-
-## Claim 15: "An Incorrect about what an instruction has an agent do, or about a command it quotes, is about behavior: 🔴, not the 🟡 of a doc-only Incorrect"
-
-**Location:** `skills/code-review/SKILL.md:194-195`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** Covers agreement with the Unified Severity Mapping; does not judge the tier choice.
-**Legibility-target:** for-author
-
-The mapping's red cell is "Incorrect (high confidence), **behavioral**", and "Incorrect (medium confidence)" is 🟡 (`skills/code-review/references/rubric.md:396-397`). The sentence drops the confidence condition, so read alone it makes a medium-confidence Incorrect red. `rubric.md`, which the loop prompt names as the source for severity, does not mention this reading either. Precise version: "A high-confidence Incorrect about …".
-
-**Evidence:** `skills/code-review/references/rubric.md:396-397`, `skills/code-review/references/rubric.md:428-435`, `scripts/build-loop.sh:2485`
-
----
-
-## Claim 16: "`--loop-pass` skips the Fact-Check Gate's pause and does nothing else: the pass reviews the full branch, never short-circuits, and runs Stage 2.5. With or without the flag, a pass that finds a `Loop closed at` line starts a new loop, as Step 1 says"
-
-**Location:** `skills/code-review/SKILL.md:196-199`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers agreement with Step 1, Step 6, Stage 2.5 and the rubric format; Step 1 and the short-circuit section do not themselves name the exception.
-**Legibility-target:** for-orchestrator-synthesis
-
-Step 6 says "On a text-only scope it only skips that pause" (`:317`). Stage 2.5 says "On a `--loop-pass` (but not on a text-only scope), skip it too" (`:1119`). Step 1 states the closed-loop rule inside its loop-pass paragraph, and this line extends it to runs without the flag.
-
-**Evidence:** `skills/code-review/SKILL.md:132-151`, `skills/code-review/SKILL.md:311-317`, `skills/code-review/SKILL.md:751-847`, `skills/code-review/SKILL.md:1119`
-
----
-
-## Claim 17: "`--all-critics` turns this section off: the review is the full one, as if the scope were not text-only"
-
-**Location:** `skills/code-review/SKILL.md:200`, `:302-304`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the two statements of the flag; does not cover how many passes a loop makes with it.
-**Legibility-target:** for-orchestrator-synthesis
-
-Step 6 says "It also turns off the smaller review of a text-only scope".
-
-**Evidence:** `skills/code-review/SKILL.md:200`, `skills/code-review/SKILL.md:302-304`
-
----
-
-## Claim 18: Rubric: "(1 on a `--loop-pass` or a text-only scope, 3 on any other run)"; "two passes read `Fact-check runs: 1, 1`, and the `**Scope:**` line says `text-only at <sha>`"
-
-**Location:** `skills/code-review/references/rubric.md:35-37`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers agreement with SKILL.md and the line's grammar; the merge entry not showing "text-only" is known row A9.
-**Legibility-target:** for-orchestrator-synthesis
-
-SKILL.md says the same: "with the commit judged: `text-only at <sha>`" (`:203`). `1, 1` fits the grammar stated at `rubric.md:38-41`.
-
-**Evidence:** `skills/code-review/references/rubric.md:32-46`, `skills/code-review/SKILL.md:202-203`
-
----
-
-## Claim 19: pr-prep steps 3a and 3d and the quick reference: "fewer passes, none with `--loop-pass`, one fact-check run each"; "item 1 and the short-circuit paragraph below the list do not apply"
-
-**Location:** `workflows/pr-prep.md:159`, `workflows/pr-prep.md:235`, `guides/pr-prep-quick-ref.md:23`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers agreement with the workflow and that items 2 and 3 still apply.
-**Legibility-target:** for-orchestrator-synthesis
-
-Item 1 is "Diff only the fixes" with `--loop-pass --range`. The short-circuit paragraph is the only other text in step 3d that asks for the flag. Both are excepted.
-
-**Evidence:** `workflows/pr-prep.md:235-247`
-
----
-
-## Claim 20: The last-pass rules: "The last pass is the second. It is the third only when the second raised a Must Fix finding, left one open, or raised three or more …"; "A first or second pass is also the last when its fixes touch only the branch's own records … and it raised no Must Fix finding"
-
-**Location:** `workflows/review-fix-loop.md:82-83`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers a walk of clean, amber, red and carried-over cases through exits 1 to 3; the overlap below needs an unusual pass.
-**Legibility-target:** for-author
-
-**Cases that work.**
-- A clean pass 1 ends by exit 1.
-- Pass 2 with one or two ambers fixed ends by exit 3.
-- Pass 2 with a red gets a third pass, then exit 3 or the cap.
-
-**Where the two bullets disagree about a second pass.**
-- It raised no red, but an earlier Must Fix is still open, and its fixes touch only records. Line 82 says a third pass; line 83 says this was the last. No exit condition then holds, so the loop reaches the cap decision instead of a third pass.
-- It raised three or more ambers in the delivered text, all closed by author note or Won't-Fix, and its fixes touch only records. Again line 82 says a third pass and line 83 says last.
-
-Precise version: line 83 should add "left none open", and say which bullet wins over the count of three.
-
-**Evidence:** `workflows/review-fix-loop.md:63-75`, `workflows/review-fix-loop.md:82-83`
-
----
-
-## Claim 21: "Before the loop ends, run the scope command again on the tip. If the branch is no longer text-only … the pass just made was not the last: the next pass and the rest of the loop run under the full rules, with the same counter"; "The last pass is this loop's cap"
-
-**Location:** `workflows/review-fix-loop.md:84-86`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** Covers the flip after passes 1, 2 and 3, the cap decision and the send-back block; does not run a loop.
-**Legibility-target:** for-author
-
-**What holds.**
-- After pass 1 or 2 the sentence works: under the full rules, passes remain.
-- The cap decision and the send-back text both read correctly with the lower count. The send-back block needs a `Loop closed at` line (`REVIEWED=$(grep '^Loop closed at ' …)`, `:38`), so a loop that ended by exit 3 goes to the cap decision, as an ordinary loop at its cap does.
-
-**What does not.**
-- **After a third pass** there is no "next pass" with the same counter. Iteration 4 "cannot begin until an explicit `escalate | split | abandon` decision has been recorded" (`:26`). The text also calls that pass "not the last", though the full rules make the third pass the last. A reader could take exit 3 with an unread script, or start a fourth pass. Precise version: "after a third pass, the cap decision comes first".
-- **Only the path command is re-run.** A fix that breaks condition 2 (a loosened test, a changed `setup`, `docs/dev-cycle.md`) still prints `text-only`, so nothing here prompts re-reading it.
-
-**Evidence:** `workflows/review-fix-loop.md:26-47`, `workflows/review-fix-loop.md:61-75`, `workflows/review-fix-loop.md:84-86`, `workflows/review-fix-loop.md:106-126`
-
----
-
-## Claim 22: Test title: the command "prints text-only for .md files and tests alone, full for anything else, and nothing when git fails"
-
-**Location:** `test/skills/code-review-factcheck-replication.bats:239`, `:292`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers what the test would catch, by mutating a copy; the command itself does print nothing on stdout when git fails.
-**Legibility-target:** for-author
-
-The test goes red when any of these is taken out: `--no-relative`, the mode check, the deleted-test guard, the test-folder exclusion, the `.md` dot, or the need for one `.md` file.
-
-- **"Nothing when git fails" is not pinned.** With `&&` changed to `;`, a failing git prints `full`, and the test still passes. `run` merges stderr, so `$output` is "fatal: …" followed by `full`, and `"$output" != full` holds. The failure is in the safe direction.
-- **Three flags have no case:** removing `--no-renames`, `--ignore-submodules=none` or `core.quotePath=false` leaves the test green. For `--no-renames` the untested direction is `.md` renamed to `.sh`; the test renames `.sh` to `.md`, which prints `full` either way.
-
-Precise fix: use `run --separate-stderr` and assert empty output, and add a `.md` to `.sh` rename case.
-
-**Evidence:** `bats test/skills/code-review-factcheck-replication.bats`, cwd the worktree, exit 0, 21 of 21, 2026-12-29 05:05 UTC, `S/bats1.out`; the `;` mutant run in an exported copy, exit 0, about 05:07 UTC (`bats` output in this run's transcript only); its cause in `S/failprobe.sh` and `S/blk2.sh`
-
----
-
-## Claim 23: Second new test's title: "one fact-check run, security and API consistency always, no performance critic, and the loop's pass count in the workflow"
-
-**Location:** `test/skills/code-review-factcheck-replication.bats` (the test after `:293`)
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the clauses the title names, as phrase pins; does not cover the clauses listed below, which have no pin.
-**Legibility-target:** for-orchestrator-synthesis
-
-Red under mutation: the k=1 header, "both always", the count of three, and "The last pass is this loop's cap". The performance pin starts at "with the reason", so rewording "is listed under" to "runs, not listed under" stays green.
-
-Also green when removed or reworded: the settings-file and command-block clauses of condition 2, `--include`, pr-prep step 3a's exception, all of `rubric.md`'s text-only wording, Step 6's "only skips that pause", Stage 2.5's exception, and the pointer at `workflows/review-fix-loop.md:73`.
-
-**Evidence:** `bats -f 'text-only scope' …` on mutated copies, exit codes as stated, 2026-12-29 05:06 to 05:07 UTC; the per-mutant list is in this run's transcript, and `S/m.out` holds only the last one
+**Evidence:** `scripts/build-loop.sh:2483-2485`, `bats2.out`, `mut.out`
 
 ---
 
@@ -438,20 +452,19 @@ None.
 None.
 
 ### Mostly Accurate
-- **Claim 4** (`docs/decisions/log.md:123`, `workflows/review-fix-loop.md:88`, research doc `:12`): one of the "five text-only branches" changed `docs/dev-cycle.md`, which condition 2 sends to the full review. It holds 15 of the 36 faults, one of the two reds, and all the evidence for the count trigger. Say so; on the other four, about 19 of 21 faults are kept for 46%.
-- **Claim 12** (`skills/code-review/SKILL.md:166`): a symlink or submodule named like a test passes as `text-only`, and "test or fixture folder" is five exact names.
-- **Claim 13** (`skills/code-review/SKILL.md:179`): the two named files are not the only `.md` files scripts read for settings; briefs are too.
-- **Claim 15** (`skills/code-review/SKILL.md:194`): add "high-confidence"; the mapping makes a medium-confidence Incorrect 🟡.
-- **Claim 20** (`workflows/review-fix-loop.md:82-83`): the two last-pass bullets conflict when an earlier red is still open, or when three ambers are closed without a text fix.
-- **Claim 21** (`workflows/review-fix-loop.md:84`): after a third pass there is no "next pass" without the cap decision, and condition 2 is not re-checked.
-- **Claim 22** (`test/skills/code-review-factcheck-replication.bats:292`): the "nothing when git fails" check also passes when the command prints `full`; `--no-renames` has no case that needs it.
+- **Claim 4b** (`docs/working/research-2026-12-28-text-only-review.md:63`): add `feat/merge-entry-open-points` to the arguable branches. Its test also runs `--check-answer` on specimen entries, and it holds the only red among the four.
+- **Claim 6** (`docs/working/research-2026-12-28-text-only-review.md:110`): "reading the changed tests" should be "reading the diff".
+- **Claim 13** (`skills/dev-cycle/SKILL.md:1035`): "and nothing else" now has an exception; add "but the text-only note below".
 
 ### Unverifiable
-- **Claim 8** (research doc `:61`): needs the saved output of the five `lite-review.py` calls.
+None.
 
 ## Goal-Alignment Note
 - Success criterion (restated verbatim): a report structured per the code-fact-check skill, returned in full in your final message.
-- Answered: yes — all six briefed areas checked; the command, both changed test files and the mutations were executed.
-- Out of scope: `docs/reviews/` content, token costs beyond arithmetic (checked in pass 1), and known deferred row A9.
-- Escalate: Claim 4 first, because the owner-facing record rests on it; then Claims 20 and 21, because an agent following those lines can reach two different outcomes.
-- Decisions I made: rated Claims 20 and 21 Mostly accurate, not Incorrect, because the common cases work and the failing ones mostly end at the cap decision; left captured output in the scratch directory, and some short outputs only in the transcript.
+- Answered: yes. All seven listed areas and the three submitted claims have verdicts. No instruction an agent follows was found wrong.
+- Out of scope: recounting the 36 rows, their passes and the cost table (verified by passes 1 and 2); awk versions other than mawk; a real build-loop dispatch.
+- Escalate:
+  - **Fixes:** all three Mostly accurate items are one-clause wording fixes that no later pass will read, so keep them that small.
+  - **Test gaps:** Claim 14's survivors. The cheapest to close is a `full|a.md tests/b.md` case.
+  - **Wider effect:** the new 🔴 sentence in `rubric.md` applies to every review, not only text-only ones, and row 100 does not say so.
+- Decisions I made: I read "a command it quotes" in condition 2 as one the changed text quotes, which is what makes Claim 4b's second branch arguable.

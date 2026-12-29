@@ -434,9 +434,9 @@ api-consistency `Breaking` / the [Soundness-Contradiction Channel](#soundness-co
 When the code is correct and the claim's only consequence is that a *reader is
 misinformed* (e.g. a wrong runtime name in a comment, a stale "same pattern as X"
 pointer), map it to 🟡, not 🔴: a stale *comment* no longer carries a code
-defect's merge-blocking authority. An instruction that an agent follows (a skill, a workflow, a
-prompt) is behavior, not a doc: a high-confidence Incorrect about what it has the agent do, or
-about a command it quotes, is 🔴. **Immutable-history exception:** a fact-check Incorrect
+defect's merge-blocking authority. On a text-only scope, and only there, an instruction
+that an agent follows (a skill, a workflow, a prompt) is behavior, not a doc: a high-confidence
+Incorrect about what it has the agent do, or about a command it quotes, is 🔴. **Immutable-history exception:** a fact-check Incorrect
 about a claim in an *already-merged commit message* (or any artifact no new commit can
 edit) is not a tier at all — the orchestrator appends an `Accepted-immutable` row to
 `docs/reviews/override-log.md` (the one kind of row it may write mid-run; format and

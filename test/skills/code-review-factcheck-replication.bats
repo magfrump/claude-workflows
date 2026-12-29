@@ -253,6 +253,8 @@ text_only_block() {
     'full|a.md hooks/wiring.json' \
     'full|a.md test/lib/helper.bash' \
     'full|a.md test/fixtures/case.md' \
+    'full|a.md tests/b.md' \
+    'full|a.md testdata/b.md' \
     'full|a.md requirements.txt' \
     'full|a.md amd' \
     'full|a.md deploy_test.sh' \
@@ -308,7 +310,7 @@ text_only_block() {
 }
 
 @test "text-only scope: one fact-check run, security and API consistency always, no performance critic, and the loop's pass count in the workflow (decision log 100)" {
-  local s w p
+  local s w p f
   s="$(echo "$SKILL_CONTENT" | awk '/^#### Text-only scope$/ { on = 1; next } on && /^#### / { exit } on' | tr '\n' ' ' | tr -s ' ')"
   for p in 'a doubt about either means the full review' \
     'judge the whole branch, as above, even when a pass would review less' \
@@ -320,7 +322,7 @@ text_only_block() {
     'frontmatter that grants tools or runs hooks' \
     'a changed command block that decides a gate or a merge and that no test runs' \
     'a test loosened while the text it pinned stays; a changed test helper or `setup`' \
-    'A wrong instruction or quoted command is about behavior, not doc-only' \
+    'How a wrong instruction is rated is in' \
     'reviews the full branch, never short-circuits, and runs Stage 2.5' \
     'a pass that finds a `Loop closed at` line starts a new loop' \
     '`text-only at <sha>`' \
@@ -334,18 +336,27 @@ text_only_block() {
   for p in '(../skills/code-review/SKILL.md#text-only-scope)' \
     'run it without `--loop-pass`, and with `--no-gate`' \
     'It makes one fact-check run.' \
-    'The last pass is the second. It is the third only when the second raised a Must Fix finding, left one open, or raised three or more Must Fix and Must Address findings in the text the branch delivers.' \
+    'The last pass is the second. It is the third only when the second raised a Must Fix finding, left one open (one the owner waived does not count as either), or raised three or more Must Fix and Must Address findings in the text the branch delivers.' \
     'The first pass is the last when it raised no Must Fix finding and its fixes, if any, touch only' \
     'with the last fix committed, judge both conditions of the text-only scope again on the tip' \
+    'If one does not, take `text-only at` off that line' \
     'After a third pass that takes a cap decision first.' \
     'The cap is two passes, or three once a third is due.' \
     'under the full rules, with the same counter'; do
     echo "$w" | grep -qF -- "$p" || fail "review-fix-loop.md's Text-only branches lacks: $p"
   done
   p="$(tr '\n' ' ' < "$REPO_ROOT/skills/code-review/references/rubric.md" | tr -s ' ')"
+  [[ "$p" == *'On a text-only scope, and only there, an instruction that an agent follows'* ]] \
+    || fail "rubric.md rates instructions as behavior in every review: the first-red short-circuit would skip critics"
   [[ "$p" == *'a high-confidence Incorrect about what it has the agent do, or about a command it quotes, is 🔴'* ]] \
     || fail "rubric.md does not rate a wrong instruction as behavior"
   [[ "$p" == *'**Scope:** [branch/range][, text-only at <sha>] |'* ]] || fail "the rubric template does not show text-only"
+  p="$(echo "$SKILL_CONTENT" | tr '\n' ' ' | tr -s ' ')"
+  for f in 'On a `--loop-pass` (but not on a [text-only scope](#text-only-scope)), skip it too' \
+    'was passed, and never on a [text-only scope](#text-only-scope)'; do
+    [[ "$p" == *"$f"* ]] || fail "SKILL.md lacks the text-only exception: $f"
+  done
+  grep -qF 'says `text-only at`' "$REPO_ROOT/skills/dev-cycle/SKILL.md" || fail "the merge entry does not say text-only"
   grep -qF 'item 1 and the short-circuit paragraph below the list do not apply' "$REPO_ROOT/workflows/pr-prep.md" \
     || fail "pr-prep step 3d sends a text-only branch's passes to --loop-pass"
   for p in workflows/pr-prep.md guides/pr-prep-quick-ref.md; do
