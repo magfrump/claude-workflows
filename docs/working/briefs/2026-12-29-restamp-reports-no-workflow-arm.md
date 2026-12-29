@@ -38,7 +38,7 @@ Paths: test/skills/ai-personas-critique/output/ test/skills/api-consistency-revi
 
 ## While you work
 
-Do not name a skill or instruction file, or a path below a `.claude` folder, in a Bash command that also writes. Write scripts, test inputs and commit messages with the Write tool. Give each reviewer you start the same advice. Run at most two reviewers at a time. Stop a process only by its PID, never by name.
+Do not name a skill or instruction file, or a path below a `.claude` folder, in a Bash command that also writes. Write scripts, test inputs and commit messages with the Write tool. Give each reviewer you start the same advice. Run at most two reviewers at a time. Stop a process only by its PID, never by name. Run test sets that do not depend on each other at the same time in one call, at most 10 test files at once in all, and skip none of them.
 
 If what you find shows that this brief rests on something false, or looks wrong, say so in your report or stop and say why.
 
@@ -48,3 +48,5 @@ If what you find shows that this brief rests on something false, or looks wrong,
 - The stamps under `test/skills/divergent-design/output/`.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`.
 - Fetching or searching the web, by you or any agent you start.
+
+Applied: Q-555=go
