@@ -83,3 +83,19 @@ All findings' evidence resolved.
 | 1 | `skills/dev-cycle/SKILL.md` step 7, approve bullet | security 1, 2, 4; api 1 | distinct defects: each states its own mechanism and fix |
 | 2 | `skills/dev-cycle/SKILL.md` step 9 batch rule and Final message | fact-check 20; security 5; api 2 | distinct defects: the same finding, stated whole by each |
 | 3 | `skills/dev-cycle/SKILL.md` step 7, approve bullet (pass 2) | R1; A12; C8 | distinct defects: each states its own mechanism and fix |
+
+## Follow-up pass: the hold and the second ask
+
+Commit reviewed: 5ab545de, range `c4baf0bd..5ab545de`, k=1, after the owner's answers of 2026-12-28. Reports: the three `*-followup-*` files of this key. Result: 0 Incorrect, 0 Breaking. All fixes are in the commit after it, which only its fix-drift check and the tests cover.
+
+| # | Finding | Source | Severity | Status |
+|---|---|---|---|---|
+| F1 | A hold kept only as the brief's item could be undone by an answers-file [1], left entries open (watch Q-498) and broke the general answer rule | security 1, api 2, 4 | Medium | Fixed: a hold is written and closed like any answer |
+| F2 | A go did not replace a hold item | api 1 | Inconsistent | Fixed: one item at a time |
+| F3 | Work that turned out a substantial surprise could still merge itself | security 2, api 5 | Medium | Fixed: it gets a merge entry |
+| F4 | Later text withholding a second go was not read | security 3 | Medium | Fixed |
+| F5 | Several rules named only `approve-STEM` | security 4, api 3 | Medium | Fixed: one sentence in step 8 covers `reapprove-` |
+| F6 | A [2] or [3] on the brief's older entry was ignored | security 5 | Medium | Fixed: taken as given on the newest |
+| F7 | "Nothing ranked above them is waiting" could not be read from the files | api 6 | Informational | Fixed |
+| F8 | A file [3] must change before a later [1] counts; the settings doc omitted held briefs | fact-check 13, 3 | Mostly accurate | Fixed |
+| F9 | "Fast, as its siblings are": one of six is slow | fact-check 23 | Mostly accurate | Won't-Fix: a commit message |
