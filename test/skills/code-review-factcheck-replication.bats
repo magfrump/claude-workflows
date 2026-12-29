@@ -339,7 +339,7 @@ text_only_block() {
     'The last pass is the second. It is the third only when the second raised a Must Fix finding, left one open (one the owner waived does not count as either), or raised three or more Must Fix and Must Address findings in the text the branch delivers.' \
     'The first pass is the last when it raised no Must Fix finding and its fixes, if any, touch only' \
     'with the last fix committed, judge both conditions of the text-only scope again on the tip' \
-    'If one does not, take `text-only at` off that line' \
+    'take `text-only at` off that line, remove any `Loop closed at` line this pass wrote, and go on' \
     'After a third pass that takes a cap decision first.' \
     'The cap is two passes, or three once a third is due.' \
     'under the full rules, with the same counter'; do

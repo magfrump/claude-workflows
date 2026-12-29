@@ -1667,7 +1667,7 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
         grep -qF -- "$f" "$REPO_ROOT/scripts/build-loop.sh" || { echo "build-loop.sh no longer prints: $f"; return 1; }; done
     # Item 2: one required line, built from the gate's rubric lines alone, in a merge entry and under a merged line.
     for f in "**How it was reviewed.** Every merge entry, and the record under every ${q}merged$q line, has one line ${q}**How it was reviewed:** WHAT$q" \
-        "WHAT being the gate's ${q}rubric$q lines in plain words and nothing else, a clause for each line it printed" \
+        "WHAT being the gate's ${q}rubric$q lines in plain words and nothing else but the text-only note below, a clause for each line it printed" \
         "A ${q}clean$q line: the committed rubric, by its path and its red and amber counts, none open." \
         "An ${q}open$q or ${q}stale$q line: the rubric by its path, with the row that is open and its status, or the count of fix commits that follow it." \
         "An ${q}unread$q line: \"the gate could not check PATH: REASON\", the REASON the line's own words after the PATH, a ${q}line N$q among them (with no PATH, \"the gate could not check the rubrics: REASON\"); one naming a failed read (above) adds \"this time\", the environment's." \
