@@ -1,2 +1,3 @@
-This week: one unit only, brief approval (Q-493 [1]): rebuild commit 6d147331 on proposal/dev-cycle-attention-for-tokens on current main. Don't take other Now or Next items and don't brainstorm. When it's ready for my review, stop.
+This week: start with one unit only, brief approval (Q-493 [1]): rebuild commit 6d147331 on proposal/dev-cycle-attention-for-tokens on current main. Don't take other Now or Next items and don't brainstorm. When it's ready for my review, stop.
 
+Other builds wait on explicit approval while we adjust to and measure the new setup.
