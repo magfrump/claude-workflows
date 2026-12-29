@@ -884,8 +884,8 @@ for TIP, `auto@TIP12=redispatch` (TIP12 matched as a prefix of the full TIP) or
 and step 10 takes it; this one rule is also the once-per-tip check.
 
 **Spend.** For each build loop whose task notification this session read since the last
-iteration, the `7.` line adds `STEM spent: TOKENS tokens, TOOLS tools, MINUTES min`, from the
-notification's usage figures (one it lacks reads `?`), and ends with `Spent today: N tokens`,
+iteration, the `7.` line adds `STEM spent: TOKENS tokens, TOOLS tools, MINUTES min, SIZE`, from the
+notification's usage figures (one it lacks reads `?`; SIZE from its go question, step 8), and ends with `Spent today: N tokens`,
 the sum over the `7.` lines in this record, `N+?` when one reads `?`. The figure is the size
 of the loop's final context, not every token it processed (one agent on 2026-12-28: 221,912
 reported, about 2.2 million processed, cache reads included), and may leave out the agents the
@@ -1291,7 +1291,12 @@ with DISPATCHED 0 and no such entry (written or started by hand, say) gets one h
 full the queue. Its question is whether to start the build loop, saying in plain words what the
 loop would change and for whom; its `**If you say no:**` line says that nothing starts: a
 [2] or a [3] frees the brief's slot, and no answer keeps it, so with every slot kept that way no other
-work is offered; `**Read:**` names
+work is offered; a line `**Size:** small, medium or large: WHY` says how big the
+loop is likely to be (small: one area and one review pass; medium: a few files with tests, or two
+passes; large: gate code, several areas, or all three passes), then the logged tokens of up to
+three finished loops of that size (step 7's `spent:` lines), or that none is logged yet, never a
+guessed number;
+`**Read:**` names
 the brief's path and `**Blocks:**` its roadmap item; its options are **[1] go** (step 10 starts
 the loop), **[2] drop** (step 7 closes the brief) and **[3] hold** (worth doing, but not while
 tokens are short: the next work is offered instead, and a later [1] starts it; if the [3] is in an answers file, that line must change too). The final message
@@ -1300,7 +1305,7 @@ way, as one that needs only a [2] to clear it).
 
 One go covers the brief end to end: every run up to the cap (a send-back, an answered block, a
 wrong brief rewritten in place), unless what was learned is a substantial surprise: it changes what the owner would get or for whom, reaches a part of the system the
-brief did not name, or makes the work clearly larger than the question said. Then a brief that
+brief did not name, or makes the work clearly larger than its `**Size:**` line said. Then a brief that
 would run again gets a new entry, slug `reapprove-N-STEM` (N the brief's DISPATCHED), with the same
 options, its question opening with what changed and why; no further run starts before its own go,
 and every rule here for an `approve-STEM` entry holds for it too. A blocked or stopped loop's own
