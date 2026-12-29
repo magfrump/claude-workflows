@@ -655,3 +655,4 @@ The day's second. Trigger: Now holds no item ready for a brief and has changed s
 - Let the health check pick its job count from free memory as well as cores (signal: 2026-12-26 a run was stopped for low memory, so the next ones were set to 4 jobs by hand, and on 2026-12-29 that was needlessly slow on an idle machine)
 - A build loop has its last fixes read before it marks its branch ready (signal: 8 of the first 10 "Open points" lines say that no review pass read the last fix, watch Q-519)
 - The script behind watch Q-530 says how many summaries it saw when it cannot tell (signal: its first reading on 2026-12-29 gave a reason but no count)
+- Print the "shared harness changed since generation" warning once per run, with the number of old stamps and their hashes, in place of once per test (signal: the third clean-up of these warnings in six weeks, 643 lines this time; `docs/working/research-2026-12-29-restamp-reports-no-workflow-arm.md`, "For the dev cycle")

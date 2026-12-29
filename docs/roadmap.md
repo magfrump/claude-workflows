@@ -39,14 +39,6 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   what remains here is the first live `--probe` run.
   2026-11-18: the run-or-refuse question now waits on watch Q-301 (`docs/working/watching.md`), not Q-278.
   2026-12-14: Q-267's sandbox was rolled back (7caea26d, decision-log row 88), so the live `--probe` run waits on watches Q-301 and Q-161 (bwrap's return). Held.
-- **Agent: a launcher test fails now and then because of how it searches output** (filed
-  2026-12-29, step 10). Motive: "compute_manifest covers the config files and the egress
-  profiles" (`test/cc-isolated-functions.bats:156`) failed the health check at d26de44a with
-  status 141 and passed 5 of 5 alone. It runs `echo "$output" | grep -q` with `pipefail` on, so
-  `echo` can die once `grep` has its match and the match reads as a failure: failure pattern
-  FP-175 (`docs/failure-patterns.md`). A red fast set also keeps the slow set from running.
-  First step: use a here-string (`grep -q ... <<< "$output"`) in that test, and look for the same
-  form in each test file that turns `pipefail` on or loads a script that does.
 - **Agent: the spend figures mean one thing, per run or per build** (filed 2026-12-29, step 7).
   Motive: the cycle logs what one run used, while the size line of a go question reads that as a
   whole build, and a build that ended after its session closed is not counted (findings F4, F7, F8
@@ -80,7 +72,17 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   warning on every run hides a real one. 174 stored reports of 22 skills print it since d579db1d
   (2026-12-23), whose no-workflow arm changed `test/skills/generate-reports.bash`. The build
   checks that the change leaves the ordinary arm as it was, then stamps the reports again
-  without generating them, as fb75ff9e did. The owner gave the go in session on 2026-12-29 (Q-555 [1]).
+  without generating them, as fb75ff9e did. The owner gave the go in session on 2026-12-29 (Q-555 [1]). Merged at 1bbcbbea; the next cycle closes it.
+
+- **Agent: a launcher test fails now and then because of how it searches output** (filed
+  2026-12-29, step 10; briefed iteration 2026-12-29-2227):
+  `docs/working/briefs/2026-12-29-no-early-exit-pipes-in-tests.md`, self-merge. Motive:
+  "compute_manifest covers the config files and the egress profiles"
+  (`test/cc-isolated-functions.bats:156`) failed the health check at d26de44a with status 141 and
+  passed 5 of 5 alone: `echo "$output" | grep -q` with `pipefail` on (failure pattern FP-175,
+  `docs/failure-patterns.md`). A red fast set also keeps the slow set from running. The build
+  fixes it and every other test that searches that way with `pipefail` on. Waits for the
+  owner's go, Q-556.
 
 ## Next
 
