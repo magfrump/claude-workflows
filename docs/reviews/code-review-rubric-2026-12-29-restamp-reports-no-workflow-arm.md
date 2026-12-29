@@ -38,9 +38,9 @@ Advisory findings. Not required to pass review. C1 to C3 are Mostly accurate ver
 
 | # | Finding | Source | Severity | Legibility-target | Considered overrides | Status |
 |---|---|---|---|---|---|---|
-| C1 | "Third re-stamp of these stamps" was too broad: 81 of the 174 were re-stamped once before, the other 93 never (research doc, Project state) | Fact-check (3 of 3) | Mostly accurate | for-author | — | Fixed in the commit that adds this rubric |
-| C2 | The doc said both earlier units kept their plan as a section; only the 2026-11-25 one did (research doc, Design choices) | Fact-check (1 of 3) | Mostly accurate | for-author | — | Fixed in the commit that adds this rubric |
-| C3 | The doc said a landing check on distinct harness lines "would now have to leave out" the no-workflow stamps; the idea as logged compares with main's number, so it works with them (research doc, For the dev cycle) | Fact-check (2 of 3; the third Verified it) | Mostly accurate | for-author | — | Fixed in the commit that adds this rubric |
+| C1 | "Third re-stamp of these stamps" was too broad: 81 of the 174 were re-stamped once before, the other 93 never (research doc, Project state) | Fact-check (3 of 3) | Mostly accurate | for-author | — | Fixed in 24e1c6cc |
+| C2 | The doc said both earlier units kept their plan as a section; only the 2026-11-25 one did (research doc, Design choices) | Fact-check (1 of 3) | Mostly accurate | for-author | — | Fixed in 24e1c6cc |
+| C3 | The doc said a landing check on distinct harness lines "would now have to leave out" the no-workflow stamps; the idea as logged compares with main's number, so it works with them (research doc, For the dev cycle) | Fact-check (2 of 3; the third Verified it) | Mostly accurate | for-author | — | Fixed in 24e1c6cc, reworded after the drift check in the commit that closes the brief |
 | C4 | No reviewer could confirm the health check's exit codes and its 3078 `ok`: the review brief barred running it. All three got 643 warnings before and 0 after by running the report suites at both commits | Fact-check (3 of 3) | Unverifiable | for-orchestrator-synthesis | — | Acknowledged: the author ran the health check at b6ca485b and at 72047e93 (research doc, Tests). Reopen if the health check on the merge prints a "changed since generation" line |
 
 ---
