@@ -26,13 +26,14 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
-| [Q-553](#q-553--approve-2026-12-29-post-hoc-review-four-merges) | you: judgment | Start a build that reviews the parts of your last four hand-made merges that no reviewer has read, and writ... | 2026-12-29 |
+| [Q-553](#q-553--approve-2026-12-29-post-hoc-review-four-merges) | you: judgment | Q-553: [1] | 2026-12-29 |
 <!-- index:end -->
 
 ## Open
 
 ### Q-553 · approve-2026-12-29-post-hoc-review-four-merges
-**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** ANSWERED
+Q-553: [1]
 
 Start a build that reviews the parts of your last four hand-made merges that no reviewer has read, and writes a report?
 

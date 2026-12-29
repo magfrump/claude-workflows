@@ -46,6 +46,14 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   24. First step: check that the change leaves the ordinary arm's output as it was, then stamp
   the reports again without regenerating them, as fb75ff9e did
   (`docs/working/research-2026-11-25-restamp-test-strategy-reports.md`).
+- **Agent: a launcher test fails now and then because of how it searches output** (filed
+  2026-12-29, step 10). Motive: "compute_manifest covers the config files and the egress
+  profiles" (`test/cc-isolated-functions.bats:156`) failed the health check at d26de44a with
+  status 141 and passed 5 of 5 alone. It runs `echo "$output" | grep -q` with `pipefail` on, so
+  `echo` can die once `grep` has its match and the match reads as a failure: failure pattern
+  FP-175 (`docs/failure-patterns.md`). A red fast set also keeps the slow set from running.
+  First step: use a here-string (`grep -q ... <<< "$output"`) in that test, and look for the same
+  form in each test file that turns `pipefail` on or loads a script that does.
 
 ## In flight
 
@@ -54,8 +62,8 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   report only. Motive: ecd983c85a9f (the owner's go before each build), 998be9ed97d2 (the size
   line in the go question), 0995b24a78d2 (the count of what a build really used) and e14b31f89d6d
   (the smaller review for text-only changes) reached main outside the build loop, each on the
-  owner's yes in session, and some of their commits were read by no review pass. Waits for the
-  owner's go, Q-553.
+  owner's yes in session, and some of their commits were read by no review pass. The owner
+  gave the go in session on 2026-12-29 (Q-553 [1]).
 
 ## Next
 
