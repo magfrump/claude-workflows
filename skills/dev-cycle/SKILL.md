@@ -886,8 +886,10 @@ and step 10 takes it; this one rule is also the once-per-tip check.
 **Spend.** For each build loop whose task notification this session read since the last
 iteration, the `7.` line adds `STEM spent: TOKENS tokens, TOOLS tools, MINUTES min`, from the
 notification's usage figures (one it lacks reads `?`), and ends with `Spent today: N tokens`,
-the sum over the `7.` lines in this record, `N+?` when one reads `?`. The figure is the loop's
-own: it may leave out the agents the loop started. The final message repeats the total.
+the sum over the `7.` lines in this record, `N+?` when one reads `?`. The figure is the size
+of the loop's final context, not every token it processed (one agent on 2026-12-28: 221,912
+reported, about 2.2 million processed, cache reads included), and may leave out the agents the
+loop started: it compares loops and is not a bill. The final message repeats the total, saying so.
 
 **Auto send-back** (no owner entry). A ready branch refused below for a conflict with the
 default branch (`conflicts with the default branch`), or for failure-pattern gaps (its
@@ -1170,17 +1172,22 @@ after B) is a `skip` naming it for each open entry opened on or before the file'
 - A stopped entry: `keep` re-dispatches (a `capped-` one's changes nothing); `drop` closes
   the brief as step 6's check does (for a wrong brief's entry, `capped-` too, work still worth
   doing becomes a roadmap item, as when step 7 drops one); anything else goes to the record and the final message.
-- An `approve-STEM` entry (step 8), read every iteration until the brief's first run starts, its
-  ID on `Applied:` or not: `keep` is the go, item `Q-NNN=go`. Read the whole answer first: text
-  after the option, and in an answers file the lines under it before the next `Q-` line, are a
-  note that changes the brief, so edit the brief to it in WT, within step 8's rules. A go given in
-  session is applied as its answer is written, note and item together, so step 9 lands them and
-  step 10 can start the brief in the same iteration. `drop` closes the brief as step 6's check
-  does, replacing a `go` item. Any other answer, or a note you cannot apply, starts nothing and
-  gets no `Applied:` item: the entry stays as it is (one given in session is not written), and the
-  final message asks for a plain [1] or [2]. Given in session, that replaces any answer line the
-  entry holds; an answers file's line that reads another option still makes `--check-answer` skip,
-  so name its PATH:LINE and ask the owner to change that line too.
+- An `approve-STEM` entry (step 8), read every iteration until its brief closes, its ID on
+  `Applied:` or not: `keep` is the go, item `Q-NNN=go`. Read the whole answer first: text after
+  the option, and in an answers file the lines under it before the next `Q-` line, are a note that
+  changes the brief, so edit the brief to it in WT, within step 8's rules. Until the first run
+  starts, read an answers file's own lines for the ID each time too, since `--check-answer` prints
+  a bare `keep` whatever they add: apply a note the brief does not hold yet, and take the `go` item
+  off for text that withholds the go. A go given in session is applied as its answer is written,
+  note and item together, so step 9 lands them and step 10 can start the brief in the same
+  iteration. `drop` closes the brief as step 6's check does, replacing a `go` item, even after a
+  run started: stop the loop's task, if this session runs it, as soon as you read the [2]; no
+  later run starts and its branch does not merge. Any other answer, or a note you cannot apply,
+  starts nothing and gets no `Applied:` item: the entry stays as it is (one given in session is
+  not written), and the final message asks for a plain [1] or [2]. Given in session, that replaces
+  any answer line the entry holds; an answers file's line that reads another option still makes
+  `--check-answer` skip, so name its PATH:LINE and ask the owner for the same option in both
+  places, in session and on that line.
 - A merge entry: `keep` runs `--merge BRIEF --expect TIP --approved Q-NNN`, TIP the full
   one the entry names, never the branch's live tip. MAIN_WT's state, no identity or a
   moved main is retried next iteration and named in the final message, the ID left off
@@ -1275,11 +1282,13 @@ each brief gets one `you: judgment` entry, slug `approve-STEM`, in the iteration
 unless WT's questions files hold one with that slug, open or answered. A brief already in the queue
 with DISPATCHED 0 and no such entry (written or started by hand, say) gets one here too, however
 full the queue. Its question is whether to start the build loop, saying in plain words what the
-loop would change and for whom; its `**If you say no:**` line says that nothing starts and the
-brief keeps its slot, so with every slot held that way no other work is offered; `**Read:**` names
+loop would change and for whom; its `**If you say no:**` line says that nothing starts: a
+[2] frees the brief's slot, and no answer keeps it held, so with every slot held that way no other
+work is offered; `**Read:**` names
 the brief's path and `**Blocks:**` its roadmap item; its options are **[1] go** (step 10 starts
 the loop) and **[2] drop** (step 7 closes the brief). It offers no hold: an unanswered entry is
-the hold, and the final message lists it until it is answered. One go covers every run of the
+the hold, and the final message lists it until it is answered (once its brief has closed another
+way, as one that needs only a [2] to clear it). One go covers every run of the
 brief up to the cap (a send-back, an answered block, a wrong brief rewritten in place).
 
 **Riders.** As it writes a brief, the cycle reads the roadmap's Ideas for the brief's
@@ -1663,7 +1672,7 @@ Then remove WT (step 0.3's two calls: `cd WTB`, then the removal).
 
 **Final message**, then wait. Gloss every reference in it, and end it with the links worth opening, ahead of any closing instruction below (both: the Rules' "Attention is the budget"). It may list an owner call only beside the questions-file entry that asks it (step 8), never as the call's only record. `⚠ SECURITY` is reserved: it opens the message, saying what happened and not who did it, and goes out as a push notification when the session has a tool for one, for only three things: a `--state` refusal (step 0.1's, or a `refuse state` line from any other mode), a High finding from a security review that still holds after its fix round, or a Q-103 residual (a known risk the owner accepted) becoming live. A refusal that repeats fires once. It is never used for anything else, "this touches security code" included. Below it, list migrations first (step 1b: what ran, then what is pending), then the new `you: judgment` entries by ID, name and a plain line on what each asks (merge
 entries marked, with their open points and anything not checked, if any; several open ones also as one block, offered as `Q-235..237: [1]` or `all but
-Q-236: [1]`, a range only when it spans no other open entry, the entries staying separate because the gate finds each by its heading), each default the Rules' "One decision per entry" took and each owner answer it applied, by where it is written, with the words "one line from you, in session, overrules any of them", each answer still `open`, skipped or `unrecognized` (with its brief; an
+Q-236: [1]`, a range only when it spans no entry outside the block, the entries staying separate because the gate finds each by its heading), each default the Rules' "One decision per entry" took and each owner answer it applied, by where it is written, with the words "one line from you, in session, overrules any of them", each answer still `open`, skipped or `unrecognized` (with its brief; an
 answer written only in a working tree is not applied: "tell me, or commit it yourself",
 never an offer to commit it, D8), each entry step 7 closed from an answers file whose file line has text after the option, or lines under it before the next `Q-` line (an owner note), with PATH:LINE and the note quoted, so it is not archived unseen, the `answers` and `other` commits and any `refuse main-log:` report step 0.2 and step 7
 read, the `--answered`
