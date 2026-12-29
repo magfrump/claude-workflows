@@ -1032,7 +1032,7 @@ new tip still gets its own merge entry.
 
 **How it was reviewed.** Every merge entry, and the record under every `merged` line, has
 one line `**How it was reviewed:** WHAT`, WHAT being the gate's `rubric` lines in plain
-words and nothing else, a clause for each line it printed. A `clean` line: the committed
+words and nothing else but the text-only note below, a clause for each line it printed. A `clean` line: the committed
 rubric, by its path and its red and amber counts, none open. An `open` or `stale` line:
 the rubric by its path, with the row that is open and its status, or the count of fix
 commits that follow it. An `unread` line: "the gate could not check PATH: REASON", the
@@ -1040,7 +1040,9 @@ REASON the line's own words after the PATH, a `line N` among them (with no PATH,
 gate could not check the rubrics: REASON"); one naming a failed
 read (above) adds "this time", the environment's. A `fact-check-runs` line: "fact-check
 runs per pass in PATH: WORDS", WORDS the line's own words after the PATH (the count, which
-says it is the loop's own and not checked, or why the gate has none). A `superseded` line: nothing. The `none` that counts paths
+says it is the loop's own and not checked, or why the gate has none), then ", a text-only
+review" when that rubric's `**Scope:**` line says `text-only at` (read that
+from the rubric itself, at the branch's tip, `TIP:PATH`; the gate prints no such line). A `superseded` line: nothing. The `none` that counts paths
 outside `docs/`: "no review record is committed that the gate could read, for a change to
 N paths outside `docs/`", whatever the loop's marker or research doc says of its own
 review; `unread` lines alone (with or without `superseded` ones), none of them naming a

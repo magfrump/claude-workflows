@@ -82,7 +82,8 @@ toward convergence.
 ## ⏭️ Skipped Core Critics
 
 Core critics downgraded by the Stage 1.5 critic gate (diff-shape skip and/or absence of
-corroborating fact-check evidence). This section makes coverage limits auditable across runs.
+corroborating fact-check evidence) or left out on a text-only scope. This section makes coverage
+limits auditable across runs.
 
 | Critic | Reason | Signal |
 |---|---|---|

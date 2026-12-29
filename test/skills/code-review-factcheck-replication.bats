@@ -16,6 +16,8 @@
 #
 # Usage: bats test/skills/code-review-factcheck-replication.bats
 
+load ../hooks/hermetic-git
+
 setup() {
   REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
   SKILL="$REPO_ROOT/skills/code-review/SKILL.md"
@@ -226,4 +228,138 @@ stage1_flat() {
     || fail "unrouted escalations do not land as tagged Must Address rows"
   stage1_flat | grep -qiE '(🟡|Must Address).*terminal|terminal.*(🟡|Must Address)' \
     || fail "the dead-letter lift is not declared terminal at Must Address"
+}
+
+# The bash block in SKILL.md's "Text-only scope" section, without its list indent.
+text_only_block() {
+  echo "$SKILL_CONTENT" | awk '/^#### Text-only scope$/ { on = 1; next } on && /^#/ { exit }
+    on && /^ *```bash$/ { inb = 1; next } inb && /^ *```$/ { exit } inb' | sed 's/^   //'
+}
+
+@test "text-only scope: its command prints text-only for .md files and tests alone, full for anything else, and nothing when git fails" {
+  local blk="$BATS_TEST_TMPDIR/block.sh" r="$BATS_TEST_TMPDIR/r" spec want f
+  text_only_block > "$blk"
+  [ -s "$blk" ] || fail "no bash block under '#### Text-only scope'"
+  # See test/hooks/hermetic-git.bash: the caller's git settings must not reach the fixture.
+  pin_hermetic_git
+  git init -q -b main "$r" && cd "$r" || fail "no fixture repo"
+  git commit -q --allow-empty -m base
+  # want|files, space-separated
+  for spec in \
+    'text-only|skills/a/SKILL.md' \
+    'text-only|docs/a.md test/scripts/a.bats' \
+    'text-only|README.md src/a.test.ts tests/test_a.py' \
+    'full|a.md scripts/a.sh' \
+    'full|a.md hooks/wiring.json' \
+    'full|a.md test/lib/helper.bash' \
+    'full|a.md test/fixtures/case.md' \
+    'full|a.md tests/b.md' \
+    'full|a.md testdata/b.md' \
+    'full|a.md requirements.txt' \
+    'full|a.md amd' \
+    'full|a.md deploy_test.sh' \
+    'full|a.md app.test.json' \
+    'full|a.md __tests__/b.md' \
+    'full|a.md __fixtures__/b.md' \
+    'full|test/a.bats'; do
+    want="${spec%%|*}"
+    git checkout -q -B unit main
+    for f in ${spec#*|}; do mkdir -p "$(dirname "$f")"; echo x > "$f"; done
+    git add -A && git commit -q -m unit
+    run bash "$blk"
+    [ "$output" = "$want" ] || fail "$spec: printed '$output'"
+  done
+  # A script renamed to .md still counts as a script, and so does the reverse.
+  git checkout -q main && mkdir -p s && printf 'a\nb\nc\n' > s/x.sh && git add -A && git commit -q -m script
+  git checkout -q -B unit && git mv s/x.sh s/x.md && git commit -q -m rename
+  run bash "$blk"
+  [ "$output" = full ] || fail "a rename from .sh: printed '$output'"
+  git checkout -q main && printf 'a\nb\nc\n' > s/y.md && git add -A && git commit -q -m text
+  git checkout -q -B unit && git mv s/y.md s/y.sh && echo x > a.md && git add -A && git commit -q -m rename
+  run bash "$blk"
+  [ "$output" = full ] || fail "a rename to .sh: printed '$output'"
+  # A test that is deleted, a symlink, an executable and a run from a subdirectory with diff.relative set.
+  git checkout -q main && mkdir -p test && echo x > test/z.bats && git add -A && git commit -q -m test
+  git checkout -q -B unit && git rm -q test/z.bats && echo x > a.md && git add -A && git commit -q -m deleted
+  run bash "$blk"
+  [ "$output" = full ] || fail "a deleted test: printed '$output'"
+  git checkout -q -B unit main && ln -s s/x.sh link.md && git add -A && git commit -q -m link
+  run bash "$blk"
+  [ "$output" = full ] || fail "a symlink named .md: printed '$output'"
+  git checkout -q -B unit main && echo x > a.md && ln -s s/x.sh l.bats && git add -A && git commit -q -m link
+  run bash "$blk"
+  [ "$output" = full ] || fail "a symlink named like a test: printed '$output'"
+  for f in sub.md sub.bats; do
+    git checkout -q -B unit main && echo x > a.md && git add -A
+    git update-index --add --cacheinfo "160000,$(git rev-parse HEAD),$f" && git commit -q -m sub
+    run bash "$blk"
+    [ "$output" = full ] || fail "a submodule named $f: printed '$output'"
+  done
+  git checkout -q -B unit main && echo x > run.md && chmod +x run.md && git add -A && git commit -q -m exec
+  run bash "$blk"
+  [ "$output" = full ] || fail "an executable .md: printed '$output'"
+  git checkout -q -B unit main && mkdir -p docs && echo x > docs/a.md && echo x > run.sh && git add -A && git commit -q -m sub
+  git config diff.relative true
+  cd docs && run bash "$blk"
+  [ "$output" = full ] || fail "from a subdirectory with diff.relative: printed '$output'"
+  cd ..
+  git branch -q -D main
+  # stdout alone: git's own error goes to stderr.
+  want="$(bash "$blk" 2>/dev/null)" && fail "a failed git diff exited 0"
+  [ -z "$want" ] || fail "a failed git diff: printed '$want'"
+}
+
+@test "text-only scope: one fact-check run, security and API consistency always, no performance critic, and the loop's pass count in the workflow (decision log 100)" {
+  local s w p f
+  s="$(echo "$SKILL_CONTENT" | awk '/^#### Text-only scope$/ { on = 1; next } on && /^#### / { exit } on' | tr '\n' ' ' | tr -s ' ')"
+  for p in 'a doubt about either means the full review' \
+    'judge the whole branch, as above, even when a pass would review less' \
+    'Stage 1 runs **one** fact-check agent' \
+    '`**Replication:** k=1 (text-only scope, decision log 100)`' \
+    'Stage 2 runs the security and API-consistency critics, both always' \
+    'with the reason `text-only scope` and the command'"'"'s output as its signal, and Step 5 selects no critic, `architecture-review` included' \
+    '`docs/dev-cycle.md` and `docs/constraints.md`' \
+    'frontmatter that grants tools or runs hooks' \
+    'a changed command block that decides a gate or a merge and that no test runs' \
+    'a test loosened while the text it pinned stays; a changed test helper or `setup`' \
+    'How a wrong instruction is rated is in' \
+    'reviews the full branch, never short-circuits, and runs Stage 2.5' \
+    'a pass that finds a `Loop closed at` line starts a new loop' \
+    '`text-only at <sha>`' \
+    '(../../workflows/review-fix-loop.md#text-only-branches)' \
+    '`--all-critics` turns this section off'; do
+    echo "$s" | grep -qF -- "$p" || fail "SKILL.md's Text-only scope lacks: $p"
+  done
+  stage1_flat | grep -qF 'but one on a [text-only scope](#text-only-scope), which is k=1 too' \
+    || fail "Stage 1 does not except a text-only scope from k=3"
+  w="$(awk '/^### Text-only branches$/ { on = 1; next } on && /^##/ { exit } on' "$REPO_ROOT/workflows/review-fix-loop.md" | tr '\n' ' ')"
+  for p in '(../skills/code-review/SKILL.md#text-only-scope)' \
+    'run it without `--loop-pass`, and with `--no-gate`' \
+    'It makes one fact-check run.' \
+    'The last pass is the second. It is the third only when the second raised a Must Fix finding, left one open (one the owner waived does not count as either), or raised three or more Must Fix and Must Address findings in the text the branch delivers.' \
+    'The first pass is the last when it raised no Must Fix finding and its fixes, if any, touch only' \
+    'with the last fix committed, judge both conditions of the text-only scope again on the tip' \
+    'take `text-only at` off that line, remove any `Loop closed at` line this pass wrote, and go on' \
+    'After a third pass that takes a cap decision first.' \
+    'The cap is two passes, or three once a third is due.' \
+    'under the full rules, with the same counter'; do
+    echo "$w" | grep -qF -- "$p" || fail "review-fix-loop.md's Text-only branches lacks: $p"
+  done
+  p="$(tr '\n' ' ' < "$REPO_ROOT/skills/code-review/references/rubric.md" | tr -s ' ')"
+  [[ "$p" == *'On a text-only scope, and only there, an instruction that an agent follows'* ]] \
+    || fail "rubric.md rates instructions as behavior in every review: the first-red short-circuit would skip critics"
+  [[ "$p" == *'a high-confidence Incorrect about what it has the agent do, or about a command it quotes, is 🔴'* ]] \
+    || fail "rubric.md does not rate a wrong instruction as behavior"
+  [[ "$p" == *'**Scope:** [branch/range][, text-only at <sha>] |'* ]] || fail "the rubric template does not show text-only"
+  p="$(echo "$SKILL_CONTENT" | tr '\n' ' ' | tr -s ' ')"
+  for f in 'On a `--loop-pass` (but not on a [text-only scope](#text-only-scope)), skip it too' \
+    'was passed, and never on a [text-only scope](#text-only-scope)'; do
+    [[ "$p" == *"$f"* ]] || fail "SKILL.md lacks the text-only exception: $f"
+  done
+  grep -qF 'says `text-only at`' "$REPO_ROOT/skills/dev-cycle/SKILL.md" || fail "the merge entry does not say text-only"
+  grep -qF 'item 1 and the short-circuit paragraph below the list do not apply' "$REPO_ROOT/workflows/pr-prep.md" \
+    || fail "pr-prep step 3d sends a text-only branch's passes to --loop-pass"
+  for p in workflows/pr-prep.md guides/pr-prep-quick-ref.md; do
+    grep -qF 'review-fix-loop.md#text-only-branches)' "$REPO_ROOT/$p" || fail "$p does not link the text-only rule"
+  done
 }

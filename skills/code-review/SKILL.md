@@ -17,14 +17,14 @@ Orchestrates the sub-skills below. Each entry `<name>.md` refers to the skill at
 - `code-fact-check.md` — verifies factual claims in code comments, docs, and commit messages,
   statically or by execution in the review sandbox (every verdict carries
   `**Verification mode:** static | executed` and a per-claim `Scope:` line).
-  Runs as **k=3 parallel replicates** merged most-severe-wins (k=1 on `--loop-pass` passes, decision 031; the loop's final confirming pass runs k=3, decision log 63); the rationale lives in one
+  Runs as **k=3 parallel replicates** merged most-severe-wins (k=1 on `--loop-pass` passes, decision 031; the loop's final confirming pass runs k=3, decision log 63; k=1 on a [text-only scope](#text-only-scope)); the rationale lives in one
   place — Stage 1's **Why three** — do not restate it elsewhere. Its `## Submitted claims`
   intake additionally verdicts critics' routed endorsement claims in
   [Stage 2.5](#stage-25-endorsement-claim-verification-submitted-claims).
 
 **Core critics (always run):**
 - `security-reviewer.md` — security design review
-- `performance-reviewer.md` — performance analysis
+- `performance-reviewer.md` — performance analysis (not on a [text-only scope](#text-only-scope))
 - `api-consistency-reviewer.md` — API surface consistency
 
 **Structural critic (auto-selected, may produce blocking findings):**
@@ -146,7 +146,7 @@ scope, treat the file as having no short-circuit marker, and remove both marker 
 pass updates the same file) or leave them out (if it starts a new one). If the branch has no name (detached HEAD), do not guess:
 require an explicit `--range` or `--full`. State the scope used and where it came from in the plan
 summary (Step 7). Only the final confirming pass (the one run to declare the branch clean) runs
-without `--loop-pass`, and it keeps the full-branch default; when it is clean, it adds
+without `--loop-pass` (on a [text-only scope](#text-only-scope) every pass does), and it keeps the full-branch default; when it is clean, it adds
 `Loop closed at <reviewed HEAD sha>` under the rubric's `Commit:` line. Each pass rewrites the
 rubric's `Commit:` line to the HEAD it reviewed, which is what makes the next pass's range correct.
 Cost to recall: by default, code no fix touches is redrawn only on each loop's first and final passes; the mitigation is that the
@@ -157,6 +157,55 @@ fixes; the instruction was prose nobody computed (`docs/working/proposal-2026-09
 Diff delivery to agents is conditional (decision 032 #3, see [Inline shared-context prefix](#inline-shared-context-prefix-decision-032-3)): assemble the shared block (diff + enclosing-file context) and measure it against the **25k-token budget** defined in that section. Within budget → inline it once and include the same block in every agent prompt. Over budget → degrade per that section's ladder (diff-only inline, then full self-read via the scope specification, each agent running its own `git diff`). The delivery gate is the byte/token budget alone — the ~1000-line triage below governs *splitting the review into passes*, and the >40%-churn rule governs *per-file review framing*; neither gates delivery.
 
 **Partial-scope reviews must label out-of-scope sibling work.** When the scope is narrower than the full branch changeset (`--range`, the loop-pass default range, `--staged`, `--files`, or a `--pr` covering part of a larger branch), every critic prompt must state: (a) that commits/files on the branch outside the scope are *already committed — context only, not under review*, and (b) that before flagging work as "missing", the critic must check the rest of the branch (`git log main..HEAD`, `git diff main...HEAD -- <path>`) for it. The label marks provenance, not trustworthiness — sibling context stays under normal scrutiny (a control *deleted* in a sibling commit is still a finding); only "this work is missing" claims are gated on checking it. This rule is validated, not speculative: the 2026-07-30 diff-only baseline sweep (`archive/docs/2026-08-06-experiment-cross-model-review-2026-07-30.md`, Result 5) showed unlabelled single-commit scope made three of four model families flag work as missing that sat in sibling commits (6 of 11 replicates, all at High), and the 2026-07-31 re-run under the label + sibling context (`archive/docs/2026-08-06-experiment-stage1-fp-kill-2026-07-31.md`, decision 021) reduced that FP class to 0/8 — while cross-family agreement on real issues rose among the Sonnet/Gemini/Sol pairs on the other cell. The default full-branch scope (`git diff main...HEAD`) needs no label — the whole changeset is under review.
+
+#### Text-only scope
+
+A change to instructions or documents alone gets a smaller review (decision log 100). It is
+text-only when both of these hold, and a doubt about either means the full review (one that fails
+only condition 2 still gets the security and API-consistency critics, whatever Stage 1.5 says):
+
+1. Every changed file is a plain `.md` file outside a test or fixture folder (the names in the
+   command), or a test file that still exists, with at least one of the former. No symlink or
+   submodule counts as either. This prints `text-only`:
+
+   ```bash
+   raw=$(git -c core.quotePath=false diff --raw --no-renames --no-relative --ignore-submodules=none main...HEAD) && printf '%s\n' "$raw" | awk -F'\t' '
+     substr($1, 2, 13) ~ /^(000000|100(644|755)) 100(644|755)$/ && $2 ~ /(\.bats|[._](test|spec)\.([cm]?[jt]sx?|py|go|rb)|(^|\/)test_[^\/]*\.py)$/ { next }
+     substr($1, 2, 13) ~ /^(000000|100644) (000000|100644)$/ && $2 ~ /\.md$/ && $2 !~ /(^|\/)(tests?|__tests__|testdata|fixtures?|__fixtures__)\// { text = 1; next }
+     { other = 1 }
+     END { if (text && !other) print "text-only"; else print "full" }'
+   ```
+
+2. Reading the diff finds none of these, each of which means the full review: a file the command took
+   for a test that is not one; a test that does more than pin the changed text or run a command it
+   quotes; a test loosened while the text it pinned
+   stays; a changed test helper or `setup`; a `.md` file that a script reads for settings or rules,
+   or a prompt that a program loads (in claude-workflows, such as `docs/dev-cycle.md` and
+   `docs/constraints.md`, but not a build loop's own brief or a skill file); frontmatter that grants tools or runs hooks; a changed command block
+   that decides a gate or a merge and that no test runs.
+
+In a review-fix loop, judge the whole branch, as above, even when a pass would review less; for
+any other scope, put its own range or file list in the command.
+
+On a text-only scope:
+
+- Stage 1 runs **one** fact-check agent, as its loop-pass paragraph describes, with
+  `**Replication:** k=1 (text-only scope, decision log 100)` in the header. Its brief names the
+  critics that will run, so that it escalates to those or to the orchestrator.
+- Stage 2 runs the security and API-consistency critics, both always: Stage 1.5 skips neither.
+  `performance-reviewer` is listed under `## ⏭️ Skipped Core Critics` with the reason
+  `text-only scope` and the command's output as its signal, and Step 5 selects no critic,
+  `architecture-review` included. `--include` still adds one.
+- How a wrong instruction is rated is in
+  [rubric.md](references/rubric.md#unified-severity-mapping), "Fact-check red is scoped by subject".
+- `--loop-pass` skips the Fact-Check Gate's pause and does nothing else: the pass reviews the full
+  branch, never short-circuits, and runs Stage 2.5. With or without the flag, a pass that finds a
+  `Loop closed at` line starts a new loop, as Step 1 says. How many passes a loop makes is in
+  [review-fix-loop.md](../../workflows/review-fix-loop.md#text-only-branches).
+- `--all-critics` turns this section off: the review is the full one, as if the scope were not text-only.
+
+The plan summary (Step 7) says that the scope is text-only, and so does the rubric's `**Scope:**`
+line, with the commit on which both conditions were judged: `text-only at <sha>`.
 
 #### Large diff triage (~1000+ lines)
 
@@ -218,7 +267,7 @@ The orchestrator uses a fixed taxonomy of skills. Do not scan `skills/*.md` at r
 
 **Core critics (always run in Stage 2):**
 - `security-reviewer.md`
-- `performance-reviewer.md`
+- `performance-reviewer.md` (not on a [text-only scope](#text-only-scope))
 - `api-consistency-reviewer.md`
 
 **Contextual critics (auto-selected in Step 5, advisory only):**
@@ -256,19 +305,23 @@ The user can include or exclude any critic:
 - `--exclude performance-reviewer` — skip a core critic
 - `--only security-reviewer,test-strategy` — run only these critics (overrides all auto-selection)
 - `--all-critics` — disable the Stage 1.5 critic gate (run every core critic regardless
-  of diff-shape or fact-check evidence signals). Use when the user wants the full panel.
+  of diff-shape or fact-check evidence signals). Use when the user wants the full panel. It
+  also turns off the smaller review of a [text-only scope](#text-only-scope).
 - `--chain <pair>` — opt into chain dispatch for the named critic pair (see
   [Stage 2 dispatch modes](#stage-2-dispatch-modes)). Supported pairs:
   `security→api-consistency` and `test-strategy→tech-debt-triage`. The
   flag is the orchestrator's one-line signal to switch off the parallel
   default for that pair only; all other critics still run in parallel
   alongside the chain. Omit the flag to keep the parallel default.
+- `--no-gate` — do not pause at the [Fact-Check Gate](#fact-check-gate); go on to Stage 2.
 - `--loop-pass` — mark this run as a **non-final pass of a review-fix loop** (set by
-  `pr-prep`'s loop for every pass except the terminal clean check). Enables the
+  `pr-prep`'s loop for every pass except the terminal clean check, and for none on a text-only
+  scope). Enables the
   [first-red short-circuit](#first-red-short-circuit-decision-032-4) and the
   [loop-pass default range](#step-1-determine-scope), and implies `--no-gate`
   (no interactive Fact-Check-Gate pause — the short-circuit decides automatically). Never pass
   it on the terminal pass: that pass must run the full panel so the amber inventory is complete.
+  On a [text-only scope](#text-only-scope) it only skips that pause.
 
 ### Step 7: Communicate the plan
 
@@ -277,7 +330,7 @@ Before launching any agents, tell the user:
 - Which core critics will run
 - Any agent whose skill file is not the installed one (the line [Which copy an agent follows](#which-copy-an-agent-follows) gives)
 - Which contextual critics were auto-selected (and why)
-- Total agent count (3 fact-check replicates, or 1 on a `--loop-pass`, + N critics, plus one Stage-2.5
+- Total agent count (3 fact-check replicates, or 1 on a `--loop-pass` or a text-only scope, + N critics, plus one Stage-2.5
   submitted-claims fact-check pass if critics route endorsement claims)
 
 Keep this brief — a short paragraph.
@@ -475,9 +528,9 @@ governs systematic recall), saving its report directly as this review's canonica
 `docs/reviews/code-fact-check-report-<key>.md` (named per [Output Locations](#output-locations)) with `**Replication:** k=1 (loop pass, decision 031)`
 in the header; skip the merge machinery and the Verdict-stability section. Decision 031 argued that
 resampling across a loop's passes supplies the redundancy k=3 supplies within a pass (1−(1−p)ᴺ ≥
-1−(1−p)³ for N≥3 draws), provided more than one clean pass is required, which the exit rule does not. The **k=3 protocol below applies to every run without `--loop-pass`**:
+1−(1−p)³ for N≥3 draws), provided more than one clean pass is required, which the exit rule does not. The **k=3 protocol below applies to every run without `--loop-pass`** but one on a [text-only scope](#text-only-scope), which is k=1 too:
 standalone single-pass reviews and a loop's final confirming pass, which runs without the flag per
-[Step 1](#step-1-determine-scope). The flag alone sets k, so no rubric check is needed to tell the
+[Step 1](#step-1-determine-scope). Outside a text-only scope the flag alone sets k, so no rubric check is needed to tell the
 two apart. Loop passes review only the delta since the last stamp, so by default code no fix touched is
 drawn only on the loop's first and final passes (Step 1's full-scope fallbacks add draws); the final pass's k=3 restores the within-pass
 redundancy on that code (decision log 63, Q-087 [2], amending decision 031's k=1 for that pass).
@@ -715,7 +768,7 @@ In /away mode or any run with no user to answer (a build loop, a headless or sch
 
 ### First-red short-circuit (decision 032 #4)
 
-Applies **only** when `--loop-pass` was passed — i.e., this is a non-final pass of a review-fix
+Applies **only** when `--loop-pass` was passed, and never on a [text-only scope](#text-only-scope) — i.e., this is a non-final pass of a review-fix
 loop, so a fix and another full review pass are guaranteed to follow. Skip this section entirely
 on a normal (terminal or standalone) run.
 
@@ -1070,7 +1123,7 @@ verdicts into synthesis.
    tag stay in its report as scoped prose — do not submit them; the routing tag is the
    critic's own signal that the claim would otherwise justify a ✅ row.
 2. **Skip conditions.** If no routed claims exist, skip this stage silently — the rubric's
-   ✅ rows must then rest on Stage-1 verdicts alone. On a `--loop-pass`, skip it too:
+   ✅ rows must then rest on Stage-1 verdicts alone. On a `--loop-pass` (but not on a [text-only scope](#text-only-scope)), skip it too:
    routed claims stay *pending execution verification* (✅ rows are terminal-pass output,
    and the decision-032 pass economics apply); the terminal pass runs the stage in full.
 3. **Dispatch one fact-check agent** — same mechanics as a Stage-1 replicate: give it
@@ -1374,7 +1427,7 @@ capture format, the append procedure, and why the log is not write-only are in
 
 - **Always run fact-checking first; replication is loop-aware (decision 031).** Even if the
   user only asks for critic perspectives. k=1 per `--loop-pass` inside the review-fix loop; k=3 for standalone single-pass reviews and the loop's
-  final confirming pass (decision log 63) — byte-identical
+  final confirming pass (decision log 63); k=1 on a text-only scope (decision log 100) — byte-identical
   prompts, merged most-severe-wins, per-claim replicate verdicts recorded, disagreement rate
   reported. Rationale and mechanics live in Stage 1's **Why three**, its loop-aware
   replication paragraph, and the merge steps — the single canonical statement.
