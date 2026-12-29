@@ -74,7 +74,16 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   passed 5 of 5 alone: `echo "$output" | grep -q` with `pipefail` on (failure pattern FP-175,
   `docs/failure-patterns.md`). A red fast set also keeps the slow set from running. The build
   fixes it and every other test that searches that way with `pipefail` on. The owner gave the
-  go in session on 2026-12-29 (Q-556 [1]).
+  go in session on 2026-12-29 (Q-556 [1]). Merged at 92a5c462; the next cycle closes it.
+
+- **Agent: a large memory change stops the launcher before its safety scan** (filed 2026-12-29,
+  step 7; briefed iteration 2026-12-29-2342):
+  `docs/working/briefs/2026-12-29-memory-review-large-diff.md`, self-merge. Motive: when Claude's
+  saved memory changed by much more than 200 KB, `memory_review` in
+  `devcontainer-config/cc-isolated.sh` ends the launcher with status 141 and no message. After a
+  session that skips the check for planted git settings; before one, no session starts until the
+  memory is cleared by hand. Found by the build above, and run again by the cycle on main. Waits
+  for the owner's go, Q-557.
 
 ## Next
 
