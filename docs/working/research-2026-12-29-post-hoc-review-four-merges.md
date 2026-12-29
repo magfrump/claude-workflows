@@ -33,7 +33,7 @@
 
 **One correction to the brief.** It lists c1595c8d and 1ff33c9f without saying whether they were reviewed. They were: the follow-up pass's range was `c4baf0bd..HEAD`, and its fact-check has claims on both.
 
-**The review.** One `/code-review` pass over the bold rows, each read as the file stands on main at c1cc01a3: one fact-check run (k=1), then security, API-consistency, performance and tech-debt critics. The two roadmap items and 8cdfeb62's watch entry were read, but not checked claim by claim.
+**The review.** One `/code-review` pass over the bold rows, each read as the file stands on main at c1cc01a3: one fact-check run (k=1), then security, API-consistency, performance and tech-debt critics. That pass's fact-check, security and API-consistency reports are in `docs/reviews/` at 3b713f7e, because later checks of this report replaced them. The two roadmap items and 8cdfeb62's watch entry were read, but not checked claim by claim.
 
 ## Findings
 
@@ -47,9 +47,9 @@ The skill, `:932` (step 7, the self-merge bullet), against `:1190-1192`: "no lat
 - **It is wider than the order.** When the session and an answers file disagree, the answer check prints `skip`, which is only reported. The branch merged in that state too [observed]. So did one with a [2] on a `reapprove-` entry, the second ask after a big surprise [observed]. And once a go is recorded, a "no" written in words in the file still reads as `keep`, unless the words replace the line the go was recorded from, which reads as `skip` [observed].
 - **A [3] is not part of this.** The text says a run already going finishes and still merges.
 - **Limits:** only briefs that may merge themselves, only within their allowed paths, and a merge can be reverted.
-- **Add to the self-merge bullet, before `--merge`:** "First run `--check-answer` on the brief's newest `approve-STEM` or `reapprove-` entry, if it has one, and on its older ones, and read the answers files' own lines for their IDs. Do not merge on `drop`, on a [2] given in session or recorded in an entry, on a `skip` that names a `drop`, or when a line for one of those IDs reads [2] or says to stop or not to merge, even in a file the check can't read. A [1] the owner gave on the newest entry after such an answer on an older one settles it. `drop` closes the brief as below. The others wait: the final message quotes the answers and says the finished branch is held. Any other `skip` (a file that can't be read, a [1] against a [3]) is quoted there and does not hold the merge."
+- **Add to the self-merge bullet, before `--merge`:** "First run `--check-answer` on the brief's newest `approve-STEM` or `reapprove-` entry, if it has one, and on its older ones, and read the answers files' own lines for their IDs. Do not merge on `drop`, on a [2] given in session or recorded in an entry, on a `skip` that names a `drop`, or when a line for one of those IDs reads [2] or says to stop or not to merge, even in a file the check can't read. A [1] the owner gave on the newest entry after such an answer on an older one settles it. `drop` closes the brief as below. The others wait: the final message quotes the answers and says the finished branch is held. Any other `skip` (a file that can't be read and shows no such line, a [1] against a [3]) is quoted there and does not hold the merge."
 - **Why not hold on every `skip`:** one malformed answers file makes every go question it could answer read `skip` [observed], so all self-merges would stop, which `docs/constraints.md` S1 rules out.
-- **Add to the merge-entry bullet:** the same check comes before `--merge --approved`, but only a "no" given after the merge entry was filed holds the merge, since that entry's [1] answers any earlier one [inferred: nothing orders a [1] on the merge entry against a later [2] on the go question].
+- **Add to the merge-entry bullet:** the same check comes before `--merge --approved`, but only a "no" given after the merge entry was filed holds the merge, since that entry's [1] answers any earlier one [inferred: the text today does not say which of the two wins].
 
 ### F2. Medium: a changed answer does not reliably stop the next run
 
