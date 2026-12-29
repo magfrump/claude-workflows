@@ -2,7 +2,7 @@
 
 - **Goal**: The health check prints no "the shared harness … changed since generation" warning for the stored skill reports: 174 `.stamp` files get the current harness hash in place of the previous one, and no report is generated again.
 - **Problem framing**: The stamps record a harness hash from before a change (the no-workflow arm) that leaves the default arm's `claude` runs as they were, so the warning is noise that hides a new one. Considered and discarded: the reports are stale and need regenerating (the probe in P2 finds every run's inputs identical before and after, so regenerating would add only run-to-run churn; the brief also rules it out).
-- **Project state**: Third re-stamp of these stamps · follows the 2026-11-20 one (81 stamps, 88c695fd) and the 2026-11-25 one (5 stamps, fb75ff9e) · not blocked (cite: d579db1d)
+- **Project state**: Third re-stamp of report stamps · follows the 2026-11-20 one (81 stamps, 88c695fd) and the 2026-11-25 one (5 stamps, fb75ff9e) · not blocked (cite: d579db1d)
 - **Task status**: complete (re-stamped in 72047e93, tested; the review is in `docs/reviews/code-review-rubric-2026-12-29-restamp-reports-no-workflow-arm.md`)
 
 Brief: `docs/working/briefs/2026-12-29-restamp-reports-no-workflow-arm.md` at b6ca485b · Branch: `test/restamp-reports-no-workflow-arm` (dispatched at b6ca485b) · Date: 2026-12-29
@@ -102,7 +102,7 @@ old-hash stamps: 174; skill/runner/fixture or shape mismatch: 0; skills: 22
 
 - How to edit: replace the full old value with the new one in the files that hold it, as both earlier re-stamps did. Regenerating is out of scope and rewriting each stamp from `report_stamp` gives the same bytes, so there are fewer than three viable options and no divergent design.
 - Commit prefix `test(skills):`, as before: test data changes and no code defect is fixed.
-- The plan is the section below, not a separate document, as in the two earlier units.
+- The plan is the section below; like the two earlier units, this one has no separate plan document.
 
 ## Plan
 
@@ -146,7 +146,7 @@ Rollback: `git revert` of the merge brings back the old lines and the warnings; 
 - **One warning per run in place of one per test.** The volume is what hides a new warning. It would mean moving the warning out of `check_report_stamp` into one place that runs once (the health check or `scripts/run-tests.sh`), printing one line with the number of old stamps and the distinct old hashes. It still fires on any harness code change, so H2 (a check must never be present but inert) holds. Cost: about 20 to 30 lines and a test case, as a reviewed unit of its own. It makes the noise small but does not remove the need to re-stamp.
 - **A step for whoever changes the generator.** The proof in P2 is mechanical: run both versions of the generator against a recording stub and compare. As a script that re-stamps only when every recorded call is the same, it would make the clean-up part of the change that causes it. Cost: about 100 lines plus tests and a call site, for something needed twice in three months.
 - **Recommendation:** the first, when someone is next in those files; not the second at this rate. Leaving it as it is costs one small build loop per harness change and, until that loop runs, a health check whose real warnings are hard to see (six days this time, counted from the merge).
-- The older idea of comparing the number of distinct harness lines at landing (`docs/working/idea-log.md`) would now have to leave out the `*.no-workflow.stamp` files, which keep `03fe0500…`.
+- The older idea of comparing the number of distinct harness lines with main's at landing (`docs/working/idea-log.md`) still works, but the number is now 2, not 1: the `*.no-workflow.stamp` files keep `03fe0500…`.
 
 ## Gotchas
 
