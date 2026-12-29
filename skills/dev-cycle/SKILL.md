@@ -1193,7 +1193,7 @@ after B) is a `skip` naming it for each open entry opened on or before the file'
 Add each ID acted on to the brief's `Applied:` line as `Q-NNN=ACTION` (", " between items;
 none yet: a line `Applied: ITEM` at its end), ACTION being `redispatch`, `merged`, `go`, `drop`
 or `noted` (`unrecognized`, but `redispatch` on an entry offering [4]), so each answer is acted on once and the action survives a
-restart. An auto send-back's item, and a wrong brief's, is `auto@TIP12=redispatch`, which holds no ID to read (an approved merge's: its `Q-NNN=redispatch`).
+restart. An `approve-STEM` entry's `unrecognized` answer gets no item (above). An auto send-back's item, and a wrong brief's, is `auto@TIP12=redispatch`, which holds no ID to read (an approved merge's: its `Q-NNN=redispatch`).
 
 A merged brief whose acceptance criteria name a host step (step 8) gets that step filed as
 one `you: terminal` entry this iteration. A `merged` line moved main. After this step's last one, run step 0.1's image check again,
