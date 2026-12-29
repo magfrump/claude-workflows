@@ -29,6 +29,8 @@ setup() {
   CONFIG_SRC="$BATS_TEST_DIRNAME/../devcontainer-config"
 
   # Source for functions only; the main-execution guard prevents launch.
+  # It turns pipefail on for every test here, so a search reads a here-string: a
+  # pipe into `grep -q` can report a match as a failure (FP-175).
   source "$CONFIG_SRC/cc-isolated.sh"
 
   TEST_TMPDIR=$(mktemp -d)
@@ -156,11 +158,11 @@ make_repo() {
 @test "compute_manifest covers the config files and the egress profiles" {
   run compute_manifest
   [ "$status" -eq 0 ]
-  echo "$output" | grep -q 'devcontainer.json'
-  echo "$output" | grep -q 'cc-isolated.sh'
-  echo "$output" | grep -q 'cc-sni-proxy.py'
-  echo "$output" | grep -q 'link-claude-home.sh'
-  echo "$output" | grep -q 'egress/base.txt'
+  grep -q 'devcontainer.json' <<< "$output"
+  grep -q 'cc-isolated.sh' <<< "$output"
+  grep -q 'cc-sni-proxy.py' <<< "$output"
+  grep -q 'link-claude-home.sh' <<< "$output"
+  grep -q 'egress/base.txt' <<< "$output"
 }
 
 @test "compute_manifest fails when an enforcement file is missing" {
@@ -1070,16 +1072,16 @@ fake_payload_and_dest() {
   host="$(host_tool_files)"
   [ "$host" = $'cc-exit-scan.sh\ncc-gitdir.sh\ncc-push.sh\ncc-verify.sh\ncc-first-open.sh' ]
   for item in $host; do
-    if echo "$enf" | grep -qx "$item"; then echo "in both lists: $item"; return 1; fi
+    if grep -qx "$item" <<< "$enf"; then echo "in both lists: $item"; return 1; fi
   done
   for item in $items; do
     case "$item" in
       egress|claude-home) continue ;;   # covered by the glob / sorted walk below
     esac
-    printf '%s\n%s\n' "$enf" "$host" | grep -qx "$item" || { echo "PAYLOAD item not hashed: $item"; return 1; }
+    grep -qx "$item" <<< "$enf"$'\n'"$host" || { echo "PAYLOAD item not hashed: $item"; return 1; }
   done
   while read -r copied; do
-    if echo "$host" | grep -qx "${copied%/}"; then echo "the image COPYs host tool $copied"; return 1; fi
+    if grep -qx "${copied%/}" <<< "$host"; then echo "the image COPYs host tool $copied"; return 1; fi
   done < <(grep -E '^COPY ' "$CONFIG_SRC/Dockerfile" | awk '{print $2}')
   # The other direction F1 broke on: every Dockerfile COPY source must be in PAYLOAD.
   while read -r copied; do
@@ -1312,7 +1314,7 @@ fake_payload_and_dest() {
   echo 'echo hi' > "$CLAUDE_DEVC_CONFIG_DIR/claude-home/hooks/h.sh"
   run compute_manifest
   [ "$status" -eq 0 ]
-  echo "$output" | grep -q 'claude-home/hooks/h.sh'
+  grep -q 'claude-home/hooks/h.sh' <<< "$output"
   bless_manifest >/dev/null
   echo 'echo bye' > "$CLAUDE_DEVC_CONFIG_DIR/claude-home/hooks/h.sh"
   run check_manifest
@@ -1326,7 +1328,7 @@ fake_payload_and_dest() {
   mkdir -p "$CLAUDE_DEVC_CONFIG_DIR/projects" "$CLAUDE_DEVC_CONFIG_DIR/claude-home/skills"
   echo 'x' > "$CLAUDE_DEVC_CONFIG_DIR/claude-home/skills/s.md"
   out="$(bash -euo pipefail -c 'source "$1"; compute_manifest' _ "$CONFIG_SRC/cc-isolated.sh")"
-  echo "$out" | grep -q 'claude-home/skills/s.md'
+  grep -q 'claude-home/skills/s.md' <<< "$out"
 }
 
 @test "a symlink in claude-home is blessed by its target and a repoint trips the manifest" {
@@ -1334,7 +1336,7 @@ fake_payload_and_dest() {
   ln -s /nonexistent/a "$CLAUDE_DEVC_CONFIG_DIR/claude-home/link"
   run compute_manifest
   [ "$status" -eq 0 ]
-  echo "$output" | grep -q 'claude-home/link'
+  grep -q 'claude-home/link' <<< "$output"
   bless_manifest >/dev/null
   ln -sfn /nonexistent/b "$CLAUDE_DEVC_CONFIG_DIR/claude-home/link"
   run check_manifest
@@ -1480,7 +1482,7 @@ h6_probe() {
   [[ "$output" == *"--probe-only"* ]]
   # The command is alone on its line (no trailing `# ...`, which interactive zsh
   # without interactivecomments passes as arguments; security review 2026-10-15).
-  printf '%s\n' "$output" | grep -qx '  Next: cc-isolated --probe-only <repo>'
+  grep -qx '  Next: cc-isolated --probe-only <repo>' <<< "$output"
   [[ "$output" == *"Live-verified:"* ]]
   run is_verified_live
   [ "$status" -ne 0 ]
