@@ -1188,7 +1188,7 @@ END {
 # path in docs/working/briefs/, less any closed/, or "-").
 check_level() {
   local a="$1" l k b x r="" named=()
-  local -A n=()
+  local -A nth=()
   if [[ "$a" != all ]] && ! anybrief "$a"; then echo "skip ${a//$'\n'/ }: not a build brief (docs/working/briefs/[closed/]YYYY-MM-DD-<slug>.md)"; return; fi
   if ! main_file "$LEVELS" "$LEVELS_AWK"; then
     if [[ "$FILE_WHY" == absent ]]; then echo "none $a"; else echo "skip $a: $FILE_WHY"; fi; return
@@ -1197,9 +1197,9 @@ check_level() {
   [[ "$a" != all ]] || echo "ok all $(grep -c . <<<"$FILE_OUT" || true)"
   while IFS=$'\t' read -r l k b x; do
     [[ -n "$l" ]] || continue
-    n[$l]=$(( ${n[$l]:-0} + 1 )); [[ "$b" == - ]] || named+=("$b")
-    if [[ "$a" == all ]]; then [[ "$b" == - ]] || b="docs/working/briefs/$b"; echo "$l ${n[$l]} $b $x"
-    elif [[ "$b" == "${a##*/}" ]]; then r="no $a $l"; [[ "$l" != 1 ]] || r="go $a ${n[$l]}"; fi
+    nth[$l]=$(( ${nth[$l]:-0} + 1 )); [[ "$b" == - ]] || named+=("$b")
+    if [[ "$a" == all ]]; then [[ "$b" == - ]] || b="docs/working/briefs/$b"; echo "$l ${nth[$l]} $b $x"
+    elif [[ "$b" == "${a##*/}" ]]; then r="no $a $l"; [[ "$l" != 1 ]] || r="go $a ${nth[$l]}"; fi
   done <<<"$FILE_OUT"
   [[ "$a" != all ]] || return 0
   [[ -n "$r" ]] || for b in "${named[@]}"; do

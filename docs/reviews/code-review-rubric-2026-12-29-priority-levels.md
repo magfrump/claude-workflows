@@ -38,7 +38,6 @@ Delivery: the shared diff as one file each agent read whole. Agents: pass 1, 1 f
 | A13 | Pass 2: step 7 would ask the owner about each level 2 or 3 brief | API | Inconsistent | API 1 | for-author | — | ✅ Fixed: it asks only when a finished branch is held | — |
 | A14 | Pass 2: `taken back: STEM` counted the cycle's own moves, which skews the measure | API | Inconsistent | API 2 | for-author | — | ✅ Fixed | — |
 | A15 | Pass 2: loose sentences on riders, the how-to's reason, the usage lines and `all`'s path | Docs | Mostly accurate | fact-check 5b, 6, 12, 14; API 5, 6; security 4 | for-author | — | ✅ Fixed | — |
-
 | A16 | Pass 3: under New the cycle could take a held brief's path off its line, or delete the line, and the brief starts on an old go | Security | Medium | security 1 | for-author | — | ✅ Fixed after the last pass, not re-read: refused under every heading, with tests | — |
 | A17 | Pass 3: a mistyped but well-formed brief path loses the owner's hold silently | Security | Medium | security 2 | for-author | — | ✅ Fixed after the last pass, not re-read: an unlisted brief reads `skip` while the list names a brief that is not there, with a test | — |
 | A18 | Pass 3: `dispatch` read a go from a fenced `Applied:` line, past the lib's one brief reader | Security, architecture | Low / Minor; one tier up for convergence with executed evidence | security 3, architecture 1, tech debt 1 | for-author | — | ✅ Fixed after the last pass, not re-read: `brief_fields` reads `Applied:`, with tests | — |
