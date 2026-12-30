@@ -1,107 +1,100 @@
-# API Consistency Review — fix/questions-script-two-fixes
+# API Consistency Review — fix/questions-script-two-fixes (last pass)
 
-**Scope:** `git diff main...HEAD` at d19fe28c, less `docs/reviews/`
+**Scope:** `git diff main...HEAD` at 95cd814a, less `docs/reviews/`
 **Date:** 2026-12-29
-**Based on:** the merged k=3 fact-check (stage2.md). C5 to C8 are treated as settled and not raised again.
+**Based on:** the merged k=3 fact-check (stage3.md). C5 to C11 are treated as settled.
 
-**Result:** no Breaking, no Inconsistent, 1 Minor (usage wording) and 1 Informational (message wording). Neither affects what `next-id` or `counts` computes.
+**Result:** no Breaking, no Inconsistent, no Minor, 1 Informational. The finding is about a research-doc table, not the script. Nothing here needs to hold the merge.
 
-I ran main's and HEAD's scripts side by side on fixtures and on this repository. Results marked [run] come from that; the rest is from reading. I did not rerun the test suites.
+[run] marks results from running main's and HEAD's scripts side by side, on this repository and on scratch fixtures. The rest is from reading. I did not rerun the test suites.
 
 ### Baseline Conventions
 
-- **Refusals.** `die() { echo "  ✗ questions.sh: $*" >&2; exit 1; }` prints one stderr line and exits 1. Where a command stops part-way, the message ends with a clause saying what was not done:
-  - `cannot read $file; nothing counted` (`counts`)
-  - `...; nothing written` (`migrate`)
-  - `stopped before reading either file` (`need_lib` calls)
-- **Non-plain watching file.** `open` refuses with `die "not a regular file: $WATCHING"` (`scripts/questions.sh:837`). A missing one reads as empty (header).
-- **Streams.** The answer goes to stdout, and pointers and warnings go to stderr. `test/scripts/questions-table.bats:129` pins this for `next-id`.
-- **Usage text.** It is the header's `# Usage:` block, printed by the fallback case. Each command has a first line, then indented continuation lines, with refusals described inline (`migrate`: "refused, with nothing written, when…").
-- **`counts` rows.** Class names are short, lower-case English: `merge`, `re-dispatch`, `real choice`, `walkthrough`, `terminal`, `fyi`. Judgment classes come first and are the only ones with a First option number; the others print `n/a`.
-- **Sibling tool.** `scripts/harness-feedback.py next-id` prints one past the highest ID, and exits 1 with no ID for a file that fails its check (`cmd_next_id`, lines 218-223).
+- **Refusals:** `die() { echo "  ✗ questions.sh: $*" >&2; exit 1; }` (`scripts/questions.sh:108`). A command that stops part-way ends its message with what was not done: `cannot read $file; nothing counted` (`:1010`), `migrate could not read the entries of $LIVE; nothing written` (`:770`).
+- **Watching file:** `open` refuses one that exists but is not a plain file: `die "not a regular file: $WATCHING"` (`:837`). The header says a missing one reads as empty.
+- **Missing questions files:** every command but `init` fails and points at `init` (`require_files`, `:180`).
+- **Streams:** answers go to stdout; warnings and pointers go to stderr. `test/scripts/questions-table.bats:129` pins this for `next-id`.
+- **Usage text:** it is the header's `# Usage:` block, printed by the fallback case with exit 1. Refusals are described inline, as in `migrate`: "refused, with nothing written, when…".
+- **`counts` rows:** short lower-case names. Judgment classes come first and have a First option number; other owner routes print `n/a`.
+- **Sibling tool:** `scripts/harness-feedback.py next-id` also prints one past the highest ID. It returns 1 with no ID when its file does not load (`:218-223`).
 
 ### Name-Pattern Audit
 
 | New name | Category | Closest existing | Precedent path | Verdict |
 |---|---|---|---|---|
-| `build go` | `counts` row / class | `real choice`, `re-dispatch`, `merge` | `scripts/questions.sh:959-967`, `:1072` | Consistent: lower-case, two plain words like `real choice`. Matches the skill's term "The owner's go" |
-| `approve-*`, `reapprove-*` | recognized slug prefixes | `merge-*`, `stopped-*`, `blocked-*` | `scripts/questions.sh:963-964` | Consistent: same start-of-slug glob, judgment route only. Spellings match `skills/dev-cycle/SKILL.md:1293`, `:1314` |
-| `; no ID given` | refusal clause | `; nothing counted`, `; nothing written` | `scripts/questions.sh`, `cmd_counts`, `cmd_migrate` | Consistent |
+| `build go` | `counts` row | `real choice`, `re-dispatch`, `merge` | `scripts/questions.sh:960-967`, `:1072` | Consistent: lower case, two plain words like `real choice` |
+| `approve-*`, `reapprove-*` | recognized slug prefixes | `merge-*`, `stopped-*`, `blocked-*` | `scripts/questions.sh:963-964` | Consistent: same start-of-slug match, judgment route only. Spelled as in `skills/dev-cycle/SKILL.md:1293`, `:1314` |
+| `; no ID given` | refusal clause | `; nothing counted`, `; nothing written` | `scripts/questions.sh:770`, `:1010` | Consistent |
 
-The diff adds no command, flag, environment variable or exit code. `judged`, `ids` and `files` are private locals.
+The diff adds no command, flag, environment variable or exit code. `ids`, `files` and `judged` are private locals.
 
 ### Findings
 
-#### 1. The usage text for `build go` does not fit `reapprove-N-STEM`
-
-**Severity:** Minor
-**Location:** `scripts/questions.sh:54-56`
-**Move:** 3 (consumer contract, documentation drift); builds on fact-check claim 23
-**Confidence:** High
-**Legibility-target:** for-author
-
-The usage text says: "The `build go` row is the owner's go on a brief before its build starts (a judgment entry, slug approve-STEM or reapprove-N-STEM)". The second slug is for a brief that has already run: "Then a brief that would run again gets a new entry, slug `reapprove-N-STEM` … no further run starts before its own go" (`skills/dev-cycle/SKILL.md:1313-1315`). The brief asks the header to say what the row holds. Someone reading the row's waits for decision-log row 99 could take them as first starts only. The count is right and the slugs are listed correctly, so only the description is narrow.
-
-**Recommendation:** Write "the owner's go on a brief before its build starts, or runs again after a surprise". This is a comment-only change and need not hold the merge.
-
-#### 2. Two `next-id` refusals list every file where sibling messages name one
+#### 1. The research doc's reader table leaves out one future reader of `real choice`
 
 **Severity:** Informational
-**Location:** `scripts/questions.sh:662`, `scripts/questions.sh:665`
-**Move:** 4 (error consistency)
-**Confidence:** High
-**Legibility-target:** for-author
+**Location:** `docs/working/research-2026-12-29-questions-script-two-fixes.md:77-88` (the reader table)
+**Move:** 3 (trace the consumer contract)
+**Confidence:** High that the reader is missing from the table; Medium that it will matter
+**Legibility-target:** for-orchestrator-synthesis
 
-`next-id` says `cannot read one of ${files[*]}; no ID given`, and for a long ID, `correct that heading, in one of ${files[*]}`. `counts` names the one file for the same condition: `cannot read $file; nothing counted`. The impact is small:
-- **Unreadable file:** grep's own line comes just before and names it: `grep: …/q/l: Permission denied`. [run]
-- **Long ID:** the message quotes the full ID, so a search finds it.
+When watch Q-498 (how many questions reach the owner) fires, it files a rerun of an older research doc: "file one research item on the roadmap that reruns the doc's sections 3, 4 and 6 on that digest's window" (`docs/working/watching.md`, "When it fires").
 
-**Recommendation:** None needed. If these lines are touched again, naming the single file would match `counts`.
+That doc is `docs/working/research-2026-12-22-asks-rerun-2026-12.md`:
+- Section 3.1 takes its columns from `scripts/questions.sh counts --since D1 --until D2`: Merge, Re-dispatch, Real choice, Terminal, Other, All.
+- Line 12 defines the class: "A **real choice** is any other judgment ask."
+
+After this merge, `real choice` no longer means that. A rerun that copies those columns has no place for the go entries, so its columns can fall short of its "All" total.
+
+This is separate from C5, which covers only the hand subtraction in condition 4. The new row prints in the same output, so a careful rerun would see it.
+
+**Recommendation:** No script change. If the research doc is edited again, add a table row for this reader. Otherwise, when the dev cycle applies the Q-498 wording, it could add to "When it fires" that the rerun's tables need a `build go` column.
 
 ### What Looks Good
 
 **`next-id`**
-- **Success contract unchanged.** An ordinary file gives `Q-004` on old and new, exit 0, with only the ID on stdout and the rules path on stderr. On this repository both give `Q-561`. [run]
-- **Refusals follow the script's form.** All three new ones go through `die`: exit 1, empty stdout, stderr starting `  ✗ questions.sh:`. A missing archive gives the same `init` message as before. [run]
-- **It no longer succeeds on an unread file.** With an unreadable live file, main printed `Q-001` and exited 0; HEAD prints no ID and exits 1. [run] This matches how `counts` treats an unreadable file (`test/scripts/questions-counts.bats:158`).
-- **The watching-file rule now matches `open`.** Both refuse a path that exists but is not a plain file, with the same words. One input is newly refused: `QUESTIONS_WATCHING=/dev/null` gave an ID on main and exits 1 now. [run] `open` and `check` already failed on it, and no caller found in the repository passes it.
-- **Usage text covers the new behavior:** malformed and fenced headings count, and both kinds of refusal are stated in the style `migrate` uses.
+- **Success contract unchanged.** On this repository main and HEAD both print `Q-561` on stdout, the rules path on stderr, exit 0. [run]
+- **New refusals follow the script's form.** An unreadable file, a non-plain watching file and an over-long ID each give empty stdout, a `  ✗ questions.sh: …; no ID given` line and exit 1. [run] The over-long message puts a remedy after that clause ("correct that heading, in one of …").
+- **Missing files behave as the other commands do.** Two `missing:` lines, then the pointer to `init`, exit 1. [run]
+- **It no longer succeeds on an unread file.** With `questions.md` unreadable, main printed `Q-001` and exited 0; HEAD prints no ID and exits 1. [run] This matches how `counts` treats an unreadable file (`:1010`).
+- **It now agrees with `open` on the watching file.** With a directory at that path, main's `next-id` printed `Q-004`, while `open` refused. At HEAD both refuse with the same opening words. [run]
+- **Usage text matches the code.** `:37-41` states the "highest in any `#` heading" rule, that malformed and fenced headings count, and the refusals, in `migrate`'s inline style.
 
 **`counts`**
-- **Columns and other lines are unchanged.** For 2026-12-21 to 2026-12-31, main printed `real choice | 15 | 13 | 10`. HEAD prints `build go | 8 | 5 | 4` and `real choice | 7 | 8 | 6`. The three cells add up, and every other line is identical. [run]
-- **First option stays right for each class.** `(( i < judged ))` replaces the list of names. `judged` is taken before owner routes are appended, so `terminal`, `walkthrough` and `fyi` still print `n/a`. [run]
-- **Exit codes and refusal messages are untouched by the diff.**
+- **The change only splits a row.** For 2026-12-01 to 2026-12-31, main prints `real choice | 29 | 26 | 17`. HEAD prints `build go | 8 | 5 | 4` and `real choice | 21 | 21 | 13`. The cells add up, and every other line is identical, stderr included. [run]
+- **First option is right per class.** `judged=${#classes[@]}` is taken before the owner routes are appended (`:1073`), so `walkthrough`, `terminal` and `fyi` still print `n/a`. [run]
+- **Refusals and exit codes are untouched** by the diff.
+- **The previous pass's usage finding is fixed.** `:54-57` now says "before its build starts, or runs again", which fits `reapprove-N-STEM`, and it defines `real choice` as every judgment entry no other row holds.
 
 **Consumers**
 
 | Reader | Effect |
 |---|---|
-| `skills/dev-cycle/SKILL.md:1355` (weekly digest) | Pastes the output whole; the new row appears by itself |
-| `skills/dev-cycle/SKILL.md:166`, `guides/owner-questions.md:9`, `workflows/divergent-design.md:301`, `skills/constraints-builder/SKILL.md:105` and `:345` | Tell an agent to run `next-id`; still accurate. The constraints-builder's extracted `docs/working` works as before |
-| `scripts/dev-cycle.sh`, `scripts/lib/board-collect.sh`, `scripts/build-loop.sh`, `scripts/health-check.sh`, `scripts/lib/migrations.sh` | Call only `open`, `check`, `archive` or `init`. None calls `next-id` or `counts` |
-| `scripts/lib/migrations.sh:86` | Reads the header from `# Entry grammar` to `# Usage:`. The diff changes only text after `# Usage:`, so that extract is the same |
-| Hooks | No reader found |
-| Watch Q-446 (`docs/working/watching.md:348`) | Reads the merge count only; unchanged |
-| Watch Q-498, condition 4 (`docs/working/watching.md:404`) | Needs the new wording when this merges. Settled as C5; the text is in the research doc |
-| Closed watch Q-381, condition 4 (`docs/working/watching.md:727`) | Reads `real choice`, but is closed, so no reading is left |
-| Decision-log row 99 | Gains what its go-back condition needs: the go's wait on its own row |
-| `test/scripts/questions-counts.bats`, `test/scripts/questions-table.bats`, `test/questions-doc.bats`, `test/scripts/build-loop-orchestrator.bats:182` | Match rows by content, or the ID alone; none depends on row position |
+| Weekly digest, `skills/dev-cycle/SKILL.md:1355` | Pastes the output whole, so the row appears by itself |
+| `next-id` instructions: `skills/dev-cycle/SKILL.md:166`, `guides/owner-questions.md:9`, `workflows/divergent-design.md:301`, `skills/constraints-builder/SKILL.md:105` and `:345` | Still accurate |
+| `scripts/dev-cycle.sh:485`, `scripts/lib/board-collect.sh:87-90`, `scripts/build-loop.sh:2080`, `scripts/health-check.sh:1266`, `scripts/lib/migrations.sh:92` | Call `open`, `check`, `archive` or `init`. I found no script that calls `next-id` or `counts` |
+| `scripts/lib/migrations.sh:86` | Reads the header from `# Entry grammar` to `# Usage:`. The diff changes only text after that, so the extract is the same |
+| `hooks/` | No reader found |
+| Watch Q-446, `docs/working/watching.md` | Reads merge entries only; unchanged |
+| Watch Q-498, condition 4, `docs/working/watching.md:404` | Needs the new wording at merge (settled, C5) |
+| Watch Q-381, condition 4, `docs/working/watching.md:727` | Names the `real choice` row, but sits under `## Closed` with status ANSWERED |
+| Decision-log row 99 (`docs/decisions/log.md:122`) | Its go-back condition is briefs waiting too long on the go. That wait now has its own row, for answered entries |
+| `test/scripts/questions-counts.bats`, `test/scripts/questions-table.bats`, `test/questions-doc.bats`, `test/scripts/build-loop-orchestrator.bats:182` | The assertions I read match a row's text or the ID, not a row's position |
 
-**Versioning:** none needed. The row is an addition. The narrower meaning of `real choice` is intended, stated in the usage text, and has one live reader by name (Q-498), already handled.
+**Versioning:** none needed. The row is an addition. The narrower meaning of `real choice` is intended and stated in the usage text.
 
 ### Summary Table
 
 | # | Finding | Severity | Location | Confidence |
 |---|---------|----------|----------|------------|
-| 1 | Usage text for `build go` does not fit `reapprove-N-STEM` | Minor | `scripts/questions.sh:54-56` | High |
-| 2 | Two `next-id` refusals list every file where siblings name one | Informational | `scripts/questions.sh:662`, `:665` | High |
+| 1 | Reader table omits the rerun that Q-498 triggers, whose columns assume the old `real choice` | Informational | `docs/working/research-2026-12-29-questions-script-two-fixes.md:77-88` | High / Medium |
 
 ### Overall Assessment
 
-The change is consistent with the script's conventions. The new refusals use its message form, exit code and streams, the watching-file rule now agrees with `open`, and the new row fits the table's naming and columns. I found no script that reads either changed output. The one live reader affected by the narrower `real choice` is Q-498, whose update is already deferred to the dev cycle. Finding 1 is a one-phrase fix in a comment, and finding 2 needs no action.
+The change is consistent with the script's conventions. The new refusals use its message form, streams and exit code, and `next-id` now agrees with `open` on the watching file. The new row fits the table's naming and columns. No script parses either changed output. The one live watch affected is Q-498, already handed to the dev cycle; finding 1 adds a small note to that handover.
 
 ## Goal-Alignment Note
 - Success criterion (restated verbatim): a complete API-consistency review in the skill's format, returned as your final message (not written to a file), that covers the output, exit codes, messages and usage text of `next-id` and `counts` and everything that reads them.
-- Answered: all of it. Output, exit codes, messages and usage text of both commands were compared with the script's other commands and with main. Readers were searched for in skills, workflows, guides, hooks, scripts, tests, `docs/working/watching.md` and `docs/decisions/log.md`.
-- Out of scope: settled points C5 to C8, `docs/reviews/`, how `parse_entries` separates its fields, and rerunning the test suites.
-- Escalate: nothing new. The orchestrator still has to hand over Q-498's new wording at the merge (C5), and decide whether to take finding 1's phrase now or leave it.
+- Answered: all of it. Both commands' output, exit codes, messages and usage text were compared with the script's other commands and with main. Readers were searched for in skills, workflows, guides, hooks, scripts, tests, `docs/working/watching.md` and `docs/decisions/log.md`.
+- Out of scope: settled points C5 to C11, `docs/reviews/`, how `parse_entries` separates its fields, and rerunning the test suites.
+- Escalate: to the orchestrator, no blocker. The Q-498 wording still has to land with the merge (C5). Finding 1's note about a `build go` column can go with it.

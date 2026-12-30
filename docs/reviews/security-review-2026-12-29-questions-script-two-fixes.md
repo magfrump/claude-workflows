@@ -1,167 +1,184 @@
-# Security Review — fix/questions-script-two-fixes (confirming pass)
+# Security Review: fix/questions-script-two-fixes
 
-**Scope:** `git diff main...HEAD` at d19fe28c, less docs/reviews/. Read in context: `scripts/questions.sh` from line 60 to the end, and `ANSWER_AWK` in `scripts/lib/dev-cycle-read.sh`.
+**Scope:** `git diff main...HEAD` at 95cd814a, less docs/reviews/. I read `scripts/questions.sh` from line 60 to its end, plus `FENCE_AWK`, `OPTION_AWK`, `ANSWER_AWK`, `oddwhy` and `HARDEN` in `scripts/lib/dev-cycle-read.sh`.
 **Date:** 2026-12-29
-**Based on:** the merged Stage 1 fact-check (stage2.md)
-Commit: d19fe28c
+**Based on:** stage3.md (merged fact-check, k=3) and shared3.md (threat model S1, H1, H2)
+**Commit:** 95cd814a
 
-**Result:** I found no path where questions-file text runs anything. Two narrow ways remain for `next-id` to print an ID in use. Both are the same on main or outside the brief's "three files" promise, and neither blocks the merge.
+**Result:** I found no remaining place where questions-file text runs something. Two ways remain for `next-id` to print an ID in use, both older than this branch:
+- One Low: the settled C9, raised again because there is new evidence.
+- One Informational: the fact-check's `###Q-041` escalation.
 
-### Trust Boundary Map
+The other escalation (C10) is confirmed and stays settled.
 
-```
-B1: [heading text in the three questions files] → [grep -o '^ {0,3}#+[[:blank:]]+Q-[0-9]+', then sed, then the 18-digit limit] → [bash arithmetic, printed ID]   (moved: main passed the raw text)
-B2: [entry fields: ID, route, slug, dates, status] → [cmd_counts' format checks, ask_class' glob tests] → [associative subscripts, arithmetic, date, table rows]
-B3: [the set of files that hold entries] → [next-id's file list: LIVE, ARCHIVE, WATCHING] → [the claim "next free ID"]
-B4: [git log of the archive] → [archive_dates' line patterns] → [dated[], sha[], days_between]
-```
+## Trust Boundary Map
 
 ```
-S1: entry text in the questions files   — runtime-mutable — UNTRUSTED for exec/arithmetic (careless text in scope); trusted for availability
-S2: QUESTIONS_* paths                   — environment     — trusted (operator's choice); can be wrong or unreadable
-S3: git log output (hash, date, diff)   — runtime-mutable — UNTRUSTED for arithmetic
-S4: class names, awk text, array sizes  — code-constant   — trusted (all sinks)
+B1 (moved): [heading text in the 3 files] → [grep -o '…Q-[0-9]+', sed, length <= 18] → [$(( 10#… + 1 )), printed ID]
+B2:         [entry fields in live/archive] → [cmd_counts' ID/route/status/date regexes] → [ask_class → array keys, $(( )), awk -v, printf]
+B3:         [archive git history]          → [archive_dates' awk line patterns]         → [dated/sha/days keys, date -d]
+B4:         [file state: absent, unreadable, wrong type] → [require_files, -f/-e/-L, grep status] → [an ID, or a refusal]
 ```
 
-Entry text is the only input that is not the script's own or the operator's. The branch narrows B1 so that arithmetic receives digits only. B3 is unchanged by design, and both findings sit on it.
+```
+S1: heading text                       — runtime-mutable — UNTRUSTED for arithmetic/exec; a careless entry is in scope
+S2: Needs line, slug, body             — runtime-mutable — UNTRUSTED for arithmetic/exec/array subscripts
+S3: git log dates, hashes, headings    — runtime-mutable — UNTRUSTED for arithmetic; pattern-matched before use
+S4: QUESTIONS_* paths                  — operator-set    — trusted as a choice of file; its state is checked
+S5: ROUTES, class names, awk/sed text  — code-constant   — trusted (all sinks)
+```
 
-### Findings
+The branch moves B1's validation ahead of the arithmetic: only a digit string of at most 18 characters now reaches `$(( ))`. For B2 it adds one fixed class name and no new sink.
 
-#### 1. After `migrate`, `next-id` can print the ID of an entry it moved to `roadmap-from-questions.md`
+## Findings
 
-**Severity:** Low. It breaks ID uniqueness, not a security property, so the skill's Medium floor does not apply.
-**Location:** `scripts/questions.sh:656-659` (file list); the destination is set at `:121` and written at `:800`
-**Boundary:** B3
-**Move:** 11 (bypasses for the guardrail)
+#### 1. After `migrate`, `next-id` prints the ID of the entry just moved, and `check` sends today's misfiled entry down that path (C9, new evidence)
+
+**Severity:** Low
+**Location:** `scripts/questions.sh:198-203` (the files read), `:496` (the advice to migrate), `:799` (the move); wrong statement at `docs/working/research-2026-12-29-questions-script-two-fixes.md:119`
+**Boundary:** B4
+**Move:** #11 (bypass enumeration), #3 (error path)
 **Confidence:** High (executed)
 **Legibility-target:** for-orchestrator-synthesis
 
-`cmd_next_id` reads `files=("$LIVE" "$ARCHIVE")` plus `$WATCHING`. `cmd_migrate` moves an `agent` entry, heading and all, to a fourth file: `replace_with "$LISTING" listing_with_entry "$entry"`. If that entry held the highest ID, the number becomes free again.
+`cmd_next_id` reads `files=("$LIVE" "$ARCHIVE")` plus `$WATCHING`. `migrate` moves an `agent` entry, heading and ID included, to `roadmap-from-questions.md` (`$LISTING`), which `next-id` does not read.
 
-Observed, with Q-003 and an agent entry Q-041:
-- `next-id` gave Q-042 before `migrate` and **Q-004** after it.
-- `### Q-041 · agent-task` was still in `docs/working/roadmap-from-questions.md`.
-- Main's script gives the same two answers.
+The new evidence is fact-check claim 21b, which I reproduced. The research doc says this "needs an old project". It does not:
+1. I filed an `agent` entry Q-041, opened 2026-12-29, beside Q-003. `next-id` gave Q-042.
+2. `check` refused the entry and said: `it belongs in docs/roadmap.md — run: ~/.claude/scripts/questions.sh migrate`.
+3. After `migrate`, `next-id` gave **Q-004**, while `### Q-041 · agent-thing` sat in the listing.
 
-The script's own text says the roadmap "keeps its Q-ID as a reference" (`:797`), so the number is still in use after the listing file is deleted.
+A freshly misfiled entry normally holds the highest ID, so this is the likely case for that slip. With consecutive IDs, the very next question would get the moved entry's number. The listing's own text says the roadmap keeps that Q-ID as a reference, so one ID would then name two things.
 
-What limits it:
-- `check` has refused agent entries in `questions.md` opened since 2026-10-30.
-- The moved entry must hold the highest ID.
-- This repo has no such file now.
-- The brief promises only "any heading in the three files", and the header comment says the same. The branch meets its brief.
+I kept it at Low. It runs nothing, exposes nothing, and collides a reference label rather than two entries in the three files. The brief's contract ("any heading in the three files") is not breached, and main behaves the same. This repository has no such listing file.
 
-**Recommendation:** Do not hold the merge. Record it as a follow-up for the dev cycle. Adding `$LISTING` to the list when it exists covers the time until the file is deleted. It does not cover the time after the entry is folded into the roadmap.
+**Recommendation:** The deferral can stand. Correct line 119 before the dev cycle ranks the item: say that any agent entry misfiled today reaches this, because `check` prescribes `migrate`. If it is fixed, add `$LISTING` to `files` while it exists, with the same non-regular-file refusal as `$WATCHING`. That covers only the time before the listing is folded into the roadmap and deleted.
 
-#### 2. A watching file inside a directory that cannot be searched reads as absent, so its IDs are not counted
+#### 2. `###Q-041 · slug` (no blank after the `#`s) is not counted, and no command mentions it
 
-**Severity:** Informational. Uniqueness only, and it needs an operator-set path plus a permission fault.
-**Location:** `scripts/questions.sh:658-659`
-**Boundary:** B3
-**Move:** 3 (error path)
+**Severity:** Informational
+**Location:** `scripts/questions.sh:661`
+**Boundary:** B1
+**Move:** #11
 **Confidence:** High (executed)
 **Legibility-target:** for-author
 
-```bash
-if [[ -f "$WATCHING" ]]; then files+=("$WATCHING")
-elif [[ -e "$WATCHING" || -L "$WATCHING" ]]; then die "not a regular file: $WATCHING; no ID given"; fi
-```
+This disposes of the fact-check's first escalation. The pattern is `'^ {0,3}#+[[:blank:]]+Q-[0-9]+'`, so the blank is required. With Q-003 and `###Q-041 · a` in the live file, `next-id` prints Q-004.
 
-All three tests are false when the parent directory denies search, so the file is skipped without a word. With `QUESTIONS_WATCHING=d/w.md` holding Q-041 and `d` at mode 000, `next-id` printed Q-004 and exited 0. With `d` readable and `w.md` at mode 000, it refused as documented.
+With that as the only entry, `next-id` prints Q-001, `check` exits 0 with "structure valid, indexes current", and `open` lists nothing. So the slip also hides the question from the owner. The script on main gives the same results.
 
-By default `watching.md` sits beside `questions.md`. The same fault would then make `require_files` stop the command, so only an explicit override reaches this. Stage 1 noted the behaviour. I list it because the success criterion asks for every remaining place, and because the header says "refused, with no ID, when a file cannot be read".
+It is Informational because Markdown does not treat the line as a heading, so the documented contract holds. It is the same kind of slip as the settled C8. No heading-like line of this shape exists in this repository's three files.
 
-**Recommendation:** None needed before merge. If the line is touched again, refuse when `QUESTIONS_WATCHING` is set and the file is not there.
+**Recommendation:** Optional and not a merge condition. Changing `[[:blank:]]+` to `[[:blank:]]*` closes the `next-id` half; the only cost is that a line starting `#Q-900` in prose would raise the count. The silent `check` is the larger half and belongs with item 3 of the research doc's "For the dev cycle" list.
 
-**Settled point C8, one more shape (not a new finding):** a lowercase heading, `### q-041 · s`, is also not counted (observed: Q-004). `check` greps for `^### Q-`, so it would not name it either. None of the three files here has one.
+### Escalation 2: `QUESTIONS_WATCHING` in a directory that cannot be searched (C10)
 
-### Endorsement Claims
+Confirmed by running it: Q-050 in such a file is ignored and `next-id` prints Q-004. I have no new evidence against the Won't-Fix. It needs an explicit override path pointing into a closed directory. The default watching path shares the live file's directory, where `require_files` already stops. A default-path symlink into a closed directory is refused ("not a regular file … no ID given").
 
-- **Claim:** A command hidden in a heading's ID or slug, or in the route or status, does not run under `next-id`, `open`, `check`, `index`, `archive` or `migrate`.
-  **Location:** `scripts/questions.sh:408-846`
-  **Evidence:** executed
-  **Verified:** 180 runs: six payloads (subscript, backquote, `$()`, two quote breaks, subscript plus sum) in five positions, over the six commands. No marker file appeared and no arithmetic or unbound-variable error was printed. All 30 `next-id` runs gave Q-042. Positive control: main's `next-id` created the marker file on the brief's heading; the branch's did not.
-  **Not verified:** payloads in an entry's body or a section heading. I read those paths but did not run them.
-  **route: code-fact-check**
-- **Claim:** `counts` does not run entry text, and the slug reaches only glob tests in `ask_class`.
-  **Location:** `scripts/questions.sh:960-967`, `:1025-1064`
-  **Evidence:** executed
-  **Verified:** 42 runs in a real git repo with the entry committed to the archive: six payloads in ID, slug (with and without `approve-`), Opened, Status, route and answer line. None ran. For the subscript payload I also read the outcome: a bad ID, date, status or route stopped the count by name, and a slug payload was counted once in the expected row.
-  **Not verified:** a malformed entry on a `terminal`, `walkthrough` or `fyi` route.
-  **route: code-fact-check**
-- **Claim:** The value given to `$(( 10#… + 1 ))` is digits only, at most 18, or the default 0.
-  **Location:** `scripts/questions.sh:661-669`
-  **Evidence:** executed
-  **Verified:** The grep pattern ends in `Q-[0-9]+`, and `sed 's/.*Q-//'` leaves its digits. 999999999999999999 gave Q-1000000000000000000. 1000000000000000000 and 9223372036854775807 were refused with no ID.
-  **Not verified:** a failure of `sort` for lack of temp space. By reading, `pipefail` and `set -e` stop the command there.
-  **route: code-fact-check**
-- **Claim:** `next-id` counted Q-041 in each of these heading forms: no slug, level 1, tab after the hashes, CR ending, `Q-0041`, `Q-41`, an invalid UTF-8 byte, a second ID later in the line, and three leading spaces.
-  **Location:** `scripts/questions.sh:661`
-  **Evidence:** executed
-  **Verified:** each form in the live file printed Q-042.
-  **Not verified:** the same nine forms in the archive and watching files. The branch's own test covers five other forms in all three.
-- **Claim:** On this repo's current files, old and new `next-id` agree.
-  **Location:** `scripts/questions.sh:655-672`
-  **Evidence:** executed
-  **Verified:** both print Q-561. `test/questions-doc.bats` and `test/scripts/questions-counts.bats` pass: 81 ok, 0 not ok.
-  **Not verified:** other projects' questions files.
+### Bypass candidates for the `next-id` guard (all tested; base entry Q-003)
 
-### Primitive sweep
-
-Primitive: bash arithmetic and numeric tests (these evaluate their operand)
-
-| Call site | Source | Guard | Disposition |
-|---|---|---|---|
-| `scripts/questions.sh:669` `10#${max:-0} + 1` | S1 | digits-only grep, 18-digit limit | cleared, executed |
-| `:661` `$? == 1`, `:665` `${#max}` | S4 | grep's exit code; a length | cleared |
-| `:180`, `:559`, `:650`, `:816` `-eq`; `:645`, `:803` `moved + 1` | S4 | own counters; `rc` is 0, 1 or `section_problem`'s output, which is its first argument or 1 | cleared |
-| `:210`, `:211`, `:984`, `:1075`, `:1081` | S4 | array sizes, argument count, loop index | cleared |
-| `:969` `days_between` | S1, S3 | dates matched by pattern (and Opened by `date`); operands are `date +%s` output | cleared, executed |
-| `:1036`, `:1043`, `:1060` class counters | S4 | fixed class names, own counts | cleared, executed |
-| `:1049` `wait >= 0` | S4 | `days_between`'s number | cleared |
-
-Primitive: array subscripts
-
-| Call site | Source | Guard | Disposition |
-|---|---|---|---|
-| `:431`, `:433`, `:501-502`, `:509` `tableless[$id]`, `sect[$id]` | S1 | `local -A`; not in an arithmetic context | cleared, executed |
-| `:771-774` `cut[$id]` | S1 | `local -A` | cleared, executed |
-| `:1004`, `:1032-1033`, `:1039`, `:1056` `dated`, `sha`, `seen`, `sittings`, `days` | S1, S3 | `local -A`; IDs and dates matched by pattern | cleared, executed |
-| `:1036-1060`, `:1079-1081` `opn`, `ans`, `first`, `waits` | S4 | `local -A`; fixed class names | cleared |
-| `ROUTES[i]`, `ROUTE_HOME[i]`, `ROUTE_MEANING[i]`, `classes[i]` | S4 | own loop index | cleared |
-
-Primitive: code given to another interpreter or a later shell pass
-
-| Call site | Source | Guard | Disposition |
-|---|---|---|---|
-| awk and sed programs, `python3 -c` at `:449` | S4 | text is the script's own; entry text arrives as input, and the file path as an argument | cleared |
-| `awk -v want=` at `:306`, `:619` | S1 | none; awk decodes backslash sequences, so it can misread but runs nothing | cleared for exec; already item 2 in the research doc's "For the dev cycle" |
-| `awk -v id=` at `:1057` | S1 | `^Q-[0-9]+$` checked first | cleared |
-| `awk -v entry=`, `-v tbl=` with `getline` at `:687`, `:594` | S4 | `mktemp` paths, opened as files, not commands | cleared |
-| `trap '…'` at `:781` | S4 | single-quoted; the variable is a `mktemp` path | cleared |
-| `source "$lib"` at `:331` | S4 | path from the script's own location | cleared |
-| `eval`, `sh -c`, awk `system()` | — | none in the script | cleared |
+| Input | Result | Disposition |
+|---|---|---|
+| `Q-041 + LIVE[$(touch HIT)]`, `Q-041[$(touch HIT)]`, `Q-LIVE[$(touch HIT)]` | Q-042, Q-042, Q-004; nothing ran | closed |
+| Tab after `###`; seven `#`s; CR, NUL, NBSP or `\xff` after the digits | Q-042 | closed |
+| `Q-008`; 41 padded to 18 digits | Q-009; Q-042 | closed (decimal) |
+| `Q-041 Q-900` | Q-042 | closed; the ID is the first number |
+| `Q-999999999999999999` | Q-1000000000000000000 | closed; no wrap |
+| 10^18; 2^63-1; 41 padded to 19 digits | refused, no ID | closed; the last is settled C7 |
+| `Q-0x29`, `Q-+41`, `Q--41` | Q-004 | cleared; no digits form an ID |
+| `Q-16#29` | Q-017 | cleared; read as ID 16, not as base 16 |
+| `###Q-041` | Q-004 | Finding 2 |
+| `### q-041`; NBSP or `\xff` between `###` and `Q-` | Q-004 | same class as settled C8 |
+| Four spaces or a tab before `###` | Q-004 | cleared; Markdown code block, not a heading |
+| Live, archive or watching file unreadable; watching file a FIFO; archive missing | refused, no ID | closed (H2) |
+| `grep`, `sed`, `sort` or `tail` failing (stubbed, exit 2) | non-zero exit, empty stdout | closed (H2) |
 
 ## Untested bypass candidates
 
-- An entry body or section heading carrying a payload: read, not run. Both reach only awk input, string tests and `echo`/`printf` arguments.
-- Two sessions calling `next-id` at once get the same ID. The command reserves nothing, on main as here, and the change does not alter this. Not run.
+- A file whose only line separators are bare CRs. Reason: no editor in use here writes one.
+- `QUESTIONS_LIVE=-`, which `grep` would read as stdin. Reason: it is an operator path choice, not questions-file text.
+
+## Endorsement Claims
+
+- **Claim:** `next-id` ran no command and raised no arithmetic error on any tested heading, where main's script ran the hidden command on the brief's reproduction.
+  **Location:** `scripts/questions.sh:196-672`
+  **Evidence:** executed
+  **Verified:** the table above. As a positive control, main's script created the marker file on `### Q-041 + LIVE[$(touch HIT)] · a`; the branch's printed Q-042 and created none.
+  **Not verified:** a `grep` other than the one installed here.
+  **route: code-fact-check**
+- **Claim:** `check`, `index`, `next-id`, `open`, `counts`, `archive` and `migrate` ran no payload placed in an ID, slug, route, date, status or body.
+  **Location:** `scripts/questions.sh:414-1090`
+  **Evidence:** executed
+  **Verified:** 630 runs (5 payloads × 6 fields × 3 files × 7 commands): 0 markers created, 0 arithmetic, unbound-variable or subscript errors.
+  **Not verified:** two payloads in different fields of one entry.
+  **route: code-fact-check**
+- **Claim:** `next-id` leaves stdout empty and exits non-zero when one of its files is unreadable or a pipeline tool fails.
+  **Location:** `scripts/questions.sh:199-665`
+  **Evidence:** executed
+  **Verified:** the last two rows of the bypass table.
+  **Not verified:** a read error partway through a file.
+  **route: code-fact-check**
+- **Claim:** a judgment entry with slug `approve-$(touch HIT)` is counted once, in the `build go` row, and runs nothing.
+  **Location:** `scripts/questions.sh:960-967, 1034-1060, 1072-1083`
+  **Evidence:** executed
+  **Verified:** `| build go | 1 | 1 | 1 | 19 | 19 |` with `real choice` all zeros; main's script puts the same numbers in `real choice`.
+  **Not verified:** a slug holding a tab (field separation is out of the brief's scope).
+  **route: code-fact-check**
+- **Claim:** both changed test files pass at this commit.
+  **Location:** `test/questions-doc.bats`, `test/scripts/questions-counts.bats`
+  **Evidence:** executed
+  **Verified:** 81 ok, 0 not ok, exit 0; `next-id` on this repository's own files gives Q-561.
+  **Not verified:** `test/scripts/questions-table.bats`, which I did not run.
+
+### Primitive sweep
+
+Primitive: bash arithmetic (`$(( ))`, `(( ))`, `-eq`)
+
+| Call site | Source | Guard | Disposition |
+|---|---|---|---|
+| `:669` `$(( 10#${max:-0} + 1 ))` | S1 | digits only, at most 18 | cleared, executed |
+| `:665` `${#max}`; `:661` `$? == 1` | S1 length; exit status | always numbers | cleared |
+| `:969` `days_between` | S2, S3 | operands are `date +%s` output; Opened matched as a date and accepted by `date`, the git date matched by awk | cleared |
+| `:1036`, `:1043`, `:1060` `${opn/ans/first[$class]:-0}` | S5 key, own counters | route matched against `VALID_ROUTES`; `ask_class` returns fixed names | cleared, executed |
+| `:1049` `wait >= 0` | output of `days_between` | number | cleared |
+| `:180`, `:210-211`, `:559`, `:645`, `:650`, `:803`, `:816`, `:984`, `:1075`, `:1081` | S5, own counters, `$#` | none needed | cleared |
+
+Primitive: array subscript holding entry text
+
+| Call site | Source | Guard | Disposition |
+|---|---|---|---|
+| `sect`, `tableless` (`:431`, `:433`, `:501-509`) | S1 | `local -A`; `$id` is expanded once, as a string | cleared, executed |
+| `cut` (`:771-774`) | S1 | `local -A` | cleared, executed |
+| `dated`, `sha`, `seen`, `sittings`, `days`, `opn`, `ans`, `first`, `waits` in `cmd_counts` | S2, S3, S5 | `local -A`; IDs, dates and hashes pattern-matched | cleared, executed |
+
+Primitive: text handed to another interpreter
+
+| Call site | Source | Guard | Disposition |
+|---|---|---|---|
+| `awk -v want=` (`:306`, `:619`) | S1 | data, not program text | cleared for execution; the backslash misreading is the research doc's item 2 |
+| `awk -v id=` (`:1057`) | S2 | `^Q-[0-9]+$` first | cleared |
+| `awk -v entry=`, `-v tbl=` (`:687`, `:594`) used with `getline` | `mktemp` paths | not entry text | cleared |
+| Other awk/sed programs, `python3 -c` (`:449`) | S5 | program text fixed; the file is an argument | cleared |
+| `printf` formats | S5 | formats fixed; entry text is an argument | cleared |
+| `trap` string in `cmd_migrate` | S5 | fixed text | cleared |
+
+There is no `eval`, `sh -c`, `printf -v` or `[[ -v … ]]` in the script. I found no `system()` call or command pipe in the three awk programs it takes from the lib.
 
 ### Summary Table
 
 | # | Finding | Severity | Boundary | Location | Confidence |
 |---|---------|----------|----------|----------|------------|
-| 1 | An ID moved to `roadmap-from-questions.md` can be handed out again | Low | B3 | `scripts/questions.sh:656-659` | High |
-| 2 | A watching file in an unsearchable directory reads as absent | Informational | B3 | `scripts/questions.sh:658-659` | High |
+| 1 | `next-id` reuses the ID of an entry `migrate` just moved; reachable today, not only in old projects | Low | B4 | `scripts/questions.sh:198-203`; research doc `:119` | High |
+| 2 | `###Q-041` is counted by neither `next-id` nor `check` | Informational | B1 | `scripts/questions.sh:661` | High |
 
 ### Overall Assessment
 
-The change closes the hole it targets at the right place: arithmetic now gets extracted digits instead of heading text. I found no other evaluation of entry text in the commands I read and ran. The new `build go` class adds only glob tests and a fixed name. Both findings are fixable in place and neither needs to hold the merge. Finding 1 matters more, as a follow-up, because it hands out a used ID in ordinary (if rare) use. No findings of Medium or above within the code paths read and run; the endorsement claims marked for routing await the fact-checker's verdict.
+The command-execution fault is fixed at its cause: heading text is reduced to digits before any arithmetic, and the failure paths I ran give no ID. The `counts` change adds no sink. Neither finding was introduced by this branch or breaches the brief's contract, so neither needs to block the merge. The most important remaining step is a wording fix: research doc line 119 understates Finding 1 and should be corrected before the dev cycle ranks it. No blocking findings within the code paths read; endorsement claims marked for routing are pending the fact-check's own verdict.
+
+No tracked file was edited, and no probe is still running. The probe scripts and their output are in /tmp/claude-1000/s/895734355848/scratchpad/2026-12-29-questions-script-two-fixes/sec3.
 
 ## Goal-Alignment Note
 - Success criterion (restated verbatim): a complete security review in the skill's format, returned as your final message (not written to a file), that finds every remaining place where questions-file text can run something or make next-id print an ID in use.
-- Answered: Running something: no place found, by a sweep of every arithmetic, subscript and interpreter site plus 222 payload runs (180 on six commands, 42 on `counts`). Printing an ID in use: findings 1 and 2, the settled C8 heading shapes (now also lowercase `q-`), and concurrent callers.
-- Out of scope: a malicious branch or loop author; `parse_entries`' tab separation; the settled points C5 to C8; other scripts, except `ANSWER_AWK`, which `counts` runs.
-- Escalate: nothing needs a halt. For the orchestrator: decide whether finding 1 goes on the roadmap as a follow-up.
-
-Probe scripts and test output are in /tmp/claude-1000/s/895734355848/scratchpad/2026-12-29-questions-script-two-fixes/sec2 (`probe.sh`, `probe2.sh`, `bats.txt`). No probe is still running, and I changed no tracked file. The worktree shows a modified merged fact-check report and three untracked replicate reports under docs/reviews/. They were there when I first checked its status, and I left them alone.
+- Answered: No remaining place was found where questions-file text runs something, by reading every arithmetic, subscript and interpreter site and by 630 payload runs. The remaining ways to get an ID in use are Finding 1 (C9), Finding 2 and the settled C8 and C10. Both escalations addressed to me are disposed of.
+- Out of scope: a malicious branch or loop author (S1); how `parse_entries` separates fields; two sessions calling `next-id` at once, or IDs on unmerged branches, which I did not examine; docs/reviews/.
+- Escalate: to the orchestrator, correct `docs/working/research-2026-12-29-questions-script-two-fixes.md:119` (Finding 1), and decide whether to take the optional one-character change in Finding 2 or add it to item 3 of that doc's list.

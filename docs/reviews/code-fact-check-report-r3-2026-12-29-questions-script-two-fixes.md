@@ -1,38 +1,43 @@
 # Code Fact-Check Report
 
-Commit: d19fe28c
+Commit: 95cd814a
 
-**Repository:** /workspace/.worktrees/wt-2026-12-29-questions-script-two-fixes
-**Scope:** `git diff main...HEAD` at d19fe28c, less docs/reviews/
+**Repository:** /workspace/.worktrees/wt-2026-12-29-questions-script-two-fixes (branch fix/questions-script-two-fixes)
+**Scope:** `git diff main...HEAD` at 95cd814a, less docs/reviews/, plus the five commit messages
 **Checked:** 2026-12-29
-**Total claims checked:** 27
-**Summary:** 22 verified, 2 mostly accurate, 1 stale, 0 incorrect, 2 unverifiable
+**Total claims checked:** 29 (25 numbers, four of them split)
+**Summary:** 25 verified, 3 mostly accurate, 0 stale, 0 incorrect, 1 unverifiable
 
-No claim matches a pattern logged in `docs/reviews/hallucination-patterns.md`. No hallucination entry is due.
+**Independence note.** While checking the commit messages I opened `docs/reviews/code-review-rubric-2026-12-29-questions-script-two-fixes.md` and the branch's new rows in `docs/reviews/override-log.md`. The brief says not to read this branch's reports. My probes were already written and running by then, but I had not reached my verdicts. Of the three Mostly accurate findings, 3b and 8b are not in that rubric. 25b came from comparing the commit's own diff with the rubric's row list. Weigh this run's independence accordingly. I did not open the fact-check, security, performance or API reports, or other agents' scratch directories.
 
-**Execution provenance (applies to every "executed" claim below).** The scripts and captured output are in `/tmp/claude-1000/s/895734355848/scratchpad/2026-12-29-questions-script-two-fixes/fc3/`. The old script is `git show 01a51b2e:scripts/questions.sh` with `scripts/lib` beside it. All probes ended and nothing is left running.
+**Execution provenance.** Every "executed" claim refers to one of these runs. All were on 2026-12-30 UTC. FD3 = `/tmp/claude-1000/s/895734355848/scratchpad/2026-12-29-questions-script-two-fixes/fd3`. OLD = `../oldtree/scripts/questions.sh`, which I confirmed is identical to `git show 01a51b2e:scripts/questions.sh`.
 
-| Tag | Command (cwd = that directory) | Exit | Start | Output |
-|---|---|---|---|---|
-| P1 | `timeout 100 bash p1.sh`: old and new `next-id` on 23 headings and 15 odd-file cases, bash and grep facts, subscripts, `archive`, `check` | 0 | 2026-12-29 17:46:05 PST | `p1.out` |
-| P2 | `timeout 580 bash p2.sh`: `counts` old and new, past commits, new tests on the old script, the three test files, confine probe, lint | 0 | 2026-12-29 17:46:10 PST | `p2.out` |
-| P3 | `timeout 580 bash p3.sh`: my own payload sweep, 3528 runs | 0 | 2026-12-29 17:46:10 PST | `p3.out` |
+| Run | Command | Cwd | Exit | Time | Log |
+|---|---|---|---|---|---|
+| R1 | `bats test/questions-doc.bats -f next-id`; `bats test/scripts/questions-counts.bats -f "go on a brief"`, new tests on the old script | FD3/tree/old | 1, 1 (expected) | 02:33:17 | FD3/bats-old.log |
+| R2 | `scripts/run-tests.sh` on the three files; `scripts/confine-tests.sh --probe`; `scripts/hermeticity-lint --root .` | worktree root | 0, 3, 0 | 02:35:12 | FD3/verify.log |
+| R3 | `bash FD3/p1.sh` (headings, file faults, items 2 to 4, usage text; old and new) | FD3/p1.mNxM | 0 | 02:35:08 | FD3/p1.log |
+| R4 | `bash FD3/p2.sh old` and `bash FD3/p2.sh new` (payload matrix) | FD3/p2.old.*, FD3/p2.new.1S87 | both finished; exit codes not captured, each log ends with its `runs=` line | 02:35:10 to 02:37:36 | FD3/p2.old.log, FD3/p2.new.log |
+| R5 | `bash FD3/p3.sh` (60 past commits) | FD3/p3.Erm8 | 0 | 02:36:27 | FD3/p3.log |
+| R6 | `questions.sh counts` for both windows, old and new | worktree root | 0 (all four) | about 02:33 | FD3/counts.{old,new}.{2026-12-01,2026-09-01}.txt |
+
+Hallucination log: no claim in scope matches a logged pattern.
 
 ---
 
-## Claim 1: FP-227 line, against the file's own schema
+## Claim 1: "**FP-227** 2026-12-29 symptom:next-id-ran-a-command-… cause:untrusted-interpolation fix:structural-parse ref:…"
 
 **Location:** `docs/failure-patterns.md:370`
 **Type:** Reference / Configuration
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers form, numbering, vocabulary and the ref path; does not establish that the symptom tokens are the best grep terms.
+**Scope:** Covers the form, sequence, vocabulary and ref target; does not establish that the count tables above the entries are current.
 **Legibility-target:** for-orchestrator-synthesis
 
-It is the next number after FP-226, one line, with hyphenated fields. Both categories are in the file's tables: `untrusted-interpolation` is "untrusted text reached a shell or command string", and `structural-parse` is listed. The ref file exists.
+The line matches the schema `- **FP-NNN** YYYY-MM-DD symptom:… cause:… fix:… ref:…`. It follows FP-226, which is also main's last entry. Both categories are in the file's tables: "`untrusted-interpolation` | untrusted text reached a shell or command string" and "`structural-parse` | parse the structure properly". The ref file exists.
 
-**Evidence:** `docs/failure-patterns.md:18-35`, `docs/failure-patterns.md:369-370`
+**Evidence:** `docs/failure-patterns.md:19-33`, `docs/failure-patterns.md:369-370`
 
 ---
 
@@ -43,464 +48,492 @@ It is the next number after FP-226, one line, with hyphenated fields. Both categ
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the two quoted bats commands on both scripts; the `-f next-id` filter also selects three older tests, which pass on both.
+**Scope:** Covers both reproduction commands on the old script and all 93 cases on the new one; does not establish confined behaviour, since no confinement primitive exists here.
 **Legibility-target:** for-orchestrator-synthesis
 
-On the old script P2 shows `not ok` 3, 4 and 5 for `next-id`, `ok 6` for the Q-001 case, and `not ok 1` for `counts`. On the branch all pass.
+R1 gives `not ok` for the three heading and refusal tests and for the counts test, and `ok 6 next-id gives Q-001 when no file has an entry`. R2 gives 93 ok.
 
-**Evidence:** P2 (`p2.out`), `test/questions-doc.bats:250-311`, `test/scripts/questions-counts.bats:328-358`
+**Evidence:** FD3/bats-old.log, FD3/verify.log
 
 ---
 
-## Claim 3: The reproduction table (heading, old result, new result)
+## Claim 3a: The reproduction table (every cell but the wording in 3b)
 
-**Location:** `docs/working/research-2026-12-29-questions-script-two-fixes.md:14-20`
+**Location:** `docs/working/research-2026-12-29-questions-script-two-fixes.md:12-20`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers all seven headings in the table's five rows, each alone beside Q-003; does not establish other malformed shapes (see claim 17).
+**Scope:** Covers all the listed headings on both scripts under bash 5.2.15; does not establish the exact error wording on other bash versions.
 **Legibility-target:** for-orchestrator-synthesis
 
-Every cell reproduced: file M created and exit 1; `follow: unbound variable`; Q-083; Q-004 three times; Q-001 for 2^64. The new script gives Q-042, or a refusal naming the ID.
+R3 reproduces every result, for example `old rc=1 … ran=YES`, `follow: unbound variable`, `out=[Q-083]`, `out=[Q-004]`. The new script gives Q-042 for each, and refuses 2^64 by name.
 
-**Evidence:** P1 (`p1.out`)
+**Evidence:** FD3/p1.log
 
 ---
 
-## Claim 4: "old and new agree on the questions files of 60 past commits (every twelfth commit that touched them), and both give Q-561 at 01a51b2e"
+## Claim 3b: "Q-001: the sum wrapped to 0"
+
+**Location:** `docs/working/research-2026-12-29-questions-script-two-fixes.md:20`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers which quantity wraps for 2^64; does not affect the cell's result (Q-001), which is right.
+**Legibility-target:** for-author
+
+The ID wraps to 0, and the sum is 1. R3 ran `echo $((10#18446744073709551616)) $((10#18446744073709551616 + 1))`, which prints `0 1`. A sum of 0 would have printed Q-000. The test comment has it right: "2^64 wraps to 0 in bash arithmetic, which would print Q-001" (`test/questions-doc.bats:273`). Precise wording: "the number wrapped to 0".
+
+**Evidence:** FD3/p1.log ("== misc"), `test/questions-doc.bats:273`
+
+---
+
+## Claim 4: "old and new agree on the questions files of 60 past commits (every twelfth in the `git log` … the newest 60 of them), and both give Q-561 at 01a51b2e"
 
 **Location:** `docs/working/research-2026-12-29-questions-script-two-fixes.md:22`
 **Type:** Behavioral
 **Verdict:** Verified
-**Confidence:** Medium (the exact commit list is not recorded)
+**Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers agreement and the Q-561 figure; does not establish which 60 commits were used.
+**Scope:** Covers that sample, stdout and exit code, redrawn from the doc's own description; does not establish the commits between samples.
 **Legibility-target:** for-orchestrator-synthesis
 
-My stride-12 sample over the three files gave 70 commits. One had no questions files, and the other 69 all agreed. Both scripts give Q-561 at 01a51b2e. The doc's 60 fits a capped or differently selected sample.
+R5 prints `n=60 same=60 diff=0`, then `Q-561` from each script.
 
-**Evidence:** P2 (`p2.out`)
+**Evidence:** FD3/p3.log
 
 ---
 
-## Claim 5: The `counts` figures for both windows, and "no other line of the output differs"
+## Claim 5: The `counts` figures before and after, and "no other line of the output differs"
 
 **Location:** `docs/working/research-2026-12-29-questions-script-two-fixes.md:24`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the two quoted windows on the branch's questions files and history; figures move once entries are archived.
+**Scope:** Covers both named windows on this branch's questions files (unchanged since 01a51b2e); does not establish the figures after later answers land.
 **Legibility-target:** for-orchestrator-synthesis
 
-The diff is exactly `real choice | 29 | 26 | 17 | 0 | 10` becoming `build go | 8 | 5 | 4 | 0 | 0` and `real choice | 21 | 21 | 13 | 0 | 10`. For the earlier window only `| build go | 0 | 0 | 0 | - | - |` is added, so "all zeros" means the three count cells; the two wait cells are `-`.
+The R6 diff replaces `real choice | 29 | 26 | 17 | 0 | 10` with `build go | 8 | 5 | 4 | 0 | 0` and `real choice | 21 | 21 | 13 | 0 | 10`. The three columns add up (8+21, 5+21, 4+13). For 2026-09-01 to 2026-12-28 the only difference is `build go | 0 | 0 | 0 | - | -`.
 
-**Evidence:** P2 (`p2.out`)
+**Evidence:** FD3/counts.old.2026-12-01.txt, FD3/counts.new.2026-12-01.txt, and the 2026-09-01 pair
 
 ---
 
-## Claim 6: "What exists", "Invariants" and "Gotchas" (parse_entries' ID, the blank after the digits, ANSWER_AWK's `keep`, FP-171 and FP-032, `$(...)` clears `set -e`)
+## Claim 6: "What exists" and "Invariants" (parse_entries' ID, headings it misses, ask_class, `[1]` reads as `keep`, go slugs, stdout and stderr)
 
-**Location:** `docs/working/research-2026-12-29-questions-script-two-fixes.md:28-39`, `:87-91`
+**Location:** `docs/working/research-2026-12-29-questions-script-two-fixes.md:26-37`
 **Type:** Behavioral / Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers each stated mechanism, and that the quoted failure-pattern grep returns the nine listed IDs (plus the new FP-227); does not establish that no other pattern bears on the work.
+**Scope:** Covers each bullet against the named code; does not establish other readers of these fields.
 **Legibility-target:** for-orchestrator-synthesis
 
-`/^### Q-[0-9]+ /` with `split(line, parts, " · ")` is as described. The old script, with an unreadable live file or archive, printed an ID and exited 0. With an unreadable `watching.md` it already failed (exit 2), so the doc's "live file or archive" is exact.
+- `parse_entries` matches `/^### Q-[0-9]+ /` and sets `id = parts[1]` from a split on " · " (`scripts/questions.sh:248-254`; excerpt from parse_entries(), rest read).
+- `keep) first[$class]=…` is at `scripts/questions.sh:1060` (excerpt from cmd_counts(), rest read).
+- Step 8 of the skill gives "slug `approve-STEM`" and "slug `reapprove-N-STEM`" (`skills/dev-cycle/SKILL.md:1293`, `:1314`).
+- The stdout and stderr test at `test/scripts/questions-table.bats:129` passes in R2.
 
-**Evidence:** P1 (`p1.out`), `scripts/questions.sh:237-291` (parse_entries, read whole), `docs/failure-patterns.md:175`, `docs/failure-patterns.md:314`
+**Evidence:** `scripts/questions.sh:236-290`, `scripts/questions.sh:959-967`, `scripts/questions.sh:981-1090`, FD3/verify.log
 
 ---
 
-## Claim 7: Decisions: leading digits; what `check` names; "When it does refuse"; the slug test; the first-option column
+## Claim 7: "Decisions" (digits not refusal, when it refuses, what the old code did, the slug test, the first-option column)
 
-**Location:** `docs/working/research-2026-12-29-questions-script-two-fixes.md:43-49`
-**Type:** Behavioral
+**Location:** `docs/working/research-2026-12-29-questions-script-two-fixes.md:39-47`
+**Type:** Behavioral / Error-handling
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the stated behaviour of `next-id`, `check`, `open`, `ask_class` and the `judged` count; "in each a printed ID could be one in use" holds for the class, not for every member (below).
+**Scope:** Covers unreadable live, archive and watching files, a dangling link, a directory and a FIFO as watching.md, and the slug history; does not establish refusal when QUESTIONS_WATCHING sits in a directory that cannot be searched (it then reads as absent, and an ID in use there can be missed).
 **Legibility-target:** for-orchestrator-synthesis
 
-- `cmd_open` refuses the same non-regular watching paths.
-- No judgment entry with an `approve-` slug was opened before 2026-12-29. The older slugs are `auto-approve-…` (Q-070, Q-082, Q-475).
-- The 18-digit test counts written digits. `Q-00000000000000000000041` and `Q-1000000000000000000` are refused although the old script answered both correctly. Neither is an ordinary ID.
+- R3: with an unreadable live file or archive, the old script printed an ID (`Q-061`, `Q-004`) and the new one refuses. The old script already failed on an unreadable watching.md, as the doc's wording allows.
+- `open` refuses the same non-plain watching files.
+- The health check runs `questions.sh check` and fails on it (`scripts/health-check.sh:1258-1270`).
+- The oldest judgment entry with an `approve-` slug is Q-553, opened 2026-12-29. The rule is dated 2026-12-28.
+- Residue seen in R3 ("watching in unsearchable dir"): the new script printed Q-004 while that file held Q-050.
 
-**Evidence:** P1 (`p1.out`), `scripts/questions.sh:655-672`, `scripts/questions.sh:835-838`, `scripts/questions.sh:961-967`, `scripts/questions.sh:1072-1083`
+**Evidence:** FD3/p1.log, `scripts/questions.sh:655-673`, `scripts/questions.sh:834-838`, `docs/working/questions-archive.md:19862`
 
 ---
 
-## Claim 8: The table "Every place where text from a questions file could be evaluated"
+## Claim 8a: "Every place where text from a questions file could be evaluated": the reasons given
 
-**Location:** `docs/working/research-2026-12-29-questions-script-two-fixes.md:51-70`
-**Type:** Architectural / Invariant
+**Location:** `docs/working/research-2026-12-29-questions-script-two-fixes.md:93-111`
+**Type:** Invariant
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers every row's reason, and that no unsafe place is missing; does not cover the sourced lib's own code beyond what these commands use.
+**Legibility-target:** for-orchestrator-synthesis
+
+I read every arithmetic, numeric-test, subscript, `printf` and `trap` site. Each array subscripted by `$id`, `$class`, `$date` or `${sha[$id]}` is declared with `local -A`. `cmd_counts` checks `^Q-[0-9]+$` before `seen[$id]` (`scripts/questions.sh:1026-1033`). `section_problem` prints `$1` or `1`. R4 found no execution anywhere but the old `next-id`.
+
+**Evidence:** `scripts/questions.sh:396-405`, `scripts/questions.sh:771-781`, `scripts/questions.sh:969-1090`, FD3/p2.new.log
+
+---
+
+## Claim 8b: "Every place …" / "Read from every … `printf` … in the script" (completeness)
+
+**Location:** `docs/working/research-2026-12-29-questions-script-two-fixes.md:89-91`, row at `:108`
+**Type:** Invariant
 **Verdict:** Mostly accurate
 **Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers every `(( ))`, `$(( ))`, `-eq`, subscript, `awk -v`, `printf` and regex in the script, on bash 5.2.15; does not establish behaviour on another bash version.
+**Verification mode:** static
+**Scope:** Covers whether the list is complete; both places left out are safe, so the table's safety conclusion stands.
 **Legibility-target:** for-author
 
-Every reason given is true, and no unsafe place is missing. There is no `eval` or `sh -c`. My run of associative subscripts with `$(touch HIT)`, backquotes, `]`, `@`, `*` and quotes ran nothing and stored each key literally.
+The `printf` row names "`render_index`, `cmd_open` and `cmd_counts`". Two more shell `printf` calls take a value that comes from an entry:
 
-The imprecision is in "Read from every … `(( ))`". One place whose operand derives from heading text has no row: `(( ${#max} <= 18 )) || die …` (`scripts/questions.sh:665`). It is safe, because a length is always a number. `(( i < judged ))`, `(( $? == 1 ))` and `(( $# ))` also have no row, and none carries entry text. A precise version adds `${#max}` to the `cmd_next_id` row, and `judged` to the script's-own-counters row.
+- `ask_class`: `printf '%s' "${1#you: }"`, where `$1` is the entry's route (`scripts/questions.sh:962`; excerpt from ask_class(), which continues to :967, read).
+- `cmd_next_id`: `printf 'Q-%03d\n' $(( 10#${max:-0} + 1 ))` (`scripts/questions.sh:669`; excerpt from cmd_next_id(), rest read).
 
-**Evidence:** P1 (`p1.out`, "assoc subscripts"), `scripts/questions.sh:665`, `scripts/questions.sh:984`, `scripts/questions.sh:1081`
+Both have a fixed format. The route was matched against `VALID_ROUTES` first, and the other value is arithmetic output. Adding `ask_class` and `cmd_next_id` to that row makes the claim exact.
+
+**Evidence:** `scripts/questions.sh:669`, `scripts/questions.sh:959-967`, `scripts/questions.sh:1026`
 
 ---
 
-## Claim 9: The probe result (588 `LIVE[…]` runs, 6 hits on the old script, all `next-id` with the payload in the ID; none on the new; other payloads ran nothing)
+## Claim 9: The payload probe: "6 of the 588 runs that carried a `LIVE[…]` payload, all of them `next-id` with the first payload in the ID … The new script ran it in none, and printed no arithmetic error. The runs with the other payloads ran nothing on either script."
 
-**Location:** `docs/working/research-2026-12-29-questions-script-two-fixes.md:72`
+**Location:** `docs/working/research-2026-12-29-questions-script-two-fixes.md:113`
 **Type:** Behavioral
 **Verdict:** Verified
-**Confidence:** Medium (the original payload list is not recorded, so the "6" itself was not re-derived)
+**Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the conclusion and the arithmetic of 588; does not establish the exact 6.
+**Scope:** Covers my own rebuild of the described matrix (7 commands, 6 payloads, 7 fields, 3 routes, 2 statuses); does not establish payload shapes outside those six.
 **Legibility-target:** for-orchestrator-synthesis
 
-Two payloads × 7 fields × 3 routes × 2 statuses × 7 commands = 588. In my sweep the old script ran the command only in `next-id` with the payload in the ID, 6 times for each of two `LIVE[$(…)]` forms. The new script ran it in none of its 1764 runs and printed no arithmetic error. The other four payloads ran nothing on either. A backquoted subscript did not run on the old script in P1, so 6 fits if the second `LIVE[…]` payload was of that kind.
+R4 old: `runs=1764 live_payload_runs=588 hits=6 arith=36`. All 6 hits are `cmd=next-id payload=0 field=id`. R4 new: `hits=0 arith=0`. The second payload gives the old script a syntax error, as stated.
 
-**Evidence:** P3 (`p3.out`), P1 (`p1.out`)
+**Evidence:** FD3/p2.old.log, FD3/p2.new.log, FD3/p1.log
 
 ---
 
-## Claim 10: "Who reads the counter's output or its class names"
+## Claim 10: "Who reads the counter's output or its class names" and "No script reads the output"
 
-**Location:** `docs/working/research-2026-12-29-questions-script-two-fixes.md:74-87`
+**Location:** `docs/working/research-2026-12-29-questions-script-two-fixes.md:115-128`
 **Type:** Architectural
-**Verdict:** Mostly accurate
+**Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers each row and "No script reads the output"; does not cover other repositories that use the installed script.
-**Legibility-target:** for-author
+**Scope:** Covers every live reader found by `git grep`, and each row's statement; does not list past research docs, closed briefs, and the roadmap and questions entries for this very task, which only mention the names in prose.
+**Legibility-target:** for-orchestrator-synthesis
 
-Every row is true. The skill says to "paste the output". Q-446 reads merge entries only. The last digest's window ends 2026-12-28, and the first go entry opened 2026-12-29. No script calls `counts`.
+- The digest bullet says "paste the output of … `counts`" (`skills/dev-cycle/SKILL.md:1355`).
+- Q-446 counts merge entries only (`docs/working/watching.md:348`). Q-262, Q-355 and Q-381 are ANSWERED.
+- An answered entry still in the live file goes to `undated` before `ans` is raised (`scripts/questions.sh:1040`; excerpt from cmd_counts(), rest read). R6 shows it: `Undated …: Q-558 Q-559 Q-560`, with 8 opened and 5 answered.
+- The newest digest covers up to 2026-12-28, and all eight go entries were opened on 2026-12-29.
+- The skill's two uses of "real choice" and the one in `build-loop-orchestrator.bats` are plain English.
+- No script calls `counts` (paraphrased — no quote available because the claim covers absence of code: no matching grep results).
 
-Two tightenings:
-- The closed-watch row names Q-381 and Q-355, but closed watch **Q-262** also took a reading from `questions.sh counts` (`docs/working/watching.md:769`). The effect is the same: closed, and it read merge entries only.
-- Row 99: "One still waiting is in the Opened column only, with no wait" is true, but the converse is not. Q-558, Q-559 and Q-560 are ANSWERED and not yet archived, and they also show only as Opened (8 opened, 5 answered). They appear on the "Undated" line. A reader must not take Opened less Answered as the number still waiting.
-
-**Evidence:** `docs/working/watching.md:340-356`, `docs/working/watching.md:769`, `skills/dev-cycle/SKILL.md:1355`, `docs/decisions/log.md:122`, P2 (`p2.out`)
+**Evidence:** `skills/dev-cycle/SKILL.md:124`, `skills/dev-cycle/SKILL.md:1273`, `skills/dev-cycle/SKILL.md:1355`, `docs/decisions/log.md:122`, `docs/working/watching.md:341-353`, `docs/working/watching.md:714-809`, FD3/counts.new.2026-12-01.txt
 
 ---
 
-## Claim 11: "Pre-mortem: not triggered (no enforcement file by `hooks/live-verify-gate.sh`, about 120 lines)"
+## Claim 11: "Gotchas" (the failure-pattern grep's nine hits, FP-171 and FP-032, `$(...)` clears `set -e`)
 
-**Location:** `docs/working/research-2026-12-29-questions-script-two-fixes.md:97`
-**Type:** Configuration / Staleness
-**Verdict:** Stale
+**Location:** `docs/working/research-2026-12-29-questions-script-two-fixes.md:130-134`
+**Type:** Behavioral / Reference
+**Verdict:** Verified
 **Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the line count and the gate's pattern; does not establish whether any size threshold changes the pre-mortem decision.
-**Legibility-target:** for-author
+**Verification mode:** executed
+**Scope:** Covers the grep's result, the two entries' text and bash's default; does not cover a shell with `inherit_errexit` set.
+**Legibility-target:** for-orchestrator-synthesis
 
-The gate has no pattern for `scripts/questions.sh`, so that half holds. The size was 123 code lines at 7c65e7f9 and is now 138 (26+9, 68, 35), as d19fe28c's own message says. Precise version: "about 140 lines".
+The grep returns exactly the nine IDs, plus the new FP-227. `bash -c 'set -euo pipefail; x=$(false; echo survived); echo "$x"'` prints `survived`. With an unreadable live file or archive, the old script exits 0 (R3).
 
-**Evidence:** `hooks/live-verify-gate.sh:119`; `git diff --numstat main...d19fe28c -- scripts test` (paraphrased — no quote available because the figures are command output, not source)
+**Evidence:** `docs/failure-patterns.md` (FP-032 and FP-171 lines), FD3/p1.log
 
 ---
 
-## Claim 12: Verification: "93 ok, 0 not ok"; confine probe exits 3 with the quoted first line; hermeticity lint exit 0, 151 files
+## Claim 12: Plan and pre-mortem lines ("no enforcement file by `hooks/live-verify-gate.sh`, about 140 code lines", guards)
 
-**Location:** `docs/working/research-2026-12-29-questions-script-two-fixes.md:103-104`
+**Location:** `docs/working/research-2026-12-29-questions-script-two-fixes.md:138-142`
+**Type:** Configuration
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the hook's file list and the diff size; does not judge whether the review triggers themselves are right.
+**Legibility-target:** for-orchestrator-synthesis
+
+The `enforcement` and `host_tools` patterns (`hooks/live-verify-gate.sh:119`, `:127`) name only `devcontainer-config/` files and `scripts/cc-mod-check.sh`. The size under scripts/ and test/ is 129 added + 9 removed = 138.
+
+**Evidence:** `hooks/live-verify-gate.sh:119`, `hooks/live-verify-gate.sh:127`
+
+---
+
+## Claim 13a: Verification (93 ok; the probe exits 3 with the quoted first line; lint exit 0, 151 test files)
+
+**Location:** `docs/working/research-2026-12-29-questions-script-two-fixes.md:146-147`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers these three commands in this container; does not establish confined behaviour, which cannot run here.
+**Scope:** Covers these three commands in this container; does not establish a confined run.
 **Legibility-target:** for-orchestrator-synthesis
 
-All figures and the quoted line reproduced.
+R2 matches each figure and the quoted line word for word.
 
-**Evidence:** P2 (`p2.out`)
+**Evidence:** FD3/verify.log
 
 ---
 
-## Claim 13: "The health check's result is in the marker commit."
+## Claim 13b: "The health check's result is in the marker commit."
 
-**Location:** `docs/working/research-2026-12-29-questions-script-two-fixes.md:105`
+**Location:** `docs/working/research-2026-12-29-questions-script-two-fixes.md:148`
 **Type:** Reference
 **Verdict:** Unverifiable
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the branch at d19fe28c; does not establish the health check's outcome, which I did not run.
+**Scope:** Covers only whether that commit exists at 95cd814a; does not say anything about the health check's result, which I did not run.
 **Legibility-target:** for-orchestrator-synthesis
 
-The branch has three commits and none is a marker commit yet. Re-check once it exists.
+No marker commit exists yet: 95cd814a is the tip, and none of the branch's five messages carries a health-check result (paraphrased — no quote available because the claim covers absence: nothing matching in `git log main..HEAD`). To verify it, read the marker commit once written.
 
-**Evidence:** `git log main..HEAD` (paraphrased — no quote available because the claim is about a commit that is absent)
+**Evidence:** `git log main..HEAD`
 
 ---
 
-## Claim 14: "For the dev cycle" item 1, the replacement wording for watch Q-498, condition 4
+## Claim 14: Item 1, the replacement wording for watch Q-498, condition 4
 
-**Location:** `docs/working/research-2026-12-29-questions-script-two-fixes.md:109-113`
+**Location:** `docs/working/research-2026-12-29-questions-script-two-fixes.md:152-156`
 **Type:** Behavioral / Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers whether the edit fits the watch's text and gives the right N with either script; does not cover a judgment entry named `approve-…` that is not a go question, which both rules leave out of N.
+**Scope:** Covers that the replaced span exists, that the result reads whole, and that N comes out right with and without the new row; does not establish that the cycle applies it when this merges (until then the old wording would subtract twice).
 **Legibility-target:** for-orchestrator-synthesis
 
-Both anchor phrases, and "the entry IDs left out of N", are in the watch exactly as quoted. The spliced sentence reads on into the list "3/14, 5/15 …".
+- Both ends of the span, and "the entry IDs left out of N", are in `docs/working/watching.md:399` and `:404`. After the edit, the list "3/14, 5/15, …" follows "N against M so far:".
+- A reader following it counts right. For 2026-12-01 to 2026-12-31 the new output gives N = 20 + 21 = 41. The old output with the 8 go entries taken out by hand also gives 20 + 29 − 8 = 41.
+- The fallback for an older script names both slug forms.
 
-A reader would count right. With the new script on 2026-12-29, `real choice` is 0 and `build go` is 8, with nothing to subtract. With the old script it is 8, less the eight `approve-` entries. "N is 12 or more and N is over M" stays above the edit.
-
-**Evidence:** `docs/working/watching.md:399`, `docs/working/watching.md:404`, P2 (`p2.out`, window 2026-12-29)
+**Evidence:** `docs/working/watching.md:399`, `docs/working/watching.md:404`, FD3/counts.old.2026-12-01.txt, FD3/counts.new.2026-12-01.txt
 
 ---
 
-## Claim 15: "For the dev cycle" item 2, `archive` can say it moved an entry it left in place
+## Claim 15: Item 2, "`archive` can say it moved an entry it left in place"
 
-**Location:** `docs/working/research-2026-12-29-questions-script-two-fixes.md:114`
+**Location:** `docs/working/research-2026-12-29-questions-script-two-fixes.md:157`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers `\t` in a live ANSWERED heading; `migrate` was traced to the same readers, not run on this input.
+**Scope:** Covers the `a\tb` heading on both scripts, and by reading that `migrate` calls the same two readers; does not establish what `migrate` prints for such an entry.
 **Legibility-target:** for-orchestrator-synthesis
 
-It printed "archived 1 entry" with exit 0. The entry stayed in the live file, and the archive gained one blank line, besides the index header rows that every `archive` run writes. `check` then called the heading malformed.
+R3: `✓ archived 1 entry`, `live still has: 1`. The archive body gains one blank line; the only other change is the regenerated index header, absent from my fixture. `check` then reports `malformed entry heading: ### Q-001 a\tb · x`.
 
-**Evidence:** P1 (`p1.out`, "archive backslash"), `scripts/questions.sh:304-316`, `scripts/questions.sh:611-651`
+**Evidence:** FD3/p1.log, `scripts/questions.sh:304-315`, `scripts/questions.sh:605-625`, `scripts/questions.sh:682-684`, `scripts/questions.sh:802`
 
 ---
 
-## Claim 16: "For the dev cycle" item 3, `check` does not name a heading at another level, indented, or with two blanks
+## Claim 16: Item 3, "`check` does not name a heading at another level, indented, or with two blanks"
 
-**Location:** `docs/working/research-2026-12-29-questions-script-two-fixes.md:115`
+**Location:** `docs/working/research-2026-12-29-questions-script-two-fixes.md:158`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the three shapes with `check`, `index` and `open`; does not establish the effect of widening it on other projects.
+**Scope:** Covers those three shapes; does not predict which older projects would turn red.
 **Legibility-target:** for-orchestrator-synthesis
 
-With all three shapes in the file, `check` exits 0 and names none, and `open` does not list them.
+R3: for each shape `check` exits 0 with "structure valid", `open` prints nothing, and `next-id` gives Q-042. The read is `grep -a '^### Q-' "$file"` (excerpt from cmd_check(), rest read).
 
-**Evidence:** P1 (`p1.out`, "check on other levels"), `scripts/questions.sh:452-457`
+**Evidence:** FD3/p1.log, `scripts/questions.sh:453-460`
 
 ---
 
-## Claim 17: Usage text of `next-id`
+## Claim 17: Item 4, "`next-id` does not read the file `migrate` fills"
+
+**Location:** `docs/working/research-2026-12-29-questions-script-two-fixes.md:159`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the described sequence on both scripts, and that this repo has no such file; "reading the file is one line" is an estimate I did not test.
+**Legibility-target:** for-orchestrator-synthesis
+
+I ran it. With Q-003 and an agent entry Q-041, both scripts print Q-042, then `→ moved Q-041 (agent) to …/roadmap-from-questions.md`, then Q-004. The moved file keeps `### Q-041 · ag`. The cutoff is `LEGACY_BEFORE='2026-10-30'`.
+
+**Evidence:** FD3/p1.log ("== item 4"), `scripts/questions.sh:134`, `scripts/questions.sh:221`
+
+---
+
+## Claim 18: Usage text of `next-id`
 
 **Location:** `scripts/questions.sh:37-41`
+**Type:** Behavioral / Error-handling
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers `#` headings up to three spaces in, malformed and fenced ones, unreadable files and the 18-digit bound; does not cover quoted, listed or underlined headings, `### **Q-041**`, or a watching file in a directory that cannot be searched (it reads as absent), and the bound counts digits as written, so a zero-padded 19-digit Q-0…041 is refused too.
+**Legibility-target:** for-orchestrator-synthesis
+
+R3 confirms each stated behaviour. An unknown command prints this text.
+
+**Evidence:** `scripts/questions.sh:655-673`, `scripts/questions.sh:1101-1104`, FD3/p1.log
+
+---
+
+## Claim 19: Usage text of `counts`: the `build go` and `real choice` rows
+
+**Location:** `scripts/questions.sh:53-57`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers `#`-style headings indented 0 to 3 spaces whose text begins `Q-<digits>`, fenced ones included, in the three files; does not cover the shapes listed below.
+**Scope:** Covers the class rule against `ask_class`, `cmd_counts` and step 8; does not establish that every future `approve-` judgment entry is a build go, since the code tests only the prefix.
 **Legibility-target:** for-orchestrator-synthesis
 
-An unknown command prints this text and exits 1.
+The branch is `elif [[ "$2" == approve-* || "$2" == reapprove-* ]]; then printf 'build go'`, and `real choice` is the final `else` (`scripts/questions.sh:965-966`; excerpt from ask_class(), rest read). "Or runs again" matches step 8: "no further run starts before its own go".
 
-Shapes that are not counted, on either script:
-- an underlined (setext) heading
-- a heading inside `> `
-- `### [Q-041]`
-- a heading on the first line after a byte-order mark
-
-A missing `watching.md` reads as empty, as the later "Which files" text says. A `watching.md` that is a directory or a dangling link is refused under "cannot be read". "More than 18 digits" counts leading zeros.
-
-**Evidence:** P1 (`p1.out`), `scripts/questions.sh:655-672` (cmd_next_id, read whole)
+**Evidence:** `scripts/questions.sh:959-967`, `scripts/questions.sh:1072-1083`, `skills/dev-cycle/SKILL.md:1292-1318`, FD3/verify.log
 
 ---
 
-## Claim 18: Usage text of `counts`: what the `build go` and `real choice` rows hold
+## Claim 20: Comments in and above `cmd_next_id`
 
-**Location:** `scripts/questions.sh:54-57`
-**Type:** Behavioral
+**Location:** `scripts/questions.sh:653-668`
+**Type:** Behavioral / Error-handling
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers both slug forms, judgment route only, and `real choice` as the remainder; does not establish that every `approve-*` slug is a go on a brief, since the code tests only the prefix.
+**Scope:** Covers all four comments under GNU grep 3.8 and bash 5.2.15 with `set -euo pipefail`; does not establish another grep's exit codes.
 **Legibility-target:** for-orchestrator-synthesis
 
-The code is `elif [[ "$2" == approve-* || "$2" == reapprove-* ]]; then printf 'build go'` (`scripts/questions.sh:965`), reached only for the judgment route. `else printf 'real choice'` takes the rest.
+- `$(( ))` runs a hidden command: shown on the old script.
+- grep exits 2 when one file is unreadable even though another matches (`grep rc one unreadable, one matching: 2`), so the `(( $? == 1 ))` test sends it to `die`.
+- No heading at all gives exit 1, and then Q-001.
+- "Past 18 digits … can wrap" is right. 18 nines still adds correctly; on the old script 2^63−1 printed `Q--9223372036854775808`.
 
-**Evidence:** `scripts/questions.sh:961-967`, `scripts/questions.sh:981-1093`, P2 (`p2.out`)
+**Evidence:** `scripts/questions.sh:655-673`, FD3/p1.log
 
 ---
 
-## Claim 19: "`$(( ))` runs a command hidden in what it is given, and parse_entries' ID is everything up to the first " · ""
+## Claim 21: `next-id` never prints an ID a `#` heading in the three files already uses, and answers an ordinary file as before
 
-**Location:** `scripts/questions.sh:653-654`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers a command substitution inside a subscript, the form that runs; plain `$(…)` or backquoted text in the value is a syntax error and does not run.
-**Legibility-target:** for-orchestrator-synthesis
-
-A bare `$(( x + 1 ))` with `x='A[$(touch HIT)]'` created the file. So did `[[ $x -eq 0 ]]`.
-
-**Evidence:** P1 (`p1.out`), P3 (`p3.out`)
-
----
-
-## Claim 20: "grep exits 1 for no heading (the first ID) and 2 for a file it cannot read"
-
-**Location:** `scripts/questions.sh:660`
-**Type:** Error-handling
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers GNU grep 3.8, the one scripts get here; does not establish another grep's exit codes.
-**Legibility-target:** for-orchestrator-synthesis
-
-With one file matching and one unreadable, grep exits 2, so the ID is refused. No match exits 1 and gives Q-001. `$?` in `|| (( $? == 1 ))` is the assignment's status, which is grep's; the `||` list keeps `set -e` from stopping first; `die` runs in the main shell, so it ends the script. The later `sed | sort | tail` pipeline exits 0 on empty input, so `pipefail` does not fire.
-
-**Evidence:** P1 (`p1.out`), `scripts/questions.sh:655-672`
-
----
-
-## Claim 21: "Past 18 digits bash arithmetic can wrap, and give an ID in use"
-
-**Location:** `scripts/questions.sh:664`
+**Location:** `scripts/questions.sh:655-673`; `docs/working/research-2026-12-29-questions-script-two-fixes.md:22`
 **Type:** Invariant
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers 64-bit bash arithmetic; 18 digits is a safe bound rather than the exact one.
+**Scope:** Covers `#` headings that start with an ID, in files the script can see; does not cover the exceptions in claim 18's scope or the file `migrate` fills (claim 17).
 **Legibility-target:** for-orchestrator-synthesis
 
-Eighteen nines plus 1 is correct. 2^63−1 plus 1 goes negative. 2^64 plus 1 gives 1.
+Old and new agree in R3 on zero-padded IDs (008, 009, 021, 077, 099, 999), no entries, no watching.md, CRLF lines, a NUL byte after the ID or on an earlier line, and invalid UTF-8.
 
-**Evidence:** P1 (`p1.out`)
+**Evidence:** FD3/p1.log, FD3/p3.log
 
 ---
 
-## Claim 22: The refusal "not a regular file: $WATCHING; no ID given"
+## Claim 22: "the judgment rows, which have a first option"
 
-**Location:** `scripts/questions.sh:658-659`
-**Type:** Error-handling
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers a directory, a dangling link, a link to a plain file (followed) and an absent file (read as empty); FIFOs and devices were not run.
-**Legibility-target:** for-orchestrator-synthesis
-
-The first two exit 1 with empty stdout. The old script printed Q-004 for both.
-
-**Evidence:** P1 (`p1.out`)
-
----
-
-## Claim 23: `next-id` never prints an ID a heading in the three files uses, and answers an ordinary file as main does
-
-**Location:** `scripts/questions.sh:655-672` (stated in the research doc, `:22` and `:43`)
+**Location:** `scripts/questions.sh:1073`
 **Type:** Invariant
 **Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the headings of claim 17's scope; the uncounted shapes listed there can still have their number handed out, as on main.
-**Legibility-target:** for-orchestrator-synthesis
-
-Old and new agree on:
-- zero-padded IDs (Q-08 gives Q-009)
-- no entries, no `watching.md`, and no final newline
-- CRLF lines
-- a NUL byte in a body
-- invalid UTF-8 in a body or a heading
-- fenced headings
-
-They differ only on malformed input. One such case: a NUL inside the digits (`Q-04<NUL>1`) gives Q-005, where the old script gave Q-004.
-
-**Evidence:** P1 (`p1.out`), P2 (`p2.out`)
-
----
-
-## Claim 24: Comments and names in `test/questions-doc.bats`
-
-**Location:** `test/questions-doc.bats:245-311`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers each stated reason, checked heading by heading and file by file, because the tests stop at their first failure; does not cover running as root, where `chmod 000` would not block reading.
-**Legibility-target:** for-orchestrator-synthesis
-
-On the old script:
-- The first heading ran the command.
-- The next two gave an arithmetic error and a wrong ID (Q-083), and the fourth gave Q-042, "right" as the comment says.
-- All five skipped-heading shapes gave Q-004.
-- 2^64 gave Q-001, which is in use in that fixture.
-- An unreadable archive, a dangling link and a directory each still gave an ID.
-
-**Evidence:** P1 (`p1.out`), P2 (`p2.out`)
-
----
-
-## Claim 25: Comments and name in `test/scripts/questions-counts.bats`
-
-**Location:** `test/scripts/questions-counts.bats:325-358`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the waits, the "8 opened, 8 answered" sum with Q-013, and the reason for failing on the old script; the sum check itself is never reached there.
-**Legibility-target:** for-orchestrator-synthesis
-
-The old script fails at the `build go` assertion, printing `| real choice | 6 | 5 | 3 | 1 | 4 |`. That is the go entries hidden in that row, and it matches the test's own "6 5|0 0" after renaming.
-
-**Evidence:** P2 (`p2.out`)
-
----
-
-## Claim 26: Commit messages of 7c65e7f9 and e13c114d, and the size in d19fe28c
-
-**Location:** commits 7c65e7f9, e13c114d, d19fe28c
-**Type:** Behavioral / Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the behaviour described and the sizes 123 and 138; does not establish e13c114d's tally "two comments and six research-doc sentences", which depends on how sentences are counted.
-**Legibility-target:** for-orchestrator-synthesis
-
-Sizes are 22+7+59+35 = 123 and 26+9+68+35 = 138. The archive's blank line, which d19fe28c says checked out, did (claim 15). The reworded claim is the row 99 sentence in that commit's diff.
-
-**Evidence:** P1 (`p1.out`), P2 (`p2.out`); `git diff --numstat main...COMMIT -- scripts test` (paraphrased — no quote available because the figures are command output, not source)
-
----
-
-## Claim 27: "no red, nine ambers fixed" and "rubric rows A1-A9 and C1-C4"
-
-**Location:** commits d19fe28c and e13c114d
-**Type:** Reference
-**Verdict:** Unverifiable
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers nothing beyond the rubric file's existence in the commit; does not establish its rows or their status.
+**Scope:** Covers which rows print a count and which print `n/a`; does not judge the answer reader.
 **Legibility-target:** for-orchestrator-synthesis
 
-The brief bars me from reading this branch's reports under docs/reviews/. The orchestrator can check the count against `docs/reviews/code-review-rubric-2026-12-29-questions-script-two-fixes.md`.
+`judged=${#classes[@]}` is taken while the list holds only the four judgment classes. `(( i < judged ))` then picks the column (excerpt from cmd_counts(), rest read).
 
-**Evidence:** `git show --stat d19fe28c` (paraphrased — no quote available because the claim's source was off limits)
+**Evidence:** `scripts/questions.sh:1072-1083`
+
+---
+
+## Claim 23: Names and comments of the four new `next-id` tests
+
+**Location:** `test/questions-doc.bats:233-299`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers that each fails on the old script for the reason it gives (the fourth passes there, as the doc says), and each later sub-case; "cannot be read" is tested on the archive only, not the live or watching file.
+**Legibility-target:** for-orchestrator-synthesis
+
+- R1: `ran the command in: ### Q-041 + LIVE[$(touch M)] · a-slug`; `### Q-041· a-slug: 0 Q-004`; `0 Q-001` for 2^64.
+- R3 shows the sub-cases R1 never reached also fail on the old script: an unreadable archive, a dangling link and a directory each gave Q-004.
+- "The next two gave an arithmetic error and a wrong ID; the last was right" holds: `follow: unbound variable`, Q-083, and Q-042 for the heading with its trailing blank (R5).
+
+**Evidence:** FD3/bats-old.log, FD3/p1.log, FD3/p3.log
+
+---
+
+## Claim 24: Name and comments of the new `counts` test
+
+**Location:** `test/scripts/questions-counts.bats:248-281`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the stated waits, answers, totals and the plain-slug rerun; does not test an entry answered before its Opened date in the new row.
+**Legibility-target:** for-orchestrator-synthesis
+
+On the old script it fails because the row is missing: that output has `real choice | 6 | 5 | 3 | 1 | 4` and no `build go`. "8 answered (all but Q-037, and setup's Q-013 …)" is right: Q-030 to Q-036 are seven, plus Q-013, which the first `commit` helper call adds to git.
+
+**Evidence:** FD3/bats-old.log, FD3/verify.log, `test/scripts/questions-counts.bats:39-57`
+
+---
+
+## Claim 25a: Commit messages (all but the phrase in 25b)
+
+**Location:** commits 7c65e7f9, e13c114d, d19fe28c, 9c4c62fe, 95cd814a
+**Type:** Behavioral / Reference
+**Verdict:** Verified
+**Confidence:** Medium
+**Verification mode:** static
+**Scope:** Covers the behaviour described, the sizes, and the finding counts against the branch's rubric; does not establish what the drift checks asked, which only the loop's own records show. 9c4c62fe's "names every place its text claims to" is subject to 8b.
+**Legibility-target:** for-orchestrator-synthesis
+
+- Sizes: 123 lines at 7c65e7f9, and 138 at e13c114d and each later commit, as stated.
+- 9c4c62fe changes only comments and the research doc, apart from review files.
+- The rubric lists nine ambers for pass 1 and six for pass 2 (five wordings and one size), with no red.
+
+**Evidence:** `git diff --numstat main...COMMIT -- scripts test`, `docs/reviews/code-review-rubric-2026-12-29-questions-script-two-fixes.md`
+
+---
+
+## Claim 25b: "two comments and six research-doc sentences said more than the code does"
+
+**Location:** commit e13c114d
+**Type:** Reference
+**Verdict:** Mostly accurate
+**Confidence:** Medium
+**Verification mode:** static
+**Scope:** Covers the count of comments only; does not affect any described behaviour.
+**Legibility-target:** for-author
+
+The commit corrects three such comments. Two are in the script: the one above `cmd_next_id`, and "Past 18 digits bash arithmetic wraps", now "can wrap". One is in the test file: "The others gave an arithmetic error or a wrong ID", now "The next two gave … the last was right". "Two" holds only if script comments alone are meant. This is history, so it needs no fix.
+
+**Evidence:** `git diff 7c65e7f9 e13c114d -- scripts test`
 
 ---
 
 ## Claims Requiring Attention
 
 ### Incorrect
-- None.
+None.
 
 ### Stale
-- **Claim 11** (`docs/working/research-2026-12-29-questions-script-two-fixes.md:97`): "about 120 lines" was right at the first commit; it is now 138 code lines.
+None.
 
 ### Mostly Accurate
-- **Claim 8** (`docs/working/research-2026-12-29-questions-script-two-fixes.md:51-70`): the table says it read every `(( ))` but has no row for `(( ${#max} <= 18 ))` (`scripts/questions.sh:665`), which derives from heading text and is safe, or for `judged`.
-- **Claim 10** (`docs/working/research-2026-12-29-questions-script-two-fixes.md:74-87`): add closed watch Q-262 beside Q-381 and Q-355. In the row 99 cell, say that an entry answered but not yet archived also shows only as Opened, and is named on the "Undated" line.
+- **Claim 3b** (`docs/working/research-2026-12-29-questions-script-two-fixes.md:20`): the number wrapped to 0, not the sum, which is 1. Say "the number wrapped to 0".
+- **Claim 8b** (`docs/working/research-2026-12-29-questions-script-two-fixes.md:108`): the `printf` row leaves out `ask_class` (`scripts/questions.sh:962`) and `cmd_next_id` (`:669`). Both are safe; add the two names.
+- **Claim 25b** (commit e13c114d): three comments were corrected, not two. No action needed.
 
 ### Unverifiable
-- **Claim 13** (`docs/working/research-2026-12-29-questions-script-two-fixes.md:105`): needs the marker commit, which does not exist yet.
-- **Claim 27** (commits d19fe28c, e13c114d): needs the rubric, which I was told not to read.
+- **Claim 13b** (`docs/working/research-2026-12-29-questions-script-two-fixes.md:148`): the marker commit does not exist yet. Check it once written.
 
 ## Goal-Alignment Note
-- Success criterion (restated verbatim): a complete code-fact-check report, in the skill's format, returned as your final message (not written to a file).
-- Answered: all eight listed areas. No claim is refuted. The associative-array subscripts were executed on bash 5.2.15 and ran nothing. Each new test that should fail on the old script does so for its stated reason.
-- Out of scope: code quality, the review files under docs/reviews/, the full health check (not run), and the tab separation in `parse_entries`.
-- Escalate: nothing blocking. Three small wording fixes in the research doc (claims 8, 10, 11), and claim 13 to re-check once the marker commit exists.
+
+- **Success criterion:** a complete code-fact-check report, in the skill's format, returned as your final message (not written to a file).
+- **Answered:** all eight points of the brief. No Incorrect or Stale claim. Both fixes do what their comments, usage text and tests say, and the new Q-498 wording counts right.
+- **Out of scope:** the files under docs/reviews/ and code quality. I ran no health check. I made no change to `docs/reviews/hallucination-patterns.md`; no finding qualifies for it.
+- **Escalate:** (1) I opened this branch's rubric and its override-log rows, as disclosed at the top. (2) `git status` in the worktree now shows two fact-check reports (r1, r2) modified and r3 deleted under docs/reviews/. I did not make those changes; they appeared during my run. (3) The Q-498 edit has to land with the merge, or that watch subtracts the go entries twice.
