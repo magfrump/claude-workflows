@@ -1,46 +1,27 @@
 # Code Fact-Check Report
 
 **Repository:** /workspace/.worktrees/wt-2026-12-29-later-no-stops-build (branch fix/later-no-stops-build)
-**Commit:** 28a5b286
+**Commit:** efb36bd4
 **Replication:** k=1 (text-only scope, decision log 100)
-**Scope:** `git diff main...HEAD` (4 commits), read with steps 7, 8, 9.3 and 10 of the skill, `check_answer`, the brief and the four-merge report
+**Scope:** `git diff main...HEAD` (6 commits), read with steps 7, 8, 9.3 and 10 of the skill, `check_answer`, the `--cycle-diff` questions rules, the brief and the four-merge report
 **Checked:** 2026-12-29
-**Total claims checked:** 23
-**Summary:** 18 verified, 5 mostly accurate, 0 stale, 0 incorrect, 0 unverifiable
+**Total claims checked:** 22
+**Summary:** 18 verified, 4 mostly accurate, 0 stale, 0 incorrect, 0 unverifiable
 
-**No Incorrect claim.** The first pass's red (R1) is fixed in the text. Of the five loose claims, only Claim 5 leaves the cycle two different next actions. It needs a narrow sequence of events.
+**No Incorrect claim.** The edit that 93f6ef30 relies on is accepted by the gate in every form I ran. Claims 11 and 14 are loose wording in the delivered skill text. Both fail closed, and each has a fix of a few words.
 
-**Execution provenance.** All runs used `git archive HEAD` copies; nothing in the repo was edited. `FC2` = `/tmp/claude-1000/s/895734355848/scratchpad/2026-12-29-later-no-stops-build/fc2`. Times are UTC, 2026-12-30.
+**Execution provenance.** `FC3` = `/tmp/claude-1000/s/895734355848/scratchpad/2026-12-29-later-no-stops-build/fc3`. All runs used `git archive HEAD` copies, and the repo is unedited. Times are UTC, 2026-12-30.
 
 | Run | Command, working directory | Exit, time | Raw output |
 |---|---|---|---|
-| R1 | `OUT=FC2/ca.out bats test/scripts/zz-probe.bats`, in `FC2/copy` (source `FC2/probe.bats`) | 0, 05:03:16 | `FC2/ca.out`, `FC2/probe.log` |
-| R2 | `bats test/scripts/build-loop-orchestrator.bats`, in `FC2/copy` | 0, 05:04:57 | `FC2/orch.out` (82 ok, 0 not ok) |
-| R3 | `scripts/hermeticity-lint --root .`, in `FC2/copy` | 0, 05:05:18 | `FC2/lint.out` |
-| R4 | `scripts/confine-tests.sh --probe`, in `FC2/copy` | 3, 05:05:18 | `FC2/confine.out` |
-| R5 | `python3 -I FC2/../mut2.py FC2/copy2 FC2/old.txt`, in `FC2` (the loop's own script, read first) | 0, 05:06:39 | `FC2/mut.out` |
-| R6 | `python3 -I count.py`, in `FC2` (my own matcher) | 0, 05:06:52 | `FC2/count.out` |
+| R1 | `OUT=FC3/probe.out bats test/scripts/zz-probe.bats`, in `FC3/copy` (source `FC3/probe.bats`) | 0, 05:19:22 | `FC3/probe.out`, `FC3/probe.log` |
+| R2 | `python3 -I count.py`, in `FC3` (my own matcher) | 0, 05:19:22 | `FC3/count.out` |
+| R3 | `scripts/confine-tests.sh --probe`, in `FC3/copy` | 3, 05:19:22 | `FC3/confine.out` |
+| R4 | `scripts/hermeticity-lint --root .`, in `FC3/copy` | 0, 05:19:45 | `FC3/lint.out` |
+| R5 | `bats test/scripts/build-loop-orchestrator.bats`, in `FC3/copy` | 0, 05:20:41 | `FC3/orch.out` (82 ok, 0 not ok) |
+| R6 | `python3 -I FC3/../mut3.py FC3/copy2 FC3/old.txt`, in `FC3` (the loop's own script, read first) | 0, 05:22:03 | `FC3/mut.out` |
 
-I read the first 60 lines of `docs/reviews/hallucination-patterns.md`, each cut at 300 characters. No claim matches a pattern there.
-
-## State walk for the go check (R1; script branches read in full)
-
-| State | `--check-answer` prints | Go check, newest entry | Clear? |
-|---|---|---|---|
-| Entry [1], nothing against it | `keep` | Run and merge | Yes |
-| Entry [1], words that stop under it or in a file | `keep` | No, from the lines read | Yes |
-| Entry [1], file [2] | `skip ... reads keep but ... reads drop` | No | Yes |
-| Entry [1], file [3] | `skip ... reads done` | No run; merge goes ahead | Yes |
-| Entry [2] | `drop` | Closes the brief | Yes, but see Claim 5 |
-| Entry [2], malformed file | `skip ... cannot be read` | No, from the entry's own line | Yes (was R1) |
-| Entry [1], malformed file | the same `skip` | No run; merge goes ahead | Yes |
-| Entry's own answer is words that stop | `unrecognized` | No | Yes |
-| Entry open, file words that stop | `unrecognized Q-1 from PATH:LINE` | No | Yes |
-| Entry open, no file | `open` | No run; merge goes ahead | Yes |
-| Entry open, file [2] or [3] | `drop` / `done ... from PATH:LINE` | As the option | Yes |
-| Older [2], newest [1] given later | `drop` / `keep` | The newest [1] stands | Yes |
-| [2] or words in session, landed or not | n/a | No | Yes |
-| Entry [1], [2] for the same ID in a file older than `Opened:` | `keep` | The text reads it as a no | See Claim 6 |
+I read the first 40 lines of `docs/reviews/hallucination-patterns.md`. No claim matches a pattern there.
 
 ---
 
@@ -52,429 +33,440 @@ I read the first 60 lines of `docs/reviews/hallucination-patterns.md`, each cut 
 **Confidence:** High
 **Verification mode:** static
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the number, the ref and the symptom against the old text; does not establish that the number stays free until the merge.
+**Scope:** Covers the ref and the symptom against the old text; does not establish that the number stays free until the merge.
 
-The line reads "`cause:ordering fix:reorder ref:docs/working/research-2026-12-29-later-no-stops-build.md`" (`docs/failure-patterns.md:371`). No other local branch's library holds FP-228 (paraphrased — no quote available because it is an absence of grep results).
+The symptom says the answer was read "`after-the-merge-and-before-the-first-run-only`" (`docs/failure-patterns.md:371`). The old skill read an answers file's own lines only "`Until the run a go allows starts`" (`main:skills/dev-cycle/SKILL.md`, `approve-STEM` bullet). The ref file exists (paraphrased — no quote available because this is about file presence).
 
 **Evidence:** `docs/failure-patterns.md:371`
 
 ---
 
-## Claim 2: "Words that say stop, in a file or in the entry under a [1], print a bare `keep`; as the entry's own answer they print `unrecognized`."
+## Claim 2: "What exists" and the "What changed" table, except the row in Claim 3
 
-**Location:** `docs/working/research-2026-12-29-later-no-stops-build.md:18`
+**Location:** `docs/working/research-2026-12-29-later-no-stops-build.md:12-41`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers each row against the old and new skill text; does not judge the reasons given.
+
+- The new row on session words says the old text "does not write such words down". The old text reads "`(one given in session is not written)`" (`main:skills/dev-cycle/SKILL.md`, `approve-STEM` bullet).
+- The reworded `keep` sentence matches rows 21 and 22 of the script's table: "`R1 unrecognized against a recorded H | H ID`" (`scripts/lib/dev-cycle-read.sh`, `check_answer` comment).
+
+**Evidence:** `docs/working/research-2026-12-29-later-no-stops-build.md:12-41`, `scripts/lib/dev-cycle-read.sh:1377-1445`
+
+---
+
+## Claim 3: "A file line last changed before the question was on main is passed over | It is about another question with the same number; the answer check passes over it too"
+
+**Location:** `docs/working/research-2026-12-29-later-no-stops-build.md:29`
 **Type:** Behavioral
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-author
-**Scope:** Covers what words print by where they stand; does not affect the go check, which reads the lines themselves.
+**Scope:** Covers single `Q-NNN:` lines against an answered entry; does not establish that any live ID is affected (none is, Claim 22).
 
-It holds for words beside or under a recorded [1], and for words as the entry's own answer. "In a file" is too wide in two states:
-- With the entry still open, the script printed `unrecognized Q-1 from docs/human-author/answers-10-12-26.txt:1` (R1).
-- When the words replace the line a go was recorded from, it prints a `skip`: "`but no line of that answers file on the default branch reads that option for $a now`" (`scripts/lib/dev-cycle-read.sh`, the closing-line branch of `check_answer`).
+The script dates a single line by its file and by calendar day, not by the line:
 
-Precise version: "in a file beside a [1] recorded in the entry". The rest of the line (two options name both; an unreadable file names none, even with [2] in the entry) held in R1.
+```bash
+# scripts/lib/dev-cycle-read.sh, check_answer
+if [[ -n "$opened" && "$d" < "$opened" ]]; then
+  ...
+  [[ "$c" < "$opened" ]] && continue
+```
+(excerpt ends inside the row loop; enclosing `check_answer()` continues to its end — read)
 
-**Evidence:** `FC2/ca.out`, `scripts/lib/dev-cycle-read.sh:1377-1445`
+R1 case I had an entry at [1] and an untouched `Q-130: [2]` in a file older than the entry:
+- Whole file older: `keep Q-130`, so the script passes over it.
+- Another line of that file edited later: `skip Q-130: ... reads keep but ... reads drop`.
 
----
+Case J, a file committed on the `Opened:` day but before the entry, prints the same skip. That skip "names a `drop`", so the skill's own definition makes it a no, although the parenthesis at `:928-929` passes the line over. It fails closed, for one brief with a reused ID.
 
-## Claim 3: the "What changed" table, ten rows, and the notes under it
+Precise version: "the answer check passes over it too when the whole file is older". The skill text needs no change.
 
-**Location:** `docs/working/research-2026-12-29-later-no-stops-build.md:22-41`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers each row's "Done" cell against the skill, and the growth and not-enforced notes; does not judge the reasons given, and `--prompt` was run only in the first pass.
-
-- **Row 1 (one paragraph, pointers):** the self-merge, review and merge-entry bullets and step 10 all point to it (`skills/dev-cycle/SKILL.md:957`, `:978`, `:1229`, `:1653`).
-- **Wider no:** "`[2] or words that say to stop, not to start or not to merge, in any of those lines or in session, landed or not`" (`:930`).
-- **Merge entry:** "`after it, or a [2] in session, no merge entry is filed either, and one filed after any other no names that no`" (`:931-932`).
-- **Labels:** the order at `:1655-1656` gives one label per state. A `skip` naming a `drop` now fits only `held: STEM (no)`.
-- **Slug:** "`N one more than the highest for that brief in either questions file; none for a surprise one of them already asks about`" (`:1340-1341`).
-- **Not enforced:** with `drop Q-1` printed, `--merge` still printed `merged docs/working/briefs/2026-10-01-x.md` and exited 0 (R1).
-- **Growth:** 149,426 to 151,942 bytes (R6), +2,516, 1.68%.
-
-One imprecision with no effect: "A no in a file prints a `skip` too" (`:29`) is true of a [2], while words print `keep`.
-
-**Evidence:** `skills/dev-cycle/SKILL.md:925-939`, `:956-958`, `:978`, `:1229`, `:1337-1346`, `:1651-1656`, `FC2/ca.out`, `FC2/count.out`
+**Evidence:** `FC3/probe.out` (cases I, J), `scripts/lib/dev-cycle-read.sh:1575-1690`
 
 ---
 
 ## Claim 4: the first case table, 13 rows, all marked "Agree"
 
-**Location:** `docs/working/research-2026-12-29-later-no-stops-build.md:47-61`
+**Location:** `docs/working/research-2026-12-29-later-no-stops-build.md:49-63`
 **Type:** Behavioral
 **Verdict:** Verified
-**Confidence:** Medium
+**Confidence:** High
 **Verification mode:** static
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers each row walked through steps 7, 8 and 10; does not establish what a live cycle would do.
+**Scope:** Covers the 13 rows against steps 7, 8 and 10; does not cover words in session followed by a [3], which no row has (Claim 14).
 
-The two rows the first pass found loose now follow from the text:
-- **Words in a file:** "`A new number, or a no in words, in a file alone does not stop a running loop: the final message says that it runs on`" (`skills/dev-cycle/SKILL.md:1226-1227`).
-- **[2] in session, file still [1]:** the message asks "`for any file line that says otherwise to be changed`" (`:933-934`).
+The report's table has the same 13 cases (`docs/working/research-2026-12-29-post-hoc-review-four-merges.md:157-169`). The row most exposed to 93f6ef30, "[2] in session after the build started", agrees with "`stop the loop's task, if this session runs it, as soon as you read the [2]`" (`skills/dev-cycle/SKILL.md:1217`) and "`or last said in session, landed or not`" (`:931`).
 
-The size and `spent:` rows cite faf93c5c, which is a merge of `fix/spend-figures-one-meaning` and an ancestor of main (paraphrased — no quote available because it is a git ancestry check).
-
-**Evidence:** `skills/dev-cycle/SKILL.md:925-939`, `:1206-1228`, `:1331-1343`, `:1651-1656`
+**Evidence:** `docs/working/research-2026-12-29-later-no-stops-build.md:49-63`, `skills/dev-cycle/SKILL.md:925-941`, `:1208-1241`, `:1654-1659`
 
 ---
 
-## Claim 5: approved merges: "Merges: the entry's [1] answers it", and "Held, with its ID left off `Applied:`, and looked at again next iteration"
+## Claim 5: the second case table, 10 rows
 
-**Location:** `docs/working/research-2026-12-29-later-no-stops-build.md:73-74`; `skills/dev-cycle/SKILL.md:931`, `:937-939`, `:1214-1216`, `:1229-1232`
+**Location:** `docs/working/research-2026-12-29-later-no-stops-build.md:67-78`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the ten rows against the skill; does not establish that a cycle follows the text.
+
+The four rows 93f6ef30 changed all have their sentence in the skill:
+- Malformed file: "Each go question the file could answer" matches the script's date window for unreadable files.
+- Words in session: "`or words in session that say to stop it`" (`skills/dev-cycle/SKILL.md:1217`) and the quoting clause (`:1225`).
+- Approved merge with an older no: "`unless an approved merge answers it (last bullet)`" (`:932-933`).
+- Approved merge with a later no: "`a `drop` included`" (`:939`).
+
+**Evidence:** `docs/working/research-2026-12-29-later-no-stops-build.md:67-78`, `skills/dev-cycle/SKILL.md:925-941`
+
+---
+
+## Claim 6: "149,426 to 152,437 bytes, 2.0% more"; "27 of the new test's 28 assertions and all four reworded quotes fail"; "33 pinned phrases were taken out one at a time ... Each removal failed the tests"
+
+**Location:** `docs/working/research-2026-12-29-later-no-stops-build.md:43,82-84`
+**Type:** Configuration
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the counts; does not establish that every sentence of the new text is pinned.
+
+- My matcher (R2) printed `bytes 149426 152437 2.02` and `reworded 4 [(False, True), ...]`. It found 28 phrases plus three section names, with 27 of the 28 absent on main.
+- The one phrase present on main is "no later run starts and its branch does not merge".
+- The loop's script (R6) printed `base 0`, `33`, `all assertions: 28` and `old text missing: 27`, with no `MISSED` line.
+
+**Evidence:** `FC3/count.out`, `FC3/mut.out`
+
+---
+
+## Claim 7: "`scripts/confine-tests.sh --probe` exits 3", and the three Invariants
+
+**Location:** `docs/working/research-2026-12-29-later-no-stops-build.md:85-91`
+**Type:** Invariant
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the probe, the lint and the edit test; does not cover the literal reading in Claim 11.
+
+- R3 exited 3 and printed "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run."
+- R4 printed "151 test file(s) checked, no unstubbed network spawns".
+- R5 passed the test that lands the hold, go and drop edits.
+- The rule that a malformed file stops no merge stands at "`one malformed file must not stop every merge`" (`skills/dev-cycle/SKILL.md:937`).
+
+**Evidence:** `FC3/confine.out`, `FC3/lint.out`, `FC3/orch.out`
+
+---
+
+## Claim 8: "For the dev cycle", items 1 to 3
+
+**Location:** `docs/working/research-2026-12-29-later-no-stops-build.md:104-122`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the text to be replaced and its line break; does not establish that the edits will be made.
+
+The target text is there, broken after "work": "`and `[3] hold` sets it aside for the next work`" / "`until you answer `[1]`.`" (`docs/dev-cycle.md:43-44`). The replacement says the same as "`To change a recorded answer, the owner gives the new one in session`" (`skills/dev-cycle/SKILL.md:1226-1227`).
+
+**Evidence:** `docs/dev-cycle.md:41-47`, `skills/dev-cycle/SKILL.md:1226-1231`
+
+---
+
+## Claim 9: the rubric's new rows A8-A13 and C5-C9, its header and its Confirmed Good rows
+
+**Location:** `docs/reviews/code-review-rubric-2026-12-29-later-no-stops-build.md:1-12,36-41,54-58`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers sources, severities and that each named fix is in 93f6ef30; does not cover the "303 of 1222 rows" scan count, and A11 and A8 keep the residues in Claims 3 and 14.
+
+Each source number matches its pass 2 report (paraphrased — no quote available because it is a match of 11 rows against three reports). All five gaps in C7 are now pinned, for example "`${q}held: STEM$q on a hold, else ${q}awaiting go: STEM$q`" and "`one read from an older entry keeps that entry's ID`" (`test/scripts/build-loop-orchestrator.bats`, the new test).
+
+**Evidence:** `docs/reviews/code-review-rubric-2026-12-29-later-no-stops-build.md:1-101`, `test/scripts/build-loop-orchestrator.bats:1929-1957`
+
+---
+
+## Claim 10: "wherever it is written on main or said in session. Make this check with each iteration's answers (below), before each merge or merge entry, and again before each run (step 10)"
+
+**Location:** `skills/dev-cycle/SKILL.md:925-927`
+**Type:** Architectural
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the pointers from the four places that merge, file or run; does not establish enforcement (no script checks it, rubric A2).
+
+- Self-merge: "`make the go check first (above), which a no fails, then `--merge BRIEF --expect TIP``" (`:959-960`).
+- Review: "`the go check (above), then `--check BRIEF --expect TIP``" (`:980`).
+- Approved merge: "``keep` makes the go check (above)`" (`:1232`).
+- Dispatch: "`the rest of the go check (step 7), made again now`" (`:1656-1657`).
+
+A self-merge branch that falls through to a merge entry has already passed the check in its own bullet.
+
+**Evidence:** `skills/dev-cycle/SKILL.md:925-960`, `:980`, `:1232`, `:1654-1659`
+
+---
+
+## Claim 11: "each with the lines under it before the next `Q-` line ... A **no** is ... a [2] or words that say to stop ... in any of those lines"
+
+**Location:** `skills/dev-cycle/SKILL.md:928-931`
 **Type:** Behavioral
 **Verdict:** Mostly accurate
 **Confidence:** Medium
-**Verification mode:** executed
+**Verification mode:** static
 **Legibility-target:** for-author
-**Scope:** Covers a plain `drop` beside an approved merge entry; does not affect a no in words or a `skip` that names a `drop`, where both rows hold.
+**Scope:** Covers what "the lines under it" takes in for an entry, as against an answers file; does not establish that a cycle would read it literally.
 
-The rows are right for every no except a plain `drop`. The text closes a brief on `drop` with no exception: "`drop` closes the brief as step 6's check does ... no later run starts and its branch does not merge" (`:1214-1216`).
+In an answers file, the lines under an answer are the owner's. In an entry, the answer line sits right under `**Needs:**`, so "the lines under it" are the whole entry body. That body is the cycle's own text and names [2]:
 
-- **A no given after the merge entry was filed (row 74):** a plain `drop` closes the brief. It is not "held and looked at again". The steps give one action; the row, and "A no ... is retried next iteration" at `:1230-1231`, leave that case out.
-- **A no older than the merge entry (row 73):** two sentences conflict. The route:
-  1. The go entry reads [2] beside a malformed answers file, so the check prints a `skip`.
-  2. The merge entry is filed and names that no.
-  3. The owner answers it [1] and repairs the file.
-  4. The check now prints `drop` (R1: "entry [2], malformed file" printed the `skip`, "the same, file repaired" printed `drop Q-1`).
+```
+### Q-554 · approve-2026-12-29-later-no-stops-build
+**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** ANSWERED
+Q-554: [1]
+...
+**If you say no:** nothing starts. A [2] or a [3] frees the one build slot for other work.
+```
+(`main:docs/working/questions-archive.md:19897-19903`; the entry continues — not read further)
 
-  "An approved merge is held only by a no given after its merge entry was filed" (`:937-938`) says merge. "A `drop` closes the brief" (`:931`) says close.
+All 11 answered go entries on main have such a line under their [1] (paraphrased — no quote available because it is a scan over 11 entries). Taken word for word, every go reads as a no, and no self-merge passes, which S1 forbids. The intent is clear, and the `approve-STEM` bullet limits the phrase: "`in an answers file the lines under it before the next `Q-` line`" (`:1210`).
 
-Precise version: a `drop` closes the brief unless a merge entry filed after that no was answered [1]; row 74 should say that a `drop` closes the brief instead.
+The wording dates from 79393d39. It matters more since 93f6ef30, because the quoted `> ` line now relies on it. Precise version: "each with **the owner's words** under it before the next `Q-` line".
 
-**Evidence:** `FC2/ca.out`, `skills/dev-cycle/SKILL.md:925-939`, `:1206-1238`
+**Evidence:** `skills/dev-cycle/SKILL.md:925-931`, `:1208-1214`
 
 ---
 
-## Claim 6: "read on main each entry's own answer lines and the answers files' lines that name or span its ID ... in a file the script cannot read too"
+## Claim 12: the approved-merge rule: "A `drop` closes the brief (below), unless an approved merge answers it"; "stopped only by a no given after its merge entry was filed, a `drop` included"; the order rule
 
-**Location:** `skills/dev-cycle/SKILL.md:927-929`
+**Location:** `skills/dev-cycle/SKILL.md:932-941`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers one next action for a no before or after the merge entry, and for an unknown order; does not establish which [1] clears words said about the merge entry itself (escalated below).
+
+- **No older than the merge entry:** it merges. The exception at `:932-933` settles pass 2's conflict.
+- **No given later:** nothing merges. A `drop` closes the brief. Any other no is retried.
+- **Order unknown:** "`if none does, the no stands and the final message asks`" (`:941`).
+
+One small residue: the merge bullet says "`A no, MAIN_WT's state, no identity or a moved main is retried next iteration`" (`:1233-1234`), and "a no" includes a `drop`. A later `drop` closes the brief, so nothing is left to retry and the outcome is the same. The research doc's row states it exactly.
+
+**Evidence:** `skills/dev-cycle/SKILL.md:932-941`, `:1216-1218`, `:1232-1241`
+
+---
+
+## Claim 13: "words that say to stop are quoted on a `> ` line under the entry's answer line" (does the gate take the edit, and does the answer still read the same?)
+
+**Location:** `skills/dev-cycle/SKILL.md:1224-1226`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers adding and removing the quote through `--cycle-diff` and `--check-answer`; does not cover a quote holding an HTML comment opener, and `--land-cycle` was not shown by a run.
+
+| Entry on main (R1) | Quote added: no flag / `--answered` / `--file-answered` | `--check-answer` after | Later [1] in session, quote gone |
+|---|---|---|---|
+| `questions.md`, `Q-130: [1]` | ok / ok / ok | `keep` | ok with and without `--answered`; `keep` |
+| `questions.md`, `[1] (from PATH:1)` | ok / ok / ok | `keep` | needs `--answered` (else refused); `keep` |
+| Archive, `Q-130: [1]` | ok / ok / ok | `keep` | ok with and without `--answered`; `keep` |
+| Archive, `[1] (from PATH:1)` | ok / ok / ok | `keep` | needs `--answered` (else refused); `keep` |
+| Open, closed from a file and quoted in one iteration | refused / refused / ok | `keep` | not run |
+
+- **The refusals agree with step 9.3.** It passes `--answered` for each answer given in session, and `--file-answered` for a close from a file.
+- **Why it passes.** The gate compares only headings, `**Needs:**` lines and answer lines: "`if (t ~ /^Q-[0123456789]+:/ || tolower(t) ~ /^\*\*answer(:|ed| \()/)`" (`scripts/build-loop.sh`, `QKEYS_AWK`). A `> ` line is none of these.
+- **Awkward quotes.** `> [2] please`, `> Q-130: [2]` and `> Q-130: stop` all still read `keep`.
+- **`--land-cycle`.** My fixture had no cycle record, so it refused for that reason. Its header says it applies "`--cycle-diff's rules with these --answered, --file-answered`" (`scripts/build-loop.sh:335`).
+
+The archive rows are the common case: 10 of the 12 go entries on main are in the archive.
+
+**Evidence:** `FC3/probe.out` (cases A-F, H, K), `scripts/build-loop.sh:2628-2760`
+
+---
+
+## Claim 14: "until a later [1] in session takes them out), and the final message asks for a plain [1], [2] or [3]"
+
+**Location:** `skills/dev-cycle/SKILL.md:1225-1226`
 **Type:** Behavioral
 **Verdict:** Mostly accurate
-**Confidence:** Medium
-**Verification mode:** executed
-**Legibility-target:** for-author
-**Scope:** Covers which files the go check reads against which ones the answer rule reads; does not establish that any live ID is affected today.
-
-The go check sets no date window. The answer rule has one: files "`added on or after the entry's Opened: date; any other file there is not read`" (`skills/dev-cycle/SKILL.md:1167-1168`). The script gives the reason: "`an old file's Q-NNN may name another question (the ID-collision history)`" (`scripts/lib/dev-cycle-read.sh`, the `check_answer` comment).
-
-With an entry reading [1] and `Q-1: [2]` in a file dated before `Opened:`, the script printed `keep Q-1` (R1), while the go check's words make that line a no. It fails closed, for one brief, and only when an ID was reused. Precise version: "the answers files' lines ... in a file dated on or after its `Opened:`".
-
-**Evidence:** `FC2/ca.out`, `skills/dev-cycle/SKILL.md:1166-1168`, `scripts/lib/dev-cycle-read.sh:1377-1445`
-
----
-
-## Claim 7: the second case table: "One malformed answers file, every go recorded | Each go question reads `skip` with no "no"", and the other rows
-
-**Location:** `docs/working/research-2026-12-29-later-no-stops-build.md:65-76`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-author
-**Scope:** Covers all rows but 73 and 74 (Claim 5); the "each" in row 67 carries the verdict.
+**Scope:** Covers what each of the three answers does to quoted words; does not establish how often a [3] follows such words.
 
-"Each" is too wide. Only entries opened on or before the file's date read `skip`: "`[[ -n "$d" && "$d" < "$opened" ]] && continue`" (`scripts/lib/dev-cycle-read.sh`, the `ANS_BAD` loop in `check_answer`). An entry reading [1] beside a malformed file dated before its `Opened:` printed `keep Q-1` (R1). The action in the row is right for the entries that do skip.
+A later [1] clears the words, and a [2] closes the brief. A [3] does neither. It replaces the answer line, but the quote stays, because only a [1] takes it out. R1 case G shows the state: `--cycle-diff --answered` prints ok and `--check-answer` prints `done`, with the quote still under it.
 
-The other rows follow from the text: 68 and 69 (own lines read), 70 ("one given in session is not written", `skills/dev-cycle/SKILL.md:1222-1223`), 71, 72, 75 and 76.
+- By `:930-931`, the quote is still a no, so a finished branch stays held.
+- A [3] normally lets that branch merge: "`On anything else but a `keep` (a `done`, a [3] in session, any other `skip`), no run starts, but a merge goes ahead`" (`:936-937`).
+- The final message then asks again for an answer the owner has already given.
 
-**Evidence:** `FC2/ca.out`, `skills/dev-cycle/SKILL.md:925-939`
+It fails closed, and a [1] or [2] clears it. Precise version: "until a later **[1] or [3]** in session takes them out". If holding the merge after a [3] is intended, the text should say so.
+
+A smaller gap: an open entry has no answer line to put the quote under. The gate takes a quote there too (case F, `open`), and no run starts on an open question.
+
+**Evidence:** `FC3/probe.out` (cases F, G), `skills/dev-cycle/SKILL.md:930-937`, `:1218-1226`
 
 ---
 
-## Claim 8: "19 of the new test's 20 assertions and all four reworded quotes fail ... 24 pinned phrases were taken out one at a time ... Each removal failed the tests."
+## Claim 15: "`keep` makes the go check (above), this entry's own lines read for a no too, then runs `--merge BRIEF --expect TIP --approved Q-NNN`"
 
-**Location:** `docs/working/research-2026-12-29-later-no-stops-build.md:80-82`
+**Location:** `skills/dev-cycle/SKILL.md:1232`
 **Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the counts and the removals; does not establish that wording around each phrase is pinned.
-
-- **On the old skill (R5):** 20 `missing:` lines, 19 from the new test and one from the older test, which stops at its first miss.
-- **By text match (R6):** the only new assertion present on main is "no later run starts and its branch does not merge". All four reworded quotes are absent on main and present at HEAD.
-- **Removals (R5):** baseline exit 0, 24 phrases removed, none reported `MISSED`.
-
-**Evidence:** `FC2/mut.out`, `FC2/count.out`, `test/scripts/build-loop-orchestrator.bats:1929-1954`
-
----
-
-## Claim 9: "`scripts/confine-tests.sh --probe` exits 3 ...", and the Invariants section
-
-**Location:** `docs/working/research-2026-12-29-later-no-stops-build.md:83-89`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the probe, the lint and the orchestrator suite; does not establish a full `scripts/run-tests.sh` run, which I did not make.
-
-The probe's first line was `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.` (R4). The lint said "151 test file(s) checked, no unstubbed network spawns." (R3). The suite holding the test that lands hold, go and drop edits passed, 82 of 82 (R2).
-
-**Evidence:** `FC2/confine.out`, `FC2/lint.out`, `FC2/orch.out`
-
----
-
-## Claim 10: Prior art and Gotchas (FP-207, FP-216, the `blocked-STEM-N` rule)
-
-**Location:** `docs/working/research-2026-12-29-later-no-stops-build.md:91-100`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the two entries and the quoted slug rule; does not re-check those older fixes.
-
-FP-207's symptom ends "`hiding-every-other-open-question-there-behind-one-alarm-line`" (`docs/failure-patterns.md:350`). FP-216's reads "`so-an-approved-merge-could-land-after-the-owner-took-it-back`" (`:359`). The slug rule is "`N: one more than the highest for that brief in either questions file`" (`skills/dev-cycle/SKILL.md:1142`).
-
-**Evidence:** `docs/failure-patterns.md:350`, `docs/failure-patterns.md:359`, `skills/dev-cycle/SKILL.md:1141-1143`
-
----
-
-## Claim 11: "For the dev cycle", items 1 to 3
-
-**Location:** `docs/working/research-2026-12-29-later-no-stops-build.md:102-120`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers that the text to replace exists, where it breaks, and item 3's premise for `--merge`; does not cover the effect of edits not yet made.
-
-`docs/dev-cycle.md` reads "and `[3] hold` sets it aside for the next work" / "until you answer `[1]`.", broken after "work" as stated. Item 1's new text matches the skill's rule at `:1223-1228`. Item 3's premise held for `--merge` (R1). The first pass ran `--prompt`, and the branch changes no script.
-
-**Evidence:** `docs/dev-cycle.md:40-47`, `FC2/ca.out`
-
----
-
-## Claim 12: the pointers to the go check, and nothing elsewhere contradicting them
-
-**Location:** `skills/dev-cycle/SKILL.md:926-932`, `:957-958`, `:978`, `:1207`, `:1229`, `:1653-1654`, `:1733`
-**Type:** Reference
 **Verdict:** Verified
 **Confidence:** Medium
 **Verification mode:** static
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the direction and target of each pointer and the review bullet's order; excludes the `drop` conflict (Claim 5) and the date window (Claim 6).
+**Scope:** Covers that a "wait" beside a merge entry's [1] now holds the merge; does not cover the literal reading of "own lines", which has the same looseness as Claim 11.
 
-- The review bullet now opens "`the go check (above), then --check BRIEF --expect TIP`" (`:978`).
-- The merge entry filed for an unmet criterion (`:1052`) has no pointer of its own, but "`before each merge or merge entry`" (`:926-927`) covers it.
-- "`only the newest ... gives the go; the go check reads the older ones too`" (`:1206-1207`) settles the first pass's A7.
-- Step 8's owner's-go paragraph agrees: "`a later [1], given in session, starts it`" (`:1333`).
+The script alone would not see such words. Its known limits say a "`same-line prose refusal ("Q-NNN: no, hold it") reads as prose, so a recorded option stands`" (`scripts/lib/dev-cycle-read.sh`, `check_answer` comment). The added clause covers that. The held merge has a next action: "`retried next iteration and named in the final message`" (`skills/dev-cycle/SKILL.md:1234`). If Claim 11 is fixed with "the owner's words", this clause reads correctly beside it.
 
-**Evidence:** `skills/dev-cycle/SKILL.md:925-1056`, `:1206-1238`, `:1318-1346`, `:1651-1656`, `:1729-1738`
+**Evidence:** `skills/dev-cycle/SKILL.md:1232-1235`, `scripts/lib/dev-cycle-read.sh:1477-1484`
 
 ---
 
-## Claim 13: "since `--check-answer` skips until they agree"
+## Claim 16: the `10.` labels, step 8's wording and the final message agree with the go check
 
-**Location:** `skills/dev-cycle/SKILL.md:1223-1226`
+**Location:** `skills/dev-cycle/SKILL.md:1336-1349,1654-1659,1732-1743`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers one label per state and one message clause per held brief; does not establish that any script reads the labels.
+
+- **Labels are ordered:** "``held: STEM (no)` on a no, `answer not read: STEM (WHY)` on any other `skip`, ... `held: STEM` on a hold, else `awaiting go: STEM``" (`:1658-1659`).
+- **The final message has separate clauses:** "`each brief the go check held (step 7), its finished branch named and the answers quoted`" and "`the briefs on hold (a `hold` item)`" (final message).
+- **After a loop is stopped by words in session:** the brief reads as working with no live subagent, so it goes to step 10, which prints `held: STEM (no)` until a [1].
+
+**Evidence:** `skills/dev-cycle/SKILL.md:1336-1349`, `:1654-1659`, `:1732-1743`
+
+---
+
+## Claim 17: the new test's title and body, and the older test's four quotes
+
+**Location:** `test/scripts/build-loop-orchestrator.bats:1929-1958`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers an old answer that is an option; for an old no in words the script prints `keep`, and it is the go check, not a `skip`, that holds the brief until the line changes.
+**Scope:** Covers that the file passes at HEAD and that the phrases are in the sections named; does not establish that the cycle behaves as the text says.
 
-Entry [1] with file [2] or [3], and [3] recorded from a file whose line now reads [1], each printed a `skip` naming both (R1).
+R5 ran 82 tests, all ok. R2 found no phrase missing at HEAD.
 
-**Evidence:** `FC2/ca.out`
-
----
-
-## Claim 14: the rubric for pass 1
-
-**Location:** `docs/reviews/code-review-rubric-2026-12-29-later-no-stops-build.md:1-86`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the stamp, the fixed rows against HEAD, and the "seven positive claims" count; does not establish the override scan's "303 of 1222 rows" or the fix-commit drift check, which I did not re-run.
-
-- R1, A1, A3 to A7 and C1 to C3 are each present in the text at HEAD (Claims 3, 4 and 12).
-- The commits after bd967e03 are 79393d39 and 28a5b286. The second touches only `docs/reviews/` and the research doc, so "one commit" of fixes is right.
-- The critics' reports route three and four claims, seven in all.
-
-**Evidence:** `docs/reviews/code-review-rubric-2026-12-29-later-no-stops-build.md:1-59`, `docs/reviews/api-consistency-review-2026-12-29-later-no-stops-build.md:158-161`
+**Evidence:** `FC3/orch.out`, `FC3/count.out`
 
 ---
 
-## Claim 15: override-log row for A2: "filed as a follow-up"
+## Claim 18: message of 93f6ef30: "review pass 2 (A8-A12, C5-C9)"; "Size: 113 code lines against main"; "five of these findings are in the delivered text"
 
-**Location:** `docs/reviews/override-log.md:1302`
+**Location:** commit 93f6ef30
 **Type:** Reference
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** static
 **Legibility-target:** for-author
-**Scope:** Covers whether the follow-up is on the roadmap at HEAD; does not dispute the deferral.
+**Scope:** Covers the message's list and counts; the four behaviours it names are in the diff.
 
-Nothing is filed yet. The research doc says "`A follow-up to file on the roadmap`" (`docs/working/research-2026-12-29-later-no-stops-build.md:120`), and the rubric says "`Follow-up for the cycle to file`". The roadmap has no such item (paraphrased — no quote available because it is an absence of grep results). Precise version: "written up for the cycle to file".
+- 113 is right: 50+27 in the skill and 33+3 in the test (paraphrased — no quote available because the figures come from `git diff --numstat`).
+- "Five of these findings" holds for the ambers A8-A12, as the rubric says: "`Five of its ambers are in the delivered text`". The message lists ten findings, and C5, C6, C8 and C9 changed the skill too.
+- The commit also fixes A13, which the message leaves out and the rubric credits to it.
 
-**Evidence:** `docs/reviews/override-log.md:1302`, `docs/working/research-2026-12-29-later-no-stops-build.md:120`
+The rubric carries the exact version, so I suggest no history rewrite.
+
+**Evidence:** `docs/reviews/code-review-rubric-2026-12-29-later-no-stops-build.md:8,41`
 
 ---
 
-## Claim 16: the messages of 79393d39 and 28a5b286
+## Claim 19: message of efb36bd4: "no red, six ambers fixed; a third pass is due"; "the reports of pass 1 are at 28a5b286"
 
-**Location:** commits `79393d39`, `28a5b286`
+**Location:** commit efb36bd4
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the counts and stated changes; does not cover the confidence lines.
+**Scope:** Covers the counts and where the pass 1 reports are; does not mention its two small research-doc edits, which are accurate.
 
-- **"Size: 105 code lines against main":** numstat at 79393d39 gives 46+26 for the skill and 30+3 for the test file, 105.
-- **"one red and six ambers fixed, one amber deferred":** the rubric marks R1 and A1, A3, A4, A5, A6 and A7 Fixed, and A2 Acknowledged.
-- **"A2 and C4 are in the override log":** both rows are there (`docs/reviews/override-log.md:1302-1303`).
-- **"The go check read only the answers files' lines":** this matches the first pass's finding on bd967e03.
+The six ambers are A8 to A13. At 28a5b286 the rubric and the security report both open with "`Commit: bd967e03`", the commit pass 1 read. The earlier four messages were checked in passes 1 and 2.
 
-**Evidence:** `git diff --numstat main...79393d39`, `docs/reviews/override-log.md:1302-1303`
+**Evidence:** `docs/reviews/code-review-rubric-2026-12-29-later-no-stops-build.md:36-41`
 
 ---
 
-## The brief's 11 acceptance criteria
+## Claim 20: the brief's 11 acceptance criteria are met
 
-| # | Met? | Note |
-|---|---|---|
-| 1 | Yes | Older entries and own lines read; the held branch is named and the answer quoted |
-| 2 | Yes | "any other `skip` ... a merge goes ahead" |
-| 3 | Yes | Except the `drop` conflict in Claim 5 |
-| 4 | Yes | Every run; `answer not read: STEM (WHY)` |
-| 5 | Yes | Said for a number and for words |
-| 6 | Yes | "A go or a hold given in session is applied as its answer is written" |
-| 7 | Yes | Older `drop` or `done` acted on; slug number is its own |
-| 8 | Yes, with a stated exception | One required sentence already stood in the old text; its removal fails the test |
-| 9 | Yes | All 13 rows agree (Claim 4) |
-| 10 | Largely | One paragraph with pointers, +1.7%; whether it could be shorter is a judgment |
-| 11 | Half | The two edits are given; the brief still reads `Status: open` at HEAD |
+**Location:** `docs/working/briefs/2026-12-29-later-no-stops-build.md:23-33`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers criteria 1-10 and the edit texts of 11; does not cover the brief's status line, which still reads `Status: open` at HEAD and is due only in the change that merges.
+
+| # | Met by |
+|---|---|
+| 1 | `:930-935`, `:959-960`; the final message's "each brief the go check held" |
+| 2 | `:936-937`: any other `skip` lets the merge go ahead and is quoted |
+| 3 | `:938-941`, `:1232` |
+| 4 | `:1654-1659`, with the label `answer not read` |
+| 5 | `:1226-1231` |
+| 6 | `:1214-1216`: "A go or a hold given in session is applied as its answer is written" |
+| 7 | `:938` for older entries; `:1343-1345` for the number and the unanswered surprise |
+| 8 | Claims 6 and 17. The existing sentence cannot fail on the old text; the doc says so and shows it by removal |
+| 9 | Claims 4 and 5 |
+| 10 | One paragraph and four pointers; 2.0% growth. Whether that is little enough is a judgment |
+| 11 | Edit texts: Claim 8. `docs/dev-cycle.md` and the gate scripts are unchanged on the branch |
+
+Line numbers are in `skills/dev-cycle/SKILL.md` (paraphrased — no quote available because the quotes are in the claims above).
+
+**Evidence:** `FC3/count.out`, `FC3/mut.out`, `FC3/orch.out`, `docs/working/briefs/2026-12-29-later-no-stops-build.md:1`
+
+---
 
 ## Submitted Claims
 
-## Claim 17: "step 7's self-merge bullet places the go check before the `--merge` command"
+## Claim 21: "a quoted line under a go entry's `Q-NNN: [1]` passes `--cycle-diff` without `--answered` and leaves `--check-answer` at `keep` (scripts/build-loop.sh)"
 
 **Submitted by:** security-reviewer
-**Location:** `skills/dev-cycle/SKILL.md:956-958`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the order in the text; does not establish that `--merge` enforces it (it does not, Claim 3) or that a live cycle follows it.
-
-"`make the go check first (above), which a no fails, then --merge BRIEF --expect TIP`" (`:957-958`).
-
-**Evidence:** `skills/dev-cycle/SKILL.md:956-958`
-
----
-
-## Claim 18: "step 10's condition applies the go check to every run of a brief that has an `approve-STEM` or `reapprove-` entry, not just the first"
-
-**Submitted by:** security-reviewer
-**Location:** `skills/dev-cycle/SKILL.md:1651-1656`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the condition's text; does not establish anything about `--prompt`, or about later runs of a brief with no go entry.
-
-"`and every run of a brief with an approve-STEM or reapprove- entry, starts only when`" ... "`the rest of the go check (step 7), made again now, finds no reason against it`" (`:1651-1654`).
-
-**Evidence:** `skills/dev-cycle/SKILL.md:1651-1656`
-
----
-
-## Claim 19: "one malformed answers file, with no readable "no", holds no merge under the go check's text"
-
-**Submitted by:** security-reviewer
-**Location:** `skills/dev-cycle/SKILL.md:935-936`
+**Location:** `scripts/build-loop.sh:2628`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the text's rule applied to the `skip` I ran, with no no in the entry or in session either; does not cover a real `--merge` with such a file present, or the runs it stops.
+**Scope:** Covers answered entries in both questions files, recorded in session or from a file; does not cover a close and a quote made in one iteration, which needs `--file-answered`.
 
-An entry [1] beside a malformed file printed `skip Q-1: an answers file on or after its Opened: date cannot be read` (R1), which names no `drop`. The text then says "`no run starts, but a merge goes ahead: one malformed file must not stop every merge`".
+R1 cases A to D all printed `ok` with no flag, then `keep Q-130`. The reason is quoted under Claim 13.
 
-**Evidence:** `FC2/ca.out`, `skills/dev-cycle/SKILL.md:929-936`
-
----
-
-## Claim 20: "the `reapprove-` number now follows the `blocked-STEM-N` / `stopped-STEM-N` rule"
-
-**Submitted by:** api-consistency-reviewer
-**Location:** `skills/dev-cycle/SKILL.md:1340-1341`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the numbering rule; the slug's shape still differs (`reapprove-N-STEM`, number before STEM).
-
-"`N one more than the highest for that brief in either questions file`" (`:1340-1341`) against "`N: one more than the highest for that brief in either questions file`" (`:1142`).
-
-**Evidence:** `skills/dev-cycle/SKILL.md:1141-1143`, `:1340-1341`
+**Evidence:** `FC3/probe.out` (cases A-D)
 
 ---
 
-## Claim 21: "the `reapprove-` slug still matches its one script reader, `ask_class` in scripts/questions.sh, whatever N is"
+## Claim 22: "no answers-file line on main (docs/human-author/answers-*) names or spans the ID of a current go question"
 
-**Submitted by:** api-consistency-reviewer
-**Location:** `scripts/questions.sh:965`
-**Type:** Architectural
+**Submitted by:** security-reviewer
+**Location:** `docs/human-author/`
+**Type:** Invariant
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** static
+**Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers `scripts/`, `hooks/` and `devcontainer-config/`; does not cover readers in other repos.
+**Scope:** Covers main at 548ff87b, including loose range shapes; does not cover files added later or uncommitted ones.
 
-"`elif [[ "$2" == approve-* || "$2" == reapprove-* ]]; then printf 'build go'`" (`scripts/questions.sh:965`). The only other hit is a usage comment at `:56` (paraphrased — no quote available because it is an absence of further grep results).
+R2 found 12 go questions on main (Q-553 to Q-560, Q-563, Q-567, Q-569, Q-570). It printed `highest Q number in any answers file 527 hits []`. True as of 05:19:22 UTC.
 
-**Evidence:** `scripts/questions.sh:56`, `scripts/questions.sh:960-967`
-
----
-
-## Claim 22: "no script parses the `Applied:` vocabulary (`go`, `hold`, `drop`) or the `10.` line's labels, so the label change breaks no script consumer"
-
-**Submitted by:** api-consistency-reviewer
-**Location:** `skills/dev-cycle/SKILL.md:1654-1656`, `:1240-1242`
-**Type:** Architectural
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers `scripts/`, `hooks/` and `devcontainer-config/`; tests do pin the labels' text, and the health-check wording on the same line was not examined.
-
-A search for `Applied:`, `redispatch`, `awaiting go` and `answer not read` finds no parser. The one hit is an unrelated comment at `scripts/build-loop.sh:611` (paraphrased — no quote available because it is an absence of matching grep results). `--cycle-diff` matches only the line's prefix: "`return l !~ /^(9\. land|10\. dispatch):/`" (`scripts/build-loop.sh:2800`).
-
-**Evidence:** `scripts/build-loop.sh:2792-2800`, `scripts/build-loop.sh:611`
-
----
-
-## Claim 23: "an approved merge held by a no reuses the existing route: retried next iteration, named in the final message, its ID left off `Applied:`"
-
-**Submitted by:** api-consistency-reviewer
-**Location:** `skills/dev-cycle/SKILL.md:1229-1232`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers a merge that is held; a plain `drop` closes the brief instead of holding it (Claim 5).
-
-"`A no, MAIN_WT's state, no identity or a moved main is retried next iteration and named in the final message, the ID left off Applied:`" (`:1230-1232`). On main the same sentence lacks only "A no,".
-
-**Evidence:** `skills/dev-cycle/SKILL.md:1229-1232`
+**Evidence:** `FC3/count.out`
 
 ---
 
@@ -487,11 +479,10 @@ A search for `Applied:`, `redispatch`, `awaiting go` and `answer not read` finds
 - None.
 
 ### Mostly Accurate
-- **Claim 5** (`skills/dev-cycle/SKILL.md:931`, `:937-939`; research doc `:73-74`): a plain `drop` older than an answered merge entry gets two actions, close and merge. Row 74 says "held" where a plain `drop` closes the brief.
-- **Claim 6** (`skills/dev-cycle/SKILL.md:927-929`): the go check has no `Opened:` date window, so an old file's line for a reused ID would count as a no.
-- **Claim 7** (research doc `:67`): "each go question" should be those opened on or before the malformed file's date.
-- **Claim 2** (research doc `:18`): words in a file print `keep` only beside a [1] recorded in the entry.
-- **Claim 15** (`docs/reviews/override-log.md:1302`): "filed as a follow-up" should be "written up for the cycle to file".
+- **Claim 11** (`skills/dev-cycle/SKILL.md:928-931`): in an entry, "the lines under it" take in the cycle's own body text, which names [2] in every answered go entry. Say "the owner's words under it".
+- **Claim 14** (`skills/dev-cycle/SKILL.md:1225-1226`): a [3] given after quoted words leaves the quote in place, so the merge stays held and the owner is asked again. Say "a later [1] or [3]", or state that the hold is meant.
+- **Claim 3** (`docs/working/research-2026-12-29-later-no-stops-build.md:29`): the answer check passes over such a line only when the whole file is older.
+- **Claim 18** (commit 93f6ef30): "five of these findings" means the five ambers, and A13 is left out. The rubric has it right, so no rewrite is suggested.
 
 ### Unverifiable
 - None.
@@ -499,14 +490,179 @@ A search for `Applied:`, `redispatch`, `awaiting go` and `answer not read` finds
 ## Goal-Alignment Note
 
 - **Success criterion:** a report in the code-fact-check skill's format, returned as your final message, whose header has `**Commit:** <HEAD short SHA>` and `**Replication:** k=1 (text-only scope, decision log 100)`.
-- **Answered:** all five listed items and the seven submitted claims, all seven Verified. The state walk found one pair of conflicting actions (Claim 5) and no state without an action.
-- **Out of scope:** a full `scripts/run-tests.sh` run; `--prompt` (not re-run, no script changed); how a live cycle behaves; whether the paragraph could be shorter.
+- **Answered:**
+  1. What 93f6ef30 added: Claims 3 and 10-15. The gate takes the quote with and without `--answered`, for a go taken from a file and for an archived entry, and the answer still reads `keep`.
+  2. Conflicts between steps: no two sentences leave a state with no next action. Claim 14 is the one state where the action repeats a question already answered. Claim 12 names a harmless overlap for a late `drop`.
+  3. Tables, counts, rubric rows and both messages: Claims 2-9, 18 and 19.
+  4. The 11 criteria: Claim 20.
+  5. Both submitted claims: Claims 21 and 22, Verified.
+- **Out of scope:** whether the rule should be enforced by a script (rubric A2), whether 2.0% growth is acceptable, the rubric's override-scan count, and the messages of the four earlier commits.
 - **Escalate:**
-  - To security-reviewer: Claim 5, whether an older `drop` or the merge entry's [1] should win. Claim 6, whether the missing date window matters, since it fails closed for one brief.
-  - To api-consistency-reviewer: Claim 6, as two rules in step 7 for which answers files are read.
-  - To the orchestrator: the brief's status line still reads `open` (criterion 11), and the research doc's "Task status" still says "review next".
+  - To security-reviewer: Claim 14. After "don't merge", should a [3] release the finished branch or keep it held?
+  - To api-consistency-reviewer: Claim 11's phrase against `:1210`, which limits it to answers files. Also: words said in session about a merge entry are quoted under the go entry, so does a new [1] on the merge entry take them out?
+  - To the orchestrator: the brief still reads `Status: open`; it must read done in the change that merges. Claims 11 and 14 are a few words each in the delivered text. This is the last pass, so decide whether to fix them now or record them.
 - **Decisions I made:**
-  - I rated Claim 5 Mostly accurate, not Incorrect: both rows hold for every no but a plain `drop`, and the conflict needs a malformed file repaired between two answers.
-  - I reused the loop's `mut2.py` in my own copy after reading it, and cross-checked its counts with my own matcher.
-  - Raw outputs stay in my scratch directory, because the shared rules forbid writing in the repo.
-  - I propose nothing for the hallucination log: no claim names something that does not exist.
+  - Claim 11 is Mostly accurate, not Incorrect, because the intent is plain from the sentence and from `:1210`.
+  - I ran the loop's own removal script after reading it, and counted the phrases again with my own matcher.
+  - I did not update `docs/reviews/hallucination-patterns.md`: the repo is read-only for me, and there is no Incorrect claim.
+
+---
+
+## Stage 2.5: three claims from this pass's security review
+
+**Repository:** /workspace/.worktrees/wt-2026-12-29-later-no-stops-build, tested as a `git archive efb36bd4` copy
+**Scope:** three submitted claims about the scripts at commit efb36bd4, nothing else
+**Checked:** 2026-12-30 (UTC)
+**Total claims checked:** 3 (claim 1 split into 1a and 1b, so 4 verdicts)
+**Summary:** 3 verified, 0 mostly accurate, 0 stale, 1 incorrect, 0 unverifiable
+
+The behavior in all three claims is real. The one error is the script name in claim 1: `--check-answer` belongs to `scripts/dev-cycle.sh`, not `scripts/build-loop.sh`.
+
+**Provenance for every verdict below**
+- **Command:** `OUT=<S>/probe.out timeout 200 bats test/scripts/zz-probe.bats > <S>/probe.log 2>&1`
+- **Working directory:** `<S>/copy`, where `<S>` is `/tmp/claude-1000/s/895734355848/scratchpad/2026-12-29-later-no-stops-build/fc3b`
+- **Exit code and time:** 0, 4 of 4 probes ran, 2026-12-30T05:28:36Z
+- **Fixture:** a throwaway repo with Q-130 (a go entry, opened 2026-10-01) and Q-131 (a merge entry, opened 2026-10-02). Both are ANSWERED and recorded `[1]`.
+- The probes record output and do not assert, so the evidence is `probe.out`, not the pass count. `docs/reviews/hallucination-patterns.md` had no match for these claims in a keyword search.
+
+---
+
+This check numbered its claims 1a, 1b, 2 and 3; they are 23a, 23b, 24 and 25 here. The wrong script name in 23a came from the wording the claim was sent with, not from the branch.
+
+## Claim 23a: "`scripts/build-loop.sh --check-answer`" (the script named)
+
+**Submitted by:** a critic (not named in the brief)
+**Location:** `scripts/build-loop.sh:969`
+**Type:** Reference
+**Verdict:** Incorrect
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers only which script accepts the flag; does not bear on the behavior, which is claim 1b.
+**Legibility-target:** for-author
+
+`build-loop.sh` has no such mode. It falls to `*) usage "Unknown option: $1" ;;` (`scripts/build-loop.sh:969`). The mode is in the other script: `--check-answer) check_answer "$a" ;;` (`scripts/dev-cycle.sh:261`).
+
+```
+$ build-loop.sh --check-answer Q-130
+Unknown option: --check-answer (usage: build-loop.sh --settings | ...
+rc=1
+```
+
+**Evidence:** `scripts/build-loop.sh:969`, `scripts/dev-cycle.sh:261`, `<S>/probe.out`
+
+---
+
+## Claim 23b: "One answers file holding a NUL byte makes `--check-answer` print a `skip` that names no `drop`, for a go entry and for a merge entry each recorded [1]"
+
+**Submitted by:** a critic (not named in the brief)
+**Location:** `scripts/lib/dev-cycle-read.sh:1615-1620`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers `scripts/dev-cycle.sh --check-answer` when the NUL file was added on or after the entry's Opened: date; does not hold for a file added before that date (both entries then print `keep`), and does not establish what the dev cycle does with the skip.
+**Legibility-target:** for-orchestrator-synthesis
+
+The reader refuses the file: `if (index(l, "\0")) { refuse("nul"); return 1 }` (`scripts/lib/dev-cycle-read.sh:307`). `check_answer` then returns before it compares any answer line:
+
+```bash
+# scripts/lib/dev-cycle-read.sh:1615-1620
+  for row in "${ANS_BAD[@]}"; do
+    d="${row%%$'\t'*}"; why="${row#*$'\t'}"  # (trailing comment omitted)
+    [[ -n "$opened" ]] || { echo "skip $a: an answers file cannot be read: $why"; return; }
+    [[ -n "$d" && "$d" < "$opened" ]] && continue
+    echo "skip $a: an answers file on or after its Opened: date cannot be read: $why"; return
+  done
+```
+(excerpt ends :1620; enclosing check_answer() continues — read, except its closing lines)
+
+The word `drop` is missing even when the same file holds a real `[2]` for both entries:
+
+```
+== file holds [2] for both, no NUL
+skip Q-130: its entry in docs/working/questions.md reads keep but docs/human-author/answers-10-12-26.txt:1 reads drop
+skip Q-131: its entry in docs/working/questions.md reads keep but docs/human-author/answers-10-12-26.txt:2 reads drop
+== same file plus a NUL byte
+skip Q-130: an answers file on or after its Opened: date cannot be read: line 3 of docs/human-author/answers-10-12-26.txt holds a NUL byte, so the file is not read
+skip Q-131: an answers file on or after its Opened: date cannot be read: line 3 of docs/human-author/answers-10-12-26.txt holds a NUL byte, so the file is not read
+== NUL file added before Opened
+keep Q-130
+keep Q-131
+```
+
+**Evidence:** `scripts/lib/dev-cycle-read.sh:307`, `scripts/lib/dev-cycle-read.sh:1615-1620`, `<S>/probe.out`
+
+---
+
+## Claim 24: "`--cycle-diff` refuses a questions file in which a quoted line under an entry opens an HTML comment and does not close it"
+
+**Submitted by:** a critic (not named in the brief)
+**Location:** `scripts/build-loop.sh:3101`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers an unfenced `> ` line staged in `docs/working/questions.md` whose comment is not closed on that same line (closing it on the next line still refuses); does not establish the result inside a code fence, where the comment check is not reached, or for `--land-cycle`.
+**Legibility-target:** for-orchestrator-synthesis
+
+The shared reader refuses the line: `if (opencomment(l)) { refuse("comment"); return 1 }` (`scripts/lib/dev-cycle-read.sh:316`). `--cycle-diff` turns that into a whole-file refusal: `[[ -z "$md" ]] || { echo "refuse $f: --check-answer refuses its $k copy whole ($md)"; return 2; }` (`scripts/build-loop.sh:3101`).
+
+```
+== "> stop <!-- note --> do not merge"             ok       rc=0
+== "> stop <!-- do not merge"
+refuse docs/working/questions.md: --check-answer refuses its index copy whole (odd 8 comment)
+rc=2
+== same, with "> end -->" on the next line         same refusal, rc=2
+```
+(the two one-line rows are condensed; full output is in `probe.out`)
+
+**Evidence:** `scripts/lib/dev-cycle-read.sh:316`, `scripts/build-loop.sh:3101`, `<S>/probe.out`
+
+---
+
+## Claim 25: "`--cycle-diff` accepts a `> ` line added under an answered merge entry in docs/working/questions.md, and `--check-answer` still prints `keep` for it"
+
+**Submitted by:** a critic (not named in the brief)
+**Location:** `scripts/build-loop.sh:2751`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers one plain-prose `> ` line, with no `--answered` flag, checked by `--check-answer` after the branch was fast-forwarded onto main; does not establish the archive file, a quote that opens a comment (claim 2), or what `--merge` does with the entry.
+**Legibility-target:** for-orchestrator-synthesis
+
+`--cycle-diff` compares only an entry's heading, Needs and answer lines, and passes an entry where they match: `if (o[id] == nw[id]) continue` (`scripts/build-loop.sh:2751`). `--check-answer` takes its result from an `ID:` line or an answer label: `if (index(line, id ":") == 1) { result = option(substr(line, length(id) + 2)); rec = line; done = 1; next }` (`scripts/lib/dev-cycle-read.sh:1210`). A line starting `> ` is neither.
+
+```
+== quote under merge entry: --cycle-diff
+ok
+rc=0
+== quote now on main (1 matching line in main's copy): --check-answer Q-130 Q-131
+keep Q-130
+keep Q-131
+rc=0
+```
+
+**Evidence:** `scripts/build-loop.sh:2751`, `scripts/lib/dev-cycle-read.sh:1210`, `<S>/probe.out`
+
+---
+
+## Claims Requiring Attention
+
+### Incorrect
+- **Claim 1a** (`scripts/build-loop.sh:969`): `--check-answer` is a mode of `scripts/dev-cycle.sh`; correct the script name in the finding. The behavior it describes stands (claim 1b).
+
+### Stale
+None.
+
+### Mostly Accurate
+None.
+
+### Unverifiable
+None.
+
+## Goal-Alignment Note
+- **Success criterion:** one `## Claim N` section per claim in the skill's format, with a verdict, the verification mode, a Scope line and the command and output that show it, returned as your final message. Keep it short.
+- **Answered:** all three claims, each by execution with a control case. Claim 1 is split because its script name is wrong and its behavior is right.
+- **Out of scope:** the skill text, the tests, the archive file, `--land-cycle` and `--merge`; none were checked. Nothing in the repo was changed.
+- **Escalate:** nothing blocking. If the critic's finding is quoted in the rubric, use `scripts/dev-cycle.sh --check-answer` and add "added on or after the entry's Opened: date".

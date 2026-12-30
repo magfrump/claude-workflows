@@ -1,204 +1,134 @@
-Commit: 28a5b286
+Commit: efb36bd4
 
-# API Consistency Review — fix/later-no-stops-build, second pass
+# API Consistency Review — fix/later-no-stops-build, pass 3
 
-**Scope:** `git diff main...HEAD`. The surface is the instruction contract in `skills/dev-cycle/SKILL.md` steps 7, 8, 10 and the final message, read against `scripts/questions.sh`, `scripts/lib/dev-cycle-read.sh` and the pinned tests.
+**Scope:** `git diff main...HEAD`; the instruction contract of `skills/dev-cycle/SKILL.md` steps 7, 8, 9.3, 10 and the final message
 **Date:** 2026-12-29
-**Based on:** `fcsum.md` and `fc2.md` (Stage 1 at 28a5b286), and the first-pass API review and rubric. I read `check_answer`'s code; I ran no tests and no `--check-answer` cases.
+**Based on:** the pass 3 fact-check (`fcsum.md`, `fc3.md`), whose executed results I reuse
+**Result:** nothing Breaking, 2 Inconsistent, 1 Informational. All fixes are wording. The two pinning tests pass at HEAD (I ran them).
 
-**Result:** nothing Breaking. Two Inconsistent, three Minor, one Informational. The first pass's six API findings are fixed in the text. What remains is mostly in the wording the fixes added.
+### Baseline Conventions
 
-## Baseline Conventions
-
-- **`--check-answer`** prints `keep`, `drop`, `done`, `open`, `unrecognized` or `skip Q-NNN: WHY`. It compares only answers-file lines that can belong to the entry (by date, and by reach for ranges).
-- **`Applied:` items** are `Q-NNN=ACTION`. The brief's line carries one of `go`, `hold` and `drop` at a time.
-- **`10.` labels** are `LABEL: STEM`, with an optional parenthesis. No script parses them (fact-check Claim 22).
-- **Slugs** take "one more than the highest for that brief in either questions file".
-- **Merge entries** have named lines. A fact the owner must weigh goes on `**Open points:**`.
-- **Shared rules** stand once in bold and are pointed to with "(above)" or "(step N)".
+- **Answer text.** The option rule reads an answer line. In an *answers file* only, the lines under it before the next `Q-` line are the owner's note (`SKILL.md:1210`). An entry's body is the cycle's own text.
+- **Asking for an answer.** When the cycle asks for a plain [1], [2] or [3], each one leads to a different next action. `[3] hold` on a go question means "no later run; finished work is merged or filed as usual".
+- **Two questions per brief.** The go entry (`approve-STEM`, `reapprove-N-STEM`) covers runs. The merge entry covers one tip.
+- **Slugs.** `KIND-STEM`, or `KIND-N-STEM` / `KIND-STEM-N` with N "one more than the highest for that brief in either questions file".
+- **`Applied:` items.** `Q-NNN=ACTION`, from a closed list of actions.
+- **`10.` labels.** `WORDS: STEM`, with a reason in parentheses.
+- **Quoted text in an entry.** A `> ` line, with an HTML comment opener replaced (`:1147-1149`).
 
 ### Name-Pattern Audit
 
-| New or changed name | Category | Closest existing | Precedent path | Verdict |
+| New name | Category | Closest existing | Precedent path | Verdict |
 |---|---|---|---|---|
-| **The go check** | named rule | **The owner's go**, **Spend**, **Open points** | `skills/dev-cycle/SKILL.md` steps 7, 8 | Consistent; all four users point to it |
-| a **no** | defined term | `drop`, "text that withholds the go" | `skills/dev-cycle/SKILL.md:1210-1215` | Defined once; its limits in time are loose (Findings 1, 3) |
-| `held: STEM (no)` | `10.` label | `held: STEM`, `awaiting go: STEM` | `skills/dev-cycle/SKILL.md` step 10 on main | Consistent; the order gives one label per state |
-| `answer not read: STEM (WHY)` | `10.` label | "an answer not read (WHY names which)" | `scripts/build-loop.sh:611-612` | Consistent with the script's own phrase |
-| `reapprove-N-STEM`, N one more than the highest | slug number | `blocked-STEM-N`, `stopped-STEM-N` | `skills/dev-cycle/SKILL.md:1141-1142` | Consistent numbering; N before STEM was there already |
-| "the briefs on hold (a `hold` item)" | final-message list | "those the owner holds (a `hold` item)" | `skills/dev-cycle/SKILL.md` step 8 | Consistent |
-| `Q-NNN=go`, `=hold`, `=drop` | `Applied:` items | the same | `skills/dev-cycle/SKILL.md:1240-1242` | Unchanged |
-| FP-228 | library ID | FP-225 to FP-227 | `docs/failure-patterns.md` | Consistent |
+| **The go check** | rule name | **The owner's go**, **Auto send-back**, **Open points** | `skills/dev-cycle/SKILL.md` steps 7, 8 | Consistent |
+| **no** (defined term) | term | `drop`, `hold`, "substantial surprise" | same, steps 7, 8 | Consistent; defined once, then used |
+| `held: STEM (no)` | `10.` label | `held: STEM`, `(review: REASON)` | same, steps 8, 10 | Consistent; distinct from the bare hold |
+| `answer not read: STEM (WHY)` | `10.` label | `awaiting go: STEM`, `held: STEM` | same, step 10 | Consistent |
+| `reapprove-N-STEM`, N redefined | slug | `blocked-STEM-N`, `stopped-STEM-N` | `SKILL.md:1143-1144`; `scripts/questions.sh:56,965` | Consistent; `questions.sh` matches the prefix only, so the new N breaks nothing |
+| `> ` line with the owner's stop words | entry line | `> Reason: REASON` | `SKILL.md:1147-1149` | Shape consistent; the escape rule is missing (Finding 3) |
 
-## Findings
+There is no new `Applied:` action. The closed list still matches the text.
 
-#### 1. The order rule cannot place a no given in session, so the entry's own [1] may never clear it
+### Findings
 
-**Severity:** Inconsistent
-**Location:** `skills/dev-cycle/SKILL.md:929-930,932,937-939`, against `:1221-1223`
-**Move:** 3, consumer contract
-**Confidence:** Medium
-**Legibility-target:** for-author
-
-**Evidence:**
-> [2] or words that say to stop, not to start or not to merge, in any of those lines or in session, landed or not.
-
-> The commits on main show which came first; if they do not, the no stands and the final message asks.
-
-> starts nothing and gets no `Applied:` item: the entry stays as it is (one given in session is not written)
-
-Words that say stop, given in session, now count as a no, but they are never written down. No commit on main can therefore show when they came. The route:
-1. The owner says "don't merge that yet" in session.
-2. The review branch finishes, and its merge entry names that no.
-3. The owner answers the entry [1].
-4. The commits do not show the order, so "the no stands" and the approved merge is held again.
-
-This contradicts "that entry's [1] answers any earlier one". The same gap leaves an earlier in-session [2] or words literally in force after a later in-session [1]. A sensible reader would get this right, but the text says otherwise.
-
-**Recommendation:** Two short changes:
-- After "landed or not", add "unless the owner took it back later".
-- Replace the last sentence with: "The commits on main, the session, or a merge entry that names the no show which came first; if none does, the no stands and the final message asks."
-
-#### 2. A `drop` has two actions once a merge entry is answered [1] (Claim 5)
+#### 1. Quoted stop words are cleared by one answer only, on one entry only
 
 **Severity:** Inconsistent
-**Location:** `skills/dev-cycle/SKILL.md:931,937-939,1214-1216`
-**Move:** 7, asymmetry
-**Confidence:** High that the sentences conflict; Low that it is met often
+**Location:** `skills/dev-cycle/SKILL.md:1225-1226` (with `:931`, `:938-941`, `:1232-1234`)
+**Move:** 7 (asymmetry), 3 (consumer contract)
+**Confidence:** High on the text, Medium on how often it happens
 **Legibility-target:** for-author
 
-**Evidence:**
-> A `drop` closes the brief (below)
+The words come out only on "a later [1] in session", and the text does not say on which entry. The bullet is about the go entry, so the natural reading is a [1] there. Three answers the owner can validly give then have no effect:
 
-> approved merge is held only by a no given after its merge entry was filed: that entry's [1] answers any earlier one.
+- **Merge [1] after "wait".** A merge entry is filed, the owner says "don't merge yet", and later answers `[1]` on the merge entry. The words came "after its merge entry was filed", so `:939` still stops the merge. The later approval does nothing until the owner also answers the go question again.
+- **Merge [3], changes needed.** It sends the brief back to its loop. Step 10's go check then finds the quote and prints `held: STEM (no)`, so the changes are never made.
+- **Go [3], hold.** This is fact-check Claim 14. The final message asks for "[1], [2] or [3]", and the [3] leaves the quote in place. The finished branch stays held, although `:936-937` and `:1220` say a hold lets it merge.
 
-> `drop` closes the brief as step 6's check does, replacing a `go` item, even after a run started
+It fails closed. The harm is that the owner is asked again for an answer already given.
 
-Fact-check Claim 5 gives the route. From the contract side, the merge entry's [1] should win: the entry named the no, so the [1] is the later and better-informed answer. That is also what acceptance criterion 3 says. The risk decision is security-reviewer's.
+**Recommendation:** Replace "until a later [1] in session takes them out" with:
 
-**Recommendation:** Replace "An approved merge is held only by a no given after its merge entry was filed" with: "Once a merge entry is answered [1], only a no given after it was filed counts, a `drop` included". Update the pinned phrase in the new test. The research doc's row for a later no should add "a plain `drop` closes the brief instead".
+> until a later plain option in session, on it or the brief's merge entry, takes them out
 
-#### 3. The go check reads lines the answer rule says are not for this entry (answers the escalation on Claim 6)
+That is a few words longer and settles all three cases. Update the pinned phrase at `test/scripts/build-loop-orchestrator.bats:1941`. No change is needed at `:939`: with the quote gone and the later option the last thing said, no no is left. If the security reviewer decides that a go [3] must keep the branch held, use "a later [1], or any option on the brief's merge entry," and drop [3] from what the final message asks for in that state.
 
-**Severity:** Minor
-**Location:** `skills/dev-cycle/SKILL.md:927-929`, against step 7's answer rules (`:1166-1168` and the range rule after it); `scripts/lib/dev-cycle-read.sh`, `check_answer`
-**Move:** 3, consumer contract
-**Confidence:** High on the mismatch; Low on how often it is met
+#### 2. "The lines under it" means the owner's note at :1210, but the whole entry body in the go check (Claim 11)
+
+**Severity:** Inconsistent
+**Location:** `skills/dev-cycle/SKILL.md:928-931` and `:1232`
+**Move:** 2 (naming against the grain)
+**Confidence:** High on the wording, Low that a cycle would read it literally
 **Legibility-target:** for-author
 
-**Evidence:**
-> read on main each entry's own answer lines and the answers files' lines that name or span its ID
+Precedent: "in an answers file the lines under it before the next `Q-` line, are a note" used in `skills/dev-cycle/SKILL.md:1210` and in the final message (`skills/dev-cycle/SKILL.md`, "or lines under it before the next `Q-` line (an owner note)")
 
-> mode 100644, added on or after the entry's `Opened:` date; any other file there is not read
+The go check applies the phrase to entries as well. There, the lines under the answer are the cycle's own body, which names `[2]` in its "If you say no" line and options table. Read literally, every go is a no and nothing self-merges, which S1 forbids. "This entry's own lines" at `:1232` has the same fault. It is wider there, because a merge entry can also carry the loop's marker body, and a "do not merge until ..." in that body is not the owner's.
 
-> `[[ "$c" < "$opened" ]] && continue`
+**Recommendation:** Two small swaps:
+- `:929`: "each with the lines under it before" becomes "each with **the owner's words** under it before".
+- `:1232`: "this entry's own lines read for a no too" becomes "**the owner's words on this entry** read for a no too".
 
-**Answer to the escalation:** yes, step 7 now holds two rules for which file lines belong to an entry, and it should hold one. There are two mismatches:
-- **Date.** An old file's line for a reused ID reads as a no in the go check, while the script passes over it.
-- **Range reach.** "Span its ID" takes in a range line written before the entry existed. The answer rule says such an entry "is answered only by a line of its own".
+The second phrase is pinned at `build-loop-orchestrator.bats:1944`. The first is not pinned; add it to the `for f in` list.
 
-Both fail closed, for one brief. The cost is a brief held on a line about another question, and an owner asked to change that line.
-
-**Do not use the fact-check's wording, "dated on or after its `Opened:`".** For an answered entry, the script also compares an older file that was *changed* since. If the owner adds "Q-NNN: no, stop" to such a file, the script still prints `keep`, so only the go check can catch it. A window on the added date alone would lose that no.
-
-**Recommendation:** After "span its ID", add: "(in a file added or changed on or after its `Opened:` date; a range line only if the entry was on main when it was written)". The date half matters more; the range half can go if length matters.
-
-#### 4. "Names that no" gives no place in the merge entry
-
-**Severity:** Minor
-**Location:** `skills/dev-cycle/SKILL.md:932`, against `:978-990`, `:1080-1086` and `:1345`
-**Move:** 7, asymmetry
-**Confidence:** High
-**Legibility-target:** for-author
-
-**Evidence:**
-> no merge entry is filed either, and one filed after any other no names that no.
-
-> review, its `**Open points:**` line naming the surprise.
-
-> WHAT names each point below that holds for TIP
-
-Every other fact the owner must weigh in a merge entry has a named line. A substantial surprise and an unmet criterion both go on `**Open points:**`. The no has none, and the list under **Open points** does not include it, so a cycle filling the entry from the review bullet can miss it. That matters because the entry's [1] overrides that no.
-
-**Recommendation:** "and one filed after any other no names it on its `**Open points:**` line".
-
-#### 5. A no is quoted in the final message but not in the record
-
-**Severity:** Minor
-**Location:** `skills/dev-cycle/SKILL.md:932-934,936`, against the `skip` rule after the answers paragraph and the `7.` template at `:1539`
-**Move:** 4, error consistency
-**Confidence:** Medium
-**Legibility-target:** for-author
-
-**Evidence:**
-> The final message quotes any other no with its PATH:LINE, names the finished branch it holds
-
-> A `skip`: the record and the final message.
-
-Neighbouring outcomes that stop a merge go to the record as well ("recorded, named in the final message, and tried again next iteration"). Step 10's `held: STEM (no)` covers runs, but a merge held by a no has only the template's generic "what was done". The override-log row for A2 is to be revisited "when a cycle record shows a merge or a run after a no", which needs the no in the record.
-
-**Recommendation:** "The `7.` line and the final message quote any other no …".
-
-#### 6. Five sentences the fixes rely on have no test
+#### 3. The new `> ` quote omits the comment-opener rule its neighbour has
 
 **Severity:** Informational
-**Location:** `test/scripts/build-loop-orchestrator.bats:1929-1954`
-**Move:** 3, test drift
-**Confidence:** High
+**Location:** `skills/dev-cycle/SKILL.md:1225`
+**Move:** 4 (error consistency)
+**Confidence:** Medium (read from the text and the `check_answer` table, not run)
 **Legibility-target:** for-author
 
-**Evidence:** each phrase below is in the skill once and in the test file zero times (literal search):
-> no merge entry is filed either
+The existing `> Reason:` line replaces a comment opener, "since `--check-answer` would then refuse the whole questions file" (`:1147-1149`). The owner's quoted words get no such rule. An owner typing those four characters in a stop message is very unlikely.
 
-> names that no
+**Recommendation:** Leave it. The words are not worth their length.
 
-> if they do not, the no stands
+### Escalations answered
 
-> keeps that entry
+1. **Claim 11's phrase against `:1210`.** Yes, they conflict. `:1210` is the established meaning, so the go check should change, not `:1210`. "The owner's words" covers all three places: an answers-file note, the new `> ` quote and a merge entry (Finding 2).
+2. **Does a new [1] on the merge entry take out words quoted under the go entry?** As written, no, or at best unclear. It should: it is the owner's latest word on that same merge. The wording in Finding 1 does this, and also covers a merge [3].
 
-> on a hold, else
+### One next action per state
 
-The last one means the plain `held: STEM` label can be lost with the tests still green.
+| State | Run | Merge | `10.` label | One action? |
+|---|---|---|---|---|
+| `keep`, no stop words | starts | goes ahead | dispatched | Yes |
+| `drop` | none | none; the brief closes | `held: STEM (no)` if step 10 meets it first | Yes |
+| `skip` naming a `drop`, or a [2] in a file | none | held | `held: STEM (no)` | Yes |
+| Any other `skip` | none | goes ahead | `answer not read: STEM (WHY)` | Yes |
+| `done` | none | goes ahead | `held: STEM` | Yes |
+| `open`, or unclear without stop words | none | goes ahead | `awaiting go: STEM` | Yes |
+| Stop words, then go [1] or [2] in session | starts / closes | goes ahead / none | as above | Yes |
+| Stop words, then go [3] | none | held by the quote, allowed by the [3] | `held: STEM (no)` or `held: STEM` | **No: Finding 1** |
+| Stop words, then merge [1] or [3] | held | held, though just approved or sent back | `held: STEM (no)` | **No: Finding 1** |
+| Approved merge, older no (a `drop` too) | n/a | merges | n/a | Yes |
+| Approved merge, later `drop` | none | none; the brief closes | n/a | Yes. "A no ... is retried" at `:1233` also covers it, with the same outcome (Claim 12) |
 
-**Recommendation:** Pin whichever of these survive the edits for Findings 1, 2 and 4. The merge-entry sentence and the label's tail are the most useful two.
+### What Looks Good
 
-## What Looks Good
+- The rule stands in one place, and the self-merge, review, approved-merge and dispatch steps point to it by the same name.
+- The four `10.` labels are ordered, so a state that fits two of them gets one.
+- `reapprove-` now takes its number the same way as `blocked-` and `stopped-`.
+- "The briefs on hold (a `hold` item)" keeps an owner's [3] apart from a brief the go check held.
+- Step 9.3 needs no change: the quote passes `--cycle-diff` with the flags it already gives (Claim 13, executed).
 
-- The `10.` labels now have an order, and a `skip` that names a `drop` fits only `held: STEM (no)`. Verified by the fact-check (Claim 3).
-- All four users of the go check point to it, the review bullet included. Verified (Claim 12).
-- The `reapprove-` numbering matches `blocked-` and `stopped-`, and its slug still reads as `build go` in `scripts/questions.sh`. Verified (Claims 20, 21).
-- No script parses the `Applied:` words or the labels, so no script consumer breaks. Verified (Claim 22).
-- "Only the newest … gives the go; the go check reads the older ones too" settles the first pass's Finding 4, and "one read from an older entry keeps that entry's ID" fills its `Applied:` gap.
-- "Answer not read" is the phrase `scripts/build-loop.sh:611` already uses for an answer that does not count. `route: code-fact-check`
-- The replacement text for `docs/dev-cycle.md` (research doc, item 1) states the same change-an-answer rule as step 7. Verified (Claim 11).
-
-## Summary Table
+### Summary Table
 
 | # | Finding | Severity | Location | Confidence |
 |---|---|---|---|---|
-| 1 | Order rule cannot place a no given in session | Inconsistent | `skills/dev-cycle/SKILL.md:929-930,937-939` | Medium |
-| 2 | `drop` has two actions after an approved merge entry | Inconsistent | `skills/dev-cycle/SKILL.md:931,937-939,1214` | High / Low |
-| 3 | Go check has no date window or range reach | Minor | `skills/dev-cycle/SKILL.md:927-929` | High / Low |
-| 4 | "Names that no" has no place in the merge entry | Minor | `skills/dev-cycle/SKILL.md:932` | High |
-| 5 | A no is not put in the record | Minor | `skills/dev-cycle/SKILL.md:932-936` | Medium |
-| 6 | Five new sentences unpinned | Informational | `test/scripts/build-loop-orchestrator.bats:1929-1954` | High |
+| 1 | Quoted stop words are cleared only by a [1], with no entry named | Inconsistent | `skills/dev-cycle/SKILL.md:1225-1226` | High |
+| 2 | "The lines under it" takes in the cycle's own text | Inconsistent | `skills/dev-cycle/SKILL.md:928-931`, `:1232` | High |
+| 3 | The quote lacks the comment-opener rule | Informational | `skills/dev-cycle/SKILL.md:1225` | Medium |
 
-## Overall Assessment
+### Overall Assessment
 
-The branch fits the skill's conventions, and its terms, labels, slugs and `Applied:` items now agree across the steps, the final message, both scripts and the tests. The remaining faults are in the go check paragraph's last bullet and its definition of a no: they do not say clearly when a no stops counting. All fail closed except Finding 2, where the text allows either action. Findings 1 to 5 can be fixed inside that one paragraph with a few words each.
+The change fits the skill's existing contract. Its slugs, labels and `Applied:` items follow their neighbours, and no script consumer breaks. Finding 1 comes from the stop-words quote that 93f6ef30 added. Finding 2's phrase is from 79393d39, but the quote now relies on it. Three phrase swaps and their test pins fix both, with almost no growth. Neither fix needs a redesign.
 
 ## Goal-Alignment Note
 
 - **Success criterion:** "an API-consistency review in the skill's format, starting with a `Commit: <HEAD short SHA>` line, returned as your final message."
-- **Answered:**
-  - Claim 6: confirmed as two rules for one question, with wording that avoids losing a no added to an older file (Finding 3).
-  - The first pass's API findings 1 to 6 were re-read at HEAD, and all are fixed.
-  - Terms, labels, slugs and `Applied:` items were compared across all the surfaces named in the task.
-- **Out of scope:** changes to the gate scripts, the prose's length, and running the test suite.
-- **Escalate:**
-  - To security-reviewer: Finding 2 (Claim 5). I recommend that the merge entry's [1] wins; the risk call is theirs.
-  - To the orchestrator: Findings 2 and 3 are the same defects as Claims 5 and 6, so merge the rows. Findings 1 and 2 edit the same bullet, so fix them together.
-- **Decisions I made:**
-  - I rated Finding 1 Inconsistent because it contradicts the paragraph's own rule on a plausible route, though it fails closed.
-  - I rated Finding 3 Minor because it needs a reused ID or a range written before the entry, and it holds only one brief.
-  - The script behaviour in Finding 3 for an older file changed later comes from reading `check_answer`, not from a run.
+- **Answered:** Terms, labels, slugs, `Applied:` items and the one-action-per-state check across steps 7, 8, 9.3, 10 and the final message, plus both escalations.
+- **Out of scope:** Script enforcement (A2) and the deleted go line (C4), both already accepted; the gate scripts; `docs/dev-cycle.md`.
+- **Escalate:** To the security reviewer: whether a go [3] after "don't merge" should release the branch. The contract says a [3] lets finished work merge, so I recommend release. Finding 1 gives the wording for either answer.
+- **Decisions I made:** I rated Finding 2 Inconsistent, not Breaking, because the intent is clear from `:1210`. I recommend no change for Finding 3. I wrote nothing in the repo or in my scratch directory.

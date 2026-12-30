@@ -1,220 +1,180 @@
-Commit: 28a5b286
+Commit: efb36bd4
 
-# Security Review — fix/later-no-stops-build, pass 2
+# Security Review: fix/later-no-stops-build, pass 3 (last)
 
-**Scope:** `git diff main...HEAD` (4 commits), read with steps 7, 8, 9.3 and 10 of `skills/dev-cycle/SKILL.md` and `check_answer` in `scripts/lib/dev-cycle-read.sh`
+**Scope:** `git diff main...HEAD`, whole branch. Steps 7, 8 (The owner's go), 9.3 and 10 of `skills/dev-cycle/SKILL.md` were read in place.
 **Date:** 2026-12-29
-**Based on:** fact-check pass 2 (`fc2.md`, k=1, 0 Incorrect); rubric of pass 1 (R1, A1-A7, C1-C4)
+**Based on:** code fact-check pass 3 (`fc3.md`, `fcsum.md`), and my own six-case probe of `--check-answer` and `--cycle-diff` in a scratch copy of HEAD
 
-**Verdict:** the text now holds for every no that is written on main as a [2], or in words on a go question's lines. One fail-open state is left that this branch can close: a no given only in words in session is never written down, so the next session merges past it (Finding 1). No Critical or High finding, and nothing here stops all self-merges.
+**Short answer**
+- **Can an approval outlive its withdrawal?** Yes, in one narrow case: words said in session about a *merge* entry that already holds a [1] are not clearly written down, so a new session can merge (Finding 1).
+- **Can the check hold merges it should let through?** One malformed file does not. Read word for word, though, the check's own sentence would hold every one (Finding 2, Claim 11).
+- Both fixes are a few words.
 
-## Trust Boundary Map
+### Trust Boundary Map
 
 ```
-B1: [owner's words in session]            → [go check, "in session, landed or not"]  → [merge / run]
-B2: [owner's answer on main: entry, file] → [--check-answer + lines read by hand]    → [merge / run]
-B3: [owner's [1] on a merge entry]        → [go check, "after its merge entry"]      → [--merge --approved]
-B4: [go check's result (prose)]           → [--merge / --prompt, which do not re-check it] → [main / build loop]
+B1: [owner's words in session]                 → [go check, step 9.3 writing] → [--merge / --prompt]
+B2: [answer lines in questions/answers files]  → [--check-answer + go check]  → [--merge / --prompt]
+B3: [cycle- or loop-written entry body]        → [go check reads "lines"]     → [no / not a no]
 ```
 
-| Source | Mutability | Trust per sink |
-|---|---|---|
-| S1: session words | request-time, lost when the session ends | Trusted to hold; to approve, only with an ID and an option |
-| S2: go entry's lines on main | runtime-mutable | Trusted to hold; to approve, only the newest entry's `keep` |
-| S3: answers-file lines on main | runtime-mutable, may be malformed | As S2; a malformed file stops runs only |
-| S4: merge entry's [1] | runtime-mutable | Trusted for one tip |
+```
+S1: owner's session words        — request-time    — trusted as the decision; lost at session end unless written
+S2: answers files on main        — runtime-mutable — trusted as the decision; UNTRUSTED for well-formedness (one can be malformed)
+S3: questions-file answer lines  — runtime-mutable — trusted as the decision
+S4: questions-file entry body    — runtime-mutable — UNTRUSTED as an owner's answer (cycle and loop text; always names [2])
+```
 
-The owner is trusted throughout. The risk is an honest cycle that misses or loses a withdrawal. B4 is unenforced by any script. That is A2 in the rubric, already acknowledged with a follow-up, so I do not raise it again.
+The branch moves the check ahead of the merge and widens what counts as a no. It assumes that session words reach main (B1), and that a reader can tell the owner's text from the cycle's (B3). Each assumption has one gap.
 
-## Findings
+### Findings
 
-#### 1. A no given in words in session lasts only as long as that session
+#### 1. A "don't merge" said in session about an approved merge entry has no written home
 
 **Severity:** Medium
-**Location:** `skills/dev-cycle/SKILL.md:1221-1223`, against `:929-930`
+**Location:** `skills/dev-cycle/SKILL.md:1224-1226`, `:1232-1241`
 **Boundary:** B1
-**Move:** 4 (check to use), 3 (error path)
-**Confidence:** High on the text, Medium on how often it happens
+**Move:** #4 (check to use), #11
+**Confidence:** Medium
 **Legibility-target:** for-author
 
-**Evidence:**
-> Any other answer, or a note you cannot apply,
-> starts nothing and gets no `Applied:` item: the entry stays as it is (one given in session is
-> not written), and the final message asks for a plain [1], [2] or [3].
+A8's fix quotes stop words "under the entry's answer line", but that rule sits in the `approve-STEM` bullet and covers an answer to the *go* entry. Nothing in the merge-entry bullet says the same. Step 9.3 counts a merge entry's answer only when it names the ID and an option, so prose is not written there.
 
-The owner says "don't merge that one yet" and does not answer the follow-up question. This session holds the branch. The next session, or another one running at the same time, sees `[1]`, `keep` and `Q-NNN=go`. It then merges a self-merge branch or starts the next run, so the approval outlives its withdrawal.
+How it goes wrong:
+1. The owner gives [1] on a merge entry, and it lands.
+2. The merge waits for the next iteration, or is retried because of MAIN_WT's state.
+3. The owner says "wait, don't merge that one".
+4. The session ends. The next session sees a plain `keep` and merges.
 
-Taking the `go` item off does not help, because `keep` puts it back in the next iteration. The research doc admits the limit ("A no for as long as a session knows of it"). Pass 1 closed A1 with that limit as an author note, but the fix is cheap, and S10 rules out safety that depends on the user remembering.
+Within the same session the merge is held correctly.
 
-**Recommendation:** at `:1222-1223`, replace "(one given in session is not written)" with:
+The probe shows the fix is workable. A `> ` quote under a merge entry's [1] passes `--cycle-diff` (`ok`), and `--check-answer` still prints `keep`. So the merge bullet's reading of the entry's own lines is what has to catch it.
 
-> (one given in session is not written, but words that say to stop are quoted under the entry's answer line until a later [1] in session takes them out)
+**Recommendation:** Append to the merge-entry bullet: "Words in session that say not to merge are quoted under this entry's answer line, as on a go entry (above)."
+- No pinned phrase changes.
+- It also settles the question sent to api-consistency-reviewer: the quote belongs to the merge entry, so a later [1] on that entry takes it out.
+- Quoting under the go entry instead would be worse. It would also block a re-dispatch after a [3] "changes needed".
 
-The go check already reads "the lines under it", so nothing else changes. I ran this in a scratch copy with the entry at `[1]` and a quoted line under it. `--cycle-diff` printed `ok` with no `--answered`, and `--check-answer` still printed `keep`. The gate therefore accepts the edit, and the go check is what reads the no. The "takes them out" clause matters: without it a later [1] would leave the brief held. An entry that is still open has no answer line, but no run starts on it anyway.
+#### 2. Read literally, the go check finds a no in every go entry and stops every self-merge (Claim 11)
 
-#### 2. An approved merge does not read its own entry's words (older than this branch)
-
-**Severity:** Medium (the skill's floor rule for a named mechanism)
-**Location:** `skills/dev-cycle/SKILL.md:1229-1230`, `:927-930`
+**Severity:** Medium
+**Location:** `skills/dev-cycle/SKILL.md:928-931`; same looseness at `:1232`
 **Boundary:** B3
-**Move:** 5 (cases the check does not cover)
+**Move:** #1, #5
+**Confidence:** Medium on the text; Low that a cycle would read it this way
+**Legibility-target:** for-author
+
+I agree with the fact-check, and would fix this before merging. The sentence reads each entry's answer lines "with the lines under it before the next `Q-` line", and counts "a [2] ... in any of those lines" as a no.
+- **Go entries:** the lines under the answer are the cycle's own body, which says "A [2] or a [3] frees the one build slot".
+- **Merge entries:** the body holds a `**[2] drop**` table row, and "this entry's own lines read for a no too" has the same problem.
+
+The literal result is the one S1 forbids: no self-merge passes. The likelier harm is one cycle holding a finished branch and asking again for an answer already given.
+
+**Recommendation:** Two small replacements:
+- `:929`: "each with the lines under it" → "each with **the owner's words** under it". This is not pinned by the test.
+- `:1232`: "this entry's own lines read for a no too" → "**the owner's words in this entry** read for a no too". This is pinned, so change the test's quote with it.
+
+The `> ` quotes are the owner's words, so they still count.
+
+#### 3. After quoted stop words, the text does not say what a [3] does (Claim 14, the escalation to me)
+
+**Severity:** Low
+**Location:** `skills/dev-cycle/SKILL.md:1224-1226`, against `:936-937`
+**Boundary:** B1
+**Move:** #5
+**Confidence:** High
+**Legibility-target:** for-author
+
+**Answer: keep the branch held.**
+- "Don't merge" is about the finished work. [3] hold says only "start nothing more while tokens are short", and the entry never tells the owner that a [3] releases a merge.
+- Releasing on [3] would let a merge outlive a no the owner never took back.
+- Holding costs one branch and one owner line, so S1 is not touched.
+
+The fact-check's alternative, "a later [1] or [3]", would open that gap. The current text already holds, but only by implication, and it reads like an oversight.
+
+**Recommendation:** After "takes them out", add "; a [3] does not". The pinned phrase stays whole.
+
+#### 4. A no given between a merge entry's filing and its [1] still stops the merge
+
+**Severity:** Low
+**Location:** `skills/dev-cycle/SKILL.md:938-941`
+**Boundary:** B2
+**Move:** #4
 **Confidence:** Medium
 **Legibility-target:** for-orchestrator-synthesis
 
-**Evidence:**
-> - A merge entry: `keep` makes the go check (above), then runs `--merge BRIEF --expect TIP --approved Q-NNN`
+The cut-off is when the entry was *filed*, not when it was approved. Suppose the owner writes "not yet" on the go question in a file after filing, and later gives [1] on the merge entry. The merge is held, although the approval is the last word. It fails closed, affects one branch, and the final message says how to clear it.
 
-The go check reads only the lines of `approve-STEM` and `reapprove-` entries. Suppose the owner writes `Q-MERGE: no, wait` in an answers file after a recorded [1], or `Q-MERGE: [1] but not before Friday`. The script reads `keep`, and the merge goes ahead. The lib lists this as a known limit ("a same-line prose refusal ... reads as prose, so a recorded option stands"). The go bullet makes up for it with "Read the whole answer first"; the merge bullet does not. The final message quotes such a note only after the merge.
+**Recommendation:** No change needed in this pass. If the sentence is reopened, "given after that entry's [1]" is shorter and matches "the last word wins".
 
-This is outside the brief's goal, which is about go questions, so it should not block. The new pointer is the natural place for it.
+### Bypasses tried against the go check
 
-**Recommendation:** "`keep` makes the go check (above), this entry's own lines read too, then runs ...". Otherwise file it with A2's follow-up.
-
-#### 3. A plain `drop` older than an approved merge gets two actions (fact-check Claim 5)
-
-**Severity:** Low
-**Location:** `skills/dev-cycle/SKILL.md:931`, `:937-939`, `:1214-1216`
-**Boundary:** B3
-**Move:** 4
-**Confidence:** High
-**Legibility-target:** for-author
-
-**Evidence:**
-> A `drop` closes the brief (below); after it, or a [2] in session,
-
-> An
->   approved merge is held only by a no given after its merge entry was filed: that entry's [1]
->   answers any earlier one.
-
-**Answer to the escalation: the merge entry's [1] should win.** It is the owner's later word and it names this one tip. It was also given on an entry that quoted the earlier no, since "one filed after any other names that no". Closing the brief would discard work the owner had just approved. No unapproved merge follows either way, so this is not fail-open. A `drop` given after the merge entry was filed must still close the brief.
-
-**Recommendation:** at `:931`, "A `drop` closes the brief (below), unless an approved merge answers it (last bullet);". In the research doc's row for a no given after the merge entry was filed, add "a `drop` closes the brief".
-
-#### 4. The go check reads lines written before the question existed (fact-check Claim 6)
-
-**Severity:** Low (friction, fails closed)
-**Location:** `skills/dev-cycle/SKILL.md:927-929`
-**Boundary:** B2
-**Move:** 11
-**Confidence:** High on the text; no live case
-**Legibility-target:** for-author
-
-**Evidence:**
-> read on main each entry's own answer lines and the answers files' lines that name or span its ID
-
-**Answer to the escalation: it matters a little, as friction and not as a hole.** A line about an older question with the same number, or a range written before this entry existed, would hold one brief. To clear it, the owner would have to edit an unrelated old answer. The script leaves both out on purpose (rows 17 and 24). I scanned main: none of the 12 go questions (Q-553 to Q-570) is named or spanned by any answers-file line today.
-
-**Recommendation:** after "span its ID", add "(not one last changed before the entry was on main: it is about another question)". This covers old files and old ranges, and does not drop an old file's line that was edited later.
-
-#### 5. No rule for a running loop when the owner says stop in words in session
-
-**Severity:** Low
-**Location:** `skills/dev-cycle/SKILL.md:1214-1216`, `:1226-1228`
-**Boundary:** B1
-**Move:** 5
-**Confidence:** Medium
-**Legibility-target:** for-author
-
-**Evidence:**
-> stop the loop's task, if this session runs it, as soon as you read the [2]
-
-> A new number, or a no in words, in a file alone
->   does not stop a running loop
-
-A [2] in session stops the loop, and words in a file do not. Words in session ("stop that build") fall between the two. At worst the current run finishes on quota the owner took back; its merge and its next run are still held. A cycle would probably stop it, but the text does not say so.
-
-**Recommendation:** "as soon as you read the [2], or words in session that say to stop the build;".
-
-#### 6. "Wherever it is written" means wherever it is committed on main
-
-**Severity:** Informational (accepted design D8)
-**Location:** `skills/dev-cycle/SKILL.md:925-928`, `:1154-1155`
-**Boundary:** B2
-**Move:** 5
-**Confidence:** High
-**Legibility-target:** for-author
-
-**Evidence:**
-> go back, wherever it is written.
-
-> an answer in a working tree is
-> not seen until it lands, D8
-
-A no saved in an answers file but not committed stops nothing. Reading uncommitted text only to hold would be safe, but D8 settled this, so I suggest wording only: "wherever it is written on main, or said in session".
-
-## Bypass candidates for the go check (move 11)
-
-Each was traced through the text, and through `check_answer` where a script reads it.
-
-| Candidate | Outcome |
-|---|---|
-| Entry reads [2], beside a malformed file | Held: the entry's own lines are read (R1 is fixed) |
-| Words under the entry's [1], or in a file | Held |
-| [2] in session, not landed yet | Held, and no merge entry is filed |
-| Words in session, then a new session | **Merges: Finding 1** |
-| Words on the merge entry's own ID | **Merges: Finding 2** |
-| An older go question's no, newest [1] given earlier | Held |
-| Two answers in one commit, order unknown | Held, and the owner is asked |
-| Newest question open or unclear, no words that stop | No run; a merge goes ahead, as intended. A surprise that is ready goes to a merge entry instead |
-| [3] hold | No run; finished work merges, as the option says |
-| Approved merge sent back for a conflict, with an older no | The run is held and named: fails closed |
-| Malformed file, no readable no | No run; merges go ahead, so S1 holds |
-
-**Order:** the check stands before `--merge`, before `--check` with its merge entry, and before `--start` and `--prompt`. I found no path in the text where a merge or a run comes first.
-
-**Friction:** a no holds one brief. A malformed file stops runs for the briefs it reaches, and no merges.
+| Candidate | How | Outcome |
+|---|---|---|
+| Malformed answers file (NUL byte), a go and a merge entry both at [1] | executed | `skip` on both, naming no `drop`. By the text a self-merge goes ahead. An approved merge waits, because its own entry must read `keep` (existing behaviour) |
+| Quoted words holding `<!--` | executed | On main, this would make every entry in `questions.md` a `skip`. `--cycle-diff` refuses the edit first ("refuses its index copy whole"), so it cannot land that way. Cleared; this closes the fact-check's untested case |
+| Stop words quoted under a merge entry | executed | Gate `ok`, answer still `keep`; only the prose read catches it (Finding 1) |
+| Stale [2] line for a reused number, in a file edited later | fact-check case I | `skip` naming a `drop`, so that one brief is held although `:929` passes over the line itself. Fails closed, one branch |
+| Go taken back and merge approved in one commit | text | Order unknown, so the no stands and the owner is asked |
+| [2] in session while a file still says [1] | text | `skip` naming a `drop`: held, later sessions included |
 
 ## Untested bypass candidates
 
-- The owner's no lands on main between the go check and `--merge` in the same iteration. Not tested: no script re-checks it. The gap is short, and A2's follow-up would close it.
-- A live cycle that skips or misreads the prose check. Not tested: it needs a live model run.
+- **A live cycle following this text.** It needs a live `claude`, which this review may not run. The rule is prose only, which is accepted as A2.
+- **Context compaction between the owner's words and the landing of the quote.** This cannot be reproduced here.
 
-## Endorsement Claims
+### Endorsement Claims
 
-The go check has untested candidates, so it is not endorsed as a whole.
+The go check has untested candidates, so it is not endorsed as a whole. These are narrower script facts:
 
-- **Claim:** a quoted line under a go entry's `Q-NNN: [1]` passes `--cycle-diff` without `--answered`, and leaves `--check-answer` at `keep`.
-  **Location:** `scripts/build-loop.sh:221-231`
+- **Claim:** One answers file holding a NUL byte makes `--check-answer` print a `skip` that names no `drop`, for a go entry and a merge entry recorded [1].
+  **Location:** `scripts/lib/dev-cycle-read.sh`
   **Evidence:** executed
-  **Verified:** one bats case in a `git archive HEAD` copy printed `cycle-diff: 0 ok` and `check-answer: keep Q-130`.
-  **Not verified:** the same edit on an entry already moved to the archive file.
+  **Verified:** one run at efb36bd4, both IDs
+  **Not verified:** other malformations, such as a carriage return or an open fence
   **route: code-fact-check**
-- **Claim:** no answers-file line on main names or spans a current go question's ID.
-  **Location:** `docs/human-author/answers-*` on main
+- **Claim:** `--cycle-diff` refuses a questions file whose quoted line opens an HTML comment and does not close it.
+  **Location:** `scripts/build-loop.sh`
   **Evidence:** executed
-  **Verified:** a scan of lines starting `Q-N:` or `Q-A..B:` against 12 entries found no match.
-  **Not verified:** list-marked or worded lines, such as "- Q-554:".
+  **Verified:** one run, "refuse docs/working/questions.md: --check-answer refuses its index copy whole (odd 8 comment)"
+  **Not verified:** the same edit through `--land-cycle`
+  **route: code-fact-check**
+- **Claim:** `--cycle-diff` accepts a `> ` line added under an answered merge entry, and the entry then still reads `keep`.
+  **Location:** `scripts/build-loop.sh`, `scripts/lib/dev-cycle-read.sh`
+  **Evidence:** executed
+  **Verified:** one run of each, in `questions.md`
+  **Not verified:** the same edit in the archive file
   **route: code-fact-check**
 
-The order in the self-merge bullet, the check before every run, and the malformed-file rule are already verified (fact-check Claims 17, 18 and 19).
+### Primitive sweep
 
-## Primitive sweep
+Primitive sweep: no dangerous primitives in scope. The diff is prose and test string matches.
 
-Primitive sweep: no dangerous primitives in scope. The diff changes prose and one text-pinning test.
-
-## Summary Table
+### Summary Table
 
 | # | Finding | Severity | Boundary | Location | Confidence |
-|---|---|---|---|---|---|
-| 1 | A session no in words is not kept | Medium | B1 | `SKILL.md:1221-1223` | High / Medium |
-| 2 | Approved merge ignores words on its own entry (older) | Medium | B3 | `SKILL.md:1229-1230` | Medium |
-| 3 | Older `drop` against an approved merge | Low | B3 | `SKILL.md:931`, `:937-939` | High |
-| 4 | Lines older than the question are read | Low | B2 | `SKILL.md:927-929` | High |
-| 5 | Running loop, stop in words in session | Low | B1 | `SKILL.md:1214-1216` | Medium |
-| 6 | "Wherever" means committed on main | Informational | B2 | `SKILL.md:925-928` | High |
+|---|---------|----------|----------|----------|------------|
+| 1 | "Don't merge" in session about an approved merge entry is not written down | Medium | B1 | `skills/dev-cycle/SKILL.md:1232-1241` | Medium |
+| 2 | Literal reading makes every go a no (Claim 11) | Medium | B3 | `skills/dev-cycle/SKILL.md:928-931`, `:1232` | Medium |
+| 3 | [3] after stop words: keep held, and say so (Claim 14) | Low | B1 | `skills/dev-cycle/SKILL.md:1224-1226` | High |
+| 4 | A no between filing and [1] still holds | Low | B2 | `skills/dev-cycle/SKILL.md:938-941` | Medium |
 
-## Overall Assessment
+### Overall Assessment
 
-The design is sound: one check, placed before each merge and run, that fails closed on a no and stays open for a malformed file. Pass 1's red is fixed. Every remaining item is a clause in the same few paragraphs, not a structural fault. The most important is Finding 1, because it is the one state in the brief's own scope where an approval still outlives its withdrawal. Findings 3, 4 and 5 fit in the same edit. Finding 2 can be one more clause or a follow-up. This is not a categorical all-clear: a script does not enforce the check, and the two endorsement claims above await the fact-check.
+The design holds up: the check comes before the merge, unclear order favours the no, and an unreadable file stops runs but not self-merges. The remaining gaps are in wording, not structure. Finding 1 matters most, because it is the only path I found where a withdrawal is lost. Findings 1 to 3 together add about 25 words and change one pinned test phrase. I found no other gaps within the text and script paths read; the endorsement claims are pending the orchestrator's own verification.
 
 ## Goal-Alignment Note
 
 - **Success criterion:** a security review in the skill's format, starting with a `Commit: <HEAD short SHA>` line, returned as your final message.
-- **Answered:** whether an approval can outlive its withdrawal (yes, in Finding 1's state, and in Finding 2's for merge approvals); states with no rule (Finding 5); order (none wrong in the text); friction under S1 (holds). Claim 5: the merge entry's [1] wins. Claim 6: friction only, no live case, one clause fixes it.
-- **Out of scope:** changes to the gate scripts (A2), hostile authors (S1), a live cycle's behaviour, and the full test suite, which I did not run.
-- **Escalate:** to the orchestrator, whether Finding 2 goes in this branch or with A2's follow-up.
+- **Answered:**
+  - Approval outliving withdrawal: yes, one path (Finding 1).
+  - Over-holding: a malformed file does not stop self-merges (executed); the literal wording would (Finding 2).
+  - Escalation (Claim 14): a [3] keeps the branch held (Finding 3).
+  - Claim 11: agreed, fix it with "the owner's words" in both places.
+- **Out of scope:** A2 and C4 (accepted; no new evidence), a hostile author (S1), and the gate scripts' own logic.
+- **Escalate:** To the orchestrator: this is the last pass, so decide whether to apply Findings 1 to 3 now or record them. I recommend applying them. To api-consistency-reviewer: Finding 1's wording answers the question about which [1] clears words said about a merge entry.
 - **Decisions I made:**
-  - The `Commit:` line comes before the title, as you asked, though the skill puts the title first.
-  - I raised A1's accepted limit again as Finding 1, because the probe shows a fix the gate already accepts.
-  - I rated Finding 2 Medium by the skill's floor rule, though it is older than this branch.
-  - The probe is `/tmp/claude-1000/s/895734355848/scratchpad/2026-12-29-later-no-stops-build/sec2/copy/test/scripts/zz.bats`. Nothing in the repo was edited.
+  - The `Commit:` line comes before the title, as your criterion asks; the skill puts the title first.
+  - Finding 2 is Medium under the skill's floor rule, with the doubt placed in Confidence.
+  - My probe and its output are in `/tmp/claude-1000/s/895734355848/scratchpad/2026-12-29-later-no-stops-build/sec3/` (`copy/test/scripts/zz-probe.bats`, `probe.out`). The `probe.bats` beside them is a first draft that did not run. Nothing in the repo was changed.

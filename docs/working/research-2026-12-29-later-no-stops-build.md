@@ -82,7 +82,7 @@ Cases the table does not have:
 
 - `test/scripts/build-loop-orchestrator.bats`: one new test pins the sentences in steps 7, 8 and 10. Four quotes in the older go test follow their reworded text.
 - On the skill as it was, 29 of the new test's 30 assertions and all four reworded quotes fail. The other is "no later run starts and its branch does not merge": the sentence already stood there, untested, so it passes on the old text. [observed]
-- In a scratch copy, 36 pinned phrases were taken out one at a time, that sentence among them. Each removal failed the tests. [observed]
+- In a scratch copy, 36 phrases the tests pin were taken out one at a time, that sentence among them (some are parts of one assertion, or stand in the four reworded quotes). Each removal failed the tests. [observed]
 - `scripts/confine-tests.sh --probe` exits 3: "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." So this rests on `scripts/run-tests.sh` and the hermeticity lint.
 
 ## Invariants
