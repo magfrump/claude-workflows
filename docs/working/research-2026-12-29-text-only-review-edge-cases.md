@@ -26,7 +26,9 @@ F3 had two live places for the sentence, and the command was out of scope, so di
 
 **Other places that say how to save output.** `skills/code-fact-check/SKILL.md` ("Provenance requirements") and `rubric.md` (the executable-defect channel) name the folder and no file type, so they agree. `skills/dependency-upgrade/SKILL.md` item (f) names a `.txt` file. It runs on a text-only scope only when asked for with `--include`, and "whatever file type its own skill names" settles that case. [observed]
 
-**Not covered:** a script or other non-output file that an agent saves in that folder still makes the scope `full`, as today. That errs toward more review.
+`skills/ui-visual-review/references/runtime-verification.md` saves `.png` screenshots, also only with `--include` on a text-only scope. An image does not fit in a `.md` file, so the new rule does not help there. [observed]
+
+**Not covered:** an image, a script or another non-text file that an agent saves and the branch commits still makes the scope `full`, as today. That errs toward more review.
 
 ## The report's table, walked through the new text
 
@@ -75,5 +77,6 @@ Last verified: 2026-12-29
 - workflows/review-fix-loop.md
 - workflows/pr-prep.md
 - test/skills/code-review-factcheck-replication.bats
+- skills/ui-visual-review/references/runtime-verification.md
 - docs/failure-patterns.md
 - docs/working/research-2026-12-29-post-hoc-review-four-merges.md
