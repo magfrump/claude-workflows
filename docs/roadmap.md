@@ -54,7 +54,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   wants to review many ideas and briefs in advance and give one go for the highest level, in place of a
   question per brief; all eleven such questions so far ended in go. Starts after the later-"no" build, whose rule it
   uses. The owner gave the go in session on 2026-12-29
-  (Q-570 [1]).
+  (Q-570 [1]). The build is finished (three review passes); the owner approved the merge in session (Q-573 [1]).
 
 ## Next
 
