@@ -523,6 +523,7 @@ full. IDs are stable forever: `Q-014` means the same thing here as it did there.
 | [Q-570](#q-570--approve-2026-12-29-priority-levels) | Q-570: [1] | 2026-12-29 |
 | [Q-571](#q-571--merge-gate-2026-12-29-later-no-stops-build-7e5e4475a226) | Q-571: [1] | 2026-12-29 |
 | [Q-573](#q-573--merge-gate-2026-12-29-priority-levels-0cb474f9a08a) | Q-573: [1] | 2026-12-29 |
+| [Q-575](#q-575--approve-2026-12-29-dev-cycle-skill-references) | Q-575: [1] | 2026-12-29 |
 <!-- index:end -->
 
 ## Answered
@@ -20782,5 +20783,30 @@ What the build itself wrote when it finished. "The cycle" in it is me; "the late
 >
 > Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 > Claude-Session: https://claude.ai/code/session_01LnnDaHz1eGvE5rabdvjbce
+
+
+### Q-575 · approve-2026-12-29-dev-cycle-skill-references
+**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** ANSWERED
+Q-575: [1]
+
+Start a build that moves two rarely used parts of the dev cycle's instructions into files of their own?
+
+**If you say no:** nothing starts, and the instructions stay in one file.
+
+You gave this go before the question was written: the last summary offered this work by name, and you answered in session "Do the instruction split". This entry records it, because the start script reads a go only here.
+
+- **What changes for you:** nothing you see. The dev cycle's instructions are read back after every summary of a long conversation; without these two parts (the reader test of important questions, and the check of the repository's git setup) each pass costs about 6% less by the design's estimate, which pays for the build in 40 to 50 days.
+- **Size:** large: it moves gate instructions and changes the tests that read them. Finished large builds used 6.09M to 13.13M weighted tokens (for comparing builds, not your plan's usage).
+- **Read:** the brief, `docs/working/briefs/2026-12-29-dev-cycle-skill-references.md`.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] go** | The build starts now and comes to you for approval before it merges | The tokens of one large build, and one approval | One revert puts the text back in one file |
+| **[2] drop** | One file, as now | None | Each pass goes on costing about 6% more |
+| **[3] hold** | Worth doing, but not now. A later [1] in session starts it | None now | As [2], until you say go |
+
+- **Blocks:** the roadmap's In flight item "The dev-cycle skill, unit 2 of its split".
+- **Interim:** the instructions stay as they are until the build merges and is installed.
+- **If the answer differs:** say so in session and the build stops.
 
 

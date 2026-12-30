@@ -54,8 +54,9 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 - **The dev-cycle skill, unit 2 of its split: two rare parts move to files of their own** (briefed iteration
   2026-12-30-0752): `docs/working/briefs/2026-12-29-dev-cycle-skill-references.md`, review: gate code. Motive: the skill
   is read back after every summary, and the reader-test part and the git-state part are seldom needed; the design puts the
-  saving at about 6% of an iteration's cost (`docs/working/research-2026-12-22-dev-cycle-skill-split-design.md`, "Unit 2").
-  The owner gave the go in session on 2026-12-29 (Q-575 [1]).
+  saving at about 6% of what the skill's text costs (`docs/working/research-2026-12-22-dev-cycle-skill-split-design.md`, "Unit 2").
+  The owner gave the go in session on 2026-12-29 (Q-575 [1]). The build is finished (three review passes) and measured 2.6 to
+  2.8% of the text's cost, about 0.7% of an iteration. Whether to merge it is Q-576.
 
 ## Next
 
