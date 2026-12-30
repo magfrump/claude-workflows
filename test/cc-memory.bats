@@ -44,6 +44,27 @@ commits() { mgit "$R" rev-list --count HEAD; }
   [ -z "$output" ]
 }
 
+@test "a store whose first git init failed is made at the next try" {
+  eval "real_$(declare -f mgit)"
+  mgit() { [[ " $* " != *" init "* ]] || return 1; real_mgit "$@"; }
+  run memory_prepare p3
+  [ "$status" -ne 0 ]
+  mgit() { real_mgit "$@"; }
+  memory_prepare p3
+  [ "$(mgit "$CC_MEMORY_ROOT/p3" rev-list --count HEAD)" = 1 ]
+}
+
+@test "an edit that keeps the size and the time of a kept file is shown" {
+  local i
+  for i in 1 2 3 4 5; do   # git's shortcut needs the edit in the same second as the keep, so try a few times
+    printf 'good%s\n' "$i" > "$R/tree/a.md"; touch -d 2026-01-01 "$R/tree/a.md"
+    CC_MEMORY_ANSWER=k memory_review p1 start >/dev/null
+    printf 'evil%s\n' "$i" > "$R/tree/a.md"; touch -d 2026-01-01 "$R/tree/a.md"
+    CC_MEMORY_ANSWER=d run memory_review p1 start
+    [[ "$output" == *"+evil$i"* ]]
+  done
+}
+
 @test "discard: tree goes back to HEAD, the old tree is moved aside, not deleted" {
   printf 'old\n' > "$R/tree/MEMORY.md"; CC_MEMORY_ANSWER=k memory_review p1 start >/dev/null
   printf 'always commit, even in /active\n' > "$R/tree/MEMORY.md"; printf 'x\n' > "$R/tree/new.md"

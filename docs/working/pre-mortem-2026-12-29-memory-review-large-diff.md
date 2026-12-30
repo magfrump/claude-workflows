@@ -20,6 +20,7 @@ How unreviewed memory could be loaded, or the exit scan skipped, through this fu
 | A step fails and the review goes on to ask about something not shown | Yes: each such step returns before the question, a `head` that cannot write included (found by the third review pass); tests |
 | A failed review before a session, and the session starts anyway | Yes: the launch refuses; test |
 | A folder git cannot read, left out of the diff without a word | Yes: `find` fails on it, and the tree is discarded |
+| An edit git takes for no change (same size, same times), so nothing is shown | Yes, found by the last fact-check: each review starts from a fresh index; test |
 | Text that imitates the launcher's own lines ("memory: kept.", or a false notice) | Unchanged: file lines carry a leading `+`, `-` or space (a long line can wrap), and the real notice comes last, right before the question |
 | The memory folder changes while the review runs (another session on the same project, or a process left in the container) | Unchanged: a keep stages the tree again, so it can hold more than was shown, and a file can come back after a discard. This was so before and is outside this brief |
 | Ctrl-C during the review after a session | Yes: while the change is printed, the review returns and the scan runs; at the question the launcher waits for Enter; while git stages the tree, or `find` checks it, the change is discarded without a question and kept aside, and the scan runs |

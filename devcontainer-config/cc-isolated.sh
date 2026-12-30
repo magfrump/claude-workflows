@@ -876,7 +876,7 @@ memory_prepare() {
   fi
   if [ ! -d "$r/git" ]; then
     mkdir -p "$r/tree" "$r/git" || return 1
-    mgit "$r" init -q --template= >/dev/null || return 1
+    mgit "$r" init -q --template= >/dev/null || { rmdir "$r/git" 2>/dev/null; return 1; }   # so the next launch tries again
     mgit "$r" commit -q --allow-empty -m "memory store created" || return 1
   fi
   mkdir -p "$r/tree" || return 1
@@ -904,7 +904,8 @@ memory_review() {
   # Shape first: git shows no new FIFO or device, and waits forever on a FIFO named .gitattributes beside a file it stages.
   odd="$(find "$r/tree" -mindepth 1 \( -name .git -o \( ! -type f ! -type d \) \) -print -quit 2>/dev/null)" || odd=${odd:-$r/tree}
   [ -z "$odd" ] || { echo "memory: the tree holds a symlink, special file, .git or unlistable folder ($(printf %q "${odd#"$r"/}")), which review cannot vouch for."; memory_discard "$r"; return; }
-  mgit "$r" add -f -A -- . 2>/dev/null || { echo "memory: could not stage the tree; discarding it." >&2; mgit "$r" read-tree HEAD; memory_discard "$r"; return; }
+  mgit "$r" read-tree HEAD || return 1   # a fresh index: with the last one, git add can skip a file whose size and times look the same
+  mgit "$r" add -f -A -- . 2>/dev/null || { echo "memory: could not stage the tree; discarding it." >&2; memory_discard "$r"; return; }
   if mgit "$r" diff --cached --quiet HEAD --; then return 0; fi
   echo "== Claude's auto memory for this project changed since it was last reviewed:"
   mgit "$r" diff --cached HEAD --stat --text -- | cat -v || return 1
@@ -912,7 +913,6 @@ memory_review() {
   mgit "$r" "${d[@]}" | cat -v | { head -c "$max" && cat >/dev/null; } || return 1   # cat: an unread pipe ends in 141
   echo
   [ "$total" -le "$max" ] || echo "memory: this change is too long to show in full: the last $((total - max)) of its $total bytes are not shown above. The files are in $r/tree; read them in an editor, not with cat."
-  mgit "$r" read-tree HEAD || return 1   # the index goes back to HEAD whatever the answer
   if [ -n "${CC_MEMORY_ANSWER:-}" ]; then ans=$CC_MEMORY_ANSWER
   elif [ -t 0 ] && [ -t 1 ]; then
     printf 'Keep these memories? [k]eep / [d]iscard (default discard; discarded trees are kept aside): '
@@ -927,7 +927,7 @@ memory_review() {
       if mgit "$r" add -f -A -- . && mgit "$r" commit -q -m "memory: kept after review ($mode, $(date -u +%Y-%m-%dT%H:%MZ))"; then
         echo "memory: kept."
       else
-        echo "memory: commit failed; discarding instead." >&2; mgit "$r" read-tree HEAD; memory_discard "$r"
+        echo "memory: commit failed; discarding instead." >&2; memory_discard "$r"
       fi ;;
     *) memory_discard "$r" ;;
   esac
