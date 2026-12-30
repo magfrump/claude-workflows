@@ -844,8 +844,8 @@ two_workspaces() {
 #   - terminal escape codes in a memory that hide lines: the diff goes through
 #     cat -v;
 #   - a symlink (to a file the review never shows), an embedded .git (a gitlink
-#     hides its content), a FIFO or device: anything but plain directories and
-#     regular files makes "keep" impossible; the tree is discarded.
+#     hides its content), a FIFO or device: anything but regular files and folders
+#     that can be listed makes "keep" impossible; the tree is discarded.
 memory_root() {
   printf '%s/%s\n' "${CC_MEMORY_ROOT:-${XDG_STATE_HOME:-$HOME/.local/state}/claude-devcontainer/memory}" "$1"
 }
@@ -882,12 +882,14 @@ memory_prepare() {
   CC_MEMORY_DIR="$r/tree"; export CC_MEMORY_DIR
 }
 
-# Move ROOT/tree's contents aside and refill it from HEAD; a running container has the folder itself mounted.
+# Move ROOT/tree's contents aside and refill it from HEAD. A running container has the folder itself
+# mounted, so the folder stays, and git writes beside it: a link swapped in there could lead git outside.
 memory_discard() {
-  local r=$1 dest="$1/discarded/$(date -u +%Y%m%dT%H%M%SZ).$$"
-  chmod -R u+rwX "$r/tree" 2>/dev/null || :   # moving a folder needs write access to it
-  mkdir -p "$dest" && find "$r/tree" -mindepth 1 -maxdepth 1 -exec mv -t "$dest" -- {} + && mgit "$r" read-tree HEAD &&
-    mgit "$r" checkout-index -a -f || { echo "memory: the discard did not finish; what it moved is in $dest" >&2; return 1; }
+  local r=$1 dest; dest="$r/discarded/$(date -u +%Y%m%dT%H%M%SZ).$$"
+  find "$r/tree" -maxdepth 1 -type d ! -perm -u=rwx -exec chmod u+rwx {} \; 2>/dev/null || :   # moving a folder needs write access to it
+  mkdir -p "$dest" "$dest.new" && find "$r/tree" -mindepth 1 -maxdepth 1 -exec mv -t "$dest" -- {} + && mgit "$r" read-tree HEAD &&
+    mgit "$r" checkout-index -a --prefix="$dest.new/" && find "$dest.new" -mindepth 1 -maxdepth 1 -exec mv -t "$r/tree" -- {} + &&
+    rmdir "$dest.new" || { echo "memory: the discard did not finish; anything it moved is in $dest" >&2; return 1; }
   echo "memory: changes discarded; the old tree is kept at $dest"
 }
 
@@ -898,21 +900,18 @@ memory_review() {
   local pid=$1 mode=$2 r ans odd total max=200000 d=(diff --cached HEAD --text --no-textconv --no-ext-diff --)
   r="$(memory_root "$pid")"
   [ -d "$r/git" ] && [ -d "$r/tree" ] || return 0
-  # Shape first: git skips FIFOs and devices, so they never show as a change.
+  # Shape first: git shows no FIFO or device as a change, and waits forever on a FIFO named .gitattributes.
   odd="$(find "$r/tree" -mindepth 1 \( -name .git -o \( ! -type f ! -type d \) \) -print -quit 2>/dev/null)" || odd=${odd:-$r/tree}
+  [ -z "$odd" ] || { echo "memory: the tree holds a symlink, special file, .git or unlistable folder ($(printf %q "${odd#"$r"/}")), which review cannot vouch for."; memory_discard "$r"; return; }
   mgit "$r" add -f -A -- . 2>/dev/null || { echo "memory: could not stage the tree; discarding it." >&2; mgit "$r" read-tree HEAD; memory_discard "$r"; return; }
-  if [ -z "$odd" ] && mgit "$r" diff --cached --quiet HEAD --; then return 0; fi
+  if mgit "$r" diff --cached --quiet HEAD --; then return 0; fi
   echo "== Claude's auto memory for this project changed since it was last reviewed:"
   mgit "$r" diff --cached HEAD --stat --text -- | cat -v || return 1
   total=$(mgit "$r" "${d[@]}" | cat -v | wc -c) || return 1
   mgit "$r" "${d[@]}" | cat -v | { head -c "$max"; cat >/dev/null; } || return 1   # cat: an unread pipe ends in 141
   echo
-  [ "$total" -le "$max" ] || echo "memory: this change is too long to show in full: the last $((total - max)) of its $total bytes are not shown above."
+  [ "$total" -le "$max" ] || echo "memory: this change is too long to show in full: the last $((total - max)) of its $total bytes are not shown above. The files are in $r/tree; read them in an editor, not with cat."
   mgit "$r" read-tree HEAD || return 1   # the index goes back to HEAD whatever the answer
-  if [ -n "$odd" ]; then
-    echo "memory: the tree holds a symlink, special file, .git or unlistable folder ($(printf %q "${odd#"$r"/}")), which review cannot vouch for."
-    memory_discard "$r"; return
-  fi
   if [ -n "${CC_MEMORY_ANSWER:-}" ]; then ans=$CC_MEMORY_ANSWER
   elif [ -t 0 ] && [ -t 1 ]; then
     printf 'Keep these memories? [k]eep / [d]iscard (default discard; discarded trees are kept aside): '
@@ -1163,13 +1162,13 @@ main() {
   # before the scan (a trapped signal, unlike an ignored one, is reset to its
   # default in the child, so claude still gets its own Ctrl-C).
   # Review what the last session left in auto memory before this one loads it.
-  memory_review "$pid" start || { echo "ERROR: the memory review did not finish; not starting Claude Code. To start with an empty memory, move $(memory_root "$pid") aside, then recreate the container, which still has it mounted: cc-isolated --probe-only $(printf %q "$ws")" >&2; exit 1; }
+  memory_review "$pid" start || { printf 'ERROR: the memory review did not finish; not starting Claude Code. To start with an empty memory, move %s\n       (discarded copies included) aside, then recreate the container, which still has it mounted:\n         cc-isolated --probe-only %q && cc-isolated %q\n' "$(memory_root "$pid")" "$ws" "$ws" >&2; exit 1; }
   local rc=0
   trap ':' INT
   devcontainer exec "${dc[@]}" claude ${FO_CLAUDE[@]+"${FO_CLAUDE[@]}"} || rc=$?
   # A Ctrl-C during the scan (it can take a while on a large or hostile checkout)
   # ends it; an unfinished scan is no scan, so say so and exit 4, never 0.
-  memory_review "$pid" exit || echo "memory: the review did not finish; the next launch reviews again." >&2 || :
+  memory_review "$pid" exit || echo "memory: the review did not finish; the next launch reviews what is then in the folder." >&2 || :
   trap scan_interrupted INT
   local scan=0
   git_exit_scan "$ws" "$git_before" "$lws" || scan=$?

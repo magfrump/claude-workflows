@@ -17,7 +17,7 @@ setup() {
   R="$CC_MEMORY_ROOT/p1"
   LAUNCHER="$BATS_TEST_DIRNAME/../devcontainer-config/cc-isolated.sh"
 }
-teardown() { [ -n "$TEST_TMPDIR" ] || return 0; chmod -R u+rwX "$TEST_TMPDIR"; rm -rf -- "$TEST_TMPDIR"; }
+teardown() { [ -n "$TEST_TMPDIR" ] || return 0; chmod -R u+rwX "$TEST_TMPDIR" 2>/dev/null || :; rm -rf -- "$TEST_TMPDIR"; }
 
 commits() { mgit "$R" rev-list --count HEAD; }
 
@@ -58,16 +58,51 @@ commits() { mgit "$R" rev-list --count HEAD; }
   mkdir "$R/tree/sub"; printf 'x\n' > "$R/tree/sub/a.md"; printf 'x\n' > "$R/tree/.dot"; ln -s a "$R/tree/link"
   chmod 555 "$R/tree/sub" "$R/tree"
   CC_MEMORY_ANSWER=d run memory_review p1 start
-  [ "$status" -eq 0 ] && [ "$(stat -c %i "$R/tree")" = "$before" ] && [ -z "$(ls -A "$R/tree")" ]
-  [ -f "$R"/discarded/*/sub/a.md ] && [ -f "$R"/discarded/*/.dot ] && [ -L "$R"/discarded/*/link ]
+  [ "$status" -eq 0 ]
+  [ "$(stat -c %i "$R/tree")" = "$before" ]
+  [ -z "$(ls -A "$R/tree")" ]
+  [ -f "$R"/discarded/*/sub/a.md ]
+  [ -f "$R"/discarded/*/.dot ]
+  [ -L "$R"/discarded/*/link ]
 }
 
-@test "discard: a failure says where the moved memory is" {
-  printf 'x\n' > "$R/tree/MEMORY.md"
+@test "discard: kept memory comes back whole, and git does not write in the mounted folder" {
+  mkdir "$R/tree/sub"; printf 'kept\n' | tee "$R/tree/sub/a.md" "$R/tree/.dot" > "$R/tree/-b.md"
+  CC_MEMORY_ANSWER=k memory_review p1 start >/dev/null
+  printf 'bad\n' | tee "$R/tree/sub/a.md" > "$R/tree/new.md"
   eval "real_$(declare -f mgit)"
-  mgit() { [[ " $* " != *" checkout-index "* ]] || return 1; real_mgit "$@"; }
+  mgit() {
+    real_mgit "$@" || return
+    [[ " $* " != *" checkout-index "* ]] || [ -z "$(ls -A "$R/tree")" ]
+  }
   CC_MEMORY_ANSWER=d run memory_review p1 start
-  [ "$status" -ne 0 ] && [[ "$output" == *"did not finish; what it moved is in $R/discarded/"* ]]
+  echo "$output"
+  [ "$status" -eq 0 ]
+  [ "$(cd "$R/tree" && find . -type f | LC_ALL=C sort | tr '\n' ' ')" = "./-b.md ./.dot ./sub/a.md " ]
+  [ "$(cat "$R/tree/sub/a.md")" = kept ]
+  [ "$(ls "$R/discarded" | wc -l)" -eq 1 ]
+}
+
+@test "discard: a step that fails fails the review and says where the moved memory is" {
+  local step kind discarding path=$PATH
+  eval "real_$(declare -f mgit)"
+  eval "real_$(declare -f memory_discard)"
+  memory_discard() { discarding=1; real_memory_discard "$@"; }
+  mgit() { [[ -z "$discarding" || " $* " != *" $step "* ]] || return 1; real_mgit "$@"; }
+  mkdir "$TEST_TMPDIR/bin"; printf '#!/bin/sh\nexit 1\n' > "$TEST_TMPDIR/bin/mv"; chmod +x "$TEST_TMPDIR/bin/mv"
+  for step in mv read-tree checkout-index; do
+    for kind in file link; do   # a link takes the "cannot vouch" way to the discard
+      discarding=
+      rm -f "$R/tree/MEMORY.md"
+      if [ "$kind" = link ]; then ln -s a "$R/tree/MEMORY.md"; else printf 'x\n' > "$R/tree/MEMORY.md"; fi
+      [ "$step" != mv ] || PATH="$TEST_TMPDIR/bin:$path"
+      CC_MEMORY_ANSWER=d run memory_review p1 start
+      PATH=$path
+      echo "$step, $kind: status $status, $output"
+      [ "$status" -ne 0 ]
+      [[ "$output" == *"did not finish; anything it moved is in $R/discarded/"* ]]
+    done
+  done
 }
 
 @test "start with no terminal and no answer: discarded" {
@@ -117,9 +152,15 @@ commits() { mgit "$R" rev-list --count HEAD; }
 }
 
 @test "a FIFO makes keep impossible and does not hang the review" {
-  mkfifo "$R/tree/pipe.md"
-  CC_MEMORY_ANSWER=k run timeout 20 bash -c 'source "$1"; memory_review p1 start' _ "$BATS_TEST_DIRNAME/../devcontainer-config/cc-isolated.sh"
-  [ "$status" -eq 0 ] && [[ "$output" == *"cannot vouch"* ]]
+  local name
+  for name in pipe.md .gitattributes; do   # git add waits on the second, when a file beside it is staged
+    mkdir "$R/tree/sub"; printf 'x\n' > "$R/tree/sub/a.md"; mkfifo "$R/tree/sub/$name"
+    CC_MEMORY_ANSWER=k run timeout 20 bash -c 'source "$1"; memory_review p1 start' _ "$LAUNCHER"
+    echo "$name: status $status, $output"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"cannot vouch"* ]]
+    [ -z "$(ls -A "$R/tree")" ]
+  done
 }
 
 @test "a symlinked store is refused" {
@@ -144,20 +185,22 @@ went_on() { [ "$status" -eq 0 ] && [[ "$output" == *"went on" ]] || { echo "stat
     long_change; echo "$mode" >> "$R/tree/MEMORY.md"
     CC_MEMORY_ANSWER=d review "$mode"
     went_on
-    [[ "$output" == *"changes discarded"* ]] && [ "$(commits)" = "$n" ]
+    [[ "$output" == *"changes discarded"* ]]
+    [ "$(commits)" = "$n" ]
 
     long_change; echo "$mode" >> "$R/tree/MEMORY.md"
     review "$mode"
     went_on
     [ "$(commits)" = "$n" ]
     if [ "$mode" = start ]; then [[ "$output" == *"changes discarded"* ]]
-    else [[ "$output" == *"next launch"* ]] && [ -f "$R/tree/MEMORY.md" ]; fi
+    else [[ "$output" == *"next launch"* ]]; [ -f "$R/tree/MEMORY.md" ]; fi
 
     long_change; echo "$mode" >> "$R/tree/MEMORY.md"
     CC_MEMORY_ANSWER=k review "$mode"
     went_on
     n=$((n + 1))
-    [[ "$output" == *"memory: kept."* ]] && [ "$(commits)" = "$n" ]
+    [[ "$output" == *"memory: kept."* ]]
+    [ "$(commits)" = "$n" ]
     [ "$(mgit "$R" show HEAD:MEMORY.md | tail -n 1)" = "$mode" ]
     rm "$R/tree/MEMORY.md"; CC_MEMORY_ANSWER=k memory_review p1 start >/dev/null; n=$((n + 1))
   done
@@ -170,11 +213,12 @@ went_on() { [ "$status" -eq 0 ] && [[ "$output" == *"went on" ]] || { echo "stat
   { printf 'x%.0s' $(seq $((200000 - size - 2))); printf 'END\n'; } > "$R/tree/MEMORY.md"
   review exit
   went_on
-  [[ "$output" == *"xEND"* ]] && [[ "$output" != *"not shown"* ]]
+  [[ "$output" == *"xEND"* ]]
+  [[ "$output" != *"not shown"* ]]
   sed -i 's/^/y/' "$R/tree/MEMORY.md"
   review exit
   went_on
-  [[ "$output" == *"the last 1 of its 200001 bytes are not shown"*"next launch"* ]]
+  [[ "$output" == *"the last 1 of its 200001 bytes are not shown"*"$R/tree"*"next launch"* ]]
 }
 
 @test "a folder the review cannot list makes keep impossible and does not end the launcher" {
@@ -182,7 +226,9 @@ went_on() { [ "$status" -eq 0 ] && [[ "$output" == *"went on" ]] || { echo "stat
   mkdir "$R/tree/sub"; printf 'x\n' > "$R/tree/sub/a.md"; chmod 000 "$R/tree/sub"
   CC_MEMORY_ANSWER=k review exit
   went_on
-  [[ "$output" == *"cannot vouch"*"changes discarded"* ]] && [ ! -e "$R/tree/sub" ] && [ "$(commits)" = 1 ]
+  [[ "$output" == *"cannot vouch"*"changes discarded"* ]]
+  [ ! -e "$R/tree/sub" ]
+  [ "$(commits)" = 1 ]
 }
 
 # launch LINES AT BROKEN: the real main, with each step that needs a container or a
@@ -252,7 +298,8 @@ EOF
 @test "launch: a review that fails before the session refuses the launch and says what to do (exit 1)" {
   printf 'x\n' > "$R/tree/MEMORY.md"
   launch 3 start --no-textconv
-  [ "$status" -eq 1 ] && [[ "$output" != *"session ran"* ]]
+  [ "$status" -eq 1 ]
+  [[ "$output" != *"session ran"* ]]
   [[ "$output" == *"ERROR: the memory review did not finish"*"$R"*"--probe-only"* ]]
   [ -f "$R/tree/MEMORY.md" ]
 }

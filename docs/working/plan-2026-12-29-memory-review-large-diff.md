@@ -11,7 +11,7 @@ Research: [research-2026-12-29-memory-review-large-diff.md](research-2026-12-29-
 **Steps** (order: `1 → 2`)
 
 1. Tests in `test/cc-memory.bats` that fail on the old code. ~150 lines.
-2. The fix in `devcontainer-config/cc-isolated.sh`: about 20 lines changed, 3 lines of growth. The first review pass added the change to `memory_discard`. The file is over 500 lines already; constraint S8 (no growth of the largest files, `docs/constraints.md`) is why the growth is capped.
+2. The fix in `devcontainer-config/cc-isolated.sh`: about 20 lines changed, 3 lines of growth. The review passes added the changes to `memory_discard` and the earlier check for special files. The file is over 500 lines already; constraint S8 (no growth of the largest files, `docs/constraints.md`) is why the growth is capped.
 
 **Estimated context cost**: Research ~60k, Implementation ~20k, Review ~100k.
 
@@ -26,7 +26,8 @@ Research: [research-2026-12-29-memory-review-large-diff.md](research-2026-12-29-
 | Folder that cannot be listed | discarded even on keep, status 0 | unit | status and the end of the output |
 | `main`, long change, three answers | the scan runs last | integration, container steps stubbed | the answer and status |
 | `main`, each failing step | the launcher says so, the scan runs, the memory stays | integration | the broken step, status, output |
-| Discard | the mounted folder stays the same folder and is emptied; a failure names where the files went | unit | status and folder contents |
+| Discard | the mounted folder stays the same folder, is emptied and gets the kept memory back; git does not write in it; a failure names where the files went | unit | status and folder contents |
+| A FIFO, also as `.gitattributes` | discarded, no hang | unit, under `timeout` | status and output |
 | `main`, failure before the session | no session, an ERROR line with the store's path | integration | the failing match |
 
 **Failure modes considered**: `/pre-mortem` fired because the plan changes an enforcement file: [pre-mortem-2026-12-29-memory-review-large-diff.md](pre-mortem-2026-12-29-memory-review-large-diff.md). `/architecture-review`: not triggered; one module.
@@ -35,4 +36,4 @@ Research: [research-2026-12-29-memory-review-large-diff.md](research-2026-12-29-
 
 ## Rollback
 
-`git revert` the fix commit on `main`, then re-run `devcontainer-config/install.sh` on the host and bless the config. Kept and discarded memory stays valid: the store's layout does not change.
+`git revert -m 1` the merge commit on `main`, then re-run `devcontainer-config/install.sh` on the host and bless the config. Kept and discarded memory stays valid: the store's layout does not change.

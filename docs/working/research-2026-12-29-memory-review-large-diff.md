@@ -44,7 +44,7 @@ Just past the limit the old result varied: a file of about 200 to 220 KB ended i
 ## A failed `git diff` (criterion 4)
 
 - **Before**: `pipefail` gave git's status to the pipe and errexit ended the launcher there. The owner saw git's own error, if it printed one. After a session, the exit scan did not run.
-- **After**: the review returns non-zero before it asks for an answer. Before a session, the launcher prints an ERROR line and starts nothing. After a session, it prints that the review did not finish, leaves the change in the store, and runs the exit scan. The next launch reviews the change again.
+- **After**: the review returns non-zero before it asks for an answer. Before a session, the launcher prints an ERROR line and starts nothing. After a session, it prints that the review did not finish, leaves the change in the store, and runs the exit scan. The next launch reviews the change again. (If a discard failed halfway, the next launch reviews what is then in the folder: kept memory can show as deleted, and a discard brings it back.)
 - The new reader (`head`, then `cat` to nowhere) does not hide git's status: `pipefail` is still on. Tests: "launch: the exit scan runs, and the launcher says so, when any step of the review fails", where the row `shown` fails only the diff that is shown, and "launch: a review that fails before the session refuses the launch and says what to do (exit 1)".
 
 ## Does the exit scan always follow the review? (criterion 5)
@@ -52,15 +52,15 @@ Just past the limit the old result varied: a file of about 200 to 220 KB ended i
 After the fix, `main` reads:
 
 ```
-  memory_review "$pid" exit || echo "memory: the review did not finish; the next launch reviews again." >&2 || :
+  memory_review "$pid" exit || echo "memory: the review did not finish; the next launch reviews what is then in the folder." >&2 || :
   trap scan_interrupted INT
   local scan=0
   git_exit_scan "$ws" "$git_before" "$lws" || scan=$?
 ```
 
-`||` turns errexit off inside the function, so no step in it can end the launcher. For the same reason each step whose failure matters now returns non-zero itself; otherwise a failed diff would lead to a question about a change nobody saw.
+`||` turns errexit off inside the function, so no failing step in it can end the launcher; a signal still can. For the same reason each step whose failure matters now returns non-zero itself; otherwise a failed diff would lead to a question about a change nobody saw.
 
-Paths that could end the launcher before the scan, all in the old code:
+Paths that could end the launcher, or hold it up, before the scan, all in the old code:
 
 | Path | Fixed here | Shown by |
 |---|---|---|
@@ -69,8 +69,10 @@ Paths that could end the launcher before the scan, all in the old code:
 | `read-tree` fails | yes | test, broken `read-tree` |
 | `memory_discard` fails after a discard answer, a failed commit or a failed `add` | yes | test, three rows |
 | `find` cannot list a folder a session made unreadable (it exits 1 and the assignment ended the launcher). Git only warns about such a folder, so the review would not have shown it | yes: treated like a symlink, so the change is discarded and moved aside | test, "a folder the review cannot list" |
-| Ctrl-C while the change is printed after a session: the pipe ends in 130 | yes | a scratch probe with SIGINT to the process group: before, status 130 and no scan; after, the scan ran. At the question, Ctrl-C alone does nothing, before and after: the launcher waits for Enter |
-| Output cannot be written (stdout or stderr on a full disk) | yes: errexit is off inside the review, and the message in `main` ends in `\|\| :` | the review pass's probe for stdout; read from the code for stderr |
+| Ctrl-C while the change is printed after a session: the pipe ends in 130 | yes | a scratch probe with SIGINT to the process group: before, status 130 and no scan; after, the scan ran. At the question, Ctrl-C alone does nothing, before and after: the launcher waits for Enter. While git stages the tree, Ctrl-C leads to a discard, before and after; the scan follows and the kept copy stays |
+| Output cannot be written (stdout or stderr on a full disk) | yes: errexit is off inside the review, and the message in `main` ends in `\|\| :` | probes of both review passes |
+| A FIFO named `.gitattributes` beside another file: `git add` waits on it for ever, so the review never ends. Found by the second review pass | yes: the check for special files now comes before `git add`, and the tree is discarded. A process that plants the FIFO after that check can still do it | test, "a FIFO makes keep impossible" |
+| Standard output is a pipe whose reader has gone (`cc-isolated \| tee log`, and `tee` has ended): the first `echo` ends the launcher | no: it is the launcher's own output that is broken, not a step of the review | the second pass's probe |
 | The launcher itself is killed (terminal closed, SIGTERM, SIGKILL) | no, and not specific to the review | read from the code |
 
 A failed review before a session still stops the launch, as before. It now says so and names the way to go on.
@@ -108,12 +110,14 @@ Constraints: the pipe never ends early (hard); a failed diff stays visible (hard
 | 9 | No limit | Out: changes what a long review prints and floods the terminal |
 | 10 | Open the change in a pager | Out: changes what the review asks and needs a terminal |
 
-Decision: 5 (Path A). It beats 7 on cleanup and size and 8 on readability. Its one cost is a second `git diff` over the same index, which is staged once per review. Only a second launcher on the same project at the same moment could change it between the two runs. The notice gives the amount left out, not a path: a file opened directly would skip the `cat -v` that disarms terminal codes.
+Decision: 5 (Path A). It beats 7 on cleanup and size and 8 on readability. Its one cost is a second `git diff` over the same index, which is staged once per review. Only a second launcher on the same project at the same moment could change it between the two runs. (A `.gitattributes` written in that moment could change the headers of the diff's hunks, so the count could be off by a few bytes.) The notice gives the amount left out and the folder, and says to use an editor: `cat` on the file would send its terminal codes to the screen, which `cat -v` in the review disarms.
 
 One-line choices:
 
 - How to guarantee the scan: `||` at the call plus explicit returns. Moving the scan before the review would push its warning off the screen; `set +e` in `main` is out of scope.
-- A discard empties the mounted folder and no longer moves it. The security review of the first pass found that a running container keeps a folder that is moved away, so a session started after a discard still read the discarded memory. That fault is on main, but this fix sends more changes to the discard (long ones used to stop the launch), so it is fixed here. The kept copy looks as it did, except that the owner's write permission is added. The first step gives that permission back, because a session can take it away and so make the discard fail.
+- A discard empties the mounted folder and no longer moves it. The security review of the first pass found that a running container keeps a folder that is moved away, so a session started after a discard still read the discarded memory. That fault is on main, but this fix sends more changes to the discard (long ones used to stop the launch), so it is fixed here. The kept copy looks as it did, except that a top-level folder without them gets the owner's read, write and search permission. The first step gives those back, because a session can take them away and so make the discard fail.
+- The refill is written beside the mounted folder and then moved in. The second review pass showed why: git writing in the mounted folder itself, as the first version of this fix did, could be led out of it by a process in the container that swaps a folder for a link, and `chmod -R` could change a file outside. On main neither was possible, because main refilled a folder the container did not have. With the refill moved in, 20 of 20 tries left the outside folder alone; before, the first try wrote to it. What is left of the `chmod` race can only add the owner's own permissions to a file the owner has.
+- A tree with a symlink or special file is discarded before git stages it, so its diff is no longer printed. It could not be kept anyway, and the kept copy has it.
 - The unlistable folder joins the existing "cannot vouch for" case, since git would leave it out of what is shown.
 
 ## Gotchas
@@ -134,12 +138,12 @@ The sibling calls in `main` (`git_exit_scan … || scan=$?`, `fo_launch … || t
 
 ## For the dev cycle
 
-Most of these come from the first review pass (`docs/reviews/security-review-2026-12-29-memory-review-large-diff.md` and its siblings). None is a fault this branch added.
+Most of these come from the review passes (`docs/reviews/security-review-2026-12-29-memory-review-large-diff.md` and its siblings). None is a fault this branch added.
 
-- **A host check is owed.** The mounted-folder fault above follows from how bind mounts work and was shown with a process that held the folder, not in a container. On the host, after the release: change a memory, launch, answer discard, and list `/claude-memory` in the container. It should show the last kept state. The install probe does not reach this code: it exits before the review.
+- **A host check is owed.** The mounted-folder fault above follows from how bind mounts work and was shown with a process that held the folder, not in a container. On the host, after the release: change a memory, launch, answer discard, and list `/claude-memory` in the container. It should show the last kept state, and a file made in `/claude-memory` afterwards should show up in the store's `tree` folder on the host. The install probe does not reach this code: it exits before the review.
 - **A container that is running now may already have a discarded folder mounted.** The config hash covers the launcher itself, so the first launch after this release recreates it.
-- **A `.gitattributes` file with `ident` can hide text from the review.** git replaces the text inside `$Id: ... $` when it stages the file. The owner first has to keep a visible `.gitattributes` line. A likely fix: a host-only `info/attributes` file in the store that turns such attributes off.
-- **Memory can change after it was shown.** A keep stages the tree again, and the container is running, so a process left in it can write after the review. A likely fix: commit what was shown.
+- **A `.gitattributes` file with `ident` can hide text from the review.** git replaces the text inside `$Id: ... $` when it stages the file. The owner has to keep a visible `.gitattributes` line; the hidden text can come in the same change. After that, a change inside `$Id: ... $` gives no question at all. A likely fix, tried by the second pass: one line in `memory_prepare` that writes `* -ident -text -eol -working-tree-encoding -filter` to the store's host-only `git/info/attributes`.
+- **Memory can change after it was shown.** A keep stages the tree again, and the container is running, so a process left in it can write after the review. The same process can put a file back after a discard, or plant a FIFO after the check for one. A likely fix: pause the container during the review, or commit what was shown and give git a time limit.
 - **git cannot diff a single file over about 1 GB.** The review then does not finish: the launch refuses and says what to do. It did not finish before either.
 - The usage guide (`guides/cc-isolated-usage.md`) does not describe the memory review.
 - The list of changed files (`--stat`) has no limit, so a change with very many files still prints a line for each. It cannot end the launcher.

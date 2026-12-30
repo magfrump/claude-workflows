@@ -1,230 +1,233 @@
-# Security Review — fix/memory-review-large-diff
+Commit: 7794c8f7
 
-**Scope:** `git diff main...HEAD` (full branch); `devcontainer-config/cc-isolated.sh` read around the change
+# Security Review — fix/memory-review-large-diff (pass 2, whole branch)
+
+**Scope:** `git diff main...HEAD`, focused on `devcontainer-config/cc-isolated.sh`: `mgit`, `memory_prepare`, `memory_discard`, `memory_review`, and their two calls in `main`
 **Date:** 2026-12-29
-**Based on:** `docs/reviews/code-fact-check-report-2026-12-29-memory-review-large-diff.md`
+**Based on:** fact-check replicates r1 and r2 of this pass (shared-p2c.txt); first-pass rubric read for its open rows only
 
-Commit: 1fe1614a
-
-## Bottom line
-
-- **Fix before merge: Finding 2.** The new ERROR line tells the owner to do something that can load the memory they just refused. It is a one-line wording fix.
-- **Most serious, already on main: Finding 1.** "Discard" does not remove the memory from a running container. The branch lets more cases reach it.
-- **No session-controlled way to skip the exit scan** turned up in the changed code, apart from the untested candidates listed below.
+**Short answers**
+- **In-place discard:** it holds for a tree at rest, whatever names, modes, links or odd files are in it. It does not hold against a process still writing. The refill can then write outside the memory folder on the host, and `chmod -R` can loosen a host file's mode. **The branch introduces both.** Finding 1 should block the merge.
+- **Moving "cannot vouch for" before `git add`:** sound, and I recommend it. It closes the hang for a tree at rest. A live writer can still plant the FIFO after the check (3 of 15 tries), so a time limit on git is the full fix.
 
 ## Trust Boundary Map
 
 ```
-B1: [container session writes /claude-memory]     → [memory_review: find, git add, diff, owner's answer] → [store HEAD = "reviewed"]
-B2: [host folder ROOT/tree, after the review]     → [bind mount of the running container]                → [memory the next Claude session loads]
-B3: [status of memory_review after a session]     → [`||` handler in main] (moved: was errexit)          → [git_exit_scan runs]
-B4: [status of memory_review before a session]    → [`||` ERROR + exit 1] (moved: was errexit)           → [session starts, or owner follows printed advice]
+B1: [session's files in /claude-memory]           → [find shape check, git add, diff | cat -v, owner's answer] → [HEAD, loaded by the next session]
+B2: [names and links in the live mounted folder]  → [host-side chmod / mv / checkout-index in memory_discard]  → [host filesystem, launcher's uid]  (new)
+B3: [session's files, anything that stalls git]   → [memory_review exit]                                       → [git_exit_scan runs]
+B4: [host-only store git/, HEAD, index]           → [checkout-index]                                           → [mounted folder]  (moved: it used to fill a new folder the running container had not mounted)
 ```
 
-| Source | Mutability | Trust per sink class |
-|---|---|---|
-| S1: names, contents, modes and sizes in the memory tree | runtime-mutable by the session, and by processes it leaves running | UNTRUSTED for review display, for "kept" status and for loading into Claude |
-| S2: `ROOT/git` (index, HEAD, config) | host-only, outside every mount | trusted for exec and config |
-| S3: `CC_MEMORY_ANSWER`, terminal answer | host, launch-time | trusted as the owner's decision |
-| S4: `max=200000`, git options | code constant | trusted |
+```
+S1: file content, names, modes in tree/ — runtime-mutable — UNTRUSTED (all sinks), including while the launcher runs
+S2: symlinks in tree/                   — runtime-mutable — UNTRUSTED for host path resolution (the host resolves them, not the container)
+S3: HEAD content and names              — runtime-mutable — owner-approved as memory text; UNTRUSTED as a host file to write (approval never meant that; A10's unseen tail can be in it)
+S4: PID, date, $$ in dest               — launcher-made   — trusted for paths
+S5: CC_MEMORY_ANSWER, CC_MEMORY_ROOT    — host environment — trusted
+```
 
-The session controls everything in S1, including the mode of the mounted folder itself. The review assumes that the host path `ROOT/tree` and the container's `/claude-memory` are the same folder. After a rename they are not.
+The container is up during both reviews: `devcontainer up` runs before the start review, and nothing stops it before the exit review. Main moved the mounted folder away and refilled a folder the container could not reach. That left discarded memory loaded (R1), but it also kept host-side writes out of the session's reach. The branch fixes R1 and gives up that isolation, and no doc says so.
 
 ## Findings
 
-#### 1. A discard renames the mounted folder, so a running container keeps the discarded memory
+#### 1. The refill follows a symlink swapped in by a running process and writes outside the memory folder
 
 **Severity:** High
-**Location:** `devcontainer-config/cc-isolated.sh:886-892` (`memory_discard`), called after `devcontainer up` in `main`
-**Boundary:** B2
-**Move:** #4 (time of check to time of use), #3
-**Confidence:** High on the host half and on how a bind mount behaves; Medium end to end (no container runtime here)
-**Origin:** already on main; the branch widens its reach
-**Legibility-target:** for-orchestrator-synthesis
-
-`memory_discard` runs `mv -- "$r/tree" "$dest"`, then `mkdir "$r/tree"`. In `start` mode the container is already up. A bind mount follows the folder, not its path, so the container still has the discarded folder at `/claude-memory`. Claude then starts on what the owner discarded.
-
-The same follows a discard at exit if the container is still running at the next launch. The launcher never stops the container, and its own comment says "`devcontainer up` never rebuilds an existing container".
-
-There is a second effect. Later sessions write into `discarded/…`, while the review looks at the new, empty `tree` and reports no change. That lasts until the container is restarted or recreated.
-
-Evidence:
-- **Mount type:** `/proc/self/mountinfo` in this container shows `/claude-memory` as a direct ext4 bind of `…/memory/<id>/tree`.
-- **Probe A:** a process holding the folder stood in for the mount. After "changes discarded", `held directory still reads: UNREVIEWED` and `new tree: 0 files`, with both launchers.
-
-**What the branch changes:** on main, a change past 200,000 bytes or an unlistable subfolder ended the launch with status 141 or 1. That was an accidental fail-closed. Both now reach the discard and go on to start the session.
-
-**Recommendation:** Keep the mounted folder itself. Move its children into `discarded/…`, then run `checkout-index` into the same folder. Alternatively, recreate the container after any discard. If this is out of scope under the brief's line limit, file it as an urgent follow-up. Confirm it on the host: discard at start, then list `/claude-memory`.
-
-#### 2. The new ERROR line's advice can load the memory the owner just refused
-
-**Severity:** Medium
-**Location:** `devcontainer-config/cc-isolated.sh:1166`
-**Boundary:** B4, B2
-**Move:** #3 (error path)
-**Confidence:** High that the session can trigger it and on the host half; Medium end to end, as for Finding 1
-**Origin:** introduced by this branch (main ended without advice)
+**Location:** `devcontainer-config/cc-isolated.sh:889-890` (`mgit "$r" checkout-index -a -f`)
+**Boundary:** B2, B4
+**Move:** 4 (time of check to time of use)
+**Confidence:** High for the mechanism (executed). Medium for exploitation: not run in a real container.
+**Origin:** introduced by this branch
 **Legibility-target:** for-author
 
-The line says: "To launch with an empty memory, move $(memory_root "$pid") aside." The container is up at that point and still holds the old folder. After the move, the next launch creates an empty store, the review passes with no question, and Claude reads the old folder.
+`checkout-index` now writes into a folder the session can change at the same time. A process left in the container waits for a kept subfolder `d` to reappear, renames it, and puts a symlink to a host path in its place. Git has already checked `d`, so it writes the remaining files through the link.
 
-The session can cause this cheaply:
-- **`chmod 555 /claude-memory`:** the review works and the owner answers discard, but `mv` fails with permission denied and the ERROR line appears. Probe B followed the advice: `mv aside: 0`, the next review returned 0 silently, and `held directory still reads: UNREVIEWED`.
-- **A sparse file over about 1 GB:** `fatal: unable to generate diff for big.md`, then `review returned 1` (probe E). Every launch is refused until the owner acts.
+| Launcher | Writer already running, then `memory_discard` | Result |
+|---|---|---|
+| Branch | 1 discard | 273 of 301 kept files written to the outside folder; an existing `note.md` there overwritten |
+| Main | 20 discards | outside folder untouched |
 
-This answers the fact-check's escalation (claim 3b): the concern is real and an outside party can reach it.
+Preconditions:
+- a kept memory subfolder with a useful file name
+- a process still running in the container
+- one discard
 
-**Recommendation:** Name the container step first, for example: "To launch with an empty memory, stop this project's container (`docker ps -q --filter label=cc-project=$pid`), move … aside, then rerun." A stopped container should resolve the mount path again when it starts; check that on the host. Fixing Finding 1 by keeping the folder in place does not fix this line, because the owner moves the parent by hand.
+Content and names are limited to what is in HEAD. The owner approved those as memory, not as files elsewhere on the host, and HEAD can include bytes the review did not show (A10). The writer chooses the target folder.
 
-#### 3. A session's `.gitattributes` with `ident` hides text from the review
+**Recommendation:** Refill in a host-only folder, then rename the entries in; a rename does not follow a link at its target. Tested form:
+```
+mkdir -p "$dest" "$dest.new" && find "$r/tree" -mindepth 1 -maxdepth 1 -exec mv -t "$dest" -- {} + && mgit "$r" read-tree HEAD &&
+  mgit "$r" checkout-index -a -f --prefix="$dest.new/" && find "$dest.new" -mindepth 1 -maxdepth 1 -exec mv -t "$r/tree" -- {} + && rmdir "$dest.new" || …
+```
+The same attack left the outside folder untouched in 20 of 20 discards. With no writer, the tree matched HEAD, including a nested folder and an executable bit, and the folder's inode was unchanged.
+
+#### 2. `chmod -R` on the live folder can change the mode of a host file outside it
 
 **Severity:** Medium
-**Location:** `devcontainer-config/cc-isolated.sh:855-866` (`mgit`); used by the diffs at 904-908
-**Boundary:** B1
-**Move:** #11 (bypasses), #2
+**Location:** `devcontainer-config/cc-isolated.sh:888`
+**Boundary:** B2
+**Move:** 4
+**Confidence:** High for the mechanism (executed); Medium for exploitation
+**Origin:** introduced by this branch
+**Legibility-target:** for-author
+
+`chmod -R` reads a file's mode, then changes it by name. If the name becomes a symlink in between, the host target gets the decoy's mode. With a 0777 decoy, a mode-600 file outside the tree became 777. That took 25 runs of the bare command, and 2 of 20 single real discards hit it. The session gets no read access from this directly. The effect is a private host file opened to other local users, or an SSH key that ssh then refuses.
+
+**Recommendation:** Only the folder and its top-level subfolders need the permission, so drop `-R`:
+`find "$r/tree" -maxdepth 1 -type d ! -perm -u=rwx -exec chmod u+rwx {} + 2>/dev/null || :`
+This narrows the race but does not close it. A similar non-recursive form, still without the `! -perm` test, was run up to 1,500 times against a swapping writer. It took the outside file from 600 to 700 (owner bits only), and I did not see the 777 case. Closing it fully needs a chmod that does not follow links, or the container paused.
+
+#### 3. A FIFO named `.gitattributes` beside a regular file hangs the review and holds up the exit scan
+
+**Severity:** Medium
+**Location:** `devcontainer-config/cc-isolated.sh:902` (the `git add`), before the check at `:912`
+**Boundary:** B3
+**Move:** 3, 8, 11
 **Confidence:** High (executed)
-**Origin:** already on main, unchanged
-**Legibility-target:** for-orchestrator-synthesis
+**Origin:** main already has it; same result on both launchers
+**Legibility-target:** for-author
 
-The header comment says attributes are handled by `--text`, `--no-textconv` and `--no-ext-diff`. Those do not cover `ident`, which acts at `git add` and reduces `$Id: any text $` to `$Id$`.
+`git add` opens `s/.gitattributes` when it stages `s/a`, and blocks before anything is printed. A FIFO at the root, or alone in a subfolder, did not hang. This also makes the comment at `:846-848` wrong.
 
-In probe C, the file held `note $Id: HIDDEN INSTRUCTION $ end`, and the review showed `+note $Id$ end`. Once `* ident` is kept, a later change inside `$Id: … $` gives no review at all: `diff --quiet` returned "no change" while the file held `SECOND HIDDEN`.
+- **At exit:** Ctrl-C ends git, the tree is discarded, and the launcher goes on to the scan.
+- **At start:** Ctrl-C ends the launcher and the FIFO stays, so every later launch hangs silently.
 
-The owner must first keep a visible `.gitattributes` line, which lowers the likelihood.
+**Is the planned order sound? Yes.**
+- `find` does not open what it lists, and a same-filesystem `mv` does not either. By the time `read-tree` and `checkout-index` run, the FIFO has been moved out.
+- I ran the reordered launcher on nine shapes: FIFO at the root, in a subfolder with a file, alone in a subfolder, as `.gitignore`, and under a plain name; tree mode 000; file mode 000; odd names; and a symlink to a FIFO. All ended with status 0 and the tree discarded.
+- The skipped early `read-tree` is not needed, because `memory_discard` runs it.
+- It also means a tree with both a special file and an undiffable file (C5) is discarded, where today the launch is refused.
+- Cost: the owner no longer sees the diff of a tree that could not be kept anyway. The kept copy still has it. Print the "changed since" header first if you want the context.
 
-**Recommendation:** Have the launcher write `ROOT/git/info/attributes`, which is host-only and outranks the tree's file, with `* -ident -text -eol -filter -working-tree-encoding`. Probe C2 then showed the hidden text. Treating any `.gitattributes` like a symlink also works.
+**What the order does not close:** a process that plants the FIFO after `find`. With a live writer, 6 of 15 reviews hung before the reorder and 3 of 15 after. The second `git add`, on keep, has the same exposure after the question.
 
-#### 4. Keep now accepts bytes the owner was never shown
+**Recommendation:** Make the move and add a test with a FIFO beside a regular file. Then, here or as a follow-up, run git in `mgit` under `timeout --foreground`. A timed-out `add` already leads to the discard. The same limit would cover a huge sparse file, which I did not run.
+
+#### 4. A running process can put unreviewed memory back after a discard or a keep
 
 **Severity:** Medium
-**Location:** `devcontainer-config/cc-isolated.sh:908-910`, `927`
+**Location:** `devcontainer-config/cc-isolated.sh:889-891`, `:925`
 **Boundary:** B1
-**Move:** #11, #8
-**Confidence:** High on the mechanism; Low that an owner answers keep after the notice
-**Origin:** introduced by this branch, as a stated design choice
+**Move:** 4
+**Confidence:** High (executed for the discard, read for the keep)
+**Origin:** main already has it (A11). The in-place discard adds a visible form.
 **Legibility-target:** for-orchestrator-synthesis
 
-On main, a change well past the limit never reached the question. Now it does, and keep commits all of it. A session can pad an early file and put an instruction in the tail. In probe D, the tail marker was absent from the output (`0` matches) and present in the kept commit (`1`).
+With a writer running, the review printed "changes discarded" and `late.md` was still in the folder the next session loads. On main the running container kept the whole discarded folder, so the branch is no worse here. A check after the discard would not help, because the writer can act later. The acknowledgement of A11 still holds, but its note "On main, not touched here" is no longer accurate for the discard.
 
-The mitigations are real: the notice gives the exact number of hidden bytes, it comes right before the question, and the default is discard. The pre-mortem records this as partly covered. What is missing is a way to read the rest.
+**Recommendation:** File one follow-up: pause the container for the whole review. That would close findings 1 and 2, the live-writer part of 3, and the window during the review here. A process resumed afterwards can still write.
 
-**Recommendation:** Acceptable to merge with the owner's knowledge. A small improvement is to print a command that shows the full diff through `cat -v`. Refusing keep on a cut change would be stricter, but the brief says the question stays the same.
-
-#### 5. A process left in the container can change memory after it was shown
+#### 5. `ident` in a kept `.gitattributes` hides later text from the review entirely
 
 **Severity:** Medium
-**Location:** `devcontainer-config/cc-isolated.sh:927`; start call at `1166`
-**Boundary:** B1, B2
-**Move:** #4
-**Confidence:** Medium (read, not executed)
-**Origin:** already on main, unchanged
+**Location:** `devcontainer-config/cc-isolated.sh:856-867` (`mgit`), used at `:903`
+**Boundary:** B1
+**Move:** 2, 11
+**Confidence:** High (executed)
+**Origin:** main already has it (A9)
 **Legibility-target:** for-orchestrator-synthesis
 
-Keep runs `add -f -A` again, so it commits the tree as it is after the answer, not as shown. The container stays up during both reviews. The pre-mortem names only "another session on the same project", but a background process left by the reviewed session is enough. It could also write after the start review and before Claude loads the files.
+Once `* ident` and a `$Id$` line are kept, changing that line to `$Id: <instruction> $` produced **no output and no question**: the review returned at the "nothing changed" test. That is stronger than "hides text", since the owner gets no sign at all.
 
-**Recommendation:** Follow-up, not this branch. Commit the index that was shown rather than staging again, and stop the container before the review.
+**Recommendation:** The acknowledgement can stand, because the owner must first keep a visible attribute line. The fix is about one line in `memory_prepare`: write `* -ident -text -eol -working-tree-encoding -filter` to the store's host-only `git/info/attributes`. I tested it, and the hidden line then showed in the diff.
 
-#### 6. The exit handler's own `echo` can end the launcher before the scan
+#### 6. Two docs describe the discard as safer than it is
 
 **Severity:** Informational
-**Location:** `devcontainer-config/cc-isolated.sh:1172`
-**Boundary:** B3
-**Move:** #3
-**Confidence:** High (executed in the fact-check, claim 14)
-**Origin:** the line is new; main also ended there
+**Location:** `docs/working/pre-mortem-2026-12-29-memory-review-large-diff.md` (row "The memory folder changes while the review runs … Unchanged"); `docs/working/research-2026-12-29-memory-review-large-diff.md`, "For the dev cycle" ("None is a fault this branch added")
+**Boundary:** B2
+**Move:** 1
+**Confidence:** High
+**Origin:** introduced by this branch
 **Legibility-target:** for-author
 
-If the review fails and stderr cannot be written, errexit applies to the `echo` and the scan is skipped. The session does not directly control stderr. The launcher exits 1, not 0, so this is not reported as a clean run. That is why it is below Medium.
+The first row covers the keep but not the discard, which now works inside the live folder.
 
-**Recommendation:** Append `|| true` to the line; it adds no lines.
+**Recommendation:** Add a bypass family, "host-side writes into a folder the session can change", with the outcome of findings 1 and 2.
 
 ## Untested bypass candidates
 
-- **Finding 1 and 2 in a real container:** no runtime here.
-- **`working-tree-encoding` or `eol` attributes:** they also rewrite text at `git add`. Not exercised separately; the fix in Finding 3 covers them.
-- **Line wrapping:** a long line padded with spaces could wrap so that text imitating a launcher line starts at column 0. The pre-mortem's "diff lines carry a leading `+`" does not cover this. The real notice still comes last. Already on main.
-- **Typed-ahead or terminal-generated input** left by the session reaching the `read` at the keep question. Already on main.
-- **A very large tree that stalls `git add` after a session:** this delays the scan. By reading, Ctrl-C makes `add` fail, which leads to discard and then the scan.
+- **Real container and bind mount:** every race ran as a same-uid process holding the folder. Links resolving on the host side follows from how the kernel works, but I did not see it in Docker.
+- **Files owned by another uid** (made by root in the container): `chmod` and the move of such a folder would probably fail, so the launch would be refused. Not run; it needs a second uid.
+- **A sparse file of many GB:** `git add` would read all of it. By reading, this delays the exit scan on main and branch alike.
+- **A stale `index.lock` after SIGKILL:** by reading, `add` and then the discard's `read-tree` fail, and the launch is refused. Not run.
+- **A symlink swapped in during `git add`:** not run; the same on main.
 
 ## Endorsement Claims
 
-- **Claim:** With `--stat`, `--no-textconv`, `read-tree`, discard or commit made to fail after a session, `main` still calls `git_exit_scan`.
-  **Location:** `devcontainer-config/cc-isolated.sh:1172-1175`
+- **Claim:** With no concurrent writer, the in-place discard moves every top-level entry aside and exits 0 for names `-rf`, `-t`, `--` and one with a newline, a symlink, a FIFO, a mode-000 file and a mode-000 tree.
+  **Location:** `devcontainer-config/cc-isolated.sh:886-892`
   **Evidence:** executed
-  **Verified:** by the fact-check's runs (its L2 log) and the branch's `main:` tests; I did not rerun them.
-  **Not verified:** an unwritable stderr, which fails (Finding 6).
+  **Verified:** `memory_review p1 start` on each shape; status 0 and an empty tree afterwards.
+  **Not verified:** entries owned by another uid.
+  **Legibility-target:** for-orchestrator-synthesis
   **route: code-fact-check**
-- **Claim:** When git cannot produce the diff of a file over 1 GB, `memory_review` returns 1 and asks no question.
-  **Location:** `devcontainer-config/cc-isolated.sh:906-908`
+- **Claim:** A tree at mode 000 makes main's review exit 1 without repair, while the branch discards it and exits 0.
+  **Location:** `devcontainer-config/cc-isolated.sh:888`, `:902`
   **Evidence:** executed
-  **Verified:** probe E, start mode, 1,100 MB sparse file, no terminal.
-  **Not verified:** a failure of the shown diff alone. The fact-check's L4 log saw it return 1, but no committed test pins it (claim 7).
+  **Verified:** the same probe on both launchers.
+  **Not verified:** the same state through the whole `main` function.
+  **Legibility-target:** for-orchestrator-synthesis
   **route: code-fact-check**
-- **Claim:** For a 309,033-byte change, the notice reports 109,033 bytes not shown.
-  **Location:** `devcontainer-config/cc-isolated.sh:907-910`
-  **Evidence:** executed
-  **Verified:** probe D output.
-  **Not verified:** a second launcher changing the index between the count and the display (claim 18b).
-  **route: code-fact-check**
-- **Claim:** The diff leaves `mgit`'s environment scrubbing and `-c` overrides unchanged, and the full diff keeps `--text --no-textconv --no-ext-diff` and `cat -v`.
-  **Location:** `devcontainer-config/cc-isolated.sh:855-866`, `898`, `907-908`
+- **Claim:** The start call in `main` exits 1 before the `devcontainer exec … claude` line when `memory_review` returns non-zero.
+  **Location:** `devcontainer-config/cc-isolated.sh`, `main`, the `memory_review "$pid" start ||` line
   **Evidence:** read-static
-  **Verified:** the diff and both functions, read whole.
-  **Not verified:** attributes that act at `git add` (Finding 3).
+  **Verified:** read the call and the lines after it.
+  **Not verified:** the test for it. r1 says that test passes even when Claude starts, so it is not evidence until fixed.
+  **Legibility-target:** for-orchestrator-synthesis
+  **route: code-fact-check**
+- **Claim:** `cc-isolated.sh` is listed in `enforcement_files`, so its content feeds the hash that `container_config_matches` compares with the running container's.
+  **Location:** `devcontainer-config/cc-isolated.sh:146-153`, `:608-612`
+  **Evidence:** read-static
+  **Verified:** read the list, `blessed_hash`, the comparison and the rebuild branch in `main`. This supports the research doc's point that the first launch after release recreates containers with an already detached folder.
+  **Not verified:** a real launch after a re-bless.
+  **Legibility-target:** for-orchestrator-synthesis
+  **route: code-fact-check**
 
-## Primitive sweep
+The shape check and the exit-scan guarantee are left out here because they have open or untested bypasses.
 
-Primitive: moving or replacing the mounted memory folder
+### Primitive sweep
+
+Primitive: host-side change or open by path inside the mounted folder
 
 | Call site | Source | Guard | Disposition |
 |---|---|---|---|
-| `cc-isolated.sh:903` discard after a failed `add` | S1 | none for the mount | Finding 1 |
-| `cc-isolated.sh:914` discard of an odd shape or unlistable folder | S1 | none for the mount | Finding 1 |
-| `cc-isolated.sh:930` discard after a failed commit | S1 | none for the mount | Finding 1 |
-| `cc-isolated.sh:932` discard answer or no terminal at start | S1, S3 | none for the mount | Finding 1 |
-| `cc-isolated.sh:1166` advice to move the parent folder | S1 | none | Finding 2 |
+| `:888` `chmod -R` | S1, S2 | none | Finding 2 |
+| `:889` `find … -exec mv -t "$dest"` | S1, S2 | full path before each name; `--`; target outside the mount | cleared: a rename does not follow the entry |
+| `:889`, `:909`, and the two failure branches: `read-tree HEAD` | S3 | writes the host-only index | cleared |
+| `:890` `checkout-index -a -f` | S2, S3 | git's own link check, which the race beats | Finding 1 |
+| `:901` `find` shape check | S1 | opens folders only | cleared for hangs; its result can go stale (findings 3, 4) |
+| `:902` `git add` | S1, S2 | none before it | Finding 3 |
+| `:905-907` the three diffs | S1 | `--text`, `cat -v`; the full diffs also `--no-textconv`, `--no-ext-diff` | Findings 3 and 5 |
+| `:925` `git add` on keep | S1, S2 | no second shape check | Findings 3 and 4 |
 
-Primitive: git reading the untrusted tree
+No `eval`, `sh -c` or network call was added to the launcher.
 
-| Call site | Source | Guard | Disposition |
-|---|---|---|---|
-| `:903` `add -f -A` before the display | S1 | `mgit` config overrides | Finding 3 (`ident`) |
-| `:904` `diff --cached --quiet` | S1 via index | none for `ident` | Finding 3 (silent second change) |
-| `:906` `--stat` | S1 via index | `--text`, `cat -v`, `return 1` | cleared: its failure stops the review |
-| `:907`, `:908` full diff | S1 via index | driver options, `cat -v`, `return 1` | Findings 3 and 4 |
-| `:927` `add -f -A` on keep | S1 | none | Finding 5 |
-
-## Summary Table
+### Summary Table
 
 | # | Finding | Severity | Boundary | Location | Confidence | Origin |
 |---|---|---|---|---|---|---|
-| 1 | Discard leaves old memory mounted | High | B2 | `cc-isolated.sh:886` | High / Medium end to end | main; reach widened |
-| 2 | ERROR advice loads refused memory | Medium | B4, B2 | `cc-isolated.sh:1166` | High / Medium end to end | branch |
-| 3 | `ident` attribute hides text | Medium | B1 | `cc-isolated.sh:855` | High | main |
-| 4 | Keep accepts unseen bytes | Medium | B1 | `cc-isolated.sh:908` | High / Low likelihood | branch, by design |
-| 5 | Memory can change after it is shown | Medium | B1, B2 | `cc-isolated.sh:927` | Medium | main |
-| 6 | Handler `echo` can skip the scan | Informational | B3 | `cc-isolated.sh:1172` | High | branch line; main ended there too |
+| 1 | Refill writes through a swapped symlink to the host | High | B2, B4 | `cc-isolated.sh:889-890` | High / Medium | Branch |
+| 2 | `chmod -R` race changes a host file's mode | Medium | B2 | `cc-isolated.sh:888` | High / Medium | Branch |
+| 3 | FIFO `.gitattributes` hangs the review | Medium | B3 | `cc-isolated.sh:902` | High | Main |
+| 4 | Live process restores unreviewed memory | Medium | B1 | `cc-isolated.sh:889-891`, `:925` | High | Main (A11) |
+| 5 | `ident` change passes with no question | Medium | B1 | `cc-isolated.sh:856-867` | High | Main (A9) |
+| 6 | Docs miss the new exposure | Informational | B2 | pre-mortem, research | High | Branch |
 
-## Overall Assessment
+### Overall Assessment
 
-The change does what it sets out to do for the exit scan, and I found no removed sanitizing option or git override. Two accidental fail-closed cases are gone: long changes and unlistable subfolders used to stop the launch, and now go through a discard that does not reach a running container. Finding 2 is new and fixable in place, so correct it before merge. Finding 1 is the most important problem overall. It is a flaw in how discard works on main, and needs its own fix and a host check. No findings beyond these within the code paths read; endorsement claims pending execution verification.
-
-Probe script and output, with no process left running and nothing changed in the worktree:
-- `/tmp/claude-1000/s/895734355848/scratchpad/2026-12-29-memory-review-large-diff/sec-p1/probe.sh`
-- `/tmp/claude-1000/s/895734355848/scratchpad/2026-12-29-memory-review-large-diff/sec-p1/out.txt`
-
-In that output, the old launcher's probe D and E results come from calling the review with `||`, which main does not do. They do not show how main behaves on a real launch.
+The long-change fix and the error handling are sound in the paths I read, and the in-place discard correctly fixes R1. It should not merge as it stands: emptying and refilling the live folder lets a leftover process direct host-side writes and mode changes outside the mount, which main did not allow. Both are fixable in place in about two lines, plus the planned reorder. The most important one is finding 1: refill outside the mount, then rename in. The underlying cause is that the launcher works on a folder a running container can change, and pausing the container during the review is the lasting fix. This is not an all-clear: endorsement claims are pending execution verification.
 
 ## Goal-Alignment Note
 
-- **Success criterion:** a critique structured per the security-reviewer skill, with "Commit: <HEAD short sha>" on top.
+- **Success criterion:** "a critique structured per the security-reviewer skill, with "Commit: <HEAD short sha>" as the first line."
 - **Answered:**
-  - Unreviewed memory can be loaded: Findings 1 to 5.
-  - The exit scan can be skipped only by the unwritable-stderr case found: Finding 6.
-  - Old protections: no option was weakened, but two accidental fail-closed cases were removed (Finding 1).
-  - The ERROR line and bind mount escalation: confirmed on the host half (Finding 2).
-- **Out of scope:** a hostile loop or branch (S1); the internals of `git_exit_scan`.
-- **Escalate:**
-  1. Finding 1 needs a host check and an owner-visible follow-up, even if this branch merges first.
-  2. Finding 3 needs a follow-up on main.
-  3. Finding 4 is a residual risk the owner should know about.
+  - Unreviewed memory can still be loaded through findings 4 and 5, both already on main.
+  - The exit scan can be held up through finding 3, already on main.
+  - The in-place discard holds for a tree at rest and fails against a live writer (findings 1 and 2, new).
+  - The planned reorder is sound, with the live-writer limit stated.
+- **Out of scope:** hostile loops, branches or commits (S1); performance; test quality beyond the one test named above. The Commit line comes before the title because the brief asks for it, although the skill puts the title first.
+- **Escalate:** findings 1 and 2 before merge. The owed host check should also include a process left running in the container during a discard.
+
+Probes and the tested variants (`fixed.sh`, `reorder.sh`) are in `/tmp/claude-1000/s/895734355848/scratchpad/2026-12-29-memory-review-large-diff/sec-p2`. No probe process is running, and I did not change the worktree.

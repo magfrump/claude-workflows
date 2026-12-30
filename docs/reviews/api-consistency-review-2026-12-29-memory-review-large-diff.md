@@ -1,156 +1,157 @@
-Commit: 1fe1614a
+Commit: 7794c8f7
 
-# API Consistency Review: fix/memory-review-large-diff (launcher surface)
+# API Consistency Review: fix/memory-review-large-diff (launcher surface, pass 2)
 
-**Scope:** `git diff main...HEAD`: `devcontainer-config/cc-isolated.sh`, `test/cc-memory.bats`, read against the launcher header, `guides/cc-isolated-usage.md`, `cc-push.sh`, `cc-first-open.sh` and the sibling bats files
+**Scope:** `git diff main...HEAD`: `devcontainer-config/cc-isolated.sh`, `test/cc-memory.bats`. Read against the rest of the launcher, `cc-first-open.sh`, `install.sh`, `scripts/board.sh`, and the sibling bats files.
 **Date:** 2026-12-29
-**Based on:** `docs/reviews/code-fact-check-report-2026-12-29-memory-review-large-diff.md` (cited as FC)
+**Based on:** this pass's fact-check results, r1 to r3 (in `shared-p2c.txt`)
 
-**Verdict:** nothing Breaking. Two Inconsistent findings, both in the text of the new failure messages. Finding 1 is the one I would fix before merging. Exit statuses match the header and the guide.
+**Verdict:** nothing Breaking. There is one Inconsistent finding: the truncation notice does not say where to read the rest. Three are Minor and one is Informational. All can be fixed by editing existing lines.
 
 ### Baseline Conventions
 
-- **Exit status** (header lines 35-49; guide "Exit status"): 0 is success, 1 is "an error, including a launch refused…", 2 is bad usage, 3 and 4 belong to the exit scan. After a clean scan, claude's own status passes through.
-- **`ERROR:`** goes to stderr and is followed by exit or return 1. It says what was refused, then gives the way out. Longer ones put the help on lines indented two spaces (lines 1087-1091, 1098-1102, 1151-1154).
-- **`NOTE:`** goes to stdout and does not block. **`WARNING:`** goes to stderr and the run continues.
-- **`memory:`** is the lower-case prefix for the review's own status lines. Normal outcomes go to stdout (lines 891, 921, 928). Failures that are handled go to stderr (lines 903, 930).
-- **When Claude is held back**, the launcher says "not starting Claude Code" (lines 737, 762, 770).
-- **When a container must be recreated**, it prints `rebuild_hint`. Its comment (lines 591-594) says why: "a plain launch recreates only when the baked config hash differs".
-- **Function contracts:** `memory_*` helpers return 0 when done and 1 on failure. `main` handles a non-zero status with `||`.
-- **Tests:** titles are sentences, often with a `subject:` prefix. Titles for whole-launcher refusals use `launch:` and often name the exit code.
+- **Exit status** (launcher header, lines 35-49): 0 is success, 1 is an error "including a launch refused", and 2 is bad usage. 3 and 4 belong to the exit scan. Otherwise claude's own status passes through.
+- **`ERROR:`** goes to stderr, then exit or return 1. Longer ones put the help on indented lines, with the command on its own line (lines 357-358, 364-367, 1014-1015, 1151-1154).
+- **`memory:`** is the prefix for the review's own lines. Outcomes go to stdout. Handled failures go to stderr.
+- **Claude held back:** the text is "not starting Claude Code" (lines 737, 762, 770).
+- **Cut or omitted content:** the message gives the amount. When it withholds file content, it also says where to read it (`cc-first-open.sh:363`, `install.sh:1016-1017`).
+- **Functions:** 0 means done and non-zero means failed. `main` handles the status with `||`.
+- **Tests:** titles are sentences with a `subject:` prefix. Whole-launcher tests use `launch:`, and refusals add "(exit 1)".
 
 ### Name-Pattern Audit
 
-There is no new flag, environment variable, exit code or launcher function. The new names are message texts, locals and test helpers.
+The branch adds no flag, environment variable, exit code or launcher function. The new names are messages, locals and test helpers.
 
 | New name | Category | Closest existing | Precedent path | Verdict |
 |---|---|---|---|---|
-| `ERROR: the memory review did not finish, so nothing was started…` | message | "not starting Claude Code." (three places) | `devcontainer-config/cc-isolated.sh:737,762,770` | Inconsistent (finding 1) |
-| `memory: the review did not finish; the next launch reviews again.` | message | `memory: could not stage the tree; discarding it.`, `memory: commit failed; discarding instead.` | `devcontainer-config/cc-isolated.sh:903,930` | Prefix and stream consistent; content in finding 2 |
-| `memory: this change is too long to show in full…` | message | `memory: no terminal; leaving the changes…` | `devcontainer-config/cc-isolated.sh:921` | Consistent (stdout, next to the diff it describes) |
-| `…or unlistable folder (…)` | message | same line on main | `devcontainer-config/cc-isolated.sh:913` | Wording consistent; the value is vague (finding 3) |
-| `main: …` (3 tests) | test title | `launch: …` | `test/cc-isolated-functions.bats:1166,1194,1978,1992` | Minor (finding 4) |
-| `a long change: …`, `a change is cut only past…`, `a folder the review cannot list…` | test title | `keep: …`, `a FIFO makes keep impossible…` | `test/cc-memory.bats:37,102` | Consistent |
-| `LAUNCHER` | test variable | `CC_PUSH`, `CONFIG_SRC`, `SRC` | `test/cc-push.bats:15`, `test/cc-verify.bats:9` | Consistent |
-| `launch`, `review`, `long_change`, `went_on` | test helper | `launch`, `commits`, `not_pushed` | `test/cc-*.bats` | Consistent |
+| `ERROR: the memory review did not finish; not starting Claude Code. …` | message | "not starting Claude Code" (three places) | `cc-isolated.sh:737,762,770` | Wording consistent; layout and content in findings 2 and 4 |
+| `memory: the review did not finish; …`, `memory: the discard did not finish; …` | message | `memory: commit failed; discarding instead.` | `cc-isolated.sh:903,930` | Consistent (prefix, stderr) |
+| `memory: this change is too long to show in full: …` | message | `... N more lines: read the file itself` | `cc-first-open.sh:363` | Prefix and stream consistent; content in finding 1 |
+| `unlistable folder` | message term | "an unreadable or unlistable path above" | `cc-isolated.sh:1101` | Consistent; the header list was not updated (finding 3) |
+| `total`, `max`, `d` | locals | `odd`, `ans`, `dc` | `cc-isolated.sh:898,1069` | Consistent |
+| `LAUNCHER` | test variable | `CC_PUSH`, `CONFIG_SRC` | `test/cc-*.bats` | Consistent |
+| `review`, `long_change`, `went_on`, `launch` | test helper | `commits`, `launch`, `no_net`, `session_stub` | `test/cc-*.bats` | Consistent. `launch` runs `fo_launch` in `cc-first-open.bats:49` and `main` here, but the files do not share helpers |
+| `launch: …` (3 tests) | test title | `launch: … refuses the launch (exit 1)` | `test/cc-isolated-functions.bats:1978,1992` | Consistent |
 
 ### Findings
 
-#### 1. The start-mode ERROR breaks two launcher conventions, and its remedy probably does not work
+#### 1. The truncation notice does not say where to read the rest
 
 **Severity:** Inconsistent
-**Location:** `devcontainer-config/cc-isolated.sh:1166`
-**Move:** 4 (error consistency), 3 (consumer contract)
-**Confidence:** High on the wording and the missing hint; Medium on the remedy failing (FC 3b, not run in a live container)
-**Legibility-target:** for-author
-
-Precedent: "not starting Claude Code" used in `devcontainer-config/cc-isolated.sh:737,762,770`
-
-Evidence: `"ERROR: the memory review did not finish, so nothing was started. To launch with an empty memory, move $(memory_root "$pid") aside."`
-
-- **"nothing was started" is wrong here.** `devcontainer up` has already run, and the container stays up (FC 3a).
-- **The remedy skips the recreate step.** The store is bind-mounted into that running container, and a relaunch reuses the container. After the move, the next session would probably still see the old, unreviewed memory. The review would pass on the new, empty store.
-- **The neighbouring error already handles this.** The `init-firewall.sh` ERROR (lines 1151-1155) calls `rebuild_hint "$ws" "${dc[@]}"`. By reading, that hint's first command fits here too: `--probe-only` runs `memory_prepare` (which makes the new store), always recreates the container, and exits before any memory review.
-
-**Recommendation:** Say "not starting Claude Code", then tell the owner to move the folder aside **and recreate the container**. For example: `ERROR: the memory review did not finish — not starting Claude Code. To launch with an empty memory, move <path> aside, then run:` followed by `rebuild_hint "$ws" "${dc[@]}"` before `exit 1`. This can stay on the same line, so the file does not grow. Only the hint's first command is safe here. Its by-hand form mounts `CC_MEMORY_DIR`, which no longer exists after the move, so either say so or print only the `--probe-only … && cc-isolated …` line.
-
-#### 2. If a discard fails halfway, the message hides where the memory went, and the next review shows the opposite change
-
-**Severity:** Inconsistent
-**Location:** `devcontainer-config/cc-isolated.sh:886-892` (`memory_discard`), `:1172`
-**Move:** 4, 9 (retry safety)
-**Confidence:** High on the behavior (executed); it needs a rare failure
-**Legibility-target:** for-author
-
-The convention is that a discard always says where the old tree is: `memory: changes discarded; the old tree is kept at $dest`. That line prints only after every step succeeds. If `mv` works and then `mkdir`, `read-tree` or `checkout-index` fails, the function returns 1 without naming `$dest`. The new handler then says "the next launch reviews again".
-
-I ran this with `checkout-index` failing after a `d` answer, with one memory already kept:
-- The live tree was left empty, and both files were in `discarded/`.
-- The next review showed the previously **kept** memory as deleted (`a.md | 1 -`), not the session's change.
-- With no terminal, that launch discarded and restored the kept memory. By reading, a `k` answer there would commit the deletion.
-
-The gap in `memory_discard` is older than this branch. On main, errexit ended the launcher at this point; the branch now continues with a reassuring message. The new `discard` test rows stub the whole function to fail before the `mv`, so they do not cover this.
-
-**Recommendation:** In `memory_discard`, change the second `|| return 1` to `|| { echo "memory: could not rebuild the tree; the old one is at $dest" >&2; return 1; }`. This adds no line.
-
-#### 3. The "unlistable folder" message usually does not name the folder
-
-**Severity:** Minor
-**Location:** `devcontainer-config/cc-isolated.sh:902,913`
-**Move:** 4
-**Confidence:** High (executed)
-**Legibility-target:** for-author
-
-For the other shapes, the parentheses hold the offending path. For an unlistable folder, the fallback `odd=${odd:-$r/tree}` prints the root. With `tree/s` at mode 000 the output was `…or unlistable folder (tree), which review cannot vouch for.` The owner is pointed at the whole tree. The diff section above it was also empty, so nothing else names the folder.
-
-**Recommendation:** Acceptable under the three-line limit, because the tree is kept aside and can be inspected. If it is touched, word the fallback as "a folder under tree that cannot be listed".
-
-#### 4. Whole-launcher tests use `main:` where the sibling file uses `launch:`
-
-**Severity:** Minor
-**Location:** `test/cc-memory.bats:208,218,230`
-**Move:** 2
-**Confidence:** Medium
-**Legibility-target:** for-author
-
-Precedent: `launch: … refuses the launch (exit 1)` used in `test/cc-isolated-functions.bats:1978` (prefix also at 1166, 1194, 1992)
-
-`bats -f 'launch:'` finds the existing launch-refusal tests but misses these three. The helper they call is itself named `launch`. The third title also leaves out the exit code that it asserts.
-
-**Recommendation:** Rename the prefix to `launch:` and add "(exit 1)" to the third title. The research doc quotes the `main:` titles, so update it in the same commit.
-
-#### 5. The `memory_review` comment states the rule for editors, not the return contract
-
-**Severity:** Informational
-**Location:** `devcontainer-config/cc-isolated.sh:894-896`
-**Move:** 8 (contract clarity)
+**Location:** `devcontainer-config/cc-isolated.sh:910`
+**Move:** 4 (error and message consistency)
 **Confidence:** High
+**Origin:** introduced by this branch (main cut the text without a notice)
 **Legibility-target:** for-author
 
-The comment says "a step that fails must return non-zero". It does not say what a caller may conclude. In fact 0 covers no change, kept, discarded, and left for the next launch. A handled failure (staging or commit failed, then discarded) is also 0. Non-zero means the review did not finish. The two bare `return`s (lines 903, 914) pass on `memory_discard`'s status. They are the only bare `return`s in the `cc-*.sh` files, and they are correct.
+Evidence, `cc-isolated.sh:910`: `echo "memory: this change is too long to show in full: the last $((total - max)) of its $total bytes are not shown above."`
 
-**Recommendation:** Optional. Extend the existing sentence: "0: settled or left for the next launch; non-zero: not finished".
+The two closest messages that withhold file content name the source:
+- `cc-first-open.sh:363`: `" more lines: read the file itself"`
+- `install.sh:1016-1017`: `(content not shown: $lines lines, over the $ADD_MAX_LINES-line limit for a new entry;" \ "it is $src at commit …`
 
-#### 6. The usage guide does not mention the memory review
+Here the owner is asked keep or discard on the next line. They are told that bytes are missing but not where the files are. The path appears nowhere in that output. I ran a 749,023-byte change: the notice came last and named no location. This also bears on acknowledged row A10 (keep accepts bytes that were not shown), because that row relies on this notice.
 
-**Severity:** Informational
-**Location:** `guides/cc-isolated-usage.md:92-112,221-223`
+**Recommendation:** Extend the same line, for example `… are not shown above; the files are in $r/tree.` This adds no line. The test pattern `*"bytes are not shown"*"next launch"*` still matches. The launch test's `"not shown above"` also matches if those words stay.
+
+#### 2. After a failed discard, the refusal's advice makes the path printed just above it wrong
+
+**Severity:** Minor
+**Location:** `devcontainer-config/cc-isolated.sh:890` and `:1166`
+**Move:** 4, 3 (consumer contract)
+**Confidence:** High on the paths; it needs a rare failure
+**Origin:** introduced by this branch (both messages are new)
+**Legibility-target:** for-author
+
+When a discard fails before a session, two lines print in a row:
+- `memory: the discard did not finish; what it moved is in $dest`, where `$dest` is `<store>/discarded/<stamp>`.
+- `ERROR: … move $(memory_root "$pid") aside`, which is `<store>` itself.
+
+Following the second line moves the folder that the first line names, so the recorded path stops working. The memory is not lost, but the owner has to work out that it moved with the store. I ran the failing discard and saw the first line with that path. The second line's path follows from reading `memory_root`.
+
+**Recommendation:** In the ERROR, say that the store holds the discarded copies too, for example `move <store> (it also holds the discarded copies) aside`. This adds no line.
+
+#### 3. The header list of shapes that cannot be kept leaves out the unlistable folder
+
+**Severity:** Minor
+**Location:** `devcontainer-config/cc-isolated.sh:838-848`, against `:902` and `:913`
 **Move:** 3 (documentation drift)
 **Confidence:** High
-**Legibility-target:** for-orchestrator-synthesis
+**Origin:** introduced by this branch
+**Legibility-target:** for-author
 
-This is older than the branch. "What a launch does, in order" has no review step. "First session per project" says "Credentials and memory persist in that project's **own** named volume", but auto memory now lives in a host folder. The branch makes the gap matter more, because a launch can now be refused with a message about a store the guide never describes. `CC_MEMORY_ANSWER` is not in the guide either.
+The section comment is the function's contract: "Hostile shapes a session can leave in the tree, and why each is handled here". Its last item says that "anything but plain directories and regular files makes "keep" impossible". The branch adds a case that this sentence does not cover: a plain directory that `find` cannot list. The message at `:913` names it, and the header does not.
 
-**Recommendation:** File a follow-up for the guide; it need not block this fix.
+**Recommendation:** Add "or a folder that cannot be listed" to that item, within its existing lines.
+
+#### 4. The refusal is one 288-character source line where its neighbours use an indented block
+
+**Severity:** Minor
+**Location:** `devcontainer-config/cc-isolated.sh:1166`
+**Move:** 4
+**Confidence:** Medium
+**Origin:** introduced by this branch
+**Legibility-target:** for-author
+
+Multi-step refusals in this file put the command on its own indented line, so it can be copied (`:357-358`, `:1014-1015`, `:1151-1154` with `rebuild_hint`). This one puts two steps and a command at the end of a sentence. It is the longest line in the file; main's longest is 231 characters.
+
+It also stops at `--probe-only`. `rebuild_hint` (`:597`) prints `cc-isolated --probe-only <ws> && cc-isolated <ws>`, because `--probe-only` exits without starting a session. An owner who follows the new text ends with a recreated container and no session, and is not told to launch again.
+
+Not calling `rebuild_hint` itself is right. Its by-hand form mounts `CC_MEMORY_DIR`, which is gone after the move.
+
+**Recommendation:** Print the command as an indented second line, using `printf` with `\n` so the file does not grow. Use the `&&` pair. The current test matches `ERROR…`, the store path and `--probe-only` in that order, so it still passes.
+
+#### 5. `teardown` lacks the guard its sibling has
+
+**Severity:** Informational
+**Location:** `test/cc-memory.bats:20`
+**Move:** 2 (conventions; not a naming finding)
+**Confidence:** Medium
+**Origin:** introduced by this branch
+**Legibility-target:** for-author
+
+The sibling uses `chmod -R u+rwx "$TEST_TMPDIR" 2>/dev/null || true` (`test/cc-isolated-functions.bats:74`). Here the `chmod` is bare, so if it failed, teardown could stop before `rm` and leave the directory behind. I saw no case where it fails today.
+
+**Recommendation:** Optional. Add `2>/dev/null || true`.
+
+### Status of the first pass's API rows
+
+- **A1** (refusal wording and recreate step): fixed. Findings 2 and 4 are what remains.
+- **A3** (failed discard names the folder): fixed. The fact-check covers the case where `mkdir` fails.
+- **C1** (the message names the whole tree): still true, and the acknowledgement is reasonable.
+- **C2** (`launch:` titles) and **C3** (return contract in the comment): fixed.
+- **C4** (the usage guide does not describe the review): still true. The gap is on main.
 
 ### What Looks Good
 
-- **Exit 1 before the session** fits "an error, including a launch refused…" in the header and "a refused launch included" in the guide. Neither needs an edit.
-- **After the session**, a failed review does not change the status. Codes 3 and 4 keep their meaning, claude's status still passes through, and the failure is reported on stderr. A script sees only claude's status, which matches the documented contract.
-- **Both handlers use the `||` form** of the neighbouring `memory_prepare`, `fo_launch` and `git_exit_scan` calls.
-- **Streams are right:** the failure lines go to stderr, and the truncation notice goes to stdout with the diff.
-- **The prompt, its default, `CC_MEMORY_ANSWER` and the meaning of the two modes are unchanged.**
+These are consistency judgments, from reading unless marked otherwise.
+
+- **Exit codes:** the refusal before a session exits 1, which fits the header's "an error, including a launch refused". After a session, a failed review leaves claude's status and codes 3 and 4 unchanged. The header needs no edit.
+- **Return values:** every path in `memory_review` now returns 0 for settled or deferred, and non-zero for not finished. Main's `memory_discard "$r"; return 0` hid a failed discard on two paths. Those now pass the status on.
+- **Streams and prefixes:** new failure lines go to stderr. The notice goes to stdout with the diff it describes.
+- **`|| :` after a message to stderr** has a precedent with the same purpose in `scripts/board.sh:64` and `scripts/lib/board-answer.sh:42`.
+- **Unchanged surface:** the prompt, its default, `CC_MEMORY_ANSWER`, both modes, and the success text "memory: changes discarded; the old tree is kept at …".
+- **Test helpers:** passing values as `"$1"` to a static `bash -c` body, and the `timeout` wrapper, match `cc-push.bats:530` and the repo's rules. The inline root `skip` matches `cc-push.bats:421`.
 
 ### Summary Table
 
-| # | Finding | Severity | Location | Confidence |
-|---|---|---|---|---|
-| 1 | Start ERROR: "nothing was started" is wrong, and the remedy omits recreating the container | Inconsistent | `cc-isolated.sh:1166` | High / Medium on the remedy |
-| 2 | A half-failed discard does not say where the memory went, and the next review shows the opposite change | Inconsistent | `cc-isolated.sh:886-892,1172` | High |
-| 3 | "Unlistable folder" prints `tree`, not the folder | Minor | `cc-isolated.sh:902,913` | High |
-| 4 | Test prefix `main:` where siblings use `launch:` | Minor | `test/cc-memory.bats:208,218,230` | Medium |
-| 5 | Return contract not stated for callers | Informational | `cc-isolated.sh:894-896` | High |
-| 6 | Guide omits the memory review (older gap) | Informational | `guides/cc-isolated-usage.md:92-112,221` | High |
+| # | Finding | Severity | Origin | Location | Confidence |
+|---|---|---|---|---|---|
+| 1 | Truncation notice does not say where to read the rest | Inconsistent | Branch | `cc-isolated.sh:910` | High |
+| 2 | Refusal's advice moves the folder that the discard line just named | Minor | Branch | `cc-isolated.sh:890,1166` | High |
+| 3 | Header list leaves out the unlistable folder | Minor | Branch | `cc-isolated.sh:838-848` | High |
+| 4 | Refusal is one long line and stops before the relaunch | Minor | Branch | `cc-isolated.sh:1166` | Medium |
+| 5 | `teardown`'s `chmod` is unguarded | Informational | Branch | `test/cc-memory.bats:20` | Medium |
 
 ### Overall Assessment
 
-The change follows the launcher's conventions for exit statuses, streams, prefixes and `||` handling, and breaks no existing caller. The problems are in what the new failure paths tell the owner. Finding 1 could lead them into a session on memory they never reviewed. Finding 2 can leave them unaware of where the session's memory went. Both can be fixed by editing existing lines, within the size limit.
+The branch follows the launcher's conventions for exit codes, return values, streams, prefixes and test titles, and breaks no existing caller. What remains is what the new messages tell the owner. Finding 1 is the one I would fix before merging, because the owner decides on keep or discard right after that line. Findings 2 and 4 concern the same ERROR line and can be fixed in one edit. None of them needs a design change.
 
 ## Goal-Alignment Note
 
-- **Success criterion:** "a critique structured per the api-consistency-reviewer skill, with "Commit: <HEAD short sha>" on top."
-- **Answered:** exit statuses against the header and guide (consistent); ERROR/NOTE/"memory:" conventions (findings 1-3); return contracts (findings 2, 5); test naming (finding 4).
-- **Out of scope:** the missing test for the shown diff alone (FC 7, 13b), the unwritable-stderr path (FC 14), and errors in the working docs. The fact-check covers these.
-- **Escalate:** finding 1's container half needs a host check with a live container (FC 3b). Adding the recreate step to the message is sound whatever that check shows. Finding 6 needs a follow-up entry.
+- **Success criterion:** "a critique structured per the api-consistency-reviewer skill, with "Commit: <HEAD short sha>" as the first line."
+- **Answered:** messages (findings 1, 2, 4), return values and exit codes (consistent), function conventions (finding 3), test helpers (finding 5), and the first pass's API rows.
+- **Out of scope:** the fact-check's items, including the two tests whose joined conditions do not fail, the missing folder when `mkdir` fails, and the FIFO named `.gitattributes`. I did not check behaviour in a live container.
+- **Escalate:** nothing blocks on the owner. Finding 1 should be weighed together with row A10.
 
-Probe: one script, run under `timeout` and finished; the test store was removed. It remains at `/tmp/claude-1000/s/895734355848/scratchpad/2026-12-29-memory-review-large-diff/api-p1/p.sh`. I changed nothing in the worktree.
+Probe: one script, run under `timeout` and finished; its test store was removed. The script is `/tmp/claude-1000/s/895734355848/scratchpad/2026-12-29-memory-review-large-diff/api-p2/p.sh`. The worktree is unchanged.

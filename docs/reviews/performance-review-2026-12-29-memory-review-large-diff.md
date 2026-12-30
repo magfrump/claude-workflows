@@ -1,139 +1,182 @@
-Commit: 1fe1614a
+Commit: 7794c8f7
 
-# Performance Review — fix/memory-review-large-diff
+# Performance Review — fix/memory-review-large-diff (full branch, second pass)
 
-**Scope:** `git diff main...HEAD` (`devcontainer-config/cc-isolated.sh`, `test/cc-memory.bats`, three docs)
+**Scope:** `git diff main...HEAD` (`devcontainer-config/cc-isolated.sh`, `test/cc-memory.bats`, docs)
 **Date:** 2026-12-29
-**Based on:** the code fact-check results in `shared2.txt` (this pass)
+**Based on:** fact-check results r1 to r3 in `shared-p2c.txt`. The first pass's performance review was read for comparison only; the timings below are my own unless a finding says otherwise.
 
-No finding blocks the merge. There are five findings: one Low and four Informational.
+No performance finding blocks the merge. There are six findings:
+- One Medium, which main already has: a wait with no time limit.
+- One Low, which main already has: the 1 GB limit per file.
+- Four Informational: three from the branch, one on main.
 
 ### Data Flow and Hot Paths
 
-`memory_review` runs twice per launcher run: once before the session and once after it. It is a **cold path**, but a person waits on it, and after a session it comes before `git_exit_scan`. An unchanged memory returns at `diff --cached --quiet`, before any of the new work.
+`memory_review` runs twice per launcher run: before the session and after it, ahead of `git_exit_scan`. This is a **cold path**, but a person waits on it and the exit scan waits behind it.
 
-For a changed memory, git now produces three diffs: `--stat`, the counted full diff and the shown full diff. The old code produced two, and cut the second one short with SIGPIPE.
+N is the number and size of files the session wrote. Nothing limits it. Ordinary memory is a few Markdown files of some kilobytes.
 
-N is the size of the memory change. The session in the container writes it, and nothing enforces a bound. Ordinary memory is kilobytes of Markdown.
+For a changed memory, the branch adds:
+- one more full `git diff`
+- draining of the shown diff
+- in a discard, a `chmod -R` and a move per top-level entry, where main made one rename
 
-**Measurements.** I ran `memory_review p1 exit` with no terminal, on git 2.39.5 and 16 cores, with other work on the machine (load average 3 to 5). Each figure is a single run. "Old" is main's launcher with errexit turned off after sourcing, so its time covers the whole function. In real use the old launcher ended at the 141. "Peak RSS" is the largest single process.
+**Measurements.** Each cell is the median of 3 runs, on 16 cores under heavy outside load (load average about 22 to 32), so read the ratios and not the absolute times. "Old" is main's launcher with errexit turned off after sourcing, so that it runs to the end. In real use it would have died with 141 on the large cases.
 
-| Change | Old wall | New wall | Peak RSS, old / new | New result |
-|---|---|---|---|---|
-| 1 MB new text | 0.07 s | 0.06 s | 13 / 13 MB | notice, rc 0 |
-| 10 MB new text | 0.20 s | 0.43 s | 80 / 80 MB | notice, rc 0 |
-| 100 MB new text | 1.92 s | 4.04 s | 714 / 713 MB | notice, rc 0 |
-| 500 MB new text | 10.38 s | 19.32 s | 3383 / 3383 MB | notice, rc 0 |
-| 50 MB random bytes | 1.26 s | 1.94 s | 100 / 100 MB | notice, rc 0 |
-| 5,000 new one-line files | 0.69 s | 0.92 s | 10 / 10 MB | notice, rc 0 |
-| 2 MB file, lines shuffled against HEAD | 1.61 s | 2.68 s | 72 / 71 MB | notice, rc 0 |
-| 10 MB file, lines shuffled against HEAD | 22.04 s | 28.80 s | 334 / 334 MB | notice, rc 0 |
-| 1.1 GB single text file | 9.29 s | 9.18 s | 1186 / 1186 MB | `fatal: unable to generate diff for M.md`, rc 1 |
+| Case | Old | New | Ratio |
+|---|---|---|---|
+| Review and discard, 1 MB text file | 0.12 s | 0.20 s | 1.7 |
+| Review and discard, 100 MB text file | 5.13 s | 8.37 s | 1.6 |
+| Review and discard, 5,000 small new files | 1.67 s | 2.67 s | 1.6 |
+| Review and discard, 20,000 small new files | 5.12 s | 8.06 s | 1.6 |
+| Discard only, 20,000 files at top level | 0.02 s | 1.11 s | about 55 |
+| Discard only, 20,000 files in one subfolder | 0.02 s | 0.16 s | about 8 |
+| Discard only, 20,000 kept files plus one new | 1.70 s | 2.29 s | 1.3 |
+
+Every run ended with rc 0. The new launcher printed the "not shown" notice in every review case.
 
 ### Findings
 
-#### 1. A single file over about 1 GB can never be reviewed, so every launch refuses until the owner moves the store
+#### 1. A FIFO named `.gitattributes` makes the review wait forever
 
-**Severity:** Low
-**Location:** `devcontainer-config/cc-isolated.sh:906` (first step to fail), `:1166` (the refusal)
-**Move:** Asymptotic behavior (cliff)
-**Classification:** Macro (hard size cliff) / Cold path (once before and once after a session)
-**Confidence:** High for the failure and rc 1. Medium for the exact threshold: 500 MB passed, 1.1 GB failed, nothing between was tried.
-**Baseline:** 9.18 s to reach `rc=1` on a 1.1 GB text file (my probe, table above)
+**Severity:** Medium
+**Location:** `devcontainer-config/cc-isolated.sh:903` (the `mgit "$r" add -f -A -- .` line in `memory_review`)
+**Move:** Asymptotic behavior (cliff); contention point
+**Classification:** Macro (wait with no limit) / Cold path. Raised from Low because it holds up the launch and the exit scan.
+**Confidence:** High for the hang. Medium for the Ctrl-C behaviour, which I only read.
+**Baseline:** 10 s, the probe's `timeout` limit, reached on both old and new (rc 124). The trace stops at `mgit … add -f -A -- .`
+**Origin:** main already has it.
 **Legibility-target:** for-orchestrator-synthesis
 
-Git refuses to diff a file this large, so `mgit "$r" diff --cached HEAD --stat --text -- | cat -v || return 1` returns 1.
-- **After a session:** the launcher prints its message and the exit scan still follows, as intended.
-- **Before a session:** the launch refuses every time, even with `CC_MEMORY_ANSWER=d` or no terminal, because the failure comes before the answer is read.
+`find` has already set `odd` to the FIFO when `git add` opens it as an attributes file and blocks. The result is known, but the function stages the tree before acting on it. This confirms r1's Claim 1.
 
-This is not a regression. Under errexit the old launcher also ended here. The new code at least names the folder to move. "However much Claude's saved memory changed, the launcher finishes its memory review" (the plan's goal) is therefore not literally true at this size.
+- **After a session:** the exit scan does not run until someone presses Ctrl-C. By reading, that makes `add` fail, which discards the tree and lets the scan follow.
+- **Before a session:** there is no INT trap yet, so Ctrl-C ends the launcher and the next launch hangs again.
 
-**Recommendation:** No code change needed in this branch. Qualify the plan's goal, for example "up to git's own diff limit of about 1 GB per file; past it the launch refuses and names the folder". If the owner wants discard to work there too, file it as a follow-up.
+It takes an odd file name, so an honest session is unlikely to make one. It is still an input for which "the exit scan always follows" is false.
 
-#### 2. The second full diff and the draining make very large reviews about 1.3 to 2.2 times slower
+**Recommendation:** Act on `odd` before any git command that reads the tree. This changes what an odd tree prints, because today the diff is shown first. The orchestrator can fix it here or file it. If filed, add it to the research doc's table and its "For the dev cycle" list.
+
+#### 2. A single file over about 1 GB cannot be reviewed
+
+**Severity:** Low
+**Location:** `devcontainer-config/cc-isolated.sh:906` (the `--stat` line, the first to fail)
+**Move:** Asymptotic behavior (cliff)
+**Classification:** Macro (hard size limit) / Cold path
+**Confidence:** Medium. I did not re-measure it because of the 1 GB file budget. r2 reports that it reproduces.
+**Baseline:** 9.18 s to rc 1 on a 1.1 GB file (first pass's probe, `docs/reviews/performance-review-2026-12-29-memory-review-large-diff.md`)
+**Origin:** main already has it. The branch improves it by printing a message.
+**Legibility-target:** for-orchestrator-synthesis
+
+The failure comes before the answer is read, so even a discard answer or no terminal refuses every launch until the owner moves the store. The research doc already lists this under "For the dev cycle", so the acknowledgement still holds.
+
+**Recommendation:** None for this branch.
+
+#### 3. The second full diff and the drain make a changed review about 1.6 times slower
 
 **Severity:** Informational
 **Location:** `devcontainer-config/cc-isolated.sh:907-908`
 **Move:** Hidden multiplications
 **Classification:** Micro (constant factor) / Cold path
 **Confidence:** High
-**Baseline:** 4.04 s for a 100 MB change, against 1.92 s with the old function run to its end (my probe)
+**Baseline:** 8.37 s for a 100 MB change (my probe, median of 3); main's function took 5.13 s
+**Origin:** the branch introduces it.
 **Legibility-target:** for-author
 
-Total work stays proportional to the old work. The added cost was not measurable at 1 MB and was 0.2 s at 10 MB. It reaches seconds only at sizes a memory folder should not have. The drain is needed for correctness, and the separate count avoids relying on how `head` buffers.
+The ratio stayed between 1.6 and 1.7 from 1 MB to 100 MB and from 5,000 to 20,000 files, so the cost is a constant factor and not a new complexity class. At 1 MB it is about 0.08 s, on a loaded machine.
 
-**Recommendation:** Keep it. A single-pass count would save seconds only in the rare case and would cost readability and the line budget.
+**Recommendation:** Keep it. The drain is needed for correctness, and a single-pass count would only help at sizes a memory folder should not reach.
 
-#### 3. A large rewrite of a kept file is slow with no progress line
+#### 4. The in-place discard now costs time per file, and is no longer one atomic step
 
 **Severity:** Informational
-**Location:** `devcontainer-config/cc-isolated.sh:906-908`
+**Location:** `devcontainer-config/cc-isolated.sh:888-890`
 **Move:** Asymptotic behavior
-**Classification:** Macro (superlinear line matching in git's diff) / Cold path
-**Confidence:** High for the timing. Medium for the cause, which I inferred from the shape and did not profile.
-**Baseline:** 28.80 s for a 10 MB file with its lines shuffled, against 22.04 s on the old function (my probe)
-**Legibility-target:** for-orchestrator-synthesis
+**Classification:** Macro (one rename became work per entry) / Cold path
+**Confidence:** High for the timing. Medium for the interruption effect, which I read and did not test.
+**Baseline:** 1.11 s to discard 20,000 top-level files (my probe, median of 3); main took 0.02 s
+**Origin:** the branch introduces it, on purpose, so that the mounted folder survives.
+**Legibility-target:** for-author
 
-Going from 2 MB to 10 MB (5 times) took the new review from 2.68 s to 28.80 s (about 11 times). Most of this was there before; the branch adds about 7 s at 10 MB. An owner might press Ctrl-C while the screen is still. After a session, the pre-mortem and `main`'s INT trap cover that case. Before a session, no trap is set yet, so Ctrl-C ends the launch.
+`chmod -R` visits every file. `find … -exec mv -t … {} +` renames each top-level entry, in batches and not with one process per file. The files are renamed inside the store, not copied, so the discard itself needs no extra space for their contents.
 
-**Recommendation:** Nothing for this branch. A size check before the diff would be the real fix if this is ever seen in use.
+For ordinary memory the cost is too small to notice. The longer window does mean that an interrupt or a failure can leave the tree half moved, where main's `mv` was all or nothing. Fact-check r1 Claim 9, r2 Claim 10 and r3 Claim 6 describe what the next review then shows.
 
-#### 4. Peak memory is about 7 times the size of a new text file
+**Recommendation:** Keep the design. Use the wording those claims suggest, so that the message covers a half-finished move.
 
-**Severity:** Informational
-**Location:** `devcontainer-config/cc-isolated.sh:906-908`
-**Move:** Memory lifecycle
-**Classification:** Macro (memory grows with input) / Cold path
-**Confidence:** High
-**Baseline:** 3383 MB peak RSS for a 500 MB text file, the same on old and new (my probe)
-**Legibility-target:** for-orchestrator-synthesis
-
-The memory belongs to git's diff, not to the new shell code. The two full diffs run one after the other, so the branch did not raise the peak at any size measured. On a small host, a file of several hundred MB could get git killed. By reading, that gives a non-zero pipeline status and takes the handled path; I did not test it.
-
-**Recommendation:** None for this branch.
-
-#### 5. The new tests add about 2 seconds, mostly from one test
+#### 5. Discarded changes stay on disk twice, with no cleanup
 
 **Severity:** Informational
-**Location:** `test/cc-memory.bats:110-236`
+**Location:** `devcontainer-config/cc-isolated.sh:887-890` and `:903`
+**Move:** Memory lifecycle (applied to disk)
+**Classification:** Macro (grows with each discard) / Cold path
+**Confidence:** High that both copies remain after a discard. Medium for growth over time.
+**Baseline:** 80 MB left in the store's git folder after discarding 20,000 tiny files (my probe, the same on old and new)
+**Origin:** main already has it. A long change used to stop the launcher after staging. It now reaches the discard, so such changes will add to `discarded/` more often.
+**Legibility-target:** for-orchestrator-synthesis
+
+Each discard keeps the tree under `discarded/`, by design. The objects written by `git add` also stay in the git folder. I found no code in the functions reviewed that removes either. A 100 MB text file left 13 MB of objects, because git compresses them. Many tiny files cost more, because each takes a disk block.
+
+**Recommendation:** Nothing for this branch. If the store is ever seen to grow, file a size line or an age limit for `discarded/`.
+
+#### 6. The new tests roughly triple this file's running time
+
+**Severity:** Informational
+**Location:** `test/cc-memory.bats` (the two new discard tests, and everything from "A long change, and a review that fails" on)
 **Move:** Hidden multiplications
 **Classification:** Micro / Cold path (test suite)
-**Confidence:** Medium (one run)
-**Baseline:** 3325 ms for the six new tests, against 1247 ms for the 13 existing ones (`bats --timing`, one run, all 19 passed)
+**Confidence:** Medium, because the machine was heavily loaded
+**Baseline:** 10.9 s for the 8 new tests (`bats --timing`, median of 3 runs); the 13 older ones took 5.1 s in total
+**Origin:** the branch introduces it.
 **Legibility-target:** for-author
 
-The slowest is "main: the exit scan follows the review of a long change", at 1495 ms for three launches. "a long change: keep, discard…" takes 720 ms for six reviews. Both fit the file's `@category fast` tag. The missing test from fact-check claims 7 and 13b (a failure of the shown diff alone) should cost little: the existing failing-step test runs six launches in 632 ms, about 105 ms each.
+All 21 tests passed in all 3 runs. The totals for the new tests were 10.9 s, 12.0 s and 7.9 s. The first pass measured about 3.3 s for its six new tests on a quieter machine.
 
-**Recommendation:** Keep the tests as they are. Add the missing row without concern for time.
+Three tests take most of the time:
+- "when any step of the review fails": 1.8 to 4.0 s for eight launches
+- "a long change: keep, discard and no terminal": 1.9 to 3.8 s
+- "whatever the answer": 1.8 to 2.2 s for three launches
+
+Each review or launch has its own `timeout 60`, far above these times, so load is unlikely to make them flaky.
+
+**Recommendation:** Keep them. They still suit the file's `@category fast` tag. Splitting the joined conditions, as r1's Claims 10 and 12 ask, adds no measurable time.
 
 ### Endorsements
 
-- The counted diff goes straight to `wc -c` and the shown diff through `head` and `cat >/dev/null`, so the shell variable holds a number and not the diff text. `[read: devcontainer-config/cc-isolated.sh:907-908]`
-- Submitted as a claim: an unchanged memory pays for none of the new diffs, because the function returns at `diff --cached --quiet` first. `[unverified — submitted as claim]`
-- Submitted as a claim: the branch does not raise peak memory over main at any size from 1 MB to 1.1 GB. My probe shows this for single processes, not for the sum of a pipeline. `[unverified — submitted as claim]`
+- The counted diff goes to `wc -c` and the shown one through `head` and `cat >/dev/null`, so the shell holds a number and not the diff text. `[read: devcontainer-config/cc-isolated.sh:907-908]`
+- The discard passes entries to `mv` in batches (`-exec … {} +`), not one process per file. `[read: devcontainer-config/cc-isolated.sh:889]`
+- Submitted as a claim: an unchanged memory returns at `diff --cached --quiet`, before the `--stat` and both full diffs. `[unverified — submitted as claim]`
+- Submitted as a claim: the two full diffs run one after the other, so the branch does not raise peak memory over main. I did not measure memory in this pass. `[unverified — submitted as claim]`
 
 ### Summary Table
 
-| # | Finding | Severity | Location | Confidence |
-|---|---------|----------|----------|------------|
-| 1 | A file over about 1 GB cannot be reviewed; launches refuse until the store is moved | Low | `cc-isolated.sh:906`, `:1166` | High |
-| 2 | Second full diff and draining: about 1.3 to 2.2 times slower from 10 MB up | Informational | `cc-isolated.sh:907-908` | High |
-| 3 | Large rewrites slow and silent (mostly pre-existing) | Informational | `cc-isolated.sh:906-908` | High / Medium |
-| 4 | Peak memory about 7 times a new text file (pre-existing) | Informational | `cc-isolated.sh:906-908` | High |
-| 5 | New tests add about 2 s | Informational | `test/cc-memory.bats:110-236` | Medium |
+| # | Finding | Severity | Location | Confidence | Origin |
+|---|---------|----------|----------|------------|--------|
+| 1 | FIFO named `.gitattributes` hangs the review | Medium | `cc-isolated.sh:903` | High | main |
+| 2 | One file over about 1 GB cannot be reviewed | Low | `cc-isolated.sh:906` | Medium | main |
+| 3 | Second diff and drain: about 1.6 times slower | Informational | `cc-isolated.sh:907-908` | High | branch |
+| 4 | Discard costs time per file and is not atomic | Informational | `cc-isolated.sh:888-890` | High / Medium | branch |
+| 5 | Discarded changes stay on disk twice | Informational | `cc-isolated.sh:887-890`, `:903` | High / Medium | main |
+| 6 | New tests add about 8 to 12 s under load | Informational | `test/cc-memory.bats` | Medium | branch |
 
 ### Overall Assessment
 
-The performance posture is sound for this path. The branch adds a constant factor to a cold step, did not raise peak memory in the probes, and has no visible cost at realistic memory sizes. The very large cases that are slow or fail come from git's own diff and were there before. The one thing worth acting on is wording: the plan's "however much" should mention the roughly 1 GB per-file limit. No further profiling is needed before merge.
+The branch is sound for a cold path. It adds a constant factor to the review and a cost per file to the discard, and neither is noticeable at ordinary memory sizes. In the probes, 100 MB in one file and 20,000 files both finished with rc 0. The item that matters most is finding 1: it is on main and unlikely by accident, but it is an unlimited wait in front of the exit scan this branch sets out to guarantee. No more profiling is needed before merge.
 
 ## Goal-Alignment Note
 
-**Success criterion:** "a critique structured per the performance-reviewer skill, with "Commit: <HEAD short sha>" on top."
+**Success criterion:** "a critique structured per the performance-reviewer skill, with "Commit: <HEAD short sha>" as the first line."
 
-**Answered:** the cost of the second full diff, draining, memory use and time on changes from 1 MB to 1.1 GB, and the running time of the new tests.
+**Answered:**
+- the two full diffs and the pipes
+- the in-place discard
+- large files up to 100 MB and up to 20,000 files
+- resource lifecycle, on disk
+- the time the new tests add
 
-**Out of scope:** disk growth from discarded trees and leftover git objects, and the `--stat` output, which the 200,000-byte limit does not cover (about 80 KB for 5,000 files). Both predate the branch. I did not test macOS, slow disks or a live container.
+**Out of scope:** I did not measure peak memory, files over 100 MB, macOS, slow disks or a live container. Whether a running container sees the emptied folder still needs the owed host check.
 
-**Escalate:** nothing blocks the merge. For the orchestrator: decide whether finding 1 is a wording fix now or also a follow-up so that discard works past git's limit.
+**Escalate:** Finding 1. The orchestrator should decide whether to fix it here or file it. Nothing else needs a decision.
 
-Probe cleanup: all probes have ended and their temporary stores are removed. The probe script and raw results are in `/tmp/claude-1000/s/895734355848/scratchpad/2026-12-29-memory-review-large-diff/perf-p1/` (`probe.sh`, `big.txt`). I changed nothing in the worktree.
+**Cleanup:** no probe process is left running, and the generated stores are removed. The worktree is unchanged. Scripts and raw results are in `/tmp/claude-1000/s/895734355848/scratchpad/2026-12-29-memory-review-large-diff/perf-p2/`: `probe.sh`, `run.sh`, `run2.sh`, `fifo.sh`, `res.txt`, `res2.txt`, `fifo.old.txt` and `fifo.new.txt`.
