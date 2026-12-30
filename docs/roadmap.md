@@ -85,7 +85,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   the owner's never line. Motive: a raw log saved by a review turns such a branch into a full review, a
   late fix restarts the count of fact-check runs, and one rule sits where its reader has already left
   (findings F3, F6 and one row of F9 in the same report). The owner gave the go in session on
-  2026-12-29 (Q-560 [1]).
+  2026-12-29 (Q-560 [1]). The build is ready; whether to merge it is Q-561.
 
 ## Next
 

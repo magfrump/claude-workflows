@@ -26,100 +26,80 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
-| [Q-558](#q-558--approve-2026-12-29-questions-script-two-fixes) | you: judgment | Q-558: [1] | 2026-12-29 |
-| [Q-559](#q-559--approve-2026-12-29-spend-figures-one-meaning) | you: judgment | Q-559: [1] | 2026-12-29 |
-| [Q-560](#q-560--approve-2026-12-29-text-only-review-edge-cases) | you: judgment | Q-560: [1] | 2026-12-29 |
+| [Q-561](#q-561--merge-2026-12-29-text-only-review-edge-cases-90b75a209c7e) | you: judgment | Merge the build that closes three gaps in the smaller review for text-only changes? | 2026-12-29 |
 <!-- index:end -->
 
 ## Open
 
-### Q-558 · approve-2026-12-29-questions-script-two-fixes
-**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** ANSWERED
-Q-558: [1]
+### Q-561 · merge-2026-12-29-text-only-review-edge-cases-90b75a209c7e
+**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** OPEN
 
-Start a build that fixes two faults in the script that numbers and counts these questions?
+Merge the build that closes three gaps in the smaller review for text-only changes?
 
-**If you say no:** nothing starts, and both faults below stay. A [2] or a [3] frees one of the four build slots for other work. With no answer this keeps its slot.
+**If you say no:** nothing merges, and some text-only changes still get the full review.
 
-`scripts/questions.sh` keeps the file you are reading: it hands out question numbers, checks the entries and counts them for the weekly digest.
+**Open points:** a limit in the result ([3]): a saved image or script still sends a text-only change to the full review, as today, which costs tokens but skips nothing; a gap in the tests ([3]): none of them holds the sentence that tells the lead reviewer to pass the new rule on to each helper, so a later edit could drop it unnoticed. You are asked because the cycle record says that the build changes a workflow file.
 
-- **It can run text as a command.** If a question's heading is malformed in a certain way, asking for the next number runs a command written inside that heading. The cycle did this on today's code in a scratch folder. No heading in the questions files looks like that today, and the script's own check would call it malformed, but nothing makes that check run first.
-- **It hides how long builds wait for your go.** The weekly count puts questions like this one in the same row as real design choices. All five "real choices" opened today before this one were such questions. When you chose to approve each build (decision-log row 99, `docs/decisions/log.md`), the reason to go back on it was briefs waiting too long, and that wait can't be read now.
-- **What it changes for you:** the weekly digest gets a row of its own for these questions, with their waiting time.
-- **How it lands:** you approve the merge, because it changes a script that the merge gate trusts. It takes effect at your next image install.
+You approved this build in Q-560. What it changes, in two instruction files that grow by 5 lines together:
 
-**Size:** large by the cycle's own rule, because the script is part of the merge gate, though the change itself is a few lines and tests. No finished build of this size is counted yet. Today's three finished builds, two small and one medium, used 3.36M, 4.79M and 7.36M weighted tokens (a figure for comparing builds, not your plan's usage).
+- **Saved logs no longer undo the smaller review.** On a text-only change, a reviewer saves raw output as a `.md` file, so the change still counts as text only. This is the part that saves tokens.
+- **The record counts its fact-check runs right.** When a late fix makes one more review pass due, the count goes on and does not start again.
+- **A rule moved to where it is read.** The one that keeps two reviewers, for security and for consistent interfaces, on a nearly text-only change now stands in the step that picks reviewers.
 
-- **Read:** the brief, `docs/working/briefs/2026-12-29-questions-script-two-fixes.md`.
+The test for what counts as text only is unchanged, so no other kind of change gets the smaller review because of this. It takes effect at your next image install.
 
-| Option | What it means | Cost to you | If it's wrong |
-|---|---|---|---|
-| **[1] go** | The build starts in the next cycle, or at once if you answer in session, and comes back to you as a merge question when it is done | The tokens of one build, and one merge question to read | Tokens go on work you then do not merge; a merge can be reverted in one step |
-| **[2] drop** | It stays as it is | None | A bad heading could one day run a command in the sandbox, and the wait for your go stays unmeasured |
-| **[3] hold** | Worth doing, but not now. Other work is offered instead, and a later [1] in session starts this one | None now | As [2], until you say go |
+**How it was reviewed:** the rubric `docs/reviews/code-review-rubric-2026-12-29-text-only-review-edge-cases.md` has 0 red and 2 amber rows, none open; fact-check runs per pass in it: 1 (the loop's own count, not checked), a text-only review.
 
-- **Blocks:** the roadmap's In flight item "two faults in the questions script".
-- **Interim:** nothing is started. The cycle runs the script's check on the file before each landing, so a malformed heading is caught there, though later than it should be.
-- **If the answer differs:** nothing has to be redone.
+**Paths that a build may not merge by itself:** `skills/code-review/SKILL.md` and `workflows/review-fix-loop.md` are instructions that later sessions follow.
 
-### Q-559 · approve-2026-12-29-spend-figures-one-meaning
-**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** ANSWERED
-Q-559: [1]
-
-Start a build that makes the token figures in these questions cover whole builds?
-
-**If you say no:** nothing starts, and the figures can be too low without saying so. A [2] or a [3] frees one of the four build slots for other work. With no answer this keeps its slot.
-
-Each of these questions has a **Size:** line that shows what earlier builds used, and each cycle ends with a "Spent today" total. Both can be low without a mark:
-
-- **Runs are not added up.** A build that is sent back runs again, up to four times. Each run gets its own figure, and the size line reads one run as if it were the whole build.
-- **Some builds are left out.** A build that ends after its session has closed is not in the day's total, and nothing says so. With four builds at once this is likelier than it was with one.
-- **Some can't be counted.** When a build's log is spread over two sessions, the counting script prints `?`. That happened to 3 finished builds here.
-- **So far:** today's figures are right, because each of those builds ran once and ended in its own session.
-- **What it changes for you:** you approve builds on figures that mean one thing, and a build that could not be counted is named.
-- **How it lands:** you approve the merge, because it changes the instructions of the dev cycle, which are part of the merge gate. It takes effect at your next image install.
-
-**Size:** large: it changes the dev cycle's instructions, which count as part of the merge gate, one script, and the tests of both. No finished build of this size is counted yet. Today's three finished builds, two small and one medium, used 3.36M, 4.79M and 7.36M weighted tokens (a figure for comparing builds, not your plan's usage).
-
-- **Read:** the brief, `docs/working/briefs/2026-12-29-spend-figures-one-meaning.md`.
+- **Read:** the change, `git diff main...fix/text-only-review-edge-cases -- skills workflows` (three short passages) · the build's notes, `git show fix/text-only-review-edge-cases:docs/working/research-2026-12-29-text-only-review-edge-cases.md`
 
 | Option | What it means | Cost to you | If it's wrong |
 |---|---|---|---|
-| **[1] go** | The build starts in the next cycle, or at once if you answer in session, and comes back to you as a merge question when it is done | The tokens of one build, and one merge question to read | Tokens go on work you then do not merge; a merge can be reverted in one step |
-| **[2] drop** | It stays as it is | None | Your go may rest on a figure that is too low, more often now that four builds can run at once |
-| **[3] hold** | Worth doing, but not now. Other work is offered instead, and a later [1] in session starts this one | None now | As [2], until you say go |
-
-- **Blocks:** the roadmap's In flight item "the spend figures mean one thing".
-- **Interim:** nothing is started. The cycle adds up the runs by hand if a build is sent back, and says so.
-- **If the answer differs:** nothing has to be redone.
-
-### Q-560 · approve-2026-12-29-text-only-review-edge-cases
-**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** ANSWERED
-Q-560: [1]
-
-Start a build that closes three gaps in the smaller review for text-only changes?
-
-**If you say no:** nothing starts, and some text-only changes still get the full review. A [2] or a [3] frees one of the four build slots for other work. With no answer this keeps its slot.
-
-You asked for a smaller review of changes that touch only text, to save tokens, and approved it on 2026-12-29. A later check found three places where it falls short:
-
-- **A saved log undoes it.** Reviewers are told to save their raw output. If a branch commits that as a `.log` or `.txt` file, it no longer counts as text only and gets the full review. This is the one that costs tokens.
-- **A record can show too few checks.** When a late fix makes one more review pass due, the record starts its count of fact-check runs again, so it shows one where two were made.
-- **One rule is where its reader no longer looks.** It says which reviewers a nearly text-only change keeps, and it is missing from the step that picks them.
-- **What it changes for you:** nothing you see day to day. All three err on the safe side today, so nothing has gone through unreviewed because of them.
-- **How it lands:** you approve the merge, because it changes a file under `workflows/`, which you keep for your own approval, and a skill file. It takes effect at your next image install.
-
-**Size:** small: a sentence or two for each gap and the tests that quote them, and probably the smaller review itself. The two finished builds of this size, both today's, used 3.36M and 4.79M weighted tokens (a figure for comparing builds, not your plan's usage).
-
-- **Read:** the brief, `docs/working/briefs/2026-12-29-text-only-review-edge-cases.md`.
-
-| Option | What it means | Cost to you | If it's wrong |
-|---|---|---|---|
-| **[1] go** | The build starts in the next cycle, or at once if you answer in session, and comes back to you as a merge question when it is done | The tokens of one build, and one merge question to read | Tokens go on work you then do not merge; a merge can be reverted in one step |
-| **[2] drop** | It stays as it is | None | Now and then a text-only change costs a full review |
-| **[3] hold** | Worth doing, but not now. Other work is offered instead, and a later [1] in session starts this one | None now | As [2], until you say go |
+| **[1] merge** | The cycle merges it in its next iteration | None beyond this answer | A review instruction misleads until it is reverted, in one step |
+| **[2] drop** | The branch is not merged and the brief closes | None | Now and then a text-only change costs a full review, and the build's 1.82M weighted tokens are lost |
+| **[3] changes needed** | The build runs again. A bare [3] asks for a test on the sentence named above, and for a rule on saved images and scripts; or say what you want instead | The tokens of another run, and a second merge question | Tokens go on two small points |
 
 - **Blocks:** the roadmap's In flight item "three edge cases of the smaller review".
-- **Interim:** nothing is started. A build that saves review output is told nothing new, so it may pay for the full review.
+- **Interim:** nothing is merged; reviews go on as today.
 - **If the answer differs:** nothing has to be redone.
+
+The exact commit you would approve: 90b75a209c7e5a4d32c68cc57130f0f74f31821d
+
+What the merge gate printed (each `path` line is a file the branch adds, `A`, or changes, `M`):
+
+> ok docs/working/briefs/2026-12-29-text-only-review-edge-cases.md 90b75a209c7e5a4d32c68cc57130f0f74f31821d ff41bafe60c0ee48c86fcc956af2b117c3470798
+> path docs/working/briefs/2026-12-29-text-only-review-edge-cases.md A docs/reviews/api-consistency-review-2026-12-29-text-only-review-edge-cases.md
+> path docs/working/briefs/2026-12-29-text-only-review-edge-cases.md A docs/reviews/code-fact-check-report-2026-12-29-text-only-review-edge-cases.md
+> path docs/working/briefs/2026-12-29-text-only-review-edge-cases.md A docs/reviews/code-review-rubric-2026-12-29-text-only-review-edge-cases.md
+> path docs/working/briefs/2026-12-29-text-only-review-edge-cases.md M docs/reviews/override-log.md
+> path docs/working/briefs/2026-12-29-text-only-review-edge-cases.md A docs/reviews/security-review-2026-12-29-text-only-review-edge-cases.md
+> path docs/working/briefs/2026-12-29-text-only-review-edge-cases.md M docs/working/briefs/2026-12-29-text-only-review-edge-cases.md
+> path docs/working/briefs/2026-12-29-text-only-review-edge-cases.md A docs/working/research-2026-12-29-text-only-review-edge-cases.md
+> path docs/working/briefs/2026-12-29-text-only-review-edge-cases.md M skills/code-review/SKILL.md
+> path docs/working/briefs/2026-12-29-text-only-review-edge-cases.md M test/skills/code-review-factcheck-replication.bats
+> path docs/working/briefs/2026-12-29-text-only-review-edge-cases.md M workflows/review-fix-loop.md
+> rubric docs/working/briefs/2026-12-29-text-only-review-edge-cases.md: clean docs/reviews/code-review-rubric-2026-12-29-text-only-review-edge-cases.md: 0 red and 2 amber rows, none open
+> rubric docs/working/briefs/2026-12-29-text-only-review-edge-cases.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-29-text-only-review-edge-cases.md: 1 (the loop's own count, not checked)
+
+What the build said when it finished, in its own words. "Red" and "amber" are findings that must be fixed or answered before a merge; "pr-prep" is the workflow a build follows before it hands over; "confined" means run with the network cut off:
+
+> The three edge cases of the smaller review for text-only changes are closed. There is no question for the owner.
+>
+> - Saved output: on a text-only branch, raw output that a reviewer saves goes in a .md file, so it no longer turns the branch into a full review. The rule is in skills/code-review/SKILL.md, not in the workflow as the report proposed, because the agent that briefs the reviewers reads it there.
+> - Late fix: when a fix to an optional item makes another pass due after a clean one, the "Loop closed at" line is removed first, so the count of fact-check runs goes on. A branch sent back by the cycle still starts a new count. This is in workflows/review-fix-loop.md.
+> - Two critics: the rule that keeps the security and API-consistency critics on a change that only the second text-only condition sends to the full review moved to Stage 1.5, the step that picks critics.
+>
+> The two files grow by 5 lines together. The command that tests for a text-only branch is unchanged.
+>
+> Not covered: a saved image or script still makes the review a full one, as before.
+>
+> Review: one pass, itself a text-only review (one fact-check run, two critics). No red. Two ambers, both about this branch's own records (a line count in a commit message, a gap in a list in the research doc), both fixed. No pass read those two fixes; the drift check on them found nothing.
+> Three optional findings are declined, with a row each in docs/reviews/override-log.md. One is worth knowing: no test holds the words "Say so in each agent's brief", and adding one would have made a whole second pass due.
+> The skill self-evaluation that pr-prep lists for changed skills was not run, since the change is three sentences.
+>
+> Tests: scripts/health-check.sh passes. Tests could not run confined here (scripts/confine-tests.sh --probe exits 3), so this relies on the normal run and the hermeticity lint, which passes.
+>
+> Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaHz1eGvE5rabdvjbce
 
