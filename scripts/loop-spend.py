@@ -13,7 +13,9 @@ agent-ID.meta.json, whose parentAgentId names the agent that started a nested on
 A context compaction's own request is logged apart, in model-calls/calls.jsonl.record.
 A headless `claude -p` that an agent runs is a session of its own and is not counted.
 An agent that several sessions logged (a copy, or one that went on in another) gets one
-total from all their folders, each request and compaction counted once.
+total from all their folders, each request and compaction counted once. A folder is found
+by an agent's file name or readable .meta.json; one that neither ties to the agent, or that
+cannot be listed, passes unseen.
 
 Exit 0, two lines:
   spent 7.70M weighted (24.00M raw), 17 agents
@@ -28,7 +30,8 @@ but with one-hour cache writes at 2. It compares loops on one model; it is no bi
 Exit 1, one line `? REASON`: the logs are missing or not in the shape above. The
 format is Claude Code's own and may change, so an unknown file, top-level usage count,
 row type that carries usage, or parent agent ends here and not in a low number; so do
-folders that disagree on who started an agent or do not show which log of it is newest.
+folders that disagree on who started an agent, or on whether it finished when no times
+show which log is newest.
 A new count inside a known field or row type may pass unseen (one in `cache_creation`, or
 a new kind of `iterations` step, does not). Exit 2: bad arguments.
 """
@@ -237,8 +240,8 @@ def find_tree(agent, projects):
         if ident[2] == ".meta.json":
             try:
                 parent = json.loads(path.read_text(encoding="utf-8")).get("parentAgentId")
-            except (OSError, ValueError, AttributeError):
-                pass  # another session may be writing it; read_metas() refuses one of ours
+            except (OSError, ValueError, AttributeError, RecursionError):
+                pass  # another session may be writing it; read_metas() refuses it in our folders
         for name in {ident[1], parent if isinstance(parent, str) else ident[1]}:
             logged.setdefault(name, set()).add(path.parent)
     if agent not in logged:
@@ -259,12 +262,13 @@ def find_tree(agent, projects):
 
 def read_agent(ident, copies, messages):
     """Add one agent's requests from all its COPIES; return (finished, {compaction marks})."""
-    requests, marks, ends = 0, set(), {}
+    marks, ends = set(), {}
     for folder, finished in copies.items():
         log, ends[folder] = folder / f"agent-{ident}.jsonl", None
         if finished or log.exists():  # one stopped before its first request has no log
             added, marked, ends[folder] = read_log(log, messages)
-            requests += added
+            if finished and not added:
+                raise Unknown(f"no assistant messages in {log.name}")
             marks |= marked
     # When only some are marked finished, the newest log says; a copy ends where its source does.
     if len(set(copies.values())) > 1:
@@ -272,10 +276,7 @@ def read_agent(ident, copies, messages):
             raise Unknown(f"no times to show which log of agent-{ident} is newest")
         newest = max(ends.values())
         copies = {folder: done for folder, done in copies.items() if ends[folder] == newest}
-    finished = any(copies.values())
-    if finished and not requests:
-        raise Unknown(f"no assistant messages in agent-{ident}.jsonl")
-    return finished, marks
+    return any(copies.values()), marks
 
 
 def spend(agent, projects):
@@ -312,7 +313,7 @@ def main(argv):
     if argv in (["-h"], ["--help"]):
         print(__doc__.strip())
         return 0
-    # The ID goes into a glob, so it may hold no wildcard or slash.
+    # The ID is part of a file name, so it may hold no slash.
     if len(argv) != 1 or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", argv[0]):
         print("usage: loop-spend.py AGENT_ID", file=sys.stderr)
         return 2

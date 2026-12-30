@@ -124,6 +124,10 @@ stamp() { printf '{"type":"user","timestamp":"2026-01-01T0%s:00:00.000Z"}\n' "$2
     D="$one"; stamp root 3
     run "$LS" root
     [ "${lines[0]}" = "spent 26.25M+ weighted (30.00M+ raw), 4 agents; at least: 1 not marked finished" ] || fail "$output"
+    # A finished record beside an empty log: its requests are missing, whatever the others hold.
+    meta root '"spawnDepth":1,"finished":true'; mv "$D/agent-root.jsonl" "$D/../kept"; : > "$D/agent-root.jsonl"
+    unknown "no assistant messages in agent-root.jsonl"
+    mv "$D/../kept" "$D/agent-root.jsonl"; meta root '"spawnDepth":1'
     # No times: nothing shows which is newest.
     D="$two"; msg m5 2000000 0 0 0 0 > "$D/agent-root.jsonl"
     unknown "no times to show which log of agent-root is newest"

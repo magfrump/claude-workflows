@@ -890,15 +890,15 @@ ran it. In WT, this prints the runs and the `spent:` lines (none older than 2026
 rg --sort path -o '\S+ dispatched \d+, task \w+(, lock UTC [^ ;]+)?|\S+( run \d+)? spent: .*' docs/working/cycles | awk '$0 >= "docs/working/cycles/cycle-2026-12-29"' | tail -n 80
 ```
 
-A `spent:` line with no run number is run 1's. A run has ended when its task notification was read or, if no subagent of
+A brief's `spent:` lines with no run number are its runs' in order, from run 1. A run has ended when its task notification was read or, if no subagent of
 this session still runs it, when a later run of its brief started, or its brief is closed or has a marker committed after the run's lock time. For each
 ended run with no line, run `/opt/claude-workflows/scripts/loop-spend.py TASKID`; it
 adds up, from Claude Code's own logs, every token logged for the loop and the agents below it (a headless `claude -p` they run is left out). The `7.` line adds `STEM run N spent: W weighted (R raw), AGENTS agents, TOOLS tools, MINUTES min, SIZE`:
 N as dispatched; W, R and AGENTS as the script prints them, a `+` ("at least") kept; TOOLS and MINUTES from the notification
-(`?` when not known); SIZE from its go question, step 8 (`?` when that has no `**Size:**` line); then `, ended DATE` if it ended on a day before this record's. When the script is missing, prints `?` or exits with anything but 0, W and R
+(`?` when not known); SIZE from its newest go question, step 8 (`?` when that has no `**Size:**` line); then `, ended DATE` if it ended on a local day before this record's. When the script is missing, prints `?` twice or exits with anything but 0, W and R
 are not known: write `STEM run N spent: ? (REASON; last context C tokens), TOOLS tools, MINUTES min, SIZE`, C the
-notification's token figure, which is a small part of what was used and is never added to a total. The line ends with `Spent today: N weighted`,
-the sum of W over this record's `spent:` lines, less those with an `ended DATE`; `N+` when one has a `+`, `N+?` when the W of one is `?`. Weighted counts each kind of
+notification's token figure (or `?`), which is a small part of what was used and is never added to a total. The line ends with `Spent today: N weighted`,
+the sum of W over this record's `spent:` lines, less those with an `ended DATE`; `N+` when one it adds has a `+`, `N+?` when the W of one is `?`. Weighted counts each kind of
 token at its list-price ratio (cache reads at a tenth): it compares loops and is not a bill, since how
 the owner's plan meters use is not published. The final message repeats the total, saying so.
 
@@ -1306,8 +1306,8 @@ loop would change and for whom; its `**If you say no:**` line says that nothing 
 [2] or a [3] frees the brief's slot, and no answer keeps it, so with every slot kept that way no other
 work is offered; a line `**Size:** small, medium or large: WHY` says how big the
 loop is likely to be (small: one area and at most two review passes; medium: a few files with tests;
-large: gate code, several areas, or all three passes), then the weighted tokens of the newest builds of that size, up to
-three, whose brief reads `done`, each the sum of its runs' W, a `+` kept (step 7's **Spend** search finds them; leave out a build with a run, from 1 to its last, that reads `?` or has no line), or that none is logged yet, never a
+large: gate code, several areas, or all three passes), then the weighted tokens of the newest builds of that size (their last run's SIZE), up to
+three, whose brief reads `done`, each the sum of its runs' W, a `+` kept (step 7's **Spend** search finds them; leave out a build with a run, from 1 to its last, whose W is `?` or that has no line), or that none is logged yet, never a
 guessed number;
 `**Read:**` names
 the brief's path and `**Blocks:**` its roadmap item; its options are **[1] go** (step 10 starts

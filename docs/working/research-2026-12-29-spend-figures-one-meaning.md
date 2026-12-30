@@ -15,7 +15,7 @@ The brief is the plan: it lists the files, the tests and the criteria, so there 
 
 ## Invariants
 
-- The script marks a figure that may be low with a `+`, and prints `?` for a shape it does not know [observed: its docstring and tests]. Its docstring and the comment on compactions name what can still pass unseen.
+- The script marks a figure that may be low with a `+`, and prints `?` for a shape it does not know [observed: its docstring and tests]. Its docstring and the comment on compactions name what the reviews found can still pass unseen; none of it occurs in the logs here.
 - A cycle record's earlier blocks are never edited [observed: step 9].
 - The go, hold and "no" sentences stay as they are: the held brief `2026-12-29-later-no-stops-build` changes them.
 
@@ -52,10 +52,11 @@ For the three finished builds logged twice, a separate count (a short Python loo
 No choice had three or more viable options that differ on a tradeoff, so divergent design was not run.
 
 - **Which log is newest**: the one with the latest row time. It matters only when the folders disagree on "finished". When a log then has no times at all, the script prints `?`.
-- **Folders found through nested agents**: a nested agent can be logged in a folder that does not hold the build itself. The script follows those too, one that no other folder records included; otherwise a total could be low with no mark. Not seen in real logs.
+- **Folders found through nested agents**: a nested agent can be logged in a folder that does not hold the build itself. The script follows those too, one that no other folder records included, when its `.meta.json` can be read; otherwise a total could be low with no mark. Not seen in real logs.
 - **A folder with only the agent's log, or only an unfinished record of an agent finished elsewhere**, prints `?`: nothing shows what it adds.
 - **Two folders that name different starters for one agent** print `?`.
-- **What keeps old builds out**: the search step 7 gives starts at the record of 2026-12-29, the first with a `spent:` line. Every build that ended that day has its line, so the first iteration has nothing old to log.
+- **An unreadable record in a folder not tied to the build** is skipped, not refused: any session may be writing one at that moment, and a `?` for each would cost real figures. The docstring says that such a folder passes unseen.
+- **What keeps old builds out**: the search step 7 gives starts at the record of 2026-12-29, the first with a `spent:` line. Every build that had ended when this was written has its line, so the first iteration has only newer ones to log.
 
 ### Departures from the report's wording
 
@@ -70,7 +71,11 @@ No choice had three or more viable options that differ on a tradeoff, so diverge
 
 A build of another session that is dropped, or whose lock is taken over, while it still runs is logged at that point. Its figure then reads "at least", as the script marks an agent that is not finished.
 
-A dispatch that was never started uses up a run number, so step 8 leaves that build out. It is rare, and leaving out is the safe side.
+If a dispatch that was never started uses up a run number, step 8 leaves that build out. It is rare, and leaving out is the safe side.
+
+A closed session's run that left no marker, on a brief that stays open and never runs again, gets no line until the brief closes.
+
+The search prints its last 80 lines, about 40 runs: over a week at the pace of the last records, under two days at the busiest one. A longer list would cost every cycle more context, and a build that has scrolled off is left out, never counted low.
 
 If a session ends before it lands its `10.` line, the next run gets the same number (a known risk the dev-cycle skill accepts, under step 10). That lost run then has no trace in the records and cannot be named.
 
