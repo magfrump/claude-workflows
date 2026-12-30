@@ -12,6 +12,8 @@ projects/PROJECT/SESSION/subagents/: agent-ID.jsonl (one JSON object a line) and
 agent-ID.meta.json, whose parentAgentId names the agent that started a nested one.
 A context compaction's own request is logged apart, in model-calls/calls.jsonl.record.
 A headless `claude -p` that an agent runs is a session of its own and is not counted.
+An agent that several sessions logged (a copy, or one that went on in another) gets one
+total from all their folders, each request and compaction counted once.
 
 Exit 0, two lines:
   spent 7.70M weighted (24.00M raw), 17 agents
@@ -24,9 +26,11 @@ input (WEIGHTS), the scale of docs/working/research-2026-11-11-cycle-token-cost.
 but with one-hour cache writes at 2. It compares loops on one model; it is no bill.
 
 Exit 1, one line `? REASON`: the logs are missing or not in the shape above. The
-format is Claude Code's own and may change, so an unknown file, usage count, row
-that carries usage, or parent agent ends here and not in a low number. Exit 2: bad
-arguments.
+format is Claude Code's own and may change, so an unknown file, top-level usage count,
+row type that carries usage, or parent agent ends here and not in a low number; so do
+folders that disagree on who started an agent or do not show which log of it is newest.
+A new count inside a known field may pass unseen (one in `cache_creation`, or a new kind
+of `iterations` step, does not). Exit 2: bad arguments.
 """
 
 import json
@@ -42,8 +46,8 @@ WEIGHTS = {"input": 1, "cache write 5m": 1.25, "cache write 1h": 2,
 KNOWN = {"input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens",
          "output_tokens", "output_tokens_details", "cache_creation", "iterations",
          "server_tool_use", "service_tier", "speed", "inference_geo", "fallback_credit"}
-# Row types that hold no request's usage of their own (a tool result in a `user` row can
-# repeat a nested agent's, whose log is read itself).
+# Row types that hold no request's usage of their own (an `attachment` row can repeat a
+# nested agent's totals from its notification; that agent's log is read itself).
 KNOWN_ROWS = {"user", "system", "attachment", "data-flow-records", "api-request",
               "api-request-shape", "api-request-blob"}
 KNOWN_WRITES = {"ephemeral_5m_input_tokens", "ephemeral_1h_input_tokens"}
@@ -110,16 +114,20 @@ def load(text, what):
 
 
 def read_log(path, messages):
-    """Add the log's requests to MESSAGES, by message ID; return (requests, compactions).
+    """Add the log's requests to MESSAGES, by message ID.
 
-    Compactions are only counted here: read_compactions() adds their usage.
+    Return (requests, {compaction marks}, time of the newest row or None). A mark is its
+    row's ID, the same in a copy; read_compactions() adds the usage.
     """
-    requests = compactions = 0
+    requests, marks, newest = 0, set(), None
     with open(path, encoding="utf-8") as lines:
-        for line in lines:
+        for number, line in enumerate(lines):
             row = load(line, f"a line of {path.name}")
+            uuid, when = row.get("uuid"), row.get("timestamp")
+            if isinstance(when, str):  # always UTC in one format, so text order is time order
+                newest = max(newest or when, when)
             if row.get("type") == "system" and row.get("subtype") == "compact_boundary":
-                compactions += 1
+                marks.add(uuid if isinstance(uuid, str) else (path, number))
             if row.get("type") != "assistant":
                 if row.get("type") not in KNOWN_ROWS and holds(row, has_usage):
                     raise Unknown("an unknown kind of row that carries usage")
@@ -134,11 +142,11 @@ def read_log(path, messages):
             old = messages.get(ident, parts)
             messages[ident] = tuple(map(max, old, parts))
             requests += 1
-    return requests, compactions
+    return requests, marks, newest
 
 
-def read_compactions(path, agents, messages):
-    """Add the compaction requests of AGENTS to MESSAGES.
+def read_compactions(folders, agents, messages):
+    """Add the compaction requests of AGENTS, logged in FOLDERS, to MESSAGES.
 
     Return ({agent: requests added}, {agent: requests with no usage logged}). A request is
     a row with what was sent, whose `runs` name the agent (none for the main session's
@@ -146,91 +154,135 @@ def read_compactions(path, agents, messages):
     through parentUuid.
     """
     counted, unlogged = {}, {}
-    if not path.exists():  # nothing compacted, or an older Claude Code
-        return counted, unlogged
     owner = {}  # row uuid: the agent of the call it belongs to, or None
-    with open(path, encoding="utf-8") as lines:
-        for line in lines:
-            row = load(line, f"a line of {path.name}")
-            uuid, call = row.get("uuid"), row.get("attachment")
-            if not isinstance(uuid, str):
-                raise Unknown(f"a row with no ID in {path.name}")
-            if not isinstance(call, dict):
-                owner[uuid] = owner.get(row.get("parentUuid"))
-                continue
-            if "sent" in call:
-                try:
-                    names = {run.get("agentId") for run in call["sent"]["from"]["runs"]}
-                    names -= {None, "model-calls"}
-                except (KeyError, TypeError, AttributeError):
-                    names = None
-                if names is None or len(names) > 1:
-                    raise Unknown("a compaction that does not say whose it is")
-                agent = owner[uuid] = names.pop() if names else None
-                unlogged[agent] = unlogged.get(agent, 0) + 1
-                continue
-            came, parent = call.get("came"), row.get("parentUuid")
-            if not isinstance(came, dict) or parent not in owner:
-                raise Unknown(f"an unknown kind of row in {path.name}")
-            agent = owner[uuid] = owner[parent]
-            if agent in agents and came.get("usage") is not None:
-                messages[f"compaction {uuid}"] = usage_parts(came["usage"])
-                counted[agent] = counted.get(agent, 0) + 1
-                unlogged[agent] -= 1
+    for folder in folders:
+        calls = folder / "model-calls"
+        if not calls.exists():  # nothing compacted, or an older Claude Code
+            continue
+        if [p.name for p in calls.iterdir()] != ["calls.jsonl.record"]:
+            raise Unknown("an unknown file in model-calls")
+        with open(calls / "calls.jsonl.record", encoding="utf-8") as lines:
+            for line in lines:
+                read_call(load(line, "a line of calls.jsonl.record"),
+                          agents, messages, owner, counted, unlogged)
     return counted, unlogged
 
 
-def spend(agent, projects):
-    """The two output lines for AGENT."""
-    found = sorted(projects.glob(f"*/*/subagents/agent-{agent}.meta.json"))
-    if len(found) != 1:
-        raise Unknown(f"{len(found)} logs for agent {agent}")
-    folder = found[0].parent
+def read_call(row, agents, messages, owner, counted, unlogged):
+    """Take in one row of a compaction record (see read_compactions)."""
+    uuid, parent, call = row.get("uuid"), row.get("parentUuid"), row.get("attachment")
+    if not isinstance(uuid, str):
+        raise Unknown("a row with no ID in calls.jsonl.record")
+    if uuid in owner:  # a copy of a row already read
+        return
+    if not isinstance(call, dict):
+        owner[uuid] = owner.get(parent)
+        return
+    if "sent" in call:
+        try:
+            names = {run.get("agentId") for run in call["sent"]["from"]["runs"]}
+            names -= {None, "model-calls"}
+        except (KeyError, TypeError, AttributeError):
+            names = None
+        if names is None or len(names) > 1:
+            raise Unknown("a compaction that does not say whose it is")
+        agent = owner[uuid] = names.pop() if names else None
+        unlogged[agent] = unlogged.get(agent, 0) + 1
+        return
+    came = call.get("came")
+    if not isinstance(came, dict) or parent not in owner:
+        raise Unknown("an unknown kind of row in calls.jsonl.record")
+    agent = owner[uuid] = owner[parent]
+    if agent in agents and came.get("usage") is not None:
+        messages[f"compaction {uuid}"] = usage_parts(came["usage"])
+        counted[agent] = counted.get(agent, 0) + 1
+        unlogged[agent] -= 1
 
-    metas, children = {}, {}
-    for path in folder.glob("agent-*.meta.json"):
-        ident = path.name[len("agent-"):-len(".meta.json")]
-        meta = metas[ident] = load(path.read_text(encoding="utf-8"), path.name)
-        depth, parent = meta.get("spawnDepth"), meta.get("parentAgentId")
-        if type(depth) is not int or not isinstance(parent, str if depth > 1 else (str, type(None))):
-            raise Unknown(f"{path.name} does not say which agent started it")
+
+def read_metas(folders):
+    """Who is logged in FOLDERS: ({agent: {folder: marked finished}}, {agent: [started]})."""
+    metas, starter, children = {}, {}, {}
+    for folder in folders:
+        for path in folder.glob("agent-*.meta.json"):
+            ident = path.name[len("agent-"):-len(".meta.json")]
+            meta = load(path.read_text(encoding="utf-8"), path.name)
+            depth, parent = meta.get("spawnDepth"), meta.get("parentAgentId")
+            if type(depth) is not int or not isinstance(parent, str if depth > 1 else (str, type(None))):
+                raise Unknown(f"{path.name} does not say which agent started it")
+            if starter.setdefault(ident, parent) != parent:
+                raise Unknown(f"two folders disagree on which agent started agent-{ident}")
+            metas.setdefault(ident, {})[folder] = meta.get("finished") is True
+    for ident, parent in starter.items():
         children.setdefault(parent, []).append(ident)
     # An agent that cannot be placed may be one of ours.
     lost = children.keys() - metas.keys() - {None}
     if lost:
         raise Unknown(f"agent-{children[min(lost)][0]} was started by an agent with no .meta.json")
-    for path in folder.iterdir():
-        ident = re.fullmatch(r"agent-(.+?)(\.meta\.json|\.jsonl)", path.name)
-        if not (ident and ident[1] in metas) and path.name != "model-calls":
-            raise Unknown(f"{path.name[:60]} is not a file of a known agent")
+    for folder in folders:
+        for path in folder.iterdir():
+            ident = re.fullmatch(r"agent-(.+?)(\.meta\.json|\.jsonl)", path.name)
+            if not (ident and ident[1] in metas) and path.name != "model-calls":
+                raise Unknown(f"{path.name[:60]} is not a file of a known agent")
+    return metas, children
 
-    messages, seen, todo, compactions = {}, set(), [agent], {}
-    unfinished = 0
-    while todo:
-        ident = todo.pop()
-        if ident in seen:
-            continue
-        seen.add(ident)
-        todo += children.get(ident, [])
-        finished = metas[ident].get("finished") is True
+
+def find_tree(agent, projects):
+    """AGENT and all below it, as {agent: {folder: marked finished}}, and their folders."""
+    logged = {}
+    for path in projects.glob("*/*/subagents/agent-*.meta.json"):
+        logged.setdefault(path.name[len("agent-"):-len(".meta.json")], set()).add(path.parent)
+    if agent not in logged:
+        raise Unknown(f"0 logs for agent {agent}")
+    folders, tree = [], {agent}
+    # A folder can show more agents of the tree, and those more folders.
+    while more := set().union(*(logged[ident] for ident in tree)) - set(folders):
+        folders = sorted(more.union(folders))
+        metas, children = read_metas(folders)
+        tree, todo = set(), [agent]
+        while todo:
+            ident = todo.pop()
+            if ident not in tree:
+                tree.add(ident)
+                todo += children.get(ident, [])
+    return {ident: metas[ident] for ident in tree}, folders
+
+
+def read_agent(ident, copies, messages):
+    """Add one agent's requests from all its COPIES; return (finished, {compaction marks})."""
+    requests, marks, ends = 0, set(), {}
+    for folder, finished in copies.items():
+        log, ends[folder] = folder / f"agent-{ident}.jsonl", ""
+        if finished or log.exists():  # one stopped before its first request has no log
+            added, marked, ends[folder] = read_log(log, messages)
+            requests += added
+            marks |= marked
+    # When only some are marked finished, the newest log says; a copy ends where its source does.
+    if len(set(copies.values())) > 1:
+        if None in ends.values():
+            raise Unknown(f"no times to show which log of agent-{ident} is newest")
+        newest = max(ends.values())
+        copies = {folder: done for folder, done in copies.items() if ends[folder] == newest}
+    finished = any(copies.values())
+    if finished and not requests:
+        raise Unknown(f"no assistant messages in agent-{ident}.jsonl")
+    return finished, marks
+
+
+def spend(agent, projects):
+    """The two output lines for AGENT."""
+    tree, folders = find_tree(agent, projects)
+    messages, compactions, unfinished = {}, {}, 0
+    for ident, copies in tree.items():
+        finished, compactions[ident] = read_agent(ident, copies, messages)
         unfinished += not finished
-        log = folder / f"agent-{ident}.jsonl"
-        # An agent stopped before its first request has no log.
-        requests, compactions[ident] = (
-            read_log(log, messages) if finished or log.exists() else (0, 0))
-        if finished and not requests:
-            raise Unknown(f"no assistant messages in {log.name}")
-
     if not messages:
         raise Unknown(f"no requests logged for agent {agent}")
-    calls = folder / "model-calls"
-    if calls.exists() and [p.name for p in calls.iterdir()] != ["calls.jsonl.record"]:
-        raise Unknown("an unknown file in model-calls")
-    counted, unlogged = read_compactions(calls / "calls.jsonl.record", seen, messages)
+    counted, unlogged = read_compactions(folders, tree, messages)
     # An agent's log marks each compaction it went through, and a request may lack its mark
-    # (the summary was made and not used), so each side can show one the other misses.
-    uncounted = sum(max(0, unlogged.get(ident, 0), n - counted.get(ident, 0))
-                    for ident, n in compactions.items())
+    # (the summary was made and not used), so each side can show one the other misses; one
+    # of each in the same agent cancels out and is not seen.
+    uncounted = sum(max(0, unlogged.get(ident, 0), len(marks) - counted.get(ident, 0))
+                    for ident, marks in compactions.items())
     totals = dict(zip(WEIGHTS, map(sum, zip(*messages.values()))))
     weighted = sum(n * WEIGHTS[part] for part, n in totals.items())
     missing = []
@@ -241,7 +293,7 @@ def spend(agent, projects):
     least = "+" if missing else ""
     return (f"spent {weighted / 1e6:.2f}M{least} weighted "
             f"({sum(totals.values()) / 1e6:.2f}M{least} raw), "
-            f"{len(seen)} agent{'s' * (len(seen) > 1)}"
+            f"{len(tree)} agent{'s' * (len(tree) > 1)}"
             + (f"; at least: {', '.join(missing)}" if missing else "")
             + "\nparts: " + ", ".join(f"{part} {n:,}" for part, n in totals.items()))
 
