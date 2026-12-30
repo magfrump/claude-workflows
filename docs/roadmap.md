@@ -66,7 +66,8 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   `scripts/questions.sh` is gate code. Motive: `next-id` runs a command hidden in a malformed entry
   heading (run again on main at 9085fabc), and the weekly counter puts the owner's go questions under
   "real choice", so their waiting time, which decision-log row 99 needs, can't be read. If the brief is
-  dropped, both go back to Ideas. Waits for the owner's go, Q-558.
+  dropped, both go back to Ideas. The owner gave the go in session on
+  2026-12-29 (Q-558 [1]).
 
 - **Agent: the spend figures mean one thing, per run or per build** (filed 2026-12-29, step 7; briefed
   iteration 2026-12-30-0041): `docs/working/briefs/2026-12-29-spend-figures-one-meaning.md`, review: the
@@ -75,14 +76,16 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   (findings F4, F7, F8 and one row of F9 in
   `docs/working/research-2026-12-29-post-hoc-review-four-merges.md`). It no longer waits for the brief
   on hold, `2026-12-29-later-no-stops-build`, which changes other parts of the same file and will start
-  from main as it is then. Waits for the owner's go, Q-559.
+  from main as it is then. The owner gave the go in session on
+  2026-12-29 (Q-559 [1]).
 
 - **Agent: three edge cases of the smaller review for text-only changes** (filed 2026-12-29, step 7;
   briefed iteration 2026-12-30-0041):
   `docs/working/briefs/2026-12-29-text-only-review-edge-cases.md`, review: `workflows/` is on
   the owner's never line. Motive: a raw log saved by a review turns such a branch into a full review, a
   late fix restarts the count of fact-check runs, and one rule sits where its reader has already left
-  (findings F3, F6 and one row of F9 in the same report). Waits for the owner's go, Q-560.
+  (findings F3, F6 and one row of F9 in the same report). The owner gave the go in session on
+  2026-12-29 (Q-560 [1]).
 
 ## Next
 

@@ -51,3 +51,5 @@ If what you find shows that this brief rests on something false, or looks wrong,
 - Turning tokens into money, or into a share of the owner's plan.
 - Editing `docs/dev-cycle.md`, `docs/roadmap.md`, the questions files, `docs/working/watching.md`, the cycle records or `docs/working/idea-log.md`.
 - Fetching or searching the web, by you or any agent you start.
+
+Applied: Q-559=go
