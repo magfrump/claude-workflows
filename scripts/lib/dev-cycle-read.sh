@@ -249,11 +249,12 @@ isanswers() { [[ "$1" == docs/human-author/answers-* && "$1" != docs/human-autho
 # day after their own TODAY). In UTC, since a local midnight a clock change
 # skips is no time.
 realday() { [[ "$1" =~ ^$DIGIT{4}-$DIGIT{2}-$DIGIT{2}$ ]] && date -u -d "$1" >/dev/null 2>&1; }
-# watching.md holds the cycle's watches (decision 040), and
+# watching.md holds the cycle's watches (decision 040), priorities.md the
+# owner's priority list (check_level), and
 # roadmap-from-questions.md the agent entries `questions.sh migrate` left for
 # step 6 to fold into the roadmap and delete.
 writable() {
-  [[ "$1" =~ ^docs/roadmap\.md$|^docs/working/(questions|questions-archive|idea-log|watching|roadmap-from-questions)\.md$ ]] || isrecord "$1" || isweekly "$1" || anybrief "$1"
+  [[ "$1" =~ ^docs/roadmap\.md$|^docs/working/(questions|questions-archive|idea-log|watching|priorities|roadmap-from-questions)\.md$ ]] || isrecord "$1" || isweekly "$1" || anybrief "$1"
 }
 # The machine grammar the readers trust (decision log row 81; brief
 # 2026-11-02-relax-grammar-and-loop-prompt): column-0 key lines (Status:,
@@ -428,9 +429,9 @@ entry_why() {
 # A brief's machine lines, read in one pass from the default branch's commit
 # (never the working tree), so a brief has one parser: for each key, the first
 # line outside a fence (FENCE_AWK) that starts "Status:", "Branch:", "Policy:",
-# "Paths:", "Asked:" or "Dispatched:", whole, after one trailing CR is dropped.
-# Sets BRIEF[status], BRIEF[branch], BRIEF[policy], BRIEF[paths], BRIEF[asked]
-# and BRIEF[dispatched] (a key with no such line stays unset), each the line as
+# "Paths:", "Asked:", "Applied:" or "Dispatched:", whole, after one trailing CR is dropped.
+# Sets BRIEF[status], BRIEF[branch], BRIEF[policy], BRIEF[paths], BRIEF[asked],
+# BRIEF[applied] and BRIEF[dispatched] (a key with no such line stays unset), each the line as
 # stored but for that CR (FENCE_AWK refuses a NUL byte, which $(...) would
 # drop), and empties BRIEF_ODD. Otherwise it sets no key and returns 1, with
 # BRIEF_ODD "odd N WHY" (FENCE_AWK refused line N; WHY for oddwhy),
@@ -450,7 +451,7 @@ brief_fields() {
   out="$(git cat-file blob "$MAIN_SHA:$1" | env LC_ALL=C awk "$FENCE_AWK"'
     { sub(/\r$/, "") }
     fence($0) { next }
-    match($0, /^(Status|Branch|Policy|Paths|Asked|Dispatched):/) {
+    match($0, /^(Status|Branch|Policy|Paths|Asked|Applied|Dispatched):/) {
       k = tolower(substr($0, 1, RLENGTH - 1)); if (!(k in got)) { got[k] = 1; kv[++nk] = k "\t" $0 }
     }
     END { if (odd) print "odd " odd " " oddwhy; else if (infence) print "unbalanced " fline; else for (i = 1; i <= nk; i++) print kv[i] }')" \
@@ -1126,6 +1127,86 @@ floor_why() {
     below) echo "a path below the name of an instruction or prompt file, or of a .md file one imports with @" ;;
     *) echo "refused by the self-merge floor (${1:-no reason recorded})" ;;
   esac
+}
+# The owner's priority list (brief 2026-12-29-priority-levels): the headings
+# below, each once, and under them one line per item, "- TITLE: WHAT", with
+# "Brief: PATH" at its end once it has a brief. TITLE is the bold text the line
+# opens with, else what stands before its first ": ", else the whole line. Level 1 is the owner's
+# go. LEVELS_AWK (after FENCE_AWK) prints per item, tab-separated: the level
+# (1, 2, 3, dropped, new), levelkey's title, the brief's file name or "-", and
+# the line without its brief; or one line "bad<TAB>WHY". Any line under a
+# heading that is neither blank nor an item is bad, never passed over (FP-197),
+# and so is a line there with "brief:", docs/working/briefs/ or a dated name
+# (YYYY-MM-DD-x) in any other form, or one above the first heading with a
+# dated name: a brief misread as unlisted would lose the owner's no.
+LEVELS=docs/working/priorities.md
+# shellcheck disable=SC2016  # awk code, not shell: $0 must stay literal
+LEVELKEY_AWK='function levelkey(t) { gsub(/[ \t]+/, " ", t); sub(/^ /, "", t); sub(/[ .:]+$/, "", t); return tolower(t) }
+'
+# shellcheck disable=SC2016
+LEVELS_AWK="$LEVELKEY_AWK"'
+function dated(s) { return tolower(s) ~ /20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]-[a-z0-9]/ }
+function bad(w) { if (why == "") why = "line " NR " " w }
+BEGIN { nh = split("1, build|2, next|3, later|Dropped|New, not sorted", head, "|"); split("1 2 3 dropped new", level, " ") }
+{ sub(/\r$/, "") }
+fence($0) { if (cur != "") bad("is in a code fence"); next }
+/^## / {
+  h = substr($0, 4); sub(/[ \t]+$/, "", h); cur = ""
+  for (i = 1; i <= nh; i++) if (h == head[i]) cur = level[i]
+  if (cur == "") bad("is a heading this list does not have"); else if (seen[cur]++) bad("repeats the heading \"## " h "\"")
+  next
+}
+cur == "" && dated($0) { bad("names a brief above the first heading") }
+cur == "" || /^[ \t]*$/ { next }
+!/^- +[^ \t]/ { bad("is not an item (\"- TITLE: what it changes\")"); next }
+{
+  gsub(/\t/, " "); sub(/ +$/, ""); b = "-"
+  if (match($0, / Brief: *`?docs\/working\/briefs\/(closed\/)?[0-9a-z-]+\.md`?\.?$/)) {
+    b = substr($0, RSTART); $0 = substr($0, 1, RSTART - 1); sub(/ +$/, ""); sub(/.*\//, "", b); sub(/`?\.?$/, "", b)
+  }
+  if (dated($0) || tolower($0) ~ /(^|[^a-z])brief:|docs\/working\/briefs\//) bad("names a brief other than as \"Brief: docs/working/briefs/YYYY-MM-DD-NAME.md\" at its end")
+  t = $0; sub(/^- +/, "", t)
+  if (match(t, /^\*\*[^*]+\*\*/)) t = substr(t, 3, RLENGTH - 4); else if (i = index(t, ": ")) t = substr(t, 1, i - 1)
+  k = levelkey(t)
+  if (k == "" || t ~ /^(~~|<!--)/) bad("has no title, or is struck or commented out: move it to another heading instead")
+  if (k in at) bad("lists \"" t "\" again (line " at[k] ")"); else at[k] = NR
+  if (b != "-") { if (b in at) bad("lists the brief " b " again (line " at[b] ")"); else at[b] = NR }
+  row[++n] = cur "\t" k "\t" b "\t" $0
+}
+END {
+  if (odd) { print "odd " odd " " oddwhy; exit }
+  if (infence) { print "unbalanced " fline; exit }
+  for (i = 1; i <= nh; i++) if (why == "" && !(level[i] in seen)) why = "it has no heading \"## " head[i] "\""
+  if (why != "") print "bad\t" why; else for (i = 1; i <= n; i++) print row[i]
+}'
+# check_level BRIEF|all: the list on the default branch's commit. For a brief:
+# "go BRIEF N" (the Nth line under 1), "no BRIEF LEVEL" (under another
+# heading), "unlisted BRIEF", "none BRIEF" (there is no list) or "skip BRIEF:
+# WHY" (it is malformed or unread, so nothing in it is a go; or it lacks BRIEF
+# and names a brief that is not there, which may be BRIEF mistyped). For all: "ok all
+# COUNT" (or "none all", "skip all: WHY"), then "LEVEL N BRIEF LINE" per item, in the file's order (BRIEF its
+# path in docs/working/briefs/, less any closed/, or "-").
+check_level() {
+  local a="$1" l k b x r="" named=()
+  local -A nth=()
+  if [[ "$a" != all ]] && ! anybrief "$a"; then echo "skip ${a//$'\n'/ }: not a build brief (docs/working/briefs/[closed/]YYYY-MM-DD-<slug>.md)"; return; fi
+  if ! main_file "$LEVELS" "$LEVELS_AWK"; then
+    if [[ "$FILE_WHY" == absent ]]; then echo "none $a"; else echo "skip $a: $FILE_WHY"; fi; return
+  fi
+  if [[ "$FILE_OUT" == bad$'\t'* ]]; then echo "skip $a: $LEVELS: ${FILE_OUT#*$'\t'}, so nothing in it is a go"; return; fi
+  [[ "$a" != all ]] || echo "ok all $(grep -c . <<<"$FILE_OUT" || true)"
+  while IFS=$'\t' read -r l k b x; do
+    [[ -n "$l" ]] || continue
+    nth[$l]=$(( ${nth[$l]:-0} + 1 )); [[ "$b" == - ]] || named+=("$b")
+    if [[ "$a" == all ]]; then [[ "$b" == - ]] || b="docs/working/briefs/$b"; echo "$l ${nth[$l]} $b $x"
+    elif [[ "$b" == "${a##*/}" ]]; then r="no $a $l"; [[ "$l" != 1 ]] || r="go $a ${nth[$l]}"; fi
+  done <<<"$FILE_OUT"
+  [[ "$a" != all ]] || return 0
+  [[ -n "$r" ]] || for b in "${named[@]}"; do
+    git cat-file -e "$MAIN_SHA:docs/working/briefs/$b" 2>/dev/null || git cat-file -e "$MAIN_SHA:docs/working/briefs/closed/$b" 2>/dev/null \
+      || { r="skip $a: $LEVELS: it names docs/working/briefs/$b, which is not there, and not this brief"; break; }
+  done
+  echo "${r:-unlisted $a}"
 }
 # The keep-or-drop answer rule, for one entry of a questions file. Prints keep,
 # drop, done, open, unrecognized, dup (the heading appears more than once),
