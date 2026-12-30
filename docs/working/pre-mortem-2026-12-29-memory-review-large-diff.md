@@ -1,0 +1,31 @@
+# Pre-mortem: the memory review finishes on a long change
+
+**Proposal:** `docs/working/plan-2026-12-29-memory-review-large-diff.md`
+**Date:** 2026-12-29
+**Upstream what-if analysis:** none
+
+The threat model is S1 in `docs/constraints.md`: gates stop honest slips by a loop, and outside parties' text stays in scope. Here the session inside the container is the outside party: it writes the memory files, and an injection can turn it. A hostile loop, branch or commit is out of scope.
+
+## Bypass families
+
+How unreviewed memory could be loaded, or the exit scan skipped, through this function.
+
+| Family | Covered? |
+|---|---|
+| A change so long that the review ends the launcher, and with it the scan | Yes: the pipe is read to its end; tests on the function and on `main` |
+| A harmful line placed past the shown part | Partly, by design of the limit: the owner is told how many bytes were not shown before being asked, and the default answer is discard |
+| Any other step made to fail so that the scan is skipped (unreadable folder, broken index, failed move) | Yes: the call in `main` handles every status; one test row per step |
+| A step fails and the review goes on to ask about something not shown | Yes: each such step returns before the question |
+| A failed review before a session, and the session starts anyway | Yes: the launch refuses; test |
+| A folder git cannot read, left out of the diff without a word | Yes: `find` fails on it, and the tree is discarded |
+| Text that imitates the launcher's own lines ("memory: kept.", or a false notice) | Unchanged: diff lines carry a leading `+`, `-` or space, and the real notice comes last, right before the question |
+| The memory folder changes while the review runs (another session on the same project) | Unchanged: a keep stages the tree again, so it can hold more than was shown. This was so before and is outside this brief |
+| Ctrl-C during the review after a session | Yes: the review returns, and the scan runs |
+| The launcher itself is killed | Not covered; nothing in the function can help |
+
+## Failure narratives
+
+1. **"The owner kept what they never saw."** The change was 210,000 bytes. The notice was computed from what `head` left in the pipe, and that `head` had read past its limit, so nothing seemed left. The owner answered keep, and a planted instruction in the last lines steered the next session. Root cause: a count that depends on how `head` reads. **Severity:** high. **Plausibility:** low. Mitigation: the plan counts the whole text in a separate run (`total` in `memory_review`), and a test checks a one-byte cut.
+2. **"The question came with nothing above it."** The call in `main` gained `||`, which turned errexit off inside the review. The diff failed on a full disk, the function went on, and the owner was asked to keep a change that was not shown. Root cause: errexit lost without explicit returns. **Severity:** high. **Plausibility:** medium. Mitigation: `|| return 1` on each diff and on `read-tree`, with a `main` test for each.
+3. **"A new step was added and its failure ignored."** Months later someone added a step to the review and relied on errexit, as the rest of the file does. Root cause: a local rule that differs from the file's. **Severity:** medium. **Plausibility:** medium. Mitigation: the comment above `memory_review` states the rule.
+4. **"The launch refused every morning."** The store was corrupt, so the review before each session failed, and the old launcher had said nothing. Root cause: a refusal with no way forward. **Severity:** medium. **Plausibility:** low. Mitigation: the ERROR line in `main` names the folder to move aside.
