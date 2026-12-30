@@ -1136,14 +1136,16 @@ floor_why() {
 # (1, 2, 3, dropped, new), levelkey's title, the brief's file name or "-", and
 # the line without its brief; or one line "bad<TAB>WHY". Any line under a
 # heading that is neither blank nor an item is bad, never passed over (FP-197),
-# and so is a line that names a brief in any other form or place: a brief
-# misread as unlisted would lose the owner's no.
+# and so is a line there with "brief:", docs/working/briefs/ or a dated name
+# (YYYY-MM-DD-x) in any other form, or one above the first heading with a
+# dated name: a brief misread as unlisted would lose the owner's no.
 LEVELS=docs/working/priorities.md
 # shellcheck disable=SC2016  # awk code, not shell: $0 must stay literal
 LEVELKEY_AWK='function levelkey(t) { gsub(/[ \t]+/, " ", t); sub(/^ /, "", t); sub(/[ .:]+$/, "", t); return tolower(t) }
 '
 # shellcheck disable=SC2016
 LEVELS_AWK="$LEVELKEY_AWK"'
+function dated(s) { return tolower(s) ~ /20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]-[a-z0-9]/ }
 function bad(w) { if (why == "") why = "line " NR " " w }
 BEGIN { nh = split("1, build|2, next|3, later|Dropped|New, not sorted", head, "|"); split("1 2 3 dropped new", level, " ") }
 { sub(/\r$/, "") }
@@ -1154,7 +1156,7 @@ fence($0) { if (cur != "") bad("is in a code fence"); next }
   if (cur == "") bad("is a heading this list does not have"); else if (seen[cur]++) bad("repeats the heading \"## " h "\"")
   next
 }
-cur == "" && /^- .*briefs\/[0-9]/ { bad("names a brief above the first heading") }
+cur == "" && dated($0) { bad("names a brief above the first heading") }
 cur == "" || /^[ \t]*$/ { next }
 !/^- +[^ \t]/ { bad("is not an item (\"- TITLE: what it changes\")"); next }
 {
@@ -1162,7 +1164,7 @@ cur == "" || /^[ \t]*$/ { next }
   if (match($0, / Brief: *`?docs\/working\/briefs\/(closed\/)?[0-9a-z-]+\.md`?\.?$/)) {
     b = substr($0, RSTART); $0 = substr($0, 1, RSTART - 1); sub(/ +$/, ""); sub(/.*\//, "", b); sub(/`?\.?$/, "", b)
   }
-  if (tolower($0) ~ /(^|[^a-z])brief:|docs\/working\/briefs\//) bad("names a brief other than as \"Brief: docs/working/briefs/YYYY-MM-DD-NAME.md\" at its end")
+  if (dated($0) || tolower($0) ~ /(^|[^a-z])brief:|docs\/working\/briefs\//) bad("names a brief other than as \"Brief: docs/working/briefs/YYYY-MM-DD-NAME.md\" at its end")
   t = $0; sub(/^- +/, "", t)
   if (match(t, /^\*\*[^*]+\*\*/)) t = substr(t, 3, RLENGTH - 4); else if (i = index(t, ": ")) t = substr(t, 1, i - 1)
   k = levelkey(t)
@@ -1182,7 +1184,7 @@ END {
 # heading), "unlisted BRIEF", "none BRIEF" (there is no list) or "skip BRIEF:
 # WHY" (it is malformed or unread, so nothing in it is a go). For all: "ok all
 # COUNT", then "LEVEL N BRIEF LINE" per item, in the file's order (BRIEF its
-# path in docs/working/briefs/, or "-").
+# path in docs/working/briefs/, less any closed/, or "-").
 check_level() {
   local a="$1" l k b x r=""
   local -A n=()

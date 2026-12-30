@@ -51,7 +51,8 @@ s/`\(docs[^`]*\)`\./(\1)/|line 11 names a brief other than as "Brief: docs/worki
 s/Brief: `/brief: `/|line 11 names a brief other than as "Brief: docs/working/briefs/YYYY-MM-DD-NAME.md" at its end
 s/^- gamma/- /|line 9 has no title, or is struck or commented out: move it to another heading instead
 s/^- gamma.*/- ~~gamma: typed~~/|line 9 has no title, or is struck or commented out: move it to another heading instead
-s/^Move.*/- x: y Brief: docs\/working\/briefs\/2026-10-01-z.md/|line 2 names a brief above the first heading
+s/^Move.*/* x: y Brief: docs\/working\/briefs\/2026-10-01-z.md/|line 2 names a brief above the first heading
+s/Brief: `docs[^`]*`/See 2026-10-01-y/|line 11 names a brief other than as "Brief: docs/working/briefs/YYYY-MM-DD-NAME.md" at its end
 CASES
     list; sed -i 's/^- gamma.*/```/' "$L"; commit_all bad; level_is "skip $BX: the code fence opened at line 9 of $L is never closed, so the file is not read" "$BX"
 }
@@ -73,7 +74,12 @@ CASES
     try "$r \"alpha\" changed its text under 1, which the owner read as a go; move it to New, not sorted, instead" 's/less waiting/more waiting/'
     try "$r \"beta\" no longer names its brief, 2026-10-01-x.md; move it to New, not sorted, instead" "s/2026-10-01-x/2026-10-01-w/"
     try "$r \"delta\" no longer names its brief, 2026-10-01-y.md; move it to New, not sorted, instead" 's/ Brief: `.*//'
-    try "$r \"alpha\" takes the brief of \"delta\", which the owner did not put under 1 with it; move it to New, not sorted, instead" -e '/Delta/d' -e "s|^- \*\*Alpha.*|& Brief: $BY|"
+    git checkout -q main; brief y 'Status: open'; git checkout -q -B chore/dev-cycle-2026-10-12
+    try "$r \"delta\" is gone from 3, and names no closed brief; move it to New, not sorted, instead" '/Delta/d'
+    sed -i 's/^Status: open/Status: done/' "$BY"; try ok '/Delta/d'
+    git checkout -q main; sed -i '/Delta/d' "$L"; commit_all gone; git checkout -q -B chore/dev-cycle-2026-10-12
+    try "$r \"alpha\" gets a brief that was already there: give that brief its own line under New, not sorted" "s|^- \*\*Alpha.*|& Brief: $BY|"
+    git checkout -q main; list; commit_all back; git checkout -q -B chore/dev-cycle-2026-10-12
     try "$r \"beta\" is out of the owner's order under 1" -e '/Beta/{h;d}' -e '/Alpha/G'
     try "$r \"gamma\" is gone from 2, and names no brief; move it to New, not sorted, instead" '/^- gamma/d'
     try "$r its index copy: line 9 is not an item (\"- TITLE: what it changes\")" 's/^- gamma/gamma/'
@@ -108,6 +114,8 @@ CASES
     run --separate-stderr bash "$BL" --start "$BY"; is 2 "refuse $BY: the owner's priority list ($L) does not hold it, and its Applied: line holds no go"
     brief w "Status: open" "Branch: feat/w" "Policy: review" "Applied: Q-7=go, Q-8=merged"
     run --separate-stderr bash "$BL" --start "$B"; [ "$status" -eq 0 ] || { echo "$output$stderr"; return 1; }
+    brief v "Status: open" "Branch: feat/v" "Policy: review" "Applied: Q-7=go, Q-7=hold"
+    run --separate-stderr bash "$BL" --start "$B"; [ "$status" -eq 2 ] && [[ "$output" == *"holds no go" ]] || { echo "$output$stderr"; return 1; }
     list; sed -i -e '/Delta/d' -e "/^## 1/a - **Delta**: d. Brief: $BY" "$L"; commit_all go
     run --separate-stderr bash "$BL" --start "$BY"; [ "$status" -eq 0 ] || { echo "$output$stderr"; return 1; }
 }

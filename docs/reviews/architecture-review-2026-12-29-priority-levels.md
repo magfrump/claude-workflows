@@ -1,27 +1,38 @@
-Commit: 69b09af0
+Commit: b83da449
 
-# Architecture Review — feat/priority-levels
+# Architecture Review — feat/priority-levels, pass 2
 
-**Scope:** `git diff main...HEAD` on `feat/priority-levels`
+**Scope:** `69b09af0..b83da449` (the fix batch for pass 1); the rest of the branch as context
 **Date:** 2026-12-29
-**Based on:** `docs/reviews/code-fact-check-report-2026-12-29-priority-levels.md`
-**Trigger categories:** data models (a new persisted format, `docs/working/priorities.md`) and public APIs (`--check-level`, `--sorted`). No security review of this diff was available, so no boundary labels are cited.
+**Based on:** `docs/reviews/code-fact-check-report-2026-12-29-priority-levels.md` (pass 2 summary)
+**Trigger categories:** public APIs (`--check-level` output, `--sorted LEVEL:TITLE`, what `--start` accepts) and data models (which lines `docs/working/priorities.md` may hold). Boundary labels are from `docs/reviews/security-review-2026-12-29-priority-levels.md` (Commit: 69b09af0, this range's base).
 
 ### Dependency Map
 
-- `scripts/lib/dev-cycle-read.sh` owns the grammar: `LEVELS`, `LEVELKEY_AWK`, `LEVELS_AWK`, `check_level`.
-- `scripts/dev-cycle.sh` (`--check-level`) and `scripts/build-loop.sh` (`dispatch`, `levels_kept`) depend on the lib. The lib depends on neither, so the direction is right.
-- `skills/dev-cycle/SKILL.md` depends on the output words of both scripts and holds the rest of the policy.
-- State: a brief's go comes from one of two places. For a brief with a go question it is the `approve-STEM` entry, copied to the brief's `Applied:` line. For any other it is the brief's line in the list, read live and stored nowhere else.
+- `scripts/lib/dev-cycle-read.sh` still owns the list's grammar. `scripts/dev-cycle.sh` and `scripts/build-loop.sh` depend on it, and it depends on neither.
+- New in this range: `dispatch` in `scripts/build-loop.sh` reads the brief's `Applied:` line. That line's item format is defined only in `skills/dev-cycle/SKILL.md` and written only by the cycle, so the gate now depends on a format that lives in prose.
 
-The probes below ran in throwaway repos made by the branch's own test fixture, with the branch's `scripts/build-loop.sh`.
+**Who owns the go for a brief now**
+
+| Brief | Skill text (steps 7, 8, 10) | `--start` / `--prompt` |
+|---|---|---|
+| no list in the repo | newest go question, copied to `Applied:` | not checked |
+| has a go question, unlisted | the go question | any `Q-NNN=go` on `Applied:` |
+| has a go question, in level 1 | waits for the question's go | starts on the list alone |
+| has a go question, under 2, 3 or Dropped | no | refused |
+| has no go question, listed | the list | the list |
+| has no go question, unlisted | no run, and nothing gives it a line (finding 2) | refused |
+
+The skill now decides every disagreement between the two sources. The script agrees in all rows but the second and third (finding 3).
+
+Probes ran in a throwaway repo made by the branch's own test fixture, with the branch's scripts.
 
 ### Findings
 
-#### 1. The start gate knows only the "no", and the cycle can erase a "no" from the list
+#### 1. The cycle can still delete the owner's sort of an open brief
 
 **Severity:** Coupling
-**Location:** `scripts/build-loop.sh:2277-2278`, `scripts/build-loop.sh:3069`, `skills/dev-cycle/SKILL.md:1692-1693`
+**Location:** `scripts/build-loop.sh:3077` (the `END` rule of `LEVELS_DIFF_AWK`); `skills/dev-cycle/SKILL.md:1369`
 **Move:** #2 responsibility boundaries, #7 coupling surface
 **Confidence:** High (probed)
 **Legibility-target:** for-author
@@ -29,187 +40,162 @@ The probes below ran in throwaway repos made by the branch's own test fixture, w
 **Evidence:**
 
 ```
-  elif lv="$(check_level "$a")"; [[ "$lv" == skip\ * ]]; then x="${lv#*: }"
-  elif [[ "$lv" == no\ * ]]; then lv="${lv#no }"; x="the owner's priority list ($LEVELS) holds it under ${lv%% *}, not under 1"
+END { for (k in ol) if (!(k in here) && ol[k] != "new" && ob[k] == "-") print "\"" k "\" is gone from " ol[k] ", and names no brief" back }'
 ```
 
 ```
-END { for (k in ol) if (!(k in here) && !(k in said) && ol[k] != "new" && ob[k] == "-") print "\"" k "\" is gone from " ol[k] ", and names no brief" back }'
+there, add ` Brief: PATH` at a line's end, and take out a line whose brief is done or dropped. All other
 ```
 
-```
-- With a priority list (step 8), a brief with no such entry starts only while `--check-level BRIEF`, run now,
-  prints `go`, the lowest N first; its `10.` line adds `(level 1)`. One that has left level 1 since it started is
-```
+The skill allows a line to go only when its brief is done or dropped. `--cycle-diff` lets it go whenever it names any brief, so the two state different rules. This is the half of pass 1's finding 1 that the rubric's R1 does not cover: R1 says "no sorted line loses its path", which is true, but the whole line can go.
 
-The rule is "starts only while it prints `go`", but `dispatch` refuses two words and lets every other one through, `unlisted` included. So the positive half of the go is held by prose alone (S4). `levels_kept` then lets the cycle turn a "no" into `unlisted`: it may remove any line that names a brief, whatever that brief's status, and under 2, 3 or Dropped it may also strip the ` Brief:` part.
+Probe: an open brief with `Applied: Q-7=go` stood under `## 3, later`, and `--start` refused it. A cycle change that only deleted the line got `ok` from `--cycle-diff`. After it landed, `--start` printed `ok` and made the branch. For a brief with no recorded go, `--start` now refuses, but the owner's level is still lost, and its finished branch changes from "nothing merges" to "file a merge entry". The rule sits on `B1`, and its effect shows at `B3` (security review at 69b09af0).
 
-Probe: a brief listed under `## Dropped` was refused by `--start`. After a cycle commit that only deleted the line (`--cycle-diff` printed `ok`), the same `--start` printed `ok` and made the branch. Stripping the path from the Dropped line also passed `--cycle-diff`. The skill's prose still stops both cases; the script does not.
+**Recommendation:** In `levels_kept`, let a sorted line that names a brief go only when that brief does not read `open` in the change being judged. Otherwise print the same "move it to New, not sorted, instead". No trust boundary moves.
 
-**Recommendation:** With a list present, let `dispatch` pass only on `go` or `none`, and on `unlisted` only when a questions file holds an `approve-STEM` or `reapprove-N-STEM` entry for the brief. In `levels_kept`, let a sorted line go only when its brief does not read `open`, and refuse a removed or changed brief path under 2, 3 and Dropped as under 1.
-
-#### 2. A brief from before the list has no route for a substantial surprise
+#### 2. A brief with neither a line nor a go question has no owner for its go
 
 **Severity:** Coupling
-**Location:** `skills/dev-cycle/SKILL.md:1361-1362`, `:1375-1380`
+**Location:** `skills/dev-cycle/SKILL.md:1334-1336`, `:1362-1363`, `:1693-1695`; `guides/parallel-sessions.md:49`
 **Move:** #2 responsibility boundaries
-**Confidence:** High
+**Confidence:** High for the text, Medium for how a session would act on it
 **Legibility-target:** for-author
 
 **Evidence:**
 
 ```
-**The priority list.** Once the default branch holds `docs/working/priorities.md`, the owner's sort there is the
-go, and no `approve-STEM` or `reapprove-` entry is filed. It has one line per item under `## 1, build` (the go,
+go, and no `approve-STEM` or `reapprove-` entry is filed (but see "From before the list"). It has one line per item under `## 1, build` (the go,
 ```
 
 ```
-  further, and any substantial surprise (above) sends the line back to New, saying what changed, until the
-  owner moves it up again.
-- **From before the list.** A brief with an `approve-STEM` entry gets no line, and its answer keeps its meaning; an
-```
-
-For a brief that was approved by question, a surprise used to be a new `reapprove-` entry. With the list present that entry is forbidden, and the replacement (send the line back to New) needs a line the brief is not allowed to have. Its old `[1]` therefore keeps covering work that grew, or the cycle improvises. No open brief hits this today except this one, but any repo that adopts the list with builds in flight does.
-
-**Recommendation:** Say that a brief with an `approve-STEM` entry keeps the whole question route, `reapprove-` included, until it closes. That also keeps one owner of the go per brief.
-
-#### 3. When the list and a go question disagree, three passages decide it differently
-
-**Severity:** Coupling
-**Location:** `skills/dev-cycle/SKILL.md:1379-1380`, `:1686-1693`, and step 7's go check (`:927-949`)
-**Move:** #7 coupling surface (one fact, two sources)
-**Confidence:** High for the text, Medium for how a session would read it
-**Legibility-target:** for-author
-
-**Evidence:**
-
-```
-  open one is still asked. If the owner lists it anyway, a no in either place is a no, and with the entry
-  open the list decides.
+the item's title, which stays the roadmap's while it is listed. Each new Next item or Idea then gets its line under New, not sorted, and Next has no ranks.
 ```
 
 ```
-- a brief's first run (DISPATCHED 0, absent or not), and every run of a brief with an `approve-STEM`
-  or `reapprove-` entry, starts only when, on the default branch, its `Applied:` line holds its
-  newest such entry's `Q-NNN=go`, `--check-answer Q-NNN` prints `keep` and the rest of the go check
+  `awaiting go: STEM` when `unlisted`, `answer not read: STEM (WHY)` on a `skip`. One that has left level 1 since it started is
 ```
 
-- **Open entry, line in level 1:** step 8 says the list decides; steps 7 and 10 hold the brief (the fact-check's Claim 33).
-- **Entry answered `[3] hold`, line in level 1:** a hold is not a "no" in step 7's words, so step 8 does not name the case, and step 10 holds it. The owner's newer, explicit go does nothing. This one is not in the fact-check.
-- **No entry, first run, line in level 1:** step 10's first bullet covers every first run and asks for a `Q-NNN=go` that cannot exist. The list bullet follows as an addition and does not say it replaces the first. Read literally, no listed brief ever starts, and it is reported as `awaiting go: STEM`.
+Without a list, step 8 files a question for a brief "written or started by hand". With a list that question is not filed, and no passage gives the brief a line in its place: only a new Next item or Idea gets one, and a hand-written brief goes straight to In flight. "From before the list" does not cover it either, since that asks for an existing entry. The same holds for a brief that was already running, with no entry, when the list was created. The new `unlisted` rules in step 10 and `dispatch` then hold it correctly, but as `awaiting go: STEM`, with nothing the owner was asked to answer. The guide tells the owner that a level 1 line is the go, not that they must add the line themselves.
 
-**Recommendation:** Pick one owner per brief and state it once, in step 8: a brief with a go question is decided by it, any other by the list. Then limit step 10's first bullet to briefs that have such an entry (or to a repo with no list), and point to step 8 from steps 7 and 10. If the list should win over an open or held entry, that one sentence is the place to say so.
+**Recommendation:** In step 8's "What the cycle writes", add: an open brief that is `unlisted` and has no go entry gets a line under New, with its path. Say the same in the guide's parenthesis.
 
-#### 4. "New, not sorted" stores two different facts
-
-**Severity:** Coupling
-**Location:** `skills/dev-cycle/SKILL.md:935-938`, `scripts/lib/dev-cycle-read.sh:1181-1197`
-**Move:** #3 module boundary (the format's meaning leaks out of the reader)
-**Confidence:** High for the ambiguity, Medium for its frequency
-**Legibility-target:** for-author
-
-**Evidence:**
-
-```
-- With a priority list (step 8), run `--check-level BRIEF` too. A `no` from `--check-level BRIEF` is a no, given
-  when the commit that moved the line landed (`no dropped` counts as a `drop`; after the cycle's own move to New,
-  a finished branch gets a merge entry, as for any surprise). On its `skip`, or `unlisted` with no `approve-STEM`
-```
-
-`no new` means either "the owner took the go back" (nothing merges) or "the cycle sent it back to be asked again" (file a merge entry). The outcomes differ, and neither the file nor `--check-level` says which it is. A session has to find the commit that moved the line and decide whose it was. The `--sorted` route makes that harder, because the owner's spoken move to New is also written in the cycle's own commit.
-
-**Recommendation:** Make the difference readable from the file. The smallest form is a fixed mark the cycle must put on a line it sends back (for example ` Sent back: WHY` before the brief's path), required by `levels_kept` and printed by `check_level` as its own word. Failing that, treat every `no new` alike and always file the merge entry, which asks the owner either way.
-
-#### 5. The taken-back go stops a start in code but a merge only in prose
+#### 3. The script and the skill choose between the two sources by different tests
 
 **Severity:** Minor
-**Location:** `skills/dev-cycle/SKILL.md:935-938`; `scripts/build-loop.sh:2277-2278` is the only caller in the gate
-**Move:** #8 extension points
-**Confidence:** High
-**Legibility-target:** for-orchestrator-synthesis
-
-**Evidence:** `docs/working/research-2026-12-29-priority-levels.md:73`: "**The merge half of the later no** stays with the skill's go check. A script refusal of the merge is the later-no build's own follow-up and should cover both the question and the list."
-
-The deferral is recorded and has a line in the first list (suggested level 2), so it is not an oversight. It matters because the owner's how-to text promises the result without a qualifier: "its unmerged work does not merge". `check_level` is already in scope where `--merge` runs, so the list half is cheap once finding 4 is settled.
-
-**Recommendation:** Keep the deferral, and do the follow-up after finding 4, so that `--merge` can refuse on an owner's "no" without refusing the cycle's own send-backs.
-
-#### 6. Owner and cycle write the same region of one file, and a conflict stops the cycle
-
-**Severity:** Minor
-**Location:** `skills/dev-cycle/SKILL.md:1366-1368`, `:1660-1662`
+**Location:** `scripts/build-loop.sh:2282-2285`; `skills/dev-cycle/SKILL.md:1378-1381`, `:1687-1692`
 **Move:** #7 coupling surface
-**Confidence:** Medium (the conflict is probed, its frequency is not known)
+**Confidence:** High (probed)
 **Legibility-target:** for-author
 
-**Evidence:** `:1662`: "`-X`). A conflict: `git -C WT merge --abort`, then a stop."
+**Evidence:**
 
-The cycle adds items under New, and the owner sorts by cutting lines from New. Probe: the cycle appended a line at the end while the owner moved the last New line to level 1 on main; `git merge` ended in `CONFLICT (content)`. The iteration then stops, with its unrelated work unlanded. It needs an owner commit during an iteration, and is most likely in the first weeks, while 109 lines wait in New. The other shared files have the same exposure, but the owner does not routinely cut lines from them.
+```
+  # From before the list: its go is the answered question its Applied: line holds.
+  elif [[ "$lv" == unlisted\ * ]] && ! git cat-file blob "$MAIN_SHA:$a" | awk '/^Applied:.* Q-[0-9]+=go(,|[ \t\r]*$)/ { ok = 1 } END { exit !ok }'; then
+```
 
-**Recommendation:** Say in step 9 that a conflict only in the priority list is resolved by taking main's copy whole and making the cycle's own additions again. `--land-cycle` already judges the result, so this is safe to allow.
+(the second line is cut after `then`; the rest sets the refusal text)
 
-#### 7. `levels_kept` re-implements the reader's failure protocol
+```
+  owner lists it anyway, a no in either place is a no, and under 1 it still waits for its entry's go: the final
+```
+
+The skill asks whether the brief has a go question, and then whether the newest one reads `keep`. The script asks what the list says, and then whether `Applied:` holds a go. Two rows of the table differ:
+
+- **Level 1 and a held question.** Probe: a brief in level 1 with `Applied: Q-7=hold` started.
+- **Unlisted and an unanswered question.** Probe: a brief with `Applied: Q-7=go` started while `--check-answer Q-7` printed `open Q-7`. A newer `reapprove-` question that is still open leaves the older `go` on the line in the same way, so the surprise it asks about does not stop a start in code.
+
+The comment calls the item "the answered question", but the script never reads the question. Neither case is a regression: before this branch no go was checked here at all, and the skill's go check still holds both. The research doc's follow-up 3 records "the older go questions" as left, but not that a level 1 line passes over a hold.
+
+**Recommendation:** In this change, correct the comment and the `--start` header to say that only the cycle's note is read, and add the level 1 case to follow-up 3. In that follow-up, write one function for the brief's go: find its newest `approve-` or `reapprove-` entry, use the existing `check_answer` on it, and ask the list only when there is none. `--merge` can then call the same function.
+
+#### 4. The rule is now consistent, but stated in several places, and two copies lag
 
 **Severity:** Minor
-**Location:** `scripts/build-loop.sh:3075-3082`
-**Move:** #7 coupling surface
+**Location:** `skills/dev-cycle/SKILL.md:1687`, `:1693`; `guides/owner-questions.md:49`
+**Move:** #7 coupling surface (S3: one source per rule)
 **Confidence:** Medium
 **Legibility-target:** for-author
 
 **Evidence:**
 
 ```
-      bad$'\t'*) echo "refuse $LEVELS: its $s copy: ${w#*$'\t'}"; return 1 ;;
-      odd\ *|unbalanced\ *) echo "refuse $LEVELS: its $s copy has a code fence, comment or character the reader refuses ($w)"; return 1 ;;
+- a brief's first run (DISPATCHED 0, absent or not), and every run of a brief with an `approve-STEM`
 ```
 
-The grammar has one owner, but its row format and three failure words are read in two places: here, and in `check_level` through `main_file`. `dispatch` adds a third by cutting the reason out of a printed sentence (`${lv#*: }`). A new failure word would be taken as an item row here. The same shape is used for other files in this script, so it follows local practice.
+```
+- With a priority list (step 8), a brief with no such entry, its first run too, needs no `Q-NNN=go`: it starts only while `--check-level BRIEF`, run now,
+```
 
-**Recommendation:** Optional: have the reader mark item rows (a leading `item` field), so that anything else is refused by default.
+`guides/owner-questions.md:49`: "No `approve-` entry is filed; one filed earlier keeps its answer."
 
-#### 8. Nothing checks the title join between the list and the roadmap
+The choice between list and question is written out in step 7 (two bullets), step 8 (the opening and "From before the list"), step 10 (two bullets), and two guides. They agree on the outcome now. Two places still need the reader to combine them: step 10's first bullet claims every first run and its second takes some back, and the guide does not know that a brief from before the list can still get a `reapprove-` entry, which this range added. The next change to the rule has to find every copy.
+
+**Recommendation:** Keep the full rule in step 8. Start step 10's first bullet with "with no priority list, or for a brief with a go entry" so that the two bullets do not overlap, and add "(and any `reapprove-` for it)" to the guide.
+
+#### 5. A rider taken from level 1 or 2 loses the owner's sort when it is left out
+
+**Severity:** Minor
+**Location:** `skills/dev-cycle/SKILL.md:1389`, `:1393`, `:1396-1397`
+**Move:** #7 coupling surface
+**Confidence:** Medium (read, not run)
+**Legibility-target:** for-author
+
+**Evidence:**
+
+```
+(`riders: IDEA; IDEA`), and delete it from Ideas in the same edit (its line on the priority list goes to New, naming the brief it rides with, and is taken out in the next iteration). An Idea that passes (a) and fails another test stays, and the record's
+```
+
+The range rightly keeps ideas under 3 and Dropped from riding. An idea under 1 or 2 may still ride, and its line is moved to New and then deleted as soon as the brief is written, before anyone knows whether the loop will build it. If the loop leaves it out, step 6 returns it to Ideas, and it then gets a fresh line under New. The owner sorts the same item twice, and for level 1 a go they gave is gone, which works against the brief's own measure of owner messages per build. The two-step removal exists only because `--cycle-diff` refuses to delete a sorted line without a brief.
+
+**Recommendation:** Let only ideas that are unlisted or under New ride. An item in level 1 has its own go and gets its own brief.
+
+#### 6. Three structural items from pass 1 are still open by choice
 
 **Severity:** Informational
-**Location:** `skills/dev-cycle/SKILL.md:861-864`, `docs/working/research-2026-12-29-priority-levels.md:77`
-**Move:** #7 coupling surface
+**Location:** `docs/reviews/code-review-rubric-2026-12-29-priority-levels.md`, rows C5, C6 and C7
+**Move:** #8 extension points
 **Confidence:** High
 **Legibility-target:** for-orchestrator-synthesis
 
-**Evidence:** `docs/working/research-2026-12-29-priority-levels.md:77`: "The title joins them."
+**Evidence:**
 
-The split of facts is sound (order and go in the list; motive, signal and history on the roadmap), and all 109 titles of the first list are found as bold titles on the roadmap today. A later rename on the roadmap breaks the join with nothing printed, and a line the owner types by hand has no roadmap item at first.
+```
+| C5 | A go taken back stops a start in code, but a merge only in prose | architecture 5 | Minor | for-orchestrator-synthesis | 2026-12-29 `fix/later-no-stops-build` (inherited) | Deferred |
+```
 
-**Recommendation:** None needed now. If a mismatch is seen, a digest line naming list titles the roadmap lacks would be enough.
+The merge half in prose (C5), the conflict when owner and cycle both edit the end of New (C6) and the second reading of the reader's failure words (C7) are unchanged by this range and no worse. C5 is easier now: `no BRIEF new` is no longer an owner's no, so a merge refusal can key on the level alone.
+
+**Recommendation:** None for this change. Build C5 with the function of finding 3.
 
 ### What Looks Good
 
-- One grammar in the shared lib, with both scripts as callers, and a malformed file that is never partly read (H2, S3).
-- For a listed brief the go is read live and copied nowhere, so there is no cached approval to go stale.
-- `none` and `unlisted` are separate words, so a repo with no list keeps its old behaviour, and one revert undoes the change.
-- `--land-cycle` judges the merge result against main, so a stale cycle branch cannot put back a go the owner removed.
-- Extending `writable` gives the build-branch refusal, the self-merge floor and `--check-fix` for free.
-- Keeping the reader in the existing lib is the right trade under S3, although the lib is already 1,770 lines.
+- `dispatch` now passes on a positive reason only (`go`, `none`, or a recorded go). An unlisted brief with no go is refused in code, not only in prose (H2, S4).
+- "From before the list" keeps one source per brief until it closes, `reapprove-` included. This settles pass 1's findings 2 and 3 in the skill text.
+- Treating `new` as "ask at the merge" removes the need to know who moved the line (pass 1's finding 4) without a new mark in the file.
+- `--sorted LEVEL:TITLE` records what the owner said, not just which item they named, and no longer excuses a deletion.
+- Outside New, a line's brief can no longer be changed or removed, one rule for all four headings.
+- `--check-level` prints its argument right after the word, as `--check-answer` does.
 
 ### Summary Table
 
 | # | Finding | Severity | Location | Confidence |
 |---|---------|----------|----------|------------|
-| 1 | The start gate knows only the "no", and the cycle can erase one | Coupling | `scripts/build-loop.sh:2277`, `:3069` | High |
-| 2 | No surprise route for a brief from before the list | Coupling | `skills/dev-cycle/SKILL.md:1361`, `:1375` | High |
-| 3 | List against go question: three passages disagree | Coupling | `skills/dev-cycle/SKILL.md:1379`, `:1686` | High / Medium |
-| 4 | "New" stores two facts | Coupling | `skills/dev-cycle/SKILL.md:935` | High / Medium |
-| 5 | A taken-back go stops a merge only in prose | Minor | `skills/dev-cycle/SKILL.md:935` | High |
-| 6 | Two writers in one region; a conflict stops the cycle | Minor | `skills/dev-cycle/SKILL.md:1660` | Medium |
-| 7 | The reader's failure protocol is read twice | Minor | `scripts/build-loop.sh:3075` | Medium |
-| 8 | The title join is unchecked | Informational | `docs/working/research-2026-12-29-priority-levels.md:77` | High |
+| 1 | The cycle can delete the owner's sort of an open brief | Coupling | `scripts/build-loop.sh:3077` | High |
+| 2 | A brief with no line and no question has no owner for its go | Coupling | `skills/dev-cycle/SKILL.md:1362`, `:1693` | High / Medium |
+| 3 | Script and skill choose between the sources by different tests | Minor | `scripts/build-loop.sh:2282-2285` | High |
+| 4 | The rule is stated in several places, and two copies lag | Minor | `skills/dev-cycle/SKILL.md:1687`, `guides/owner-questions.md:49` | Medium |
+| 5 | A rider from level 1 or 2 loses the owner's sort | Minor | `skills/dev-cycle/SKILL.md:1393` | Medium |
+| 6 | Three deferred items, unchanged | Informational | rubric rows C5, C6, C7 | High |
 
 ### Overall Assessment
 
-The structure is sound: one parser, the right dependency direction, and no second stored copy of a listed brief's go. Nothing here needs restructuring, and all findings can be fixed in place. The weak point is ownership of the go while two sources exist. The skill does not name one owner per brief, and the start gate treats "no information" as permission. The most important fix is finding 1, since it moves the rule the owner cares about most, that only level 1 starts, from prose into the script. Finding 3 comes next, because step 10 read literally never starts a listed brief.
+The range improves the structure. The skill now names one owner of the go per brief and a rule for each disagreement, and the start gate no longer treats "no information" as permission. Everything left can be fixed in place. The most important concern is finding 1: the gate meant to keep the owner's sort still lets the cycle delete a sorted line of an open brief, which with an old recorded go starts the build. Finding 2 is a missing sentence, but without it a hand-written brief waits for a go nobody asks for. Finding 3 is a known remainder and fits the planned follow-up.
 
 ## Goal-Alignment Note
 
-- **Success criterion (verbatim):** "a critique saved to /workspace/.worktrees/wt-2026-12-29-priority-levels/docs/reviews/architecture-review-2026-12-29-priority-levels.md, structured per the architecture-review skill."
-- **Answered:** who owns the go for a brief (findings 2 and 3), whether two sources can disagree and what decides (findings 3 and 4), and whether the skill's check belongs in a script (finding 1 now, finding 5 as the recorded follow-up).
-- **Out of scope:** correctness of the awk beyond the probes, flag naming, security, performance, and the wording of the first list. The full test suite was not run.
-- **Escalate:** the author has to choose whether the list or an open or held go question wins (finding 3); criterion 6 of the brief says only that recorded goes, holds and drops "keep their meaning".
+- **Success criterion (verbatim):** "a critique saved to /workspace/.worktrees/wt-2026-12-29-priority-levels/docs/reviews/architecture-review-2026-12-29-priority-levels.md (overwriting pass 1's), structured per the architecture-review skill."
+- **Answered:** who owns the go (the table; finding 2 is the one gap); whether two sources can disagree without a deciding rule (no in the skill text; the script decides two cases differently, finding 3); whether dispatch, the cycle-diff rule and the skill state one rule (nearly: findings 1, 3 and 4).
+- **Out of scope:** awk correctness beyond the probes, flag naming, security, performance, the first list's content. The test suite was not run. `--prompt` was read, not probed; it shares `dispatch` with `--start`.
+- **Escalate:** nothing needs the owner. For the security reviewer: finding 1's deletion route, beside the two-landing route the fact-check already passed on.

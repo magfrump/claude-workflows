@@ -1,297 +1,234 @@
-Commit: 69b09af0
+Commit: b83da449
 
-# API Consistency Review: feat/priority-levels
+# API Consistency Review: feat/priority-levels, pass 2
 
-**Scope:** `git diff main...HEAD` at 69b09af0: `--check-level`, `--sorted`, the line format of `docs/working/priorities.md`, and `skills/dev-cycle/SKILL.md` as the reader of the printed words
+**Scope:** `git diff 69b09af0..HEAD` at b83da449: `--check-level`'s output words, `--sorted LEVEL:TITLE`, the refusal texts, and `skills/dev-cycle/SKILL.md` as the reader of those words
 **Date:** 2026-12-29
-**Based on:** `docs/reviews/code-fact-check-report-2026-12-29-priority-levels.md`
+**Based on:** `docs/reviews/code-fact-check-report-2026-12-29-priority-levels.md` (pass 2)
 
-Results marked "probed" come from throwaway repos running this branch's scripts.
+Results marked "probed" come from a throwaway repo running this branch's scripts.
 
 ## Baseline Conventions
 
-- **`dev-cycle.sh --check-*` modes.** One line per argument, exit 0 for every answer (`skip` included), exit 1 for bad usage. The line is `WORD ARG [FIELDS]`: `ok <path> new`, `ok <name> <commit> <n> <date>`, `absent <name>`, `keep Q-NNN from PATH:LINE`, `skip <arg>: <reason>`. The script's header states every line a mode can print.
-- **`--cycle-diff` / `--land-cycle` options.** Repeatable, one value each, an unused one ignored, and the same set for both modes. Each header paragraph says what the option frees.
-- **Text files edited by hand.** A line that nearly fits the grammar is named, not passed over: `check_answer` says "looks like a range line but is not one the reader takes", and `SETTINGS_AWK` finds keys with case and punctuation dropped. The new reader claims the same: "is bad, never passed over (FP-197)".
-- **Refusals.** `refuse PATH: WHY`, exit 2.
+- **`dev-cycle.sh --check-*` modes.** One line per argument, `WORD ARG [FIELDS]` or `skip ARG: WHY`, exit 0 for an answer. A printed path can be passed to the sibling modes.
+- **`--cycle-diff` / `--land-cycle` options.** Repeatable, one value each, an unused one ignored. The usage error explains a value whose form is not plain from its name: "--main SHA (the default branch's full commit id)".
+- **Refusals.** `refuse PATH: WHY`, exit 2, with the remedy after a semicolon.
+- **The `10.` line of the cycle record.** `held: STEM (no)`, `held: STEM`, `awaiting go: STEM`, `answer not read: STEM (WHY)`.
+- **The skill.** Each word a script prints has one stated result, and steps 7, 8, 10 and the final message give the same one.
 
 ## Name-Pattern Audit
 
 | New name | Category | Closest existing | Precedent path | Verdict |
 |---|---|---|---|---|
-| `--check-level` | mode | `--check-brief`, `--check-branch`, `--check-answer` | `scripts/dev-cycle.sh:12-15` | Consistent |
-| `all` | argument value | none; the siblings take only items or globs | none — searched the usage lines of `scripts/dev-cycle.sh` and `scripts/build-loop.sh` | New; cannot collide with a brief path |
-| `go`, `no`, `unlisted`, `none` | output words | `keep`, `drop`, `done`, `open`; `absent`; `ok` | `scripts/dev-cycle.sh:33-102` | Words are clear; field order differs (finding 6) |
-| `skip BRIEF: WHY` | output word | `skip` in all siblings | `scripts/lib/dev-cycle-read.sh:475-545` | Consistent |
-| `--sorted TITLE` | option | `--answered`, `--file-answered`, `--migrated` | `scripts/build-loop.sh:921-929` | Consistent: a past participle, repeatable |
-| `check_level`, `levels_kept` | function | `check_brief`, `check_answer`; `image_cleared` | `scripts/lib/dev-cycle-read.sh`, `scripts/build-loop.sh` | Consistent |
-| `LEVELS_AWK`, `LEVELKEY_AWK`, `LEVELS_DIFF_AWK` | shell variable | `FENCE_AWK`, `ANSWER_AWK`, `SETTINGS_AWK` | `scripts/lib/dev-cycle-read.sh` | Consistent |
-| `Brief: PATH` | line field | `Branch:`, `Paths:`, `Asked:` | `docs/working/briefs/*.md` | Consistent name; near misses are silent (finding 2) |
-| `docs/working/priorities.md` | file | `questions.md`, `watching.md`, `idea-log.md` | `docs/working/` | Consistent |
-| `taken back: STEM` | record text | `held: STEM`, `awaiting go: STEM` | `skills/dev-cycle/SKILL.md:1689-1691` | Consistent |
-
-No naming finding.
+| `go BRIEF N`, `no BRIEF LEVEL` | output line | `ok <path> open <commit>`, `keep Q-NNN from PATH:LINE` | `scripts/dev-cycle.sh:33-102` | Consistent; pass 1's finding 6 is fixed |
+| `LEVEL N BRIEF LINE` (`all`) | output line | none; no sibling lists a whole file | none — searched the `--check-*` paragraphs of `scripts/dev-cycle.sh` | New; the path is not always a real one (finding 6) |
+| `--sorted LEVEL:TITLE` | option value | `--answered Q-NNN`, `--migrated ID`, `--main SHA` | `scripts/build-loop.sh:921-934` | Consistent name; its accepted words are not in the usage (finding 4) |
+| `1`, `2`, `3`, `dropped`, `new` | level words | `keep`, `drop`, `done` | `scripts/lib/dev-cycle-read.sh` | Consistent across `--check-level`, `--sorted` and the refusals; `new` is rightly not a `--sorted` value |
+| `held: STEM (LEVEL)` | record text | `held: STEM (no)`, `(level 1)` | `skills/dev-cycle/SKILL.md:1686-1695` | Small deviation (finding 7) |
 
 ## Findings
 
-#### 1. Step 10's two start rules contradict each other for a listed brief's first run
+#### 1. A brief the owner sorted to 2 or 3 is treated as a go taken back, and the cycle asks the owner about it
 
 **Severity:** Inconsistent
-**Location:** `skills/dev-cycle/SKILL.md:1686-1694`; also `:944` in step 7's go check ("On anything else but a `keep`")
+**Location:** `skills/dev-cycle/SKILL.md:935-944`, against `:1372-1374` and the final message (`:1775`)
+**Move:** 3, consumer contract
+**Confidence:** Medium (the text is plain; a careful reader may skip the check for a brief that never started)
+**Legibility-target:** for-author
+
+**Evidence:**
+```
+- With a priority list (step 8), run `--check-level BRIEF` too. A `no` from `--check-level BRIEF` is a no, given
+  when the commit that moved the line landed (`dropped`: a `drop`), but for `new`: [...]
+- On a no, no run starts and nothing merges. [...] The `7.` line and the final message quote any other no with its
+  PATH:LINE, name the finished branch it holds and ask for the answer in session, and for any file line that
+  says otherwise to be changed.
+```
+```
+[step 8] With level 1 briefed, briefs for level 2 may be written ahead for the owner to read:
+  they start nothing
+```
+
+Step 8 lets the cycle write briefs for level 2. Each then prints `no BRIEF 2`, and "any other no" makes every iteration's `7.` line and final message quote it and "ask for the answer in session". The owner has already answered by sorting it, so this brings back the question per brief that the list replaces. The rule fits only a brief whose loop has started. It also needs a PATH:LINE, which `no BRIEF LEVEL` does not give: `--check-level all` gives a place under the heading, not a line number.
+
+**Recommendation:** In step 7, add: "`2` or `3` on a brief with no finished branch is only recorded on the `10.` line and nothing is asked; with one, the final message names the branch and the level". For a list no, quote the `--check-level` line in place of PATH:LINE.
+
+#### 2. `taken back: STEM` counts the cycle's own send-backs as the owner's
+
+**Severity:** Inconsistent
+**Location:** `skills/dev-cycle/SKILL.md:1695-1696`, against `:1375-1377`; consumer: `docs/working/research-2026-12-29-priority-levels.md:254`
 **Move:** 3, consumer contract
 **Confidence:** High
 **Legibility-target:** for-author
 
 **Evidence:**
 ```
-- a brief's first run (DISPATCHED 0, absent or not), and every run of a brief with an `approve-STEM`
-  or `reapprove-` entry, starts only when, on the default branch, its `Applied:` line holds its
-  newest such entry's `Q-NNN=go`, `--check-answer Q-NNN` prints `keep` [...]
-- With a priority list (step 8), a brief with no such entry starts only while `--check-level BRIEF`, run now,
-  prints `go`, the lowest N first; its `10.` line adds `(level 1)`.
+[step 10] One that has left level 1 since it started is
+  named once on the `7.` line as `taken back: STEM`, so the two can be counted.
+[step 8]  any substantial surprise (above) sends the line back to New, saying what changed, until the
+  owner moves it up again.
+[brief, criterion 11] how many level 1 items the owner takes back after they started
 ```
 
-The first bullet covers every first run. A level 1 brief has no entry, because none is filed once there is a list, so it can never meet that bullet. Read as written, no listed brief starts and its `10.` line reads `awaiting go: STEM`. Step 7 has the same gap: "On anything else but a `keep` ... no run starts" does not say that `go` counts as a `keep`. The second bullet also gives no `10.` text for a brief it does not start.
+A line leaves level 1 in three ways: the owner moves it, the cycle sends it to New after a surprise, or the cycle takes it out when its brief is done. The mark covers all three as written. The measure calls the list a failure "at 3 or more taken back", so three surprises, or three finished builds, would fail it with no owner action. The fact-check escalated the send-back case. The rest of this range already separates the cases: step 7 excepts `new` from a no.
 
-**Recommendation:** Open the first bullet with "with no priority list, a brief's first run, and in any repo every run of a brief with an `approve-STEM` or `reapprove-` entry". Say in step 7 that `go` counts as a `keep`. Give the `10.` text for `no`, `unlisted` and `skip`.
+**Recommendation:** Write "One the owner has moved out of level 1 since it started (not one the cycle sent to New or took out as done)".
 
-#### 2. A mistyped brief path is read as plain text, and `--start` then starts a brief the owner put under 3
+#### 3. With a list, a brief written by hand waits for a go that nothing asks for
 
 **Severity:** Inconsistent
-**Location:** `scripts/lib/dev-cycle-read.sh:1159-1162`; `scripts/build-loop.sh:2277-2278`
-**Move:** 7, asymmetry; 4, error consistency
-**Confidence:** High (probed)
-**Legibility-target:** for-author
-
-**Evidence:**
-```
-  if (match($0, / Brief: *`?docs\/working\/briefs\/(closed\/)?[0-9a-z-]+\.md`?\.?$/)) {
-  ...
-  if ($0 ~ / Brief: /) bad("names a brief other than as \"Brief: docs/working/briefs/YYYY-MM-DD-NAME.md\" at its end")
-```
-Probed with a brief on the default branch:
-
-| Line ends with | `--check-level BRIEF` prints |
-|---|---|
-| `Brief: x.md` | `skip`, naming the line |
-| `Brief:docs/working/briefs/2026-10-01-x.md` (no blank) | `go 1` (accepted) |
-| `Brief:x.md` | `unlisted` |
-| `brief: docs/working/briefs/2026-10-01-x.md` | `unlisted` |
-| `Brief docs/...`, `(Brief: docs/...)`, `**Brief:** docs/...`, or the bare path | `unlisted` |
-
-With `- **Y**: y. brief: docs/working/briefs/2026-10-01-y.md` under `## 3, later`, `--start` on that brief printed `ok ... feat/y` and `dispatched 1`. The correctly spelled neighbour was refused: "holds it under 3, not under 1". The code stop covers `skip` and `no` but not `unlisted`, so a typo turns it off. The skill's text still says no run starts on `unlisted` with no entry, so prose is the only guard left. Under level 1 the same typo makes the cycle see an item with no brief and write a second one. The fact-check's example with no blank is a fault only when the path is also wrong.
-
-**Recommendation:** After the good form is taken off, call the line bad when the rest holds `docs/working/briefs/` or, ignoring case, the word `brief` followed by optional `*` and a colon. Add the rows above to the malformation cases.
-
-#### 3. A line with an empty title passes the owner-only rule and prints shifted columns
-
-**Severity:** Inconsistent
-**Location:** `scripts/lib/dev-cycle-read.sh:1163-1169`, `:1190-1195`; `scripts/build-loop.sh:3060`, `:3084`
-**Move:** 8, nullability
-**Confidence:** High (probed)
-**Legibility-target:** for-author
-
-**Evidence:**
-```
-  k = levelkey(t)
-  if (k in at) bad(...); else at[k] = NR
-...
-  while IFS=$'\t' read -r l k b x; do
-...
-FILENAME == ARGV[1] { said[levelkey($0)] = 1; next }
-```
-The reader accepts `- : text`, whose title is empty. Two things follow:
-
-- **The refusal is lifted.** With no `--sorted`, `printf '%s\n' "${SORTED[@]}"` writes one blank line, so `said[""]` is set. A cycle change adding `- : sneaks in` under `## 1, build` passed `--cycle-diff` with `ok`, exit 0.
-- **The brief is lost.** A tab in `IFS` is whitespace to `read`, so the empty title column collapses. `- : a. Brief: docs/working/briefs/2026-10-01-x.md` under 1 printed `unlisted` for its brief, and `all` printed `1 1 - : a. `.
-
-**Recommendation:** Make an empty `levelkey` title bad in `LEVELS_AWK` ("has no title"). In `levels_kept`, write the `--sorted` file only when `SORTED` is not empty.
-
-#### 4. Briefs from before the list have contradictory or missing rules
-
-**Severity:** Inconsistent
-**Location:** `skills/dev-cycle/SKILL.md:1361-1362`, `:1371-1380`, against `:1686-1691`
+**Location:** `skills/dev-cycle/SKILL.md:1334-1336`, `:1362-1371`, `:1695`; `guides/parallel-sessions.md:49`
 **Move:** 3, consumer contract
-**Confidence:** High for the open entry (fact-check Claim 33), Medium for the other two
+**Confidence:** Medium
 **Legibility-target:** for-author
 
 **Evidence:**
 ```
-go, and no `approve-STEM` or `reapprove-` entry is filed.
-...
-  they start nothing, and the queue counts only level 1 briefs.
-...
-- **From before the list.** A brief with an `approve-STEM` entry gets no line, and its answer keeps its meaning; an
-  open one is still asked. If the owner lists it anyway, a no in either place is a no, and with the entry
-  open the list decides.
+[step 8] with DISPATCHED 0 and no such entry (written or started by hand, say) gets one here too, however
+full the queue.
+[list]   go, and no `approve-STEM` or `reapprove-` entry is filed (but see "From before the list").
+[step 10] `awaiting go: STEM` when `unlisted`
+[guide]  (Where the repo has a priority list, `docs/working/priorities.md`, there is no question: a line under
+`## 1, build` that ends with ` Brief: ` and the brief's path is the go.)
 ```
 
-- **Open entry.** "The list decides", but step 10 starts a brief with an entry only on `Q-NNN=go`, and step 7 starts nothing on an answer other than `keep`.
-- **Substantial surprise.** The remedy is to send "the line back to New". This brief has no line, and no `reapprove-` entry may be filed, so nothing says how the owner is asked again.
-- **Queue count.** A running brief that has only an entry is not a level 1 brief, so it fills a loop slot but is not counted.
+Without a list, the cycle files the question for a hand-written brief. With one, it files none, and no sentence tells it to add a line under New instead: step 6 gives lines to "each new Next item or Idea", and a hand-written brief goes straight to In flight. Such a brief stays `unlisted`, is refused by `--start`, and reads `awaiting go: STEM`, while the final message only names its path. The guide's new sentence says which line is the go but not who writes it. The failed health check's fix brief did get its replacement ("its line under New, suggested 1"); this case did not.
 
-**Recommendation:** Except these briefs from the "no `reapprove-` entry" rule, count them in the queue, and either drop "with the entry open the list decides" or add that case to steps 7 and 10.
+**Recommendation:** In "What the cycle writes", add: "an open brief with no line and no go entry (written by hand, say) gets a line under New, with its path". In the guide, say that the cycle adds the line and the owner moves it to 1.
 
-#### 5. A failed health check's fix brief has two routes
-
-**Severity:** Inconsistent
-**Location:** `skills/dev-cycle/SKILL.md:1373-1374` against `:1682-1684` and `:1742-1746`
-**Move:** 3, consumer contract
-**Confidence:** High
-**Legibility-target:** for-author
-
-**Evidence:**
-```
-[step 8]  A failed health
-  check's fix brief goes under New, suggested 1, and first in the final message.
-[step 10] fix in place gets a fix brief now [...] with its `approve-STEM` entry, whose question opens by saying that the health
-check failed; once the owner gives the go it takes the next free slot, ahead of all others.
-```
-
-Step 10 still files the entry that step 8 forbids once there is a list. The order conflicts too: step 10 puts the fix brief ahead of all others, while the list rule is "the lowest N first". Fact-check Claim 32 found the same gap from the other side.
-
-**Recommendation:** In step 10, add "with a priority list, a line under New instead of the entry (step 8)", and say whether a fix brief the owner moved to level 1 still goes before a lower N.
-
-#### 6. `--check-level` puts its fields before the argument, and `all` prints a name no mode accepts
-
-**Severity:** Inconsistent
-**Location:** `scripts/lib/dev-cycle-read.sh:1176-1198`
-**Move:** 1 and 7, response shape
-**Confidence:** High
-**Legibility-target:** for-author
-
-**Evidence:**
-```
-# "go N BRIEF" (the Nth line under 1), "no LEVEL BRIEF" (under another
-...
-    if [[ "$a" == all ]]; then echo "$l ${n[$l]} $b $x"
-```
-
-Every sibling prints `WORD ARG FIELDS`, such as `ok <path> open <commit>`. Here the argument is second in `unlisted BRIEF`, `none BRIEF` and `skip BRIEF:` but third in `go N BRIEF` and `no LEVEL BRIEF`, so one mode has two layouts. `all` prints only the file name (`2026-10-01-x.md`), while `--check-level`, `--check-brief` and `--start` all need the full path. A reader must rebuild it and guess whether `closed/` belongs in it. The only code consumer is `dispatch`, so a change is cheap before this lands.
-
-**Recommendation:** Print `go BRIEF N` and `no BRIEF LEVEL`, and give the full path as written in the list in the `all` rows.
-
-#### 7. The loop prompt does not name the new file among those a loop must never write
-
-**Severity:** Inconsistent
-**Location:** `scripts/build-loop.sh:2512`; lists in `scripts/build-loop.sh:497-504`, `scripts/dev-cycle.sh:28-33`, `skills/dev-cycle/SKILL.md:218-220`
-**Move:** 3, documentation drift
-**Confidence:** High (fact-check Claims 20, 22, 23, 27)
-**Legibility-target:** for-author
-
-**Evidence:**
-```
-Never write the questions files, docs/working/watching.md, the roadmap, docs/dev-cycle.md or any other brief.
-```
-
-`--check` denies a branch that changes `docs/working/priorities.md`, but the loop is not told so. A loop that adds a follow-up item there learns of it only from a refused gate, after its work is done. The three other lists name the cycle's own files and lack this one, although `writable` now accepts it.
-
-**Recommendation:** Add `docs/working/priorities.md` to the prompt line and to the three lists.
-
-#### 8. The `--sorted` contract is incomplete in two headers
+#### 4. `--sorted`'s accepted levels are in no usage text, and the skill says to pass "the one they said"
 
 **Severity:** Minor
-**Location:** `scripts/build-loop.sh:285-292`, `:342-344`
-**Move:** 3, documentation drift
-**Confidence:** High (probed; fact-check Claims 18 and 19)
-**Legibility-target:** for-author
-
-**Evidence:**
-```
-#                 stay too (a brief may be added, and --sorted frees only the
-#                 order); one gone from those headings must have named a brief;
-...
-#             --cycle-diff's rules with these --answered, --file-answered
-#             and --migrated IDs (what lands: a
-```
-
-Removing a level 1 line with no brief refused without the option and passed with `--sorted a`. So the option also lifts the "gone" rule. That is sensible when the owner says to delete an item, but it is not stated. The `--land-cycle` paragraph omits `--sorted`, though its usage line and parser take it. The header also does not say that titles match without regard to case, repeated blanks or a trailing `.` or `:`, whereas `--answered` states "exact IDs".
-
-**Recommendation:** Write "under 1, `--sorted` frees the order but not the text or brief; one gone must have named a brief or be named by `--sorted`". Add "and `--sorted` titles" to `--land-cycle`, and state the matching rule once.
-
-#### 9. The two script headers leave out what the new surface prints and refuses
-
-**Severity:** Minor
-**Location:** `scripts/dev-cycle.sh:103-105`; the `--start` paragraph of `scripts/build-loop.sh`
-**Move:** 3, documentation drift
-**Confidence:** High
-**Legibility-target:** for-author
-
-**Evidence:**
-```
-#   --check-level  where the owner's priority list, docs/working/priorities.md
-#             on the default branch's commit, holds a brief, or the whole list
-#             (all); the lib's check_level comment gives each line it prints.
-```
-
-Each sibling's header paragraph lists its output lines. `--check-answer` points to the lib for its case table, but still lists its words. Here a caller reading the header sees no output word at all. The `--start` paragraph lists the conditions for a start and does not mention the priority list, though `--start` and `--prompt` now refuse on it.
-
-**Recommendation:** Put the five words and the `all` row format in the `--check-level` paragraph. Add "and the priority list, if there is one, not malformed and not holding it outside level 1" to `--start`.
-
-#### 10. An item typed above the first heading is ignored without a word
-
-**Severity:** Minor
-**Location:** `scripts/lib/dev-cycle-read.sh:1155`
+**Location:** `scripts/build-loop.sh:929-933`; `skills/dev-cycle/SKILL.md:1615`
 **Move:** 4, error consistency
 **Confidence:** High (probed)
 **Legibility-target:** for-author
 
-**Evidence:** with `- **Early**: typed above the heading. Brief: docs/working/briefs/2026-10-01-x.md` above `## 1, build`, `--check-level` printed `unlisted` for the brief and `ok all 2` for the list, with no mention of the line.
+**Evidence:**
+```
+elif [[ "$1" == --sorted && $# -ge 2 && "$2" =~ ^(1|2|3|dropped):[^[:space:]] ]]; then SORTED+=("$2")
+...
+usage "--cycle-diff takes only --answered Q-NNN, --file-answered Q-NNN, --migrated ID and --sorted LEVEL:TITLE, one each"
+```
+```
+so too `--sorted LEVEL:TITLE` for each item the owner placed in session on the priority list, LEVEL the one they said, step 8;
+```
 
-The comment promises this only for lines "under a heading", so the code matches its text. The owner's how-to in the research doc also has bullets there (`- **1, build** is your go. ...`), so refusing every bullet would break the planned file. The case that matters is a line that carries a brief path.
+Probed: `--sorted dropped:Zeta` passed; `--sorted Dropped:Zeta`, which is the heading's own spelling, and `--sorted later:Zeta` gave the usage error above. That error repeats `LEVEL:TITLE` and does not say what was wrong. Only the header names the four words. It fails safe, so the cost is a retry.
 
-**Recommendation:** Call a line above the first heading bad when it names a path under `docs/working/briefs/`. The check in finding 2 can run before this skip.
+**Recommendation:** Write "--sorted LEVEL:TITLE (LEVEL 1, 2, 3 or dropped)" in both usage errors, and "LEVEL `1`, `2`, `3` or `dropped`, as they said" in step 9.
 
-#### 11. Small wording and scope differences from the siblings
+#### 5. Two texts the skill tells the cycle to add are refused in their natural form
+
+**Severity:** Minor
+**Location:** `skills/dev-cycle/SKILL.md:1393` and `:1376`
+**Move:** 7, asymmetry
+**Confidence:** High (probed; fact-check Claims 6 and 14)
+**Legibility-target:** for-author
+
+**Evidence:**
+```
+(its line on the priority list goes to New, naming the brief it rides with, and is taken out in the next iteration)
+...
+further, and any substantial surprise (above) sends the line back to New, saying what changed, until the
+```
+
+| Line under New | `--cycle-diff` |
+|---|---|
+| `... Rides with docs/working/briefs/2026-10-01-x.md.` | refuse: "names a brief other than as ..." |
+| `... Brief: docs/working/briefs/2026-10-01-x.md`, already on another line | refuse: "lists the brief 2026-10-01-x.md again" |
+| `... Rides with 2026-10-01-x.` | ok |
+| `... Brief: PATH Changed: larger.` | refuse: "names a brief other than as ..." |
+| `... Changed: larger. Brief: PATH` | ok |
+
+Everywhere else the skill names a brief by its path, so the refused forms are the ones a reader would write first. The gate stops them before they land.
+
+**Recommendation:** Write "naming the STEM of the brief it rides with, not its path" and "saying what changed before its ` Brief:` part".
+
+#### 6. `--check-level all` prints a path with no file for a brief listed under `closed/`
+
+**Severity:** Minor
+**Location:** `scripts/lib/dev-cycle-read.sh:1198` (the `all` row), comment at `:1184-1185`
+**Move:** 7, asymmetry
+**Confidence:** High (probed)
+**Legibility-target:** for-author
+
+**Evidence:**
+```
+if [[ "$a" == all ]]; then [[ "$b" == - ]] || b="docs/working/briefs/$b"; echo "$l ${n[$l]} $b $x"
+```
+
+Probed with a line ending `Brief: docs/working/briefs/closed/2026-10-01-z.md`: `all` printed `2 1 docs/working/briefs/2026-10-01-z.md ...`. Passing that path to `--check-brief` printed `ok ... new`, which means "no file there", where the real path printed `ok ... open COMMIT`. `--check-level` itself is not affected, since it matches by file name. The comment ("BRIEF its path in docs/working/briefs/") is right only for open briefs. Such lines are short-lived, because the cycle takes out a line whose brief is done.
+
+**Recommendation:** Keep the path as the list has it, or say in the comment that `closed/` is dropped.
+
+#### 7. `held: STEM (LEVEL)` puts a bare level where its neighbours put a word
+
+**Severity:** Minor
+**Location:** `skills/dev-cycle/SKILL.md:1694`
+**Move:** 2, naming
+**Confidence:** Medium
+**Legibility-target:** for-orchestrator-synthesis
+
+Precedent: `held: STEM (no)` and `(level 1)` used in `skills/dev-cycle/SKILL.md:1686-1694`
+
+**Evidence:**
+```
+  prints `go`, the lowest N first; its `10.` line adds `(level 1)`, or reads `held: STEM (LEVEL)` on a `no`,
+```
+
+The same sentence writes a level as `(level 1)` and as `(LEVEL)`, so a record will read `held: STEM (2)`. Beside a line such as `STEM dispatched 2`, a bare number is easy to misread. These records are read later by people and by the measure's count.
+
+**Recommendation:** Write `held: STEM (level LEVEL)`.
+
+#### 8. Two things are "first" in the final message
 
 **Severity:** Informational
-**Location:** `scripts/lib/dev-cycle-read.sh:1184`; `scripts/build-loop.sh:924`
-**Move:** 4, error consistency
-**Confidence:** High
+**Location:** `skills/dev-cycle/SKILL.md:1748`, against the **Final message** paragraph (`:1769` on)
+**Move:** 3, consumer contract
+**Confidence:** Medium
 **Legibility-target:** for-orchestrator-synthesis
 
 **Evidence:**
 ```
-skip README.md: not a build brief
-skip README.md: not a build brief (docs/working/briefs/[closed/]YYYY-MM-DD-<slug>.md)
+check failed (with a priority list: its line under New, suggested 1, saying so, named first in the final message)
+...
+Below it, list migrations first (step 1b: what ran, then what is pending), then the new `you: judgment` entries
 ```
 
-The first line is from `--check-level`, the second from `--check-brief` for the same input; only the second shows the form wanted. Separately, `--sorted TITLE` frees a title for any level, so it cannot catch the cycle writing level 1 when the owner said 2. `--answered` has the same limit, so this is consistent.
+The final message paragraph fixes its own order and does not mention the fix brief's line. Its list part would print that line among those under New.
 
-**Recommendation:** Reuse the longer `skip` text. No change is needed for `--sorted`.
+**Recommendation:** Write "named first among the lines under New", or add it to the final message's order.
 
 ## What Looks Good
 
-- `--check-level` keeps the family's rules: several arguments, exit 0 for an answer, exit 1 with "needs at least one argument", and the default branch's copy rather than the working tree's.
-- "No list" (`none`) and "not on the list" (`unlisted`) are separate words, so a repo without the file keeps today's behaviour. The addition is backward compatible.
-- `--sorted` is accepted by both `--cycle-diff` and `--land-cycle`, and both usage errors name it. An empty title is a usage error.
-- Refusals name the item and the remedy. The lower-cased title they print works when passed back to `--sorted`.
-- Wrong bullets, headings, duplicates and fences are each named by line.
-- The skill's step 8 names all five words, and step 7 says what follows from `no`, `skip` and `unlisted`.
+- **Pass 1's findings hold as fixed**, apart from what is above. Step 10 now has one rule for a brief with a go entry and one for a brief without, and step 7 says that `go` is the `keep` of the second kind.
+- **All five words have a result in both step 7 and step 10.** `skip` starts nothing and lets a merge go ahead in both, and `--start` refuses it in code.
+- **`WORD ARG FIELDS` is now kept** by every `--check-level BRIEF` line, and its "not a build brief" text equals `--check-brief`'s. `dispatch`, the only code consumer, reads the new order correctly.
+- **`--sorted` matches at one level only**, never excuses a deletion or a text change, and is the same in `--cycle-diff`, `--land-cycle`, both usage errors and the header.
+- **Refusals share one form** (item, what is wrong, remedy) and use the words `--sorted` takes, so "moved from new to 1" gives the value to pass.
+- **The change of `--sorted`'s value and of the output order breaks nobody.** Neither form has been on main.
 
 ## Summary Table
 
 | # | Finding | Severity | Location | Confidence |
 |---|---|---|---|---|
-| 1 | Step 10's two start rules contradict for a listed brief | Inconsistent | `skills/dev-cycle/SKILL.md:1686-1694` | High |
-| 2 | Mistyped brief path is silent, and `--start` then starts it | Inconsistent | `scripts/lib/dev-cycle-read.sh:1159-1162` | High |
-| 3 | Empty title passes the owner-only rule and shifts columns | Inconsistent | `scripts/lib/dev-cycle-read.sh:1163-1169` | High |
-| 4 | Briefs from before the list: contradictory or missing rules | Inconsistent | `skills/dev-cycle/SKILL.md:1361-1380` | High / Medium |
-| 5 | Fix brief has two routes | Inconsistent | `skills/dev-cycle/SKILL.md:1373-1374`, `:1742-1746` | High |
-| 6 | Output field order; `all` prints no usable path | Inconsistent | `scripts/lib/dev-cycle-read.sh:1176-1198` | High |
-| 7 | Loop prompt and three lists lack the new file | Inconsistent | `scripts/build-loop.sh:2512` | High |
-| 8 | `--sorted` contract incomplete in two headers | Minor | `scripts/build-loop.sh:285-292`, `:342-344` | High |
-| 9 | Headers omit output words and the `--start` refusal | Minor | `scripts/dev-cycle.sh:103-105` | High |
-| 10 | Item above the first heading ignored silently | Minor | `scripts/lib/dev-cycle-read.sh:1155` | High |
-| 11 | Shorter `skip` text; `--sorted` frees any level | Informational | `scripts/lib/dev-cycle-read.sh:1184` | High |
+| 1 | A brief under 2 or 3 is a "no" the owner is asked about | Inconsistent | `skills/dev-cycle/SKILL.md:935-944` | Medium |
+| 2 | `taken back: STEM` counts the cycle's own moves | Inconsistent | `skills/dev-cycle/SKILL.md:1695-1696` | High |
+| 3 | A hand-written brief gets no question and no line | Inconsistent | `skills/dev-cycle/SKILL.md:1334-1336`, `:1362-1371` | Medium |
+| 4 | `--sorted`'s levels are not in the usage error or the skill | Minor | `scripts/build-loop.sh:929-933` | High |
+| 5 | Rider and surprise texts are refused in their natural form | Minor | `skills/dev-cycle/SKILL.md:1376`, `:1393` | High |
+| 6 | `all` drops `closed/` from a path | Minor | `scripts/lib/dev-cycle-read.sh:1198` | High |
+| 7 | `held: STEM (LEVEL)` prints a bare level | Minor | `skills/dev-cycle/SKILL.md:1694` | Medium |
+| 8 | Two things are "first" in the final message | Informational | `skills/dev-cycle/SKILL.md:1748` | Medium |
 
 ## Overall Assessment
 
-The new mode and option fit their families in name, arguments and exit codes, and nothing breaks an existing caller. Findings 2 and 3 matter most in code: each lets a hand-typed slip or an odd line get past a stop the branch exists to provide. Findings 1, 4 and 5 matter most in the skill, where the old go rules were kept beside the new ones without saying which applies. All can be fixed in place with small edits. Finding 6 is cheapest to fix now, before anything else reads the output.
+The script surface is now consistent with its family: output order, option values, refusals and headers agree, and no existing caller breaks. What remains is mostly in the skill. Finding 1 matters most, because it can bring back a question per brief, and finding 2 because it can fail the owner's measure for the wrong reason. Finding 3 leaves one kind of brief with no way to the owner. All three are one-sentence edits, and the others are wording or a one-line change.
 
 ## Goal-Alignment Note
 
-- **Success criterion (verbatim):** "a critique saved to /workspace/.worktrees/wt-2026-12-29-priority-levels/docs/reviews/api-consistency-review-2026-12-29-priority-levels.md, structured per the api-consistency-reviewer skill."
-- **Answered:** the four named surfaces and both escalated points. Every printed word is handled somewhere in the skill, but its steps do not agree with each other (findings 1, 4, 5). `--sorted` is missing from the `--land-cycle` header and also lifts the "gone" rule (finding 8). The mistyped path is confirmed, and it also turns off the `--start` refusal (finding 2).
-- **Out of scope:** whether a priority list is the right design, performance, security, the 109 proposed list lines, and a full test run.
-- **Escalate:** finding 3's first part is a hole in the owner-only rule, so the orchestrator should treat it as a correctness fault, not only a consistency one. Findings 2 and 3 need new test cases.
+- **Success criterion (verbatim):** "a critique saved to /workspace/.worktrees/wt-2026-12-29-priority-levels/docs/reviews/api-consistency-review-2026-12-29-priority-levels.md (overwriting pass 1's), structured per the api-consistency-reviewer skill."
+- **Answered:** the four named surfaces and both escalated points (`all` on a closed brief: finding 6; `taken back: STEM`: finding 2). The scripts agree with each other. Steps 7 to 10 agree on when a run starts; they do not agree on what the owner is then asked or shown (findings 1, 3, 8).
+- **Out of scope:** the design, performance, security (including the brief spellings that still read `unlisted`), the proposed list lines, and a full test run.
+- **Escalate:** nothing to another critic. For the orchestrator: findings 1 to 3 edit the skill's step 7, 8 and 10 text, so check the text pins in `test/scripts/priority-levels.bats` and `build-loop-orchestrator.bats` after the fix.

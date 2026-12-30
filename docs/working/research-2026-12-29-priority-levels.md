@@ -17,7 +17,7 @@
 
 ## Invariants
 
-- Without the file, a repo keeps its questions and every rule it has: each new rule keys on the file. Only the usage lines change, and a build branch that would create the file is refused. [observed]
+- Without the file, a repo keeps its questions and every rule it has: each new rule keys on the file. Only the usage lines and one sentence of the loop prompt change, and a build branch that would create the file is refused. [observed]
 - A gate runs from a copy the change cannot edit (constraint H1), so the parser goes in the shared lib, not in the skill's text.
 - Which finished builds need the owner's approval to merge does not change (`approval`, `srules` untouched).
 - The later-no text pinned by `test/scripts/build-loop-orchestrator.bats` stays true.
@@ -116,10 +116,10 @@ How to use this file: move a line to another heading, or up and down under one, 
 - **1, build** is your go. The dev cycle works down it in order and asks nothing more. To take a go back, move the line out: nothing new starts on it, and its unmerged work does not merge.
 - **2, next** is wanted, not started. The cycle may write its brief early, so that you can read it before you move the line up.
 - **3, later** is kept as an idea. Nothing is spent on it.
-- **Dropped** is a no. Add the reason at the end of the line if you like.
+- **Dropped** is a no. Add the reason to the line if you like, before any `Brief:` part.
 - **New, not sorted** is where the cycle puts items, with the level it suggests.
 
-Keep one line per item and the five headings as they are. To add an item, type "- a few words" under any heading. If the file cannot be read, nothing starts, and the cycle tells you which line to fix. A go is for building only: merges ask you as before. The background of each item is in `docs/roadmap.md`, under the same title.
+Keep one line per item and the five headings as they are. To add an item, type "- a few words" under any heading. If the file cannot be read, nothing starts, and the cycle tells you which line to fix; only your commit can fix it. To hold an item, move its line: a note on it changes nothing. A go is for building only: merges ask you as before. The background of each item is in `docs/roadmap.md`, under the same title.
 
 ## 1, build
 
@@ -251,8 +251,8 @@ No build may change that file. In its **Slots** bullet, replace the sentence tha
 ## For the dev cycle
 
 1. Create `docs/working/priorities.md` from "The first list", in the first iteration that runs a gate holding this change. Update it from the roadmap first: items that landed since 69abd2ee come out, new ones go under New.
-2. File a watch for the measure (criterion 11), over the ten builds that start after the list exists. Count (a) the owner's messages and commits that sort or approve, divided by the builds the `10.` lines mark `(level 1)`, against 1 per build today; (b) the `taken back: STEM` marks on the `7.` lines. It came out badly at 1 or more per build, or at 3 or more taken back: then the question per brief was no worse.
-3. The roadmap's "Agent: a script refuses to start or merge a build whose go was taken back" is half built: `--start` and `--prompt` refuse a brief outside level 1 (an unlisted one too, unless its `Applied:` line holds a go), and every brief while the list is malformed. Left: the merge, and the older go questions.
+2. File a watch for the measure (criterion 11), over the ten builds that start after the list exists. Count (a) the owner's messages and commits that sort or approve, divided by the builds the `10.` lines mark `(level 1)`, against 1 per build today; (b) the `taken back: STEM` marks on the `7.` lines (the owner's moves only). It came out badly at 1 or more per build, or at 3 or more taken back: then the question per brief was no worse.
+3. The roadmap's "Agent: a script refuses to start or merge a build whose go was taken back" is half built: `--start` and `--prompt` refuse a brief outside level 1 (an unlisted one too, unless its `Applied:` line holds a go), and every brief while the list is malformed. Left: the merge, and the older go questions, which these modes do not read (a level 1 brief whose own question is on hold starts, unless the skill's go check stops it).
 4. The owner's edit to `docs/dev-cycle.md` above touches the same bullet as the later-no build's two edits, if those are not in yet.
 
 Failure-pattern skip: no fix commit repairs a fault that was on main; review fixes here are to this branch's own new code.

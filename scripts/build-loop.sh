@@ -288,10 +288,11 @@
 #                 there (LEVEL 1, 2, 3 or dropped; TITLE matched as levelkey
 #                 does; repeatable; the owner's words in session, never repo
 #                 text; an unused one is ignored). Under 1 its text stays too,
-#                 its order unless --sorted names it, and a brief may be added
-#                 only if BASE has that brief on no other line. Outside New a
-#                 brief is never changed or taken off, and a line that names
-#                 none is never deleted. Deleting the file refuses, as does a
+#                 its order unless --sorted names it, and a brief is added to
+#                 a line BASE has only if BASE does not have that brief's
+#                 file. Outside New a brief is never changed or taken off, and
+#                 a line is deleted only if it names a brief whose file does
+#                 not read "Status: open" after the change. Deleting the file refuses, as does a
 #                 copy the lib's LEVELS_AWK calls bad.
 #                 docs/working/watching.md (the cycle's watches, decision
 #                 040): free, a close under "## Closed" included, but an
@@ -666,7 +667,8 @@
 #             the brief open, dispatched under 4 times and its branch absent,
 #             and, where there is a priority list (the lib's check_level),
 #             the brief under its level 1, or unlisted with a Q-NNN=go on its
-#             Applied: line (both checked for --prompt too), it creates the branch at the default branch's commit and adds
+#             Applied: line and no hold or drop after it (both checked for
+#             --prompt too; the questions themselves are the caller's to check), it creates the branch at the default branch's commit and adds
 #             a worktree for it at DIR (absolute; default WTB/wt-STEM, WTB
 #             being --worktree-base's directory, which it makes), locked with the reason "build-loop dispatch
 #             of STEM at TIP, UTC TIME" (TIP: the tip the loop starts from).
@@ -929,8 +931,8 @@ case "${1:-}" in
       elif [[ "$1" == --sorted && $# -ge 2 && "$2" =~ ^(1|2|3|dropped):[^[:space:]] ]]; then SORTED+=("$2")
       elif [[ "$1" == --file-answered && $# -ge 2 && "$2" =~ ^Q-[0123456789]+$ ]]; then FILE_ANSWERED+=("$2")
       elif [[ "$1" == --migrated && $# -ge 2 && "$2" =~ ^[abcdefghijklmnopqrstuvwxyz0123456789][abcdefghijklmnopqrstuvwxyz0123456789-]*$ ]]; then MIGRATED+=("$2")
-      elif [[ "$MODE" == cycle-diff ]]; then usage "--cycle-diff takes only --answered Q-NNN, --file-answered Q-NNN, --migrated ID and --sorted LEVEL:TITLE, one each"
-      else usage "--land-cycle takes --main SHA (the default branch's full commit id), once, and --answered Q-NNN, --file-answered Q-NNN, --migrated ID and --sorted LEVEL:TITLE, one each"; fi
+      elif [[ "$MODE" == cycle-diff ]]; then usage "--cycle-diff takes only --answered Q-NNN, --file-answered Q-NNN, --migrated ID and --sorted LEVEL:TITLE (LEVEL 1, 2, 3 or dropped), one each"
+      else usage "--land-cycle takes --main SHA (the default branch's full commit id), once, and --answered Q-NNN, --file-answered Q-NNN, --migrated ID and --sorted LEVEL:TITLE (LEVEL 1, 2, 3 or dropped), one each"; fi
       shift 2
     done
     [[ "$MODE" == cycle-diff || -n "$LAND_MAIN" ]] || usage "--land-cycle needs --main SHA, the default branch's commit --cycle-diff checked" ;;
@@ -2281,8 +2283,8 @@ dispatch() {
   elif [[ "$MODE" == prompt && "${STATUS[loop]}" == absent ]]; then x="its branch $br does not exist; --start creates it"
   elif lv="$(check_level "$a")"; [[ "$lv" == skip\ * ]]; then x="${lv#*: }"
   elif [[ "$lv" == no\ * ]]; then x="the owner's priority list ($LEVELS) holds it under ${lv##* }, not under 1"
-  # From before the list: its go is the answered question its Applied: line holds.
-  elif [[ "$lv" == unlisted\ * ]] && ! git cat-file blob "$MAIN_SHA:$a" | awk '/^Applied:.* Q-[0-9]+=go(,|[ \t\r]*$)/ { ok = 1 } END { exit !ok }'; then x="the owner's priority list ($LEVELS) does not hold it, and its Applied: line holds no go"
+  # From before the list: its go is the last answer its Applied: line records.
+  elif [[ "$lv" == unlisted\ * ]] && ! git cat-file blob "$MAIN_SHA:$a" | awk '/^Applied:/ { w = ""; n = split($0, a, ","); for (i = 1; i <= n; i++) if (a[i] ~ / Q-[0-9]+=(go|hold|drop)[ \t\r]*$/) w = a[i] } END { exit w !~ /=go/ }'; then x="the owner's priority list ($LEVELS) does not hold it, and its Applied: line holds no go"
   elif ! ct="$(git cat-file blob "$MAIN_SHA:docs/constraints.md")"; then x="docs/constraints.md could not be read from the default branch"
   elif ! wt_of "$br"; then x="the worktrees could not be listed"
   # An unborn checkout of the absent branch: --start would relock it and create nothing (final r3, security 2).
@@ -2994,7 +2996,7 @@ cycle_rules() {
     fi
     case "$p" in
       docs/working/questions.md|docs/working/questions-archive.md) qi+=("$i"); continue ;;
-      "$LEVELS") levels_kept "$i" "$side" || bad=1; continue ;;
+      "$LEVELS") levels_kept "$i" "$side" "$base" || bad=1; continue ;;
       docs/roadmap.md|docs/working/idea-log.md|docs/working/watching.md) ;;
       *) isrecord "$p" || continue ;;
     esac
@@ -3057,26 +3059,28 @@ cycle_rules() {
   done
   return "$bad"
 }
-# levels_kept I SIDE: cycle_rules' rule for the owner's priority list, over the
-# RAW_* record I (--cycle-diff's header states it). A list the base lacks is
+# levels_kept I SIDE BASE: cycle_rules' rule for the owner's priority list, over the
+# RAW_* record I (--cycle-diff's header states it). LEVELS_DIFF_AWK prints one
+# refusal per line; one that ends in "<TAB>old|open<TAB>BRIEF" counts only if BASE has
+# that brief's file, or if the file is open after the change. A list the base lacks is
 # judged as if every line were new. Prints refuse lines; returns 1 on any.
 # shellcheck disable=SC2016  # awk code, not shell: $0 must stay literal
 LEVELS_DIFF_AWK="$LEVELKEY_AWK"'
 function no(w) { print "\"" $2 "\" " w }
 BEGIN { own = "; the owner alone puts an item there (--sorted LEVEL:TITLE for one they named in session)"; back = "; move it to New, not sorted, instead" }
 FILENAME == ARGV[1] { i = index($0, ":"); said[substr($0, 1, i - 1), levelkey(substr($0, i + 1))] = 1; next }
-FILENAME == ARGV[2] { if ($3 != "-") on[$3] = $2; ol[$2] = $1; ob[$2] = $3; ox[$2] = $4; oi[$2] = FNR; next }
+FILENAME == ARGV[2] { ol[$2] = $1; ob[$2] = $3; ox[$2] = $4; oi[$2] = FNR; next }
 { here[$2] = 1; was = ($2 in ol) ? ol[$2] : "" }
 $1 == "1" && was != "" && ox[$2] != $4 { no("changed its text under 1, which the owner read as a go" back); next }
 $1 != "new" && was != "" && ob[$2] != "-" && ob[$2] != $3 { no("no longer names its brief, " ob[$2] back); next }
-$1 == "1" && ($3 in on) && on[$3] != $2 { no("takes the brief of \"" on[$3] "\", which the owner did not put under 1 with it" back); next }
+$1 == "1" && was != "" && ob[$2] != $3 { no("gets a brief that was already there: give that brief its own line under New, not sorted\told\t" $3) }
 ($1, $2) in said || $1 == "new" { next }
 was == "" { no("is new under " $1 own); next }
 was != $1 { no("moved from " was " to " $1 own); next }
 $1 == "1" { if (oi[$2] < last) no("is out of the owner" q "s order under 1"); else last = oi[$2] }
-END { for (k in ol) if (!(k in here) && ol[k] != "new" && ob[k] == "-") print "\"" k "\" is gone from " ol[k] ", and names no brief" back }'
+END { for (k in ol) if (!(k in here) && ol[k] != "new") print "\"" k "\" is gone from " ol[k] ", and names no " (ob[k] == "-" ? "brief" back : "closed brief" back "\topen\t" ob[k]) }'
 levels_kept() {
-  local t="$GATE_TMP/cy" i="$1" s w bad=0
+  local t="$GATE_TMP/cy" i="$1" s w c b bad=0
   [[ "${RAW_S[i]}" != D ]] || { echo "refuse $LEVELS: it is deleted"; return 1; }
   cyc_blob "${RAW_OM[i]}" "${RAW_OO[i]}" "$t.o" && cyc_blob "${RAW_NM[i]}" "${RAW_NO[i]}" "$t.n" \
     || { echo "refuse $LEVELS: a side is not a regular file (mode 100644), or could not be read"; return 1; }
@@ -3091,7 +3095,11 @@ levels_kept() {
   done
   printf '%s\n' "${SORTED[@]}" > "$t.ls"
   { LC_ALL=C awk -F '\t' -v q="'" "$LEVELS_DIFF_AWK" "$t.ls" "$t.lo" "$t.ln" > "$t.w" && LC_ALL=C sort -o "$t.w" "$t.w"; } || { echo "refuse $LEVELS: it could not be compared"; return 1; }
-  while IFS= read -r w; do echo "refuse $LEVELS: $w"; bad=1; done < "$t.w"
+  while IFS=$'\t' read -r w c b; do
+    [[ "$c" != old ]] || gate_git cat-file -e "$3:docs/working/briefs/$b" 2>/dev/null || continue
+    [[ "$c" != open ]] || ! side_blob "$3" "docs/working/briefs/$b" "$t.b" || LC_ALL=C grep -q '^Status: *open' "$t.b" || continue
+    echo "refuse $LEVELS: $w"; bad=1
+  done < "$t.w"
   return "$bad"
 }
 # image_cleared ID F C M: step 0.1's close of ID is what its line says: C and M
