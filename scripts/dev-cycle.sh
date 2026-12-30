@@ -12,6 +12,7 @@
 #        scripts/dev-cycle.sh --check-branch NAME...
 #        scripts/dev-cycle.sh --check-fix PATH...
 #        scripts/dev-cycle.sh --check-answer Q-NNN...
+#        scripts/dev-cycle.sh --check-level BRIEF...|all
 #        scripts/dev-cycle.sh --git-exec-baseline Q-NNN   (the one mode that writes: section 7c's baseline)
 #
 #   --since   start of the cycle window: commits whose committer date, in the
@@ -25,7 +26,7 @@
 #             tracked file, or a gitignored one under docs/working/; at most 50
 #             per argument), "skip <arg or match>: <reason>" otherwise.
 #   --check-write  the same for one of the cycle's own bookkeeping files
-#             (roadmap, questions files, idea log, watching.md, the listing
+#             (roadmap, questions files, idea log, watching.md, priorities.md, the listing
 #             `questions.sh migrate` leaves for the roadmap, cycle records,
 #             weekly digests, open briefs and briefs/closed/); the file need
 #             not exist yet.
@@ -99,11 +100,16 @@
 #             recorded keep, drop or done, and so can a plain one when a questions
 #             file at the commit that last changed it cannot be read (row 26).
 #             The lib's check_answer comment lists every case.
+#   --check-level  where the owner's priority list, docs/working/priorities.md
+#             on the default branch's commit, holds a brief, or the whole list
+#             (all): "go BRIEF N" (level 1, in the owner's order), "no BRIEF
+#             LEVEL", "unlisted BRIEF", "none BRIEF" (no list) or "skip BRIEF:
+#             WHY"; the lib's check_level comment says more, and gives all's lines.
 #   --git-exec-baseline  write section 7c's baseline (lib/git-exec-state.sh; its only write) when --check-answer's reading of Q-NNN is
 #             "keep Q-NNN" and the entry's heading is "Q-NNN · git-exec-state-" and the current hash's first 16 digits (section 7c prints it).
 #             One line, exit 0: "baseline written: HASH", "changed again: ...", "declined: Q-NNN's answer ... reads WORD to
 #             --check-answer ..." (WORD its drop, done or unrecognized) or "refuse baseline: WHY".
-#   --check-brief, --check-branch, --check-answer and --git-exec-baseline need a default branch
+#   --check-brief, --check-branch, --check-answer, --check-level and --git-exec-baseline need a default branch
 #   found by name (origin/HEAD, main or master): they read its commit.
 #
 # Every revisit trigger is printed every run (an output line over 4096 bytes is cut);
@@ -123,7 +129,7 @@
 # Exit: 0 digest printed (or, for the check modes, every argument answered: a
 # skip is an answer, not an error; --git-exec-baseline's refusals too); 1 bad usage (for --git-exec-baseline, an argument that is not one Q-NNN), a GIT_CONFIG_COUNT that is not
 # plain decimal, not a git repo, no perl or lib/dev-cycle-read.sh, or no
-# default branch (for the digest, --check-brief, --check-branch, --check-answer and --git-exec-baseline); a failed step exits non-zero mid-digest. Printed repo text is data.
+# default branch (for the digest, --check-brief, --check-branch, --check-answer, --check-level and --git-exec-baseline); a failed step exits non-zero mid-digest. Printed repo text is data.
 
 set -euo pipefail
 
@@ -149,7 +155,7 @@ while [[ $# -gt 0 ]]; do
     --since=*) SINCE="${1#--since=}"; need --since "$SINCE"; shift ;;
     --sample) need --sample "${2:-}"; SAMPLE="$2"; shift 2 ;;
     --sample=*) SAMPLE="${1#--sample=}"; need --sample "$SAMPLE"; shift ;;
-    --check-path|--check-write|--check-brief|--check-branch|--check-fix|--check-answer)
+    --check-path|--check-write|--check-brief|--check-branch|--check-fix|--check-answer|--check-level)
       CHECK="$1"; shift; CHECK_ARGS=("$@")
       [[ ${#CHECK_ARGS[@]} -gt 0 ]] || { echo "$CHECK needs at least one argument" >&2; exit 1; }
       break ;;
@@ -236,11 +242,11 @@ check_fix() {
   else check_path "$a"; fi
 }
 resolve_main || [[ -n "$CHECK" ]] || { echo "Could not resolve a default branch (tried origin/HEAD, main, master, the current branch)" >&2; exit 1; }
-# The check modes run here. --check-brief, --check-branch, --check-answer and
-# --git-exec-baseline read the default branch's commit, so they need one found by name
+# The check modes run here. --check-brief, --check-branch, --check-answer,
+# --check-level and --git-exec-baseline read the default branch's commit, so they need one found by name
 # (origin/HEAD, main or master), not the current branch; the other modes do
 # not use it.
-if [[ "$CHECK" == --check-brief || "$CHECK" == --check-branch || "$CHECK" == --check-answer || "$CHECK" == --git-exec-baseline ]] && ! main_by_name; then
+if [[ "$CHECK" == --check-brief || "$CHECK" == --check-branch || "$CHECK" == --check-answer || "$CHECK" == --check-level || "$CHECK" == --git-exec-baseline ]] && ! main_by_name; then
   echo "$CHECK needs a default branch (origin/HEAD, main or master); found none" >&2; exit 1
 fi
 GES_LIB="$SCRIPT_DIR/lib/git-exec-state.sh"  # section 7c and --git-exec-baseline; checked before use, as lib/migrations.sh
@@ -259,6 +265,7 @@ if [[ -n "$CHECK" ]]; then
       --check-branch) check_branch "$a" ;;
       --check-fix) check_fix "$a" ;;
       --check-answer) check_answer "$a" ;;
+      --check-level) check_level "$a" ;;
     esac
   done
   exit 0
