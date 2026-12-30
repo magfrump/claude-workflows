@@ -262,6 +262,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-29 (iteration 2026-12-30-0301 UTC):** `scanned 9085fabc4d6eb87b9687b2ddce7318a898edac74..67b5d795ff026688c3e2ca4293c06817b5f12191 commits=31 missing=0 next-cursor=67b5d795ff026688c3e2ca4293c06817b5f12191`. Not met.
 - **2026-12-29 (iteration 2026-12-30-0359 UTC):** `scanned 67b5d795ff026688c3e2ca4293c06817b5f12191..27ca0bf5f7eed3a430f7933d2feb44226cff5537 commits=41 missing=0 next-cursor=27ca0bf5f7eed3a430f7933d2feb44226cff5537`. Not met.
 - **2026-12-29 (iteration 2026-12-30-0553 UTC):** `scanned 27ca0bf5f7eed3a430f7933d2feb44226cff5537..74f722d0fbf3ff5442d497e9d7b5bc3c9194bc7d commits=58 missing=0 next-cursor=74f722d0fbf3ff5442d497e9d7b5bc3c9194bc7d`. Not met.
+- **2026-12-29 (iteration 2026-12-30-0604 UTC):** `scanned 74f722d0fbf3ff5442d497e9d7b5bc3c9194bc7d..c6dbf7bdf60ed6f87b2f36e9133050fbed1aa921 commits=22 missing=0 next-cursor=c6dbf7bdf60ed6f87b2f36e9133050fbed1aa921`. Not met.
 
 ### Q-413 · approval-carry-build-trigger
 **Needs:** trigger · **Opened:** 2026-12-02 · **Status:** OPEN
@@ -344,6 +345,7 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-29 (iteration 2026-12-30-0301 UTC):** `code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=1`. Not met. The window ends 2027-01-01.
 - **2026-12-29 (iteration 2026-12-30-0359 UTC):** `code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=1`. Not met. The window ends 2027-01-01.
 - **2026-12-29 (iteration 2026-12-30-0553 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=1`. Not met. The window ends 2027-01-01.
+- **2026-12-29 (iteration 2026-12-30-0604 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=1`. Not met. The window ends 2027-01-01.
 
 ### Q-446 · merge-approval-revisit-3
 **Needs:** trigger · **Opened:** 2026-12-09 · **Status:** OPEN

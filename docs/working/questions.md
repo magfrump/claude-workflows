@@ -63,10 +63,10 @@ Install the release that carries the launcher's fixed memory review and the four
 
 **If you say no:** nothing breaks. The image keeps the old launcher and the old copies of the four changes, so a large change to saved memory can still pass the launcher's review without you seeing all of it.
 
-**A good moment to install.** Not yet, for two reasons. The full check has not run on the last merge (`d5579a6d`); the next cycle runs it and writes the result here. And the build of the priority levels (Q-570 [1]) starts now in this sandbox and is a large one. Whether an install or a new sandbox would disturb a running build has not been checked, so a moment with none running is best. Nothing here is urgent.
+**A good moment to install.** Not yet: the full check is running on this state, and the build of the priority levels (Q-570 [1]), a large one, runs in this sandbox. Whether an install or a new sandbox would disturb a running build has not been checked, so a moment with none running is best. Nothing here is urgent.
 
-- C (the image): `e14b31f89d6d2b4da56ea9ae1efcf8e0cf2a06b2`; M (main): `d5579a6d34bc41c75805227b849fb4b687a76a12`
-- **Not fully checked yet:** the full check (every test and lint in the repo) last passed on `74f722d0`: 3,112 tests, no failure. One merge came after it, `d5579a6d`. It cannot build the image, so the install is the first test of that.
+- C (the image): `e14b31f89d6d2b4da56ea9ae1efcf8e0cf2a06b2`; M (main): `c6dbf7bdf60ed6f87b2f36e9133050fbed1aa921`
+- **Not fully checked yet:** the full check (every test and lint in the repo) last passed on `74f722d0`: 3,112 tests, no failure. One merge came after it, `d5579a6d`. It is running now on `c6dbf7bd`, the state this entry installs, and today's cycle record will give the result. It cannot build the image, so the install is the first test of that.
 - **Merged without your review:**
   - `133abcee Merge branch 'fix/memory-review-hidden-text' (build-loop self-merge)`: the launcher's memory review shows text that a session tried to hide, keeps exactly what it showed, and moves notes over 500,000 bytes, or over 5,000 files and folders, aside unread. It changes the same program on your host as `9eefdc89` below. It has not been run live. What it does not stop: a program left running in the sandbox could swap a folder for a link while the notes are read, so that a file of yours from the host shows up in the review. If a review ever shows text you know from your own files, answer `d`.
   - `1e21e012 Merge branch 'research/fact-check-replicates-yield' (build-loop self-merge)`: a count of what repeated fact-checks find. Documents only.
@@ -80,8 +80,8 @@ Install the release that carries the launcher's fixed memory review and the four
   - `bd4242ec` (Q-565 [1]): asking for the next question number can no longer run a command hidden in a heading, and the weekly count shows your "start this build?" questions in a row of their own.
   - `faf93c5c` (Q-562 [1]): the token figures in those questions cover every run of a build, and builds that end after their session closed are counted.
   - `0dcb7a3d` (Q-561 [1]): a review log saved as a `.md` file no longer turns the smaller review for text-only changes into a full one.
-- Routine: 56 other landings: cycle records, your answers, and your own edits (four build slots at `9085fabc`, the direction notes at `113b0d3c`).
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' e14b31f89d6d..d5579a6d34bc41c75805227b849fb4b687a76a12`
+- Routine: 58 other landings: cycle records, your answers, and your own edits (four build slots at `9085fabc`, the direction notes at `113b0d3c`).
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' e14b31f89d6d..c6dbf7bdf60ed6f87b2f36e9133050fbed1aa921`
 - Paths changed outside `docs/`: `devcontainer-config/cc-isolated.sh`, `guides/cc-isolated-usage.md`, `scripts/loop-spend.py`, `scripts/questions.sh`, `skills/code-review/SKILL.md`, `skills/dev-cycle/SKILL.md`, `workflows/review-fix-loop.md`; under `test/`: 181 paths; under `docs/`: 105 paths.
 
 **Also at this release:** these are the watches' own asks, not checked as the paste is.
@@ -89,7 +89,7 @@ Install the release that carries the launcher's fixed memory review and the four
 - Ask: after the install, in a repository whose saved memory you do not mind testing on: start `cc-isolated`, type `! echo test > /claude-memory/zz-test.md` in the session, exit, and answer `d` (discard) when the launcher shows the change. Start `cc-isolated` again and type `! ls /claude-memory; echo test > /claude-memory/zz-two.md`, then exit. Say whether `zz-test.md` was gone from the list with your other memory files still there, and whether the launcher then showed `zz-two.md` as a change (answer `d` again). (for watch Q-564, which waits to see that a discard in the launcher's memory review also clears what a running container sees)
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/cc-mod-check.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "d5579a6d34bc41c75805227b849fb4b687a76a12:$p")"; then n=$((n+1)); else echo "release refused: $p changed after d5579a6d34bc41c75805227b849fb4b687a76a12: run the dev cycle for a new paste"; fi; done; case "$n" in 12) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 12 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/cc-mod-check.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "c6dbf7bdf60ed6f87b2f36e9133050fbed1aa921:$p")"; then n=$((n+1)); else echo "release refused: $p changed after c6dbf7bdf60ed6f87b2f36e9133050fbed1aa921: run the dev cycle for a new paste"; fi; done; case "$n" in 12) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 12 checks passed"; false;; esac'
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
