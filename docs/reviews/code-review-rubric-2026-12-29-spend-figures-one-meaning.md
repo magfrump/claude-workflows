@@ -24,7 +24,7 @@ Iteration 3 of 3. The loop ended on exit 3 of the review-fix loop: the last pass
 | # | Finding | Domain | Severity | Source | Legibility-target | Considered overrides | Status | Author note |
 |---|---|---|---|---|---|---|---|---|
 | A1 | The research doc's Tests section is empty | Docs | Incorrect | Pass 1, fact-check claim 2 | for-author | — | ✅ Fixed in a6310a79 | — |
-| A2 | The docstring's checks and its "all their folders" hold only in folders the script opens; its list of what passes unseen is short | Docs | Mostly accurate | Pass 1, fact-check claims 3 to 6; pass 2, all three runs | for-author | — | ✅ Fixed in aa748b56, partly in a6310a79 | — |
+| A2 | The docstring's checks and its "all their folders" hold only in folders the script opens; its list of what passes unseen is short | Docs | Mostly accurate | Pass 1, fact-check claims 3 to 6; pass 2, all three runs | for-author | — | ✅ Fixed in aa748b56 | — |
 | A3 | The research doc's agent count does not match its own table, and it does not say what counts as a build | Docs | Mostly accurate, Unverifiable | Pass 1, fact-check claims 7 and 9 | for-author | — | ✅ Fixed in a6310a79 | — |
 | A4 | A closed session's run with no marker waits for a later run; the search does not print the lock time the rule needs | Skill text | Mostly accurate | Pass 1, fact-check claim 8 | for-author | — | ✅ Fixed in a6310a79 | — |
 | A5 | A comment says an unreadable record of ours is refused; one alone in another folder is skipped | Docs | Incorrect | Pass 2, fact-check r1 1, r2 1, r3 2 | for-author | — | ✅ Fixed in aa748b56: the comment and docstring say so | — |
