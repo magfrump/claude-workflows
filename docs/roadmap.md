@@ -77,7 +77,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   `docs/working/research-2026-12-29-post-hoc-review-four-merges.md`). It no longer waits for the brief
   on hold, `2026-12-29-later-no-stops-build`, which changes other parts of the same file and will start
   from main as it is then. The owner gave the go in session on
-  2026-12-29 (Q-559 [1]).
+  2026-12-29 (Q-559 [1]). The build is ready; whether to merge it is Q-562.
 
 - **Agent: three edge cases of the smaller review for text-only changes** (filed 2026-12-29, step 7;
   briefed iteration 2026-12-30-0041):

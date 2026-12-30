@@ -27,9 +27,113 @@ The index below is generated — edit entries, not the table.
 | ID | Needs | Question | Opened |
 |---|---|---|---|
 | [Q-561](#q-561--merge-2026-12-29-text-only-review-edge-cases-90b75a209c7e) | you: judgment | Merge the build that closes three gaps in the smaller review for text-only changes? | 2026-12-29 |
+| [Q-562](#q-562--merge-gate-2026-12-29-spend-figures-one-meaning-f6f8471d991c) | you: judgment | Merge the build that makes the token figures in these questions cover whole builds? | 2026-12-29 |
 <!-- index:end -->
 
 ## Open
+
+### Q-562 · merge-gate-2026-12-29-spend-figures-one-meaning-f6f8471d991c
+**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** OPEN
+
+Merge the build that makes the token figures in these questions cover whole builds?
+
+**If you say no:** nothing merges, and the figures you approve builds on can still be too low without saying so.
+
+**Open points:** the last commit's fixes were read by no reviewer, only by an automated check ([3]): 5cbfb689, 8 lines added and 6 removed across the script, its tests and the instructions; the brief asked that a figure that may be low always says so, and one case still does not ([3]): a build whose log sits partly in a folder that nothing readable ties to it, which no log on this machine shows; smaller limits ([3]): a run whose session closed without an end mark gets its line only when its brief runs again or closes, two sessions running a cycle at the same moment could both log one run (not tested), and only about the last 40 runs are looked at. You are asked because the change edits gate code (`skills/dev-cycle/SKILL.md`).
+
+You approved this build in Q-559. What it changes:
+
+- **Every run counts.** Each run of a build gets its own line in the cycle's record. The **Size:** line in a question like "start this build?" adds up all runs of a finished build, and leaves out a build with a run that is missing or unknown.
+- **Builds that end after their session closes are logged.** The next cycle writes the line. A run from an earlier day carries its date and stays out of "Spent today".
+- **A build logged in two session folders gets a figure.** The counting script printed `?` for these. On this machine three finished builds now have a figure, and by the build's own checks no build logged once changed.
+- **The sizes can each happen.** "Small" now allows two review passes, since code always needs at least two.
+
+It takes effect at your next image install: this edits the copy in the repo, and the cycle runs the copy in the image. A merge makes a release entry due.
+
+**How it was reviewed:** the rubric `docs/reviews/code-review-rubric-2026-12-29-spend-figures-one-meaning.md` has 2 red and 13 amber rows, none open; fact-check runs per pass in it: 1, 3, 3 (the loop's own count, not checked).
+
+**What an attacker would want here:** little. The script reads only Claude Code's own logs on this machine and prints counts, with a file name or an agent's ID when it cannot count. No text from a stranger reaches it, and it decides nothing about what merges.
+
+**Paths that a build may not merge by itself:** `skills/dev-cycle/SKILL.md` is gate code and an instruction file that later sessions follow.
+
+- **Read:** the change to the cycle's instructions, `git diff main...fix/spend-figures-one-meaning -- skills` (four passages) · the build's notes, `git show fix/spend-figures-one-meaning:docs/working/research-2026-12-29-spend-figures-one-meaning.md`
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The cycle merges it in its next iteration | This answer, and an image install when you next do one | A figure misleads until the merge is reverted, in one step |
+| **[2] drop** | The branch is not merged and the brief closes | None | Size lines stay too low for builds that ran more than once, and the build's 6.44M weighted tokens are lost |
+| **[3] changes needed** | The build runs again. A bare [3] asks for a review of the last commit's fixes, and for a mark or a fix on each limit named above; or say what you want instead | The tokens of another run, and a second merge question | Tokens go on cases that have not come up |
+
+- **Blocks:** the roadmap's In flight item on the spend figures.
+- **Interim:** nothing is merged; figures are written as today. Each build finished today ran once, so today's figures are right.
+- **If the answer differs:** nothing has to be redone.
+
+The exact commit you would approve: f6f8471d991cfaaaa98b58d4a03f304566ec6dc6
+
+What the merge gate printed (each `path` line is a file the branch adds, `A`, or changes, `M`):
+
+> ok docs/working/briefs/2026-12-29-spend-figures-one-meaning.md f6f8471d991cfaaaa98b58d4a03f304566ec6dc6 56cbf18e000399749987d41c4c98538c37b27fe1
+> path docs/working/briefs/2026-12-29-spend-figures-one-meaning.md A docs/reviews/api-consistency-review-2026-12-29-spend-figures-one-meaning.md
+> path docs/working/briefs/2026-12-29-spend-figures-one-meaning.md A docs/reviews/code-fact-check-report-2026-12-29-spend-figures-one-meaning.md
+> path docs/working/briefs/2026-12-29-spend-figures-one-meaning.md A docs/reviews/code-fact-check-report-r1-2026-12-29-spend-figures-one-meaning.md
+> path docs/working/briefs/2026-12-29-spend-figures-one-meaning.md A docs/reviews/code-fact-check-report-r2-2026-12-29-spend-figures-one-meaning.md
+> path docs/working/briefs/2026-12-29-spend-figures-one-meaning.md A docs/reviews/code-fact-check-report-r3-2026-12-29-spend-figures-one-meaning.md
+> path docs/working/briefs/2026-12-29-spend-figures-one-meaning.md A docs/reviews/code-fact-check-submitted-claims-2026-12-29-spend-figures-one-meaning.md
+> path docs/working/briefs/2026-12-29-spend-figures-one-meaning.md A docs/reviews/code-review-rubric-2026-12-29-spend-figures-one-meaning.md
+> path docs/working/briefs/2026-12-29-spend-figures-one-meaning.md M docs/reviews/override-log.md
+> path docs/working/briefs/2026-12-29-spend-figures-one-meaning.md A docs/reviews/performance-review-2026-12-29-spend-figures-one-meaning.md
+> path docs/working/briefs/2026-12-29-spend-figures-one-meaning.md A docs/reviews/security-review-2026-12-29-spend-figures-one-meaning.md
+> path docs/working/briefs/2026-12-29-spend-figures-one-meaning.md M docs/working/briefs/2026-12-29-spend-figures-one-meaning.md
+> path docs/working/briefs/2026-12-29-spend-figures-one-meaning.md A docs/working/research-2026-12-29-spend-figures-one-meaning.md
+> path docs/working/briefs/2026-12-29-spend-figures-one-meaning.md M scripts/loop-spend.py
+> path docs/working/briefs/2026-12-29-spend-figures-one-meaning.md M skills/dev-cycle/SKILL.md
+> path docs/working/briefs/2026-12-29-spend-figures-one-meaning.md M test/scripts/build-loop-orchestrator.bats
+> path docs/working/briefs/2026-12-29-spend-figures-one-meaning.md M test/scripts/loop-spend.bats
+> rubric docs/working/briefs/2026-12-29-spend-figures-one-meaning.md: clean docs/reviews/code-review-rubric-2026-12-29-spend-figures-one-meaning.md: 2 red and 13 amber rows, none open
+> rubric docs/working/briefs/2026-12-29-spend-figures-one-meaning.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-29-spend-figures-one-meaning.md: 1, 3, 3 (the loop's own count, not checked)
+
+What the build said when it finished, in its own words. "Drift check" is an automated reading of the last fixes by a small model; the "confinement tool" would run the tests with the network cut off; `docs/dev-cycle.md` is this repo's settings file for the cycle:
+
+> The token figures you see now cover whole builds, and a build that could not be
+> counted is named instead of shown with a low number.
+>
+> What changed
+> - The dev cycle writes one "spent" line for each run of a build, with the run's
+>   number. If the session that ran it closed, the next cycle writes the line. A
+>   run that ended on an earlier day carries that date and stays out of
+>   "Spent today".
+> - The size line in a go question adds up all runs of a finished build. A build
+>   with a run that is missing or unknown is left out.
+> - The sizes small, medium and large are reworded so that each one can happen
+>   under the review rules.
+> - The counting script, scripts/loop-spend.py, gives one total for a build that
+>   Claude Code logged in two session folders (a copy, or one that went on in a
+>   later session). It used to print "?" for these. Nothing is counted twice.
+>
+> Checked on this machine's real logs: no build logged once changed its figure
+> (149 builds). Three finished builds logged in two folders now have one, and it
+> matches a separate count exactly.
+>
+> Known limits
+> - A folder that nothing readable ties to the build is not seen, so its tokens
+>   would be missing without a mark. No real log here has that; the script's help
+>   text says so.
+> - The cycle calls the script installed in the image. Until the next image
+>   release, a build logged in two folders still reads "?".
+> - A closed session's run that left no end marker gets its line only when its
+>   brief runs again or closes.
+> - Two sessions running a cycle at the same moment could both log one run. This
+>   was not tested.
+> - The search for these lines shows the last 80, about 40 runs. An older build
+>   drops out of the size figures; it is not counted low.
+>
+> Review: three passes, the most allowed. The last found no serious fault. No
+> reviewer read its small fixes (about ten code lines and one sentence of the
+> skill); an automated drift check read them and found nothing. The full health
+> check passes. The sandboxed test run could not be made here, because this
+> container has no confinement tool.
+>
+> docs/dev-cycle.md needs no change.
 
 ### Q-561 · merge-2026-12-29-text-only-review-edge-cases-90b75a209c7e
 **Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** OPEN
