@@ -37,6 +37,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-549](#q-549--wrong-brief-stop-after-release) | deferred | After a release carries it, does a build ever stop because its brief is wrong, and does the cycle settle th... | 2026-12-25 |
 | [Q-552](#q-552--options-table-warning-after-release) | deferred | Q-552: met — the eleven questions opened since the release (Q-553 to Q-563) all have their options table ... | 2026-12-25 |
 | [Q-564](#q-564--memory-discard-in-running-container) | deferred | After the release that installs 9eefdc89, does a discard in the launcher's memory review really clear what ... | 2026-12-29 |
+| [Q-574](#q-574--priority-list-after-release) | deferred | After the release that carries the priority levels (899f77da), has the cycle created the list the owner sor... | 2026-12-29 |
 | [Q-161](#q-161--revive-hermeticity-layer2-after-q125) | trigger | When Q-125's sandbox merges (bwrap in the cc-isolated image), decision 017's T2 fires: revive hermeticity l... | 2026-10-14 |
 | [Q-262](#q-262--merge-approval-revisit) | trigger | Q-262: met — merge entries exceeded 11 a week in 3 of the 4 weekly digests after 2026-11-06: 8 (2026-11-1... | 2026-11-06 |
 | [Q-264](#q-264--gloss-rule-falsifier) | trigger | Q-264: met — counted on 2026-11-11 at five entries opened since the install (Q-269 to Q-273): the falsifi... | 2026-11-06 |
@@ -541,6 +542,16 @@ After the release that installs 9eefdc89, does a discard in the launcher's memor
 - **At the next release:** after the install, in a repository whose saved memory you do not mind testing on: start `cc-isolated`, type `! echo test > /claude-memory/zz-test.md` in the session, exit, and answer `d` (discard) when the launcher shows the change. Start `cc-isolated` again and type `! ls /claude-memory; echo test > /claude-memory/zz-two.md`, then exit. Say whether `zz-test.md` was gone from the list with your other memory files still there, and whether the launcher then showed `zz-two.md` as a change (answer `d` again).
 - **Condition:** the image is built from a commit that holds 9eefdc89 and the owner's reply is on record. Met: the first file was gone, the others were there, and the second file was shown. Anything else: the fix does not hold in a container; file agent work that names what was seen.
 - **Interim:** the merged fix stands; the image installed today still has the old discard.
+
+### Q-574 · priority-list-after-release
+**Needs:** deferred · **Opened:** 2026-12-29 · **Status:** OPEN
+
+After the release that carries the priority levels (899f77da), has the cycle created the list the owner sorts, and begun to measure whether it asks less of them?
+
+- **Read:** `docs/working/research-2026-12-29-priority-levels.md`, "The first list" and "For the dev cycle". Q-573 (the owner's approval of the merge) is in `docs/working/questions-archive.md`.
+- **Condition:** the image's `commit=` line (`/opt/claude-workflows/.manifest`) is 899f77da or later on main. The first pass on that image then does two things. It creates `docs/working/priorities.md` from "The first list", brought up to date from the roadmap first (what has landed since 69abd2ee comes out, new items go under New). And it files the watch for the measure: over the ten builds that start after the list exists, the owner's messages and commits that sort or approve, per build marked `(level 1)` on a `10.` line, and the `taken back: STEM` marks on `7.` lines. It came out badly at 1 or more messages per build, or at 3 or more taken back.
+- **Met:** the list is on main, `dev-cycle.sh --check-level all` reads it without a `skip`, and the measure's watch is filed.
+- **Interim:** the installed gate does not know the file, so it is not created before the install (release entry Q-566), and new work gets a go question as before.
 
 ## Closed
 

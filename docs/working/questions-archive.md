@@ -522,6 +522,7 @@ full. IDs are stable forever: `Q-014` means the same thing here as it did there.
 | [Q-569](#q-569--approve-2026-12-29-fact-check-replicates-yield) | Q-569: [1] | 2026-12-29 |
 | [Q-570](#q-570--approve-2026-12-29-priority-levels) | Q-570: [1] | 2026-12-29 |
 | [Q-571](#q-571--merge-gate-2026-12-29-later-no-stops-build-7e5e4475a226) | Q-571: [1] | 2026-12-29 |
+| [Q-573](#q-573--merge-gate-2026-12-29-priority-levels-0cb474f9a08a) | Q-573: [1] | 2026-12-29 |
 <!-- index:end -->
 
 ## Answered
@@ -20673,5 +20674,113 @@ You asked for this on 2026-12-29. This is the shape I propose, and the build com
 - **Blocks:** the roadmap's In flight item "sort ideas into priority levels".
 - **Interim:** each brief still gets its own question.
 - **If the answer differs:** nothing has to be redone.
+
+
+### Q-573 · merge-gate-2026-12-29-priority-levels-0cb474f9a08a
+**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** ANSWERED
+Q-573: [1]
+
+Merge the build that lets you sort ideas into priority levels, where the top level is your go to build?
+
+**If you say no:** nothing merges. You keep getting one "start this build?" question for each piece of work.
+
+**Open points:** no reviewer read the last fixes ([3]): 273b82f3 (42 lines added, 30 removed, in the scripts, the instructions and the tests), 836215b6 (1 line changed) and 6f4b65d5 (4 lines changed); the full test suite passed on all of them. Taking a go back stops a new start by script, but stops the merge of finished work only through the cycle's written instructions ([3]). If a piece of work has both an old go question on hold and a line in level 1, only the instructions hold it back, not the start script ([3]). The brief asked the final message to show every unsorted item; past 20 it shows those suggested for level 1, up to 20 new ones, a count and the file's path, because all 109 would fill several screens each time ([3]). The script that reads the list was tested with one of the two common versions of the tool it uses, awk ([3]). The build is 406 changed lines of code, a little over the 400 at which its brief asked for a split ([3]). Settled by you: one go for a whole level replaces the question per brief (Q-570 [1], docs/working/questions-archive.md:20646). You are asked because the change edits gate code (`scripts/build-loop.sh`, `scripts/dev-cycle.sh`, `scripts/lib/dev-cycle-read.sh`, `skills/dev-cycle/SKILL.md`).
+
+How it works for you:
+
+- **One file, five headings.** `docs/working/priorities.md` holds one line per idea: what it changes for you, its size, and the level the cycle suggests. The headings are "1, build", "2, next", "3, later", "Dropped" and "New, not sorted".
+- **You sort, many at a time.** Move lines in an editor and commit, or say it in session: "move A and B to 1".
+- **Level 1 is your go.** The cycle works down it in order and asks nothing more before building. Merges ask you as they do now.
+- **Only you can put something in level 1.** The scripts refuse a cycle's change that does it without your words, and any build that touches the file.
+- **To take a go back,** move the line out of level 1. To stop a build that is already running, say so in session.
+- **If a piece of work grows** clearly beyond what its line said, it goes back to "New, not sorted" and waits for you.
+- **A typo is safe.** If the file cannot be read, nothing starts, and you are told which line to fix.
+
+What happens after a [1]: I merge it, it takes effect at your next image install, and the first pass after that creates the file with about 109 ideas from the roadmap, all under "New, not sorted". Nothing from the list is built until you move something to level 1. You can read the ideas now, in the build's research doc below.
+
+**How it was reviewed:** the rubric `docs/reviews/code-review-rubric-2026-12-29-priority-levels.md` has 3 red and 20 amber rows, none open; fact-check runs per pass in it: 1, 1, 3 (the loop's own count, not checked).
+
+**What an attacker would want here:** a stranger's text, copied into an idea's line, that you then move to level 1 without noticing. Nothing under any other heading is built, and each line put in level 1 in session is quoted back to you whole.
+
+**Paths that a build may not merge by itself:** the three scripts are the code that decides what may start and merge, and `skills/dev-cycle/SKILL.md` is that too, as well as instructions that later sessions follow.
+
+- **Read:** the list of ideas and the comparison of designs, `git show feat/priority-levels:docs/working/research-2026-12-29-priority-levels.md` (the sections "The first list" and "Design"). The change to the instructions: `git diff main...feat/priority-levels -- skills`
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** (recommended) | The cycle merges it in its next iteration | This answer, an image install when you next do one, and later a sort of the list, a few lines or all of it | One revert brings the questions back; the list file stays until it is deleted |
+| **[2] drop** | The branch is not merged and the brief closes | None | You go on answering one question per build, and the build's 13.13M weighted tokens are lost |
+| **[3] changes needed** | The build runs again. A bare [3] asks for a review of the last fixes, scripts that also stop the merge and read an older hold, every unsorted item in the final message, a test with the other awk, and a split in two; or say what you want instead | The tokens of another run, and a second merge question | Tokens go on gaps that have not caused a problem yet |
+
+- **Blocks:** the roadmap's In flight item "Priority levels", and two pieces of work that change the same files: "a script refuses to start or merge a build whose go was taken back" and unit 2 of the split of the dev-cycle skill.
+- **Interim:** nothing is merged, and each new piece of work still gets its own go question.
+- **If the answer differs:** nothing has to be redone.
+
+The exact commit you would approve: 0cb474f9a08a70e369dafe10f139c3017e301d48
+
+What the merge gate printed (each `path` line is a file the branch adds, `A`, or changes, `M`):
+
+> ok docs/working/briefs/2026-12-29-priority-levels.md 0cb474f9a08a70e369dafe10f139c3017e301d48 944dc4095ca7ef9a85bd9652d5f94946fec75e9b
+> path docs/working/briefs/2026-12-29-priority-levels.md A docs/reviews/api-consistency-review-2026-12-29-priority-levels.md
+> path docs/working/briefs/2026-12-29-priority-levels.md A docs/reviews/architecture-review-2026-12-29-priority-levels.md
+> path docs/working/briefs/2026-12-29-priority-levels.md A docs/reviews/code-fact-check-report-2026-12-29-priority-levels.md
+> path docs/working/briefs/2026-12-29-priority-levels.md A docs/reviews/code-fact-check-report-r1-2026-12-29-priority-levels.md
+> path docs/working/briefs/2026-12-29-priority-levels.md A docs/reviews/code-fact-check-report-r2-2026-12-29-priority-levels.md
+> path docs/working/briefs/2026-12-29-priority-levels.md A docs/reviews/code-fact-check-report-r3-2026-12-29-priority-levels.md
+> path docs/working/briefs/2026-12-29-priority-levels.md A docs/reviews/code-fact-check-submitted-claims-2026-12-29-priority-levels.md
+> path docs/working/briefs/2026-12-29-priority-levels.md A docs/reviews/code-review-rubric-2026-12-29-priority-levels.md
+> path docs/working/briefs/2026-12-29-priority-levels.md M docs/reviews/override-log.md
+> path docs/working/briefs/2026-12-29-priority-levels.md A docs/reviews/performance-review-2026-12-29-priority-levels.md
+> path docs/working/briefs/2026-12-29-priority-levels.md A docs/reviews/security-review-2026-12-29-priority-levels.md
+> path docs/working/briefs/2026-12-29-priority-levels.md A docs/reviews/tech-debt-triage-2026-12-29-priority-levels.md
+> path docs/working/briefs/2026-12-29-priority-levels.md M docs/working/briefs/2026-12-29-priority-levels.md
+> path docs/working/briefs/2026-12-29-priority-levels.md A docs/working/plan-2026-12-29-priority-levels.md
+> path docs/working/briefs/2026-12-29-priority-levels.md A docs/working/research-2026-12-29-priority-levels.md
+> path docs/working/briefs/2026-12-29-priority-levels.md M guides/owner-questions.md
+> path docs/working/briefs/2026-12-29-priority-levels.md M guides/parallel-sessions.md
+> path docs/working/briefs/2026-12-29-priority-levels.md M scripts/build-loop.sh
+> path docs/working/briefs/2026-12-29-priority-levels.md M scripts/dev-cycle.sh
+> path docs/working/briefs/2026-12-29-priority-levels.md M scripts/lib/dev-cycle-read.sh
+> path docs/working/briefs/2026-12-29-priority-levels.md M skills/dev-cycle/SKILL.md
+> path docs/working/briefs/2026-12-29-priority-levels.md A test/scripts/priority-levels.bats
+> rubric docs/working/briefs/2026-12-29-priority-levels.md: clean docs/reviews/code-review-rubric-2026-12-29-priority-levels.md: 3 red and 20 amber rows, none open
+> rubric docs/working/briefs/2026-12-29-priority-levels.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-29-priority-levels.md: 1, 1, 3 (the loop's own count, not checked)
+
+What the build itself wrote when it finished. "The cycle" in it is me; "the later-no" is Q-571, the rule that a later "no" of yours stops a build; its row numbers are lines of the rubric above.
+
+> What it does. The owner sorts ideas and briefs in one file, docs/working/priorities.md, under five headings. A line under "1, build" is their go to build it, so no question per brief is filed any
+> more. The scripts read the file (dev-cycle.sh --check-level), refuse a cycle commit that sorts it on the owner's behalf unless they said so in session (build-loop.sh --cycle-diff and --land-cycle,
+> with --sorted LEVEL:TITLE), refuse a build branch that changes it, and do not start a brief that is outside level 1. A malformed list starts nothing and names the line. A repo without the file works
+> as before.
+>
+> How it was reviewed. Review ended on its last allowed pass, iteration 3, with one, one and three fact-check runs. 3 Must Fix and 20 Must Address findings are fixed. No pass read the fixes to 0 Must
+> Fix, 5 Must Address and 6 Consider findings of the last pass (rows A16 to A20 and C16 to C21 of docs/reviews/code-review-rubric-2026-12-29-priority-levels.md). Three of those change behaviour and have
+> tests: a brief can no longer be taken off its line, even under New; a brief that is not listed does not start while the list names a brief that is not there; an example inside a code fence is no
+> longer read as a go. After them came one array rename for shellcheck.
+>
+> Tests. The full suite passed on the commit before the last one, which changed only wording in the rubric: 3120 passed, 0 failed.
+>
+> Size. 406 changed code lines. It started under the brief's line of about 400 and passed it through review fixes, so it was not split.
+>
+> Known limits.
+> - The scripts stop a start when a go is taken back, but not a merge. The merge half stands only in the skill's text and stays on the roadmap ("a script refuses to start or merge a build whose go was
+>   taken back").
+> - --start does not read an older go question itself. A level 1 brief whose own question is on hold is stopped by the skill's check, not by the script.
+> - With more than 20 unsorted lines, the final message shows those suggested for level 1 and up to 20 new ones, then a count and the file's path. The brief asked for the unsorted items; all 109 would
+>   be over 20 KB each time.
+> - Self-eval of the changed skill was not run. Only mawk is installed, so the reader is untested on gawk.
+>
+> No question for the owner came out of the design: one plain file won clearly over the other three ways compared.
+>
+> For the cycle, all in docs/working/research-2026-12-29-priority-levels.md.
+> - Create docs/working/priorities.md from "The first list" (109 items, all under New) in the first iteration that runs a gate holding this change. Update it from the roadmap first.
+> - File the watch for the measure: owner messages per build, and goes taken back, over the ten builds after the list exists.
+> - "For the owner" holds the sentence for docs/dev-cycle.md, a file only the owner changes. It touches the same bullet as Q-572, the open question on two sentences for that file.
+>
+> Confidence: high
+> Notes: a brief that already has a go question keeps that question as its go, even if the owner also lists it under level 1.
+>
+> Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaHz1eGvE5rabdvjbce
 
 

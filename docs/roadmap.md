@@ -43,9 +43,10 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   the build merged at d5579a6d states that rule in the dev cycle's instructions only, so a cycle that skips the
   check by a slip still merges (`docs/working/research-2026-12-29-later-no-stops-build.md`, "For the dev cycle" 3). First step:
   `--merge` and `--prompt` in `scripts/build-loop.sh` refuse a brief when one of its go questions reads `drop`, or
-  prints a `skip` that names one; any other `skip` passes, so one malformed file stops no merge. Held by the
-  build of the priority levels (In flight), which changes where a go is written: this check is built once, after it, for
-  the form that build ends with, unless that build already includes it.
+  prints a `skip` that names one; any other `skip` passes, so one malformed file stops no merge. The priority
+  levels merged at 899f77da and built half of it: `--start` and `--prompt` refuse a brief outside level 1, and every brief while the
+  list is malformed. Left: the merge, and the older go questions, which those modes do not read
+  (`docs/working/research-2026-12-29-priority-levels.md`, "For the dev cycle" 3).
 
 ## In flight
 
@@ -54,7 +55,8 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   wants to review many ideas and briefs in advance and give one go for the highest level, in place of a
   question per brief; all eleven such questions so far ended in go. Starts after the later-"no" build, whose rule it
   uses. The owner gave the go in session on 2026-12-29
-  (Q-570 [1]). The build is finished (three review passes); the owner approved the merge in session (Q-573 [1]).
+  (Q-570 [1]). The build is finished (three review passes); the owner approved the merge in session (Q-573 [1]),
+  and it merged at 899f77da. It moves to Done in the next iteration.
 
 ## Next
 
@@ -112,8 +114,8 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
    back after every summary, and the reader-test part and the git-state part (11% of it) are seldom needed; moving them
    saves about 6% of an iteration's cost and pays back in 40 to 50 days
    (`docs/working/research-2026-12-22-dev-cycle-skill-split-design.md`, "Unit 2"). Ready since watch Q-530 closed as met on
-   2026-12-29: the written reread rule works. First step: a brief from that section. Held by the
-   build of the priority levels (In flight), which changes the same skill file; it can wait without harm.
+   2026-12-29: the written reread rule works. First step: a brief from that section. The build of the
+   priority levels, which changed the same skill file, merged at 899f77da; it can wait without harm.
 
 ## Ideas
 
