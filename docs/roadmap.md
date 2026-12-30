@@ -53,7 +53,8 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   iteration 2026-12-30-0500): `docs/working/briefs/2026-12-29-priority-levels.md`, review: gate code. Motive: the owner
   wants to review many ideas and briefs in advance and give one go for the highest level, in place of a
   question per brief; all eleven such questions so far ended in go. Starts after the later-"no" build, whose rule it
-  uses. Whether to start it is Q-570.
+  uses. The owner gave the go in session on 2026-12-29
+  (Q-570 [1]).
 
 - **Agent: a later "no" stops a build and its merge** (filed 2026-12-29, step 7; briefed
   iteration 2026-12-29-2121): `docs/working/briefs/2026-12-29-later-no-stops-build.md`, review:
@@ -64,7 +65,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   `docs/dev-cycle.md` are the owner's to make. The
   owner put it on hold on 2026-12-29 and gave the go in session later that day (Q-554 [1], the
   question whether to start this build).
-  The build is finished (three review passes); whether to merge it is Q-571.
+  The build is finished (three review passes); the owner approved the merge in session (Q-571 [1]).
 
 ## Next
 
