@@ -26,13 +26,14 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
-| [Q-557](#q-557--approve-2026-12-29-memory-review-large-diff) | you: judgment | Start a build that keeps the sandbox launcher from stopping early when Claude's saved memory changed a lot? | 2026-12-29 |
+| [Q-557](#q-557--approve-2026-12-29-memory-review-large-diff) | you: judgment | Q-557: [1] | 2026-12-29 |
 <!-- index:end -->
 
 ## Open
 
 ### Q-557 · approve-2026-12-29-memory-review-large-diff
-**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** ANSWERED
+Q-557: [1]
 
 Start a build that keeps the sandbox launcher from stopping early when Claude's saved memory changed a lot?
 
