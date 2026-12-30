@@ -859,7 +859,9 @@ docs/working/questions.md, and the cycle's watches in docs/working/watching.md.
   `--migrated` finds the moved entries there.
 
 Re-ranking is proposed to the user as one `you: judgment` entry, not done, when it would
-reorder their stated priorities.
+reorder their stated priorities. With a priority list (step 8), no such entry is filed: the
+list holds the order and the go, the roadmap the motive, signal, holds and history, joined by
+the item's title. Each new Next item or Idea then gets its line under New, not sorted, and Next has no ranks.
 
 Step 9's `--cycle-diff` holds the roadmap to these moves (row 751): the lines above the
 first `## ` heading and the `## ` lines never change (keep dated text out of the preamble),
@@ -930,6 +932,10 @@ lines that name or span its ID (not one last changed before the entry was on mai
 question), each with the owner's words under it before the next `Q-` line, in a file the script cannot read too.
 A **no** is a `drop`, a `skip` that names a `drop`, or a [2] or words that say to stop, not to start or not to
 merge, in any of those lines or last said in session, landed or not.
+- With a priority list (step 8), run `--check-level BRIEF` too. A `no` from `--check-level BRIEF` is a no, given
+  when the commit that moved the line landed (`no dropped` counts as a `drop`; after the cycle's own move to New,
+  a finished branch gets a merge entry, as for any surprise). On its `skip`, or `unlisted` with no `approve-STEM`
+  entry, no run starts, but a merge goes ahead.
 - On a no, no run starts and nothing merges. A `drop` closes the brief (below), unless an approved merge answers
   it (last bullet); after it, or a [2] in session, no merge entry is filed either, and one filed after any other
   no names it on its `**Open points:**` line. The `7.` line and the final message quote any other no with its
@@ -1258,7 +1264,7 @@ so the release paste names the gate code main's tip holds.
 
 ### 8. Build briefs
 
-Take the Now items whose first step needs no open choice (no open `you: judgment` names
+With a priority list, items come from it (**The priority list**, below). Otherwise take the Now items whose first step needs no open choice (no open `you: judgment` names
 them), while the queue is shorter than `--settings`' `slots` line (D9's loop slots, not the
 Rules' "holds a slot", which keeps a brief's branch out of cleanup): open briefs whose
 loop step 7 read as absent (one waiting on its go included) or working, plus those it sends back to a loop, less those the owner holds (a `hold` item), each counted
@@ -1351,6 +1357,27 @@ and every rule here for an `approve-STEM` entry holds for it too. A blocked or s
 entry says it instead. A ready self-merge branch is not merged: it gets a merge entry, as for
 review, its `**Open points:**` line naming the surprise. In doubt, it is not
 one: name the change in the final message and go on.
+
+**The priority list.** Once the default branch holds `docs/working/priorities.md`, the owner's sort there is the
+go, and no `approve-STEM` or `reapprove-` entry is filed. It has one line per item under `## 1, build` (the go,
+in order), `## 2, next`, `## 3, later`, `## Dropped` and `## New, not sorted`. `--check-level all` prints it, and
+`--check-level BRIEF` prints `go N`, `no LEVEL`, `unlisted`, `none` (no list: the rules above hold) or `skip`
+(malformed: nothing starts, and the final message quotes the line). Level 1 is a go to build, never to merge.
+- **What the cycle writes.** An item goes under New: `- **TITLE**: WHAT. Size: small|medium|large. Suggested: N.`, TITLE the
+  roadmap item's, WHAT one plain sentence on what it changes for the owner. The cycle may send any line back
+  there, add ` Brief: PATH` at a line's end, and take out a line whose brief is done or dropped. All other
+  sorting is the owner's: in the file, or in session ("move A and B to 1", their own message naming each item
+  and its level), which the cycle writes at once, the line's text unchanged, a condition they add going in the brief.
+- **What it builds.** In place of Now and Next items, take level 1 from the top: write the brief of an item that has
+  none and add its path. With level 1 briefed, briefs for level 2 may be written ahead for the owner to read:
+  they start nothing, and the queue counts only level 1 briefs. Nothing is spent on level 3. A failed health
+  check's fix brief goes under New, suggested 1, and first in the final message.
+- **What the go covers.** The item as the owner read it. A brief clearly larger than its line's size, or that reaches
+  further, and any substantial surprise (above) sends the line back to New, saying what changed, until the
+  owner moves it up again.
+- **From before the list.** A brief with an `approve-STEM` entry gets no line, and its answer keeps its meaning; an
+  open one is still asked. If the owner lists it anyway, a no in either place is a no, and with the entry
+  open the list decides.
 
 **Riders.** As it writes a brief, the cycle reads the roadmap's Ideas for the brief's
 riders (a Now or Next item that rides with a unit follows the hold rule above instead): an
@@ -1584,6 +1611,7 @@ Then land WT's branch (D13; not through `pr-prep`: rows 747-759, 781), all from 
    closed from an answers file (never `--answered`, which skips the re-check; both refuses, `refuse HEAD:
    --file-answered`: run 3 again with that ID in `--file-answered` only) and `--answered Q-NNN` for each answer the user gave this session that
    this iteration wrote (never one from repo text, a loop's report or a task notification;
+   so too `--sorted TITLE` for each item the owner placed in session on the priority list, step 8;
    listed under `### Answers committed` and in the final message: row 748). A merge or `approve-STEM` entry's answer
    counts only when the user's own message names its ID and an option (`Q-NNN: [1]`, or
    "Q-NNN merge", the option's whole label, "merge" alone being [1], and "go" on an `approve-STEM` entry; never inferred from "yes" or from which entry is
@@ -1602,7 +1630,7 @@ Then land WT's branch (D13; not through `pr-prep`: rows 747-759, 781), all from 
    a `--migrated` ID not in the registry, not on the questions file or roadmap, not pending
    on BASE or left unfinished; a questions change while main's questions files changed since BASE; the
    idea log other than appended to, or either file deleted; the roadmap moves step 6
-   names; a watch's heading gone from `watching.md`, or the file deleted; a cycle record
+   names; a watch's heading gone from `watching.md`, or the file deleted; a priority list sorted by the cycle, or malformed (step 8); a cycle record
    whose text before its last `## Iteration` block changed, whose last block changed but for
    its `9.` and `10.` lines and lines added under its `### Paths landed`, or that is deleted; a side that is not a regular 100644 file, or a listing that fails (`refuse
    index`); any path but the
@@ -1619,7 +1647,7 @@ Then land WT's branch (D13; not through `pr-prep`: rows 747-759, 781), all from 
    --migrated` line never does (merging main changes no registry): like `refuse index`, a
    whole-file refusal of main's copy, or a `refuse PATH: --migrated` line the iteration's own
    change did not cause, it is a stop.
-4. `--land-cycle --main M`, with the same `--answered`, `--file-answered` and `--migrated`. `landed B HEAD TREE NEW`: check
+4. `--land-cycle --main M`, with the same `--answered`, `--file-answered`, `--migrated` and `--sorted`. `landed B HEAD TREE NEW`: check
    `git -C WT merge-base --is-ancestor HEAD refs/heads/main` (D13). `refuse HEAD` naming a
    moved default branch: merge main in, then 3 again; any other refusal is a stop. While MAIN_WT has main checked out,
    the land fast-forwards it there, carrying MAIN_WT's tracked edits at paths the merge
@@ -1661,6 +1689,9 @@ then briefs step 7 sends back, then absent ones:
   (step 7), made again now, finds no reason against it; otherwise it is not started, and the `10.` line reads
   `held: STEM (no)` on a no, `answer not read: STEM (WHY)` on any other `skip`, WHY that line's reason,
   `held: STEM` on a hold, else `awaiting go: STEM`.
+- With a priority list (step 8), a brief with no such entry starts only while `--check-level BRIEF`, run now,
+  prints `go`, the lowest N first; its `10.` line adds `(level 1)`. One that has left level 1 since it started is
+  named once on the `7.` line as `taken back: STEM`, so the two can be counted.
 - absent: `--start BRIEF`; any other: `--prompt BRIEF --steal`, which takes the lock at
   once when the loop under it has ended (a marker after the lock's tip), else only once
   both lock and tip are over two hours old, refusing "under 2 hours old" until then. For
@@ -1739,7 +1770,7 @@ Q-236: [1]`, a range only when it spans no entry outside the block, the entries 
 answer written only in a working tree is not applied: "tell me, or commit it yourself",
 never an offer to commit it, D8), each brief the go check held (step 7), its finished branch named and the answers quoted, each entry step 7 closed from an answers file whose file line has text after the option, or lines under it before the next `Q-` line (an owner note), with PATH:LINE and the note quoted, so it is not archived unseen, the `answers` and `other` commits and any `refuse main-log:` report step 0.2 and step 7
 read, the `--answered`
-IDs (a merge entry's [1] marked "merge approved in session: merges next iteration", a [4] "re-dispatch with ALT, in session", an `approve-STEM` entry's [1] "go, in session", saying whether step 10 started the loop or why not, its [2] "dropped next iteration" and its [3] "held"), every merge and dispatch this iteration made, each auto send-back (step 7) with its brief and refusal line, `Spent today` (step 7), the briefs on hold (a `hold` item) in roadmap order, each with its ID and "[1], in session, starts it" (not one whose loop runs or whose merge entry is open), saying when no other brief awaits its go and no Now or Next item is ready, each brief or criterion a loop called wrong (step 7), with the claim, what the check found and what followed, each In flight line naming a `closed/`
+IDs (a merge entry's [1] marked "merge approved in session: merges next iteration", a [4] "re-dispatch with ALT, in session", an `approve-STEM` entry's [1] "go, in session", saying whether step 10 started the loop or why not, its [2] "dropped next iteration" and its [3] "held"), every merge and dispatch this iteration made, each auto send-back (step 7) with its brief and refusal line, `Spent today` (step 7), the briefs on hold (a `hold` item) in roadmap order, each with its ID and "[1], in session, starts it" (not one whose loop runs or whose merge entry is open), saying when no other brief awaits its go and no Now or Next item is ready, with a priority list (step 8) level 1 in order, each line saying running, waiting or finished, then the lines under New, not sorted, in full, and only a count of the rest, each brief or criterion a loop called wrong (step 7), with the claim, what the check found and what followed, each In flight line naming a `closed/`
 brief that reads `open` or `new` (for the user to set its status), and every open brief
 by path (marking any `--check-brief` skipped, with its reason). A brief is written from
 repo text: whoever starts one by hand reads it first.
