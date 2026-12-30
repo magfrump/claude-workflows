@@ -264,6 +264,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-29 (iteration 2026-12-30-0359 UTC):** `scanned 67b5d795ff026688c3e2ca4293c06817b5f12191..27ca0bf5f7eed3a430f7933d2feb44226cff5537 commits=41 missing=0 next-cursor=27ca0bf5f7eed3a430f7933d2feb44226cff5537`. Not met.
 - **2026-12-29 (iteration 2026-12-30-0553 UTC):** `scanned 27ca0bf5f7eed3a430f7933d2feb44226cff5537..74f722d0fbf3ff5442d497e9d7b5bc3c9194bc7d commits=58 missing=0 next-cursor=74f722d0fbf3ff5442d497e9d7b5bc3c9194bc7d`. Not met.
 - **2026-12-29 (iteration 2026-12-30-0604 UTC):** `scanned 74f722d0fbf3ff5442d497e9d7b5bc3c9194bc7d..c6dbf7bdf60ed6f87b2f36e9133050fbed1aa921 commits=22 missing=0 next-cursor=c6dbf7bdf60ed6f87b2f36e9133050fbed1aa921`. Not met.
+- **2026-12-29 (iteration 2026-12-30-0729 UTC):** `scanned c6dbf7bdf60ed6f87b2f36e9133050fbed1aa921..5754a007a640ca85238c5a830c1df899c070bac6 commits=31 missing=0 next-cursor=5754a007a640ca85238c5a830c1df899c070bac6`. Not met.
 
 ### Q-413 · approval-carry-build-trigger
 **Needs:** trigger · **Opened:** 2026-12-02 · **Status:** OPEN
@@ -347,6 +348,7 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-29 (iteration 2026-12-30-0359 UTC):** `code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=1`. Not met. The window ends 2027-01-01.
 - **2026-12-29 (iteration 2026-12-30-0553 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=1`. Not met. The window ends 2027-01-01.
 - **2026-12-29 (iteration 2026-12-30-0604 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=1`. Not met. The window ends 2027-01-01.
+- **2026-12-29 (iteration 2026-12-30-0729 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=1`. Not met. The window ends 2027-01-01.
 
 ### Q-446 · merge-approval-revisit-3
 **Needs:** trigger · **Opened:** 2026-12-09 · **Status:** OPEN
@@ -532,6 +534,7 @@ After a release carries it, does a build ever stop because its brief is wrong, a
 - **2026-12-29 (iteration 2026-12-30-0011 UTC):** a third build has ended on the image e14b31f8 (the one for the randomly failing test), and it did not stop over its brief: 0 of 3 stops read. Not met.
 - **2026-12-29 (iteration 2026-12-30-0359 UTC):** three more builds have ended on the image e14b31f8 since the line above (the questions script, the spend figures, the smaller text-only review), and the launcher build before them; none stopped over its brief: 0 of 3 stops read. Not met.
 - **2026-12-29 (iteration 2026-12-30-0425 UTC):** the first such stop: `2026-12-29-skill-read-back-hook`, which said that the failure its brief rests on never happened. The cycle checked the claim on the session log and it holds. The owner's go (Q-567) had been given on that false fact, so an owner decision is in doubt and the stop went to them as Q-568. The stop cost 0.41M weighted tokens and no code. 1 of 3 stops read. Not met.
+- **2026-12-29 (iteration 2026-12-30-0729 UTC):** two more builds have ended since the line above (the later-"no" rule and the priority levels), and neither stopped over its brief: 1 of 3 stops read. Not met.
 
 ### Q-564 · memory-discard-in-running-container
 **Needs:** deferred · **Opened:** 2026-12-29 · **Status:** OPEN
@@ -551,7 +554,7 @@ After the release that carries the priority levels (899f77da), has the cycle cre
 - **Read:** `docs/working/research-2026-12-29-priority-levels.md`, "The first list" and "For the dev cycle". Q-573 (the owner's approval of the merge) is in `docs/working/questions-archive.md`.
 - **Condition:** the image's `commit=` line (`/opt/claude-workflows/.manifest`) is 899f77da or later on main. The first pass on that image then does two things. It creates `docs/working/priorities.md` from "The first list", brought up to date from the roadmap first (what has landed since 69abd2ee comes out, new items go under New). And it files the watch for the measure: over the ten builds that start after the list exists, the owner's messages and commits that sort or approve, per build marked `(level 1)` on a `10.` line, and the `taken back: STEM` marks on `7.` lines. It came out badly at 1 or more messages per build, or at 3 or more taken back.
 - **Met:** the list is on main, `dev-cycle.sh --check-level all` reads it without a `skip`, and the measure's watch is filed.
-- **Interim:** the installed gate does not know the file, so it is not created before the install (release entry Q-566), and new work gets a go question as before.
+- **Interim:** the installed gate does not know the file, so it is not created before the install (release entry Q-566). The two items ready now are already lines in "The first list", so they wait for the owner's sort there; new work that cannot wait gets a go question as before.
 
 ## Closed
 
