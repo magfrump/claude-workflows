@@ -8,8 +8,8 @@ Research doc for the brief `docs/working/briefs/2026-12-29-fact-check-replicates
 
 - 29 red findings (must fix before merge) came from a pass with three runs whose reporters are known. **11 of the 29 were found by one run only**, 4 by two, 14 by all three. With one run, about 9 of the 29 would have been missed on average; with two runs, about 4.
 - Other reviewers (the security, API-consistency and other specialist reviewers, "critic" in the script's output) also named 4 of those 11, and 2 of the 4 that two runs found. If they would have found every red they named unaided, the averages fall to about 5 and about 2.
-- Among 725 amber findings (should be addressed), one run would have missed 32% and two runs 12%.
-- **The reopening condition of decision-log row 63 is not met.** It asks for 90% agreement between the runs on code that no fix touched. The figure is 86% over 154 claims.
+- Among 708 amber findings (should be addressed), one run would have missed 32% and two runs 12%.
+- **The reopening condition of decision-log row 63 is not met.** Row 63 (`docs/decisions/log.md`) set three runs on the last pass of a review loop. It asks for 90% agreement between the runs on code that no fix touched. The figure is 86% over 154 claims.
 - Dropping to two runs would have saved about 3.8M of the 43.8M weighted tokens of the seven builds of 2026-12-29 (9%). Dropping to one would have saved about 7.7M (18%). Both are estimates.
 
 This count cannot show a defect that all three runs missed.
@@ -73,15 +73,15 @@ Criterion 4. A run "reported" a finding when its verdict on that claim was anyth
 | **Red** | 29 | 11 | 4 | 14 | 8.7 (30%) | 3.7 (13%) |
 | Red, no other reviewer named it | 15 | 7 | 2 | 6 | 5.3 (36%) | 2.3 (16%) |
 | Red, another reviewer named it too | 14 | 4 | 2 | 8 | 3.3 (24%) | 1.3 (10%) |
-| **Amber** | 725 | 259 | 181 | 285 | 233.0 (32%) | 86.3 (12%) |
-| Amber, no other reviewer named it | 550 | 199 | 147 | 204 | 181.7 (33%) | 66.3 (12%) |
-| Amber, another reviewer named it too | 175 | 60 | 34 | 81 | 51.3 (29%) | 20.0 (11%) |
+| **Amber** | 708 | 253 | 170 | 285 | 225.3 (32%) | 84.3 (12%) |
+| Amber, no other reviewer named it | 534 | 194 | 136 | 204 | 174.7 (33%) | 64.7 (12%) |
+| Amber, another reviewer named it too | 174 | 59 | 34 | 81 | 50.7 (29%) | 19.7 (11%) |
 
 The other reviewers read the merged fact-check report before they start, so "named it too" does not prove that they would have found it alone. What the pass would have missed lies between the "no other reviewer" row and the total. A later pass or a test might still have caught some of it.
 
 - **Which rows.** The rubrics hold 71 reds and 1,991 ambers, after 78 copies in a second rubric were dropped. Left out of the reds: 27 raised in a pass with one run, 10 with no fact-check source, 3 from a pass that gave each run its own files, 1 from a pass where a run hung and only two reported, 1 copy.
-- **Left out of the ambers:** 556 from one-run passes, 481 with no fact-check source, and 229 whose runs are not known.
-- **How a row got its number.** 397 of the 725 ambers say it themselves ("r1 and r3", "2 of 3"). The other 328 were matched to a claim by the claim number and shared words. All 29 reds were read by hand; the script's output names the hand only where the reading set the number.
+- **Left out of the ambers:** 556 from one-run passes, 481 with no fact-check source, 16 from passes where only two runs reported, and 230 whose runs are not known.
+- **How a row got its number.** 380 of the 708 ambers say it themselves ("r1 and r3", "2 of 3"). The other 328 were matched to a claim by the claim number and shared words. All 29 reds were read by hand; the script's output names the hand only where the reading set the number.
 - **A row that joins several claims** counts every run that reported any of them, so the misses are, if anything, undercounted.
 
 By claim instead of by row, with no matching involved (full and part reports together):
@@ -117,7 +117,7 @@ Most are false-pass faults: a check that says all is well when it is not. In bot
 
 Criterion 5. **The records do not say.** No rubric has a field for a verdict later refuted. A word search of the status and note cells of the rows with a fact-check source ("refuted", "false positive", "was wrong" and the like) found no case. That is weak evidence, because a loop may drop such a finding without a note.
 
-A proxy: findings of one run were fixed as often as findings of all three (230 of 259 ambers, 89%, against 252 of 285, 88%). All 11 single-run reds were fixed (the script says 10 of 11, because one row reads "Carried" and names the fix commit). I read the notes of the 29 single-run ambers not marked fixed: they defer, accept or cannot edit (a commit message), and none calls the finding false. So the extra runs do not look like a source of false alarms.
+A proxy: findings of one run were fixed as often as findings of all three (224 of 253 ambers, 89%, against 252 of 285, 88%). All 11 single-run reds were fixed (the script says 10 of 11, because one row reads "Carried" and names the fix commit). I read the notes of the 29 single-run ambers not marked fixed: they defer, accept or cannot edit (a commit message), and none calls the finding false. So the extra runs do not look like a source of false alarms.
 
 ## Verdict
 
@@ -146,12 +146,12 @@ Criterion 6. The script takes about 15 seconds.
 - **Five reports, line by line** (by reviewed commit): fe2dd03 (hard to parse: each verdict carries the run's own claim number, and 15 of 37 claims were judged by one run), e347e3d (hard: some cells hold a sentence in place of a verdict), 2f6eb18, 3fa1b1b and c8e396a.
 - **All 75 full reports against the agreement they state themselves** (a separate check, not in the script): 72 match. Most of those that hold a claim only one run judged count it as agreed. The other three (1163216, 3147a00, 3700664) differ by one or two claims.
 - **Two ways of numbering a row:** where a row both names its runs and matches a claim, the numbers agree in 191 of 212 (90%), and the differences go both ways (averages 2.00 and 1.92).
-- **24 matched ambers, picked at random:** each was matched to a claim about the same text. By rubric and row: live-verify-hook-wording-fixes A7; gate-pin-filter-drivers A8 (12-03), B5 and B6 (12-06); test-run-resume A4, A6, A14, A21, A24; critic-report-names A16; override-log-prefilter A1 (12-15); drift-unverified-claim-score A10; refused-range-line-conflict A17; single-live-option-entries A21; loops-stuck-on-approval A14; health-check-load-and-skips A9; mod-check-at-launch A13; one-clean-pass-ends-loop A16, A19; slim-global-instructions A15; claude-version-reprobe A5; owner-entry-table-check A3; post-hoc-review-slim-global A16, A26.
+- **24 matched ambers, picked at random:** each was matched to a claim about the same text. By rubric and row: live-verify-hook-wording-fixes A7; gate-pin-filter-drivers A8 (12-03), B5 and B6 (12-06); test-run-resume (12-08) A4, A6, A14, A21, A24; critic-report-names A16; override-log-prefilter A1 (12-15); drift-unverified-claim-score A10; refused-range-line-conflict A17; single-live-option-entries A21; loops-stuck-on-approval A14; health-check-load-and-skips A9; mod-check-at-launch A13; one-clean-pass-ends-loop A16, A19; slim-global-instructions A15; claude-version-reprobe A5; owner-entry-table-check A3; post-hoc-review-slim-global A16, A26.
 
 What it changed:
 
 1. 3fa1b1b lists 8 of its 28 claims. It was first taken for a full report; the header's own total is now part of the rule.
-2. The reads changed 10 red rows. Four from one build had no number; their rubric says all three runs found them. It also left out three more, from a pass that split the files between its runs, so that they are not three runs on one text. In the compaction red of `loop-spend-count` the matching said three runs and it was two.
+2. The reads changed 10 red rows (the output says 9, because the script's own rule now leaves out one of them). Four from one build had no number; their rubric says all three runs found them. It also left out three more, from a pass that split the files between its runs, so that they are not three runs on one text. In the compaction red of `loop-spend-count` the matching said three runs and it was two.
 3. Builds whose earlier passes left no report had their text taken as untouched. It is now unknown, which moved the main figure from 158 of 181 (87%) to 132 of 154 (86%).
 
 Not changed: three cells in e347e3d point to another claim in place of a verdict and count as skipped.
@@ -170,7 +170,7 @@ Failure-pattern grep: FP-083, FP-088
 
 ## Appendix: the script
 
-Save the block as `count.py` and run `python3 -I count.py 5f88b7d8a732d8b8c99242f1f1a477951e63eae7` in the repository. It reads git only.
+Save the block as `count.py` and run `python3 -I count.py 5f88b7d8a732d8b8c99242f1f1a477951e63eae7` in the repository. It reads committed data only, through `git log`, `show`, `rev-list`, `ls-tree` and `blame`: finding what a fix touched needs more than the `git show` that the brief names.
 
 ```python
 # count.py COMMIT: prints the figures of this document from the review files in git. Read-only.
@@ -338,7 +338,7 @@ def stated(d):
     s = d.get('Source', '') + ' ' + d.get('Severity', ''); s = re.sub(r'\b[Kk]=?3', '', s)
     if re.search(r'\b(all (three|3)|(3|three) (of|/) ?(3|three)|3/3)\b', s, re.I): return 3
     sev = r'(?:incorrect|stale|mostly accurate|unverifiable)'   # "Incorrect in 1 of 3 runs" counts a severity, not who reported
-    s = re.sub(sev + r' in (?:1|2|one|two) (?:of|/) ?(?:3|three)( runs)?\b|\b(?:1|2|one|two) (?:of|/) ?(?:3|three) ' + sev, '', s, flags=re.I)
+    s = re.sub(sev + r' in (?:1|2|one|two) (?:of|/) ?(?:3|three)( runs)?\b|' + sev + r' \((?:one|two) replicates?\)|\b(?:1|2|one|two) (?:of|/) ?(?:3|three) ' + sev, '', s, flags=re.I)
     m = re.search(r'\b(1|2|one|two) ?(?:of|/) ?(?:3|three)\b', s, re.I)
     if m: return {'1': 1, 'one': 1, '2': 2, 'two': 2}[m.group(1).lower()]
     if re.search(r'\bone (run|replicate)\b|single[ -]replicate|replicate only', s, re.I): return 1
@@ -353,8 +353,9 @@ for d in rowsout.values():
     d['said'] = stated(d) if d['fc'] else None
     m = re.search(r'pass[ -]?(\d)', d.get('Source', ''), re.I); rl = d.get('runs_line') or []
     single = d['how'] == 'raised by a single-run pass' or (m and len(rl) >= int(m.group(1)) and rl[int(m.group(1)) - 1] == 1)
-    d['k'] = None if not d['fc'] or single else d['said'] or (len(d['runs']) if d.get('runs') else None)
-    d['by'] = 'no fact-check source' if not d['fc'] else 'single-run pass' if single else 'stated in the row' if d['said'] else 'matched to a claim' if d['k'] else 'runs not known'
+    two = m and len(rl) >= int(m.group(1)) and rl[int(m.group(1)) - 1] == 2
+    d['k'] = None if not d['fc'] or single or two else d['said'] or (len(d['runs']) if d.get('runs') else None)
+    d['by'] = 'no fact-check source' if not d['fc'] else 'single-run pass' if single else 'only two runs of the pass reported' if two else 'stated in the row' if d['said'] else 'matched to a claim' if d['k'] else 'runs not known'
 # ---- 4. read by hand: every red row with a fact-check source whose pass made three runs.
 # Value: the runs that reported it, or a reason to leave it out. Key: a part of the rubric's name, row ID.
 HAND = {('questions-feedback-guard', 'R1'): 'the pass gave each run its own files', ('questions-feedback-guard', 'R2'): 'the pass gave each run its own files',
@@ -456,7 +457,7 @@ CLAIM-LEVEL merged incorrect        160 claims: 1 run 39, 2 runs 39, 3 runs 82; 
 CLAIM-LEVEL merged stale            77 claims: 1 run 22, 2 runs 15, 3 runs 40; missed by one run 19.7 (26%), by two 7.3 (10%)
 CLAIM-LEVEL merged mostly accurate  721 claims: 1 run 343, 2 runs 189, 3 runs 189; missed by one run 291.7 (40%), by two 114.3 (16%)
 CLAIM-LEVEL merged unverifiable     156 claims: 1 run 59, 2 runs 32, 3 runs 65; missed by one run 50.0 (32%), by two 19.7 (13%)
-HAND {'red changed by hand': 10, 'row copied into a second rubric': 78}
+HAND {'red changed by hand': 9, 'row copied into a second rubric': 78}
 PASSES by the rubrics' "Fact-check runs:" lines: 128 lists, 219 passes of three runs, 168 of one
 RED 71 {'single-run pass': 26, 'the pass gave each run its own files': 3, 'read by hand': 9, 'no fact-check source': 10, 'matched to a claim': 6, 'stated in the row': 14, 'raised in a one-run pass': 1, 'copy of the 2026-12-14 row': 1, 'only two runs of the pass reported': 1}
   all        29 rows: 1 run 11, 2 runs 4, 3 runs 14; missed by one run 8.7 (30%), by two 3.7 (13%)
@@ -465,13 +466,13 @@ RED 71 {'single-run pass': 26, 'the pass gave each run its own files': 3, 'read 
   about records 8 rows: 1 run 4, 2 runs 1, 3 runs 3; missed by one run 3.0 (38%), by two 1.3 (17%)
   about the rest 21 rows: 1 run 7, 2 runs 3, 3 runs 11; missed by one run 5.7 (27%), by two 2.3 (11%)
   fixed, by number of runs {1: '10/11 = 91%', 2: '4/4 = 100%', 3: '14/14 = 100%'}
-AMBER 1991 {'runs not known': 229, 'single-run pass': 556, 'stated in the row': 397, 'no fact-check source': 481, 'matched to a claim': 328}
-  all        725 rows: 1 run 259, 2 runs 181, 3 runs 285; missed by one run 233.0 (32%), by two 86.3 (12%)
-  no critic  550 rows: 1 run 199, 2 runs 147, 3 runs 204; missed by one run 181.7 (33%), by two 66.3 (12%)
-  critic too 175 rows: 1 run 60, 2 runs 34, 3 runs 81; missed by one run 51.3 (29%), by two 20.0 (11%)
-  about records 300 rows: 1 run 101, 2 runs 66, 3 runs 133; missed by one run 89.3 (30%), by two 33.7 (11%)
-  about the rest 425 rows: 1 run 158, 2 runs 115, 3 runs 152; missed by one run 143.7 (34%), by two 52.7 (12%)
-  fixed, by number of runs {1: '230/259 = 89%', 2: '162/181 = 90%', 3: '252/285 = 88%'}
+AMBER 1991 {'runs not known': 230, 'single-run pass': 556, 'stated in the row': 380, 'no fact-check source': 481, 'matched to a claim': 328, 'only two runs of the pass reported': 16}
+  all        708 rows: 1 run 253, 2 runs 170, 3 runs 285; missed by one run 225.3 (32%), by two 84.3 (12%)
+  no critic  534 rows: 1 run 194, 2 runs 136, 3 runs 204; missed by one run 174.7 (33%), by two 64.7 (12%)
+  critic too 174 rows: 1 run 59, 2 runs 34, 3 runs 81; missed by one run 50.7 (29%), by two 19.7 (11%)
+  about records 297 rows: 1 run 100, 2 runs 64, 3 runs 133; missed by one run 88.0 (30%), by two 33.3 (11%)
+  about the rest 411 rows: 1 run 153, 2 runs 106, 3 runs 152; missed by one run 137.3 (33%), by two 51.0 (12%)
+  fixed, by number of runs {1: '224/253 = 89%', 2: '151/170 = 89%', 3: '252/285 = 88%'}
 CHECK rows where both ways give a number: same 191/212 = 90%
 ```
 
@@ -494,10 +495,10 @@ CHECK rows where both ways give a number: same 191/212 = 90%
 >
 > In September the two extra runs were put at about 300,000 tokens a loop. They now take about 0.96M weighted tokens in each such pass; the September figure does not say how it was counted, so the two may not compare.
 >
-> The low end of each range assumes that the other reviewers would have found every red they also named. A fault that all three runs missed is not counted. Some faults would still be seen but rated lower: of 160 claims judged Incorrect, one run would have lost that verdict on 45%, and two runs on 19%. A cut in the review needs a measured check of what it stops finding (S7 in `docs/constraints.md`), and this count supports neither cut.
+> The low end of each range assumes that the other reviewers would have found every red they also named. A fault that all three runs missed is not counted. Of 160 claims judged Incorrect, one run would have lost that verdict on 45% (24% not reported at all, 21% rated lower), and two runs on 19% (8% and 11%). A cut in the review needs a measured check of what it stops finding (S7 in `docs/constraints.md`), and this count supports neither cut.
 >
 > - **Interim:** three runs stay until you answer.
-> - **If the answer differs:** the code-review skill and decision-log row 63 (three runs on the last pass) change.
+> - **If the answer differs:** the code-review skill and decision-log row 63 (three runs on the last pass, `docs/decisions/log.md`) change, with the test that pins the number.
 > - **Read:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md`, sections "Findings" and "Verdict".
 
 3. **Not measured, and worth a look before any cut:** a loop's second pass now also makes three runs, though a third pass usually follows it. In the seven builds, three of the eight three-run passes were such middle passes. One run there and three in the last pass would have saved about 3M tokens. The rows here do not say how many findings that would lose for good.
