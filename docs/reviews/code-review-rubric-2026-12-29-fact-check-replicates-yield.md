@@ -1,13 +1,15 @@
-Commit: 27b8024c
-Fact-check runs: 1, 1
+Commit: 752f7855
+Fact-check runs: 1, 1, 1
 
 # Code Review Rubric
 
-**Scope:** research/fact-check-replicates-yield (`main...HEAD`), text-only at 27b8024c | **Reviewed:** 2026-12-29 | **Status: ✅ PASSES REVIEW** — single-sample review; absence of findings is not an attestation
+**Scope:** research/fact-check-replicates-yield (`main...HEAD`), text-only at 2c149e59 | **Reviewed:** 2026-12-29 | **Status: ✅ PASSES REVIEW** — single-sample review; absence of findings is not an attestation
 
-Two passes made. A third is due, since pass 2 raised five Must Address items in the text this branch delivers. Rows A1 to A7 and C1 to C9 are from pass 1, with line numbers at bfcc9d97; the rest are from pass 2, at 27b8024c. The reports beside this file are those of the last pass; pass 1's are in git at 27b8024c.
+Three passes made, the cap: pass 2 raised five Must Address items in the delivered text, so a third was due. Pass 3 raised no Must Fix and three Must Address, all fixed in 2c149e59. The loop ends there because the last pass's findings are fixed; those fixes had the drift check and no review pass of their own, so there is no `Loop closed` line.
 
-Fix-commit drift check: `bfcc9d97..f540145e`, 0 findings, one note on the September date, which is right (Q-087, the question on how many fact-checks the last pass makes, was answered 2026-09-28).
+Rows A1 to A7 and C1 to C9 are from pass 1 (line numbers at bfcc9d97), A8 to A13 and C10 to C16 from pass 2 (27b8024c), the rest from pass 3 (752f7855). The reports beside this file are those of pass 3; the earlier ones are in git at 27b8024c and 752f7855.
+
+Fix-commit drift check: `bfcc9d97..f540145e`, `27b8024c..e3012718` and `752f7855..2c149e59`: no wrong claim. It asked for five statements to be looked up (the September date, the skill's definition of the rate, row 63's text, the script's git calls, the test that pins the number); all five are right.
 
 ---
 
@@ -34,6 +36,9 @@ None.
 | A11 | 72 of 75 reports match their own stated agreement, not 71 (`:146`) | Fact-check | Mostly accurate | Fact-check claim 21 | for-author | — | ✅ Fixed: e3012718 | Corrected. |
 | A12 | The owner question covers last and middle passes together and does not name the mixed choice (`:484`) | API consistency | Inconsistent | api-consistency 1 | for-author | — | ✅ Fixed: e3012718 | The question names it and says why it is not offered: its loss was not measured. |
 | A13 | Commit f540145e's message says 217 passes; it is 219 | Fact-check | Mostly accurate | Fact-check claim 26 | for-author | — | Accepted-immutable | [auto: code-review] Commit message; history is not rewritten. |
+| A14 | 16 ambers come from passes where only two runs reported, though a red was left out for that reason (`:11`, `:76-83`) | Fact-check | Mostly accurate | Fact-check claim 5 | for-author | — | ✅ Fixed: 2c149e59 | Left out: 708 ambers. 32% and 12% hold. |
+| A15 | One amber counts "Stale (one replicate), Mostly accurate (two)" as one run (`:84`) | Fact-check | Mostly accurate | Fact-check claim 6 | for-author | — | ✅ Fixed: 2c149e59 | The script no longer reads that as a count; the row's runs are now not known. |
+| A16 | The owner question gives 45% and 19% as faults "seen but rated lower"; 24% and 8% would not be reported at all (`:497`) | Fact-check | Mostly accurate | Fact-check claim 16; security-reviewer 1 (Low) | for-author | — | ✅ Fixed: 2c149e59 | Both parts are given. |
 
 ---
 
@@ -47,7 +52,7 @@ None.
 | C4 | "Critic" and "other reviewer" name one thing | api-consistency 5 | Minor | for-author | — | ✅ Fixed: f540145e |
 | C5 | The printed output says "rows" where it counts claims | api-consistency 6 | Minor | for-author | — | ✅ Fixed: f540145e |
 | C6 | No four-line header and no `Files read` section | api-consistency 7 | Informational | for-author | — | Won't-Fix: the brief sets the opening and the ending, and the critic asks for no change |
-| C7 | The brief's status line is still open | api-consistency 8 | Informational | for-author | — | 🟢 Open: changes in the closing commit |
+| C7 | The brief's status line is still open | api-consistency 8 | Informational | for-author | — | ✅ Fixed: in the commit that adds this line |
 | C8 | The ten reports compared with their own stated agreement are not named | Fact-check claim 21 | Unverifiable | for-author | — | ✅ Fixed: f540145e; all 75 full reports compared, 71 match |
 | C9 | What the build agent read by hand is not recorded | Fact-check claim 23 | Unverifiable | for-author | — | ✅ Fixed: f540145e; the doc says when the output names a hand reading. The fact-check's own samples agree |
 | C10 | The rate as the code-review skill defines it is not among those given | api-consistency 2 | Minor | for-author | — | ✅ Fixed: e3012718 |
@@ -57,6 +62,10 @@ None.
 | C14 | `git blame` in the script runs a configured textconv command (out of scope by S1, `docs/constraints.md`) | security-reviewer 2 | Informational | for-author | — | ✅ Fixed: e3012718 |
 | C15 | The 24 sampled rows are not named | Fact-check claim 23 | Unverifiable | for-author | — | ✅ Fixed: e3012718 |
 | C16 | No `Files read` section | api-consistency 5 | Informational | for-author | — | Won't-Fix: as C6 |
+| C17 | Row 63 is not linked to its file and is explained late | api-consistency 1 | Minor | for-author | — | ✅ Fixed: 2c149e59 |
+| C18 | "If the answer differs" names no test; enough by convention | api-consistency 2 | Informational | for-orchestrator-synthesis | — | ✅ Fixed: 2c149e59 |
+| C19 | The script uses more git commands than the brief's sixth criterion names | api-consistency 3 | Informational | for-author | — | ✅ Fixed: 2c149e59, stated in the appendix |
+| C20 | No record shows who read the reds and the samples | Fact-check claim 15 | Unverifiable | for-author | — | Won't-Fix: it is the build agent's own statement; the runs' own samples agree with it |
 
 ---
 
@@ -70,12 +79,14 @@ No prior overrides matched this diff.
 
 ## ✅ Confirmed Good
 
+Line numbers here are those at 2c149e59.
+
 | Item | Verdict | Evidence | Source | Legibility-target |
 |---|---|---|---|---|
-| The printed script reproduces the printed output, less the list of reds, at the commit the doc names | ✅ Confirmed | `docs/working/research-2026-12-29-fact-check-replicates-yield.md:172`: "Save the block as `count.py` and run"; FC claim 20 (executed) | Fact-check | for-orchestrator-synthesis |
-| 11 of 29 reds were reported by one run, 4 by two, 14 by three | ✅ Confirmed | `docs/working/research-2026-12-29-fact-check-replicates-yield.md:9`: "11 of the 29 were found by one run only"; FC claims 2 and 14 (executed) | Fact-check | for-orchestrator-synthesis |
-| Agreement on untouched code in the last pass is 86% of 154 claims | ✅ Confirmed | `docs/working/research-2026-12-29-fact-check-replicates-yield.md:58`: "86% over 154 claims in 33 builds"; FC claim 5 (executed) | Fact-check | for-orchestrator-synthesis |
-| The 24 replicate agents of the seven builds used 11.52M weighted tokens of 43.78M | ✅ Confirmed | `docs/working/research-2026-12-29-fact-check-replicates-yield.md:125`: "11.52M weighted tokens"; FC claim 17 (executed) | Fact-check | for-orchestrator-synthesis |
+| The printed script reproduces the printed output, less the list of reds, at the commit the doc names | ✅ Confirmed | `docs/working/research-2026-12-29-fact-check-replicates-yield.md:173`: "Save the block as `count.py` and run"; FC claim 18 (executed) | Fact-check | for-orchestrator-synthesis |
+| 11 of 29 reds were reported by one run, 4 by two, 14 by three | ✅ Confirmed | `docs/working/research-2026-12-29-fact-check-replicates-yield.md:9`: "11 of the 29 were found by one run only"; FC claims 1 and 9 (executed) | Fact-check | for-orchestrator-synthesis |
+| Agreement on untouched code in the last pass is 86% of 154 claims | ✅ Confirmed | `docs/working/research-2026-12-29-fact-check-replicates-yield.md:59`: "86% over 154 claims in 33 builds"; FC claim 4 (executed) | Fact-check | for-orchestrator-synthesis |
+| The 24 replicate agents of the seven builds used 11.52M weighted tokens of 43.78M | ✅ Confirmed | `docs/working/research-2026-12-29-fact-check-replicates-yield.md:126`: "11.52M weighted tokens"; FC claim 11 (executed) | Fact-check | for-orchestrator-synthesis |
 
 ---
 

@@ -1,124 +1,101 @@
-# Security Review — research/fact-check-replicates-yield (pass 2)
+# Security Review: research/fact-check-replicates-yield (pass 3)
 
-**Scope:** `git diff main...HEAD -- docs/working/` (one new file, `docs/working/research-2026-12-29-fact-check-replicates-yield.md`, 496 lines)
+**Scope:** `git diff main...HEAD -- docs/working/`: one new file, `docs/working/research-2026-12-29-fact-check-replicates-yield.md`, read whole at the commit
 **Date:** 2026-12-29
-**Based on:** the fact-check results pasted in the brief (26 claims)
-Commit: 27b8024c
+Commit: 752f7855
+**Based on:** the fact-check results in the brief (19 claims, 15 Verified)
 
-### Trust Boundary Map
-
-```
-B1 (new): [committed review reports and rubrics]   → [count.py regexes and HAND table] → [printed figures]
-B2 (new): [hashes, paths and names read from git]  → [git() argv list, no shell]       → [git subprocess]
-B3 (new): [figures and the doc's reading of them]  → [verdict and drafted question]    → [owner's decision on review depth]
-```
+## Trust Boundary Map
 
 ```
-S1: report and rubric text        — runtime-mutable (agents commit it) — trusted for display and counting; UNTRUSTED for exec and argv sinks
-S2: branch names, file names,     — runtime-mutable                    — UNTRUSTED for exec and argv sinks
-    `Commit:` values
-S3: argv[1] (TIP)                 — typed by the person running it     — trusted (the doc gives a fixed full hash)
-S4: git config and attributes     — runtime-mutable                    — input only; the script gates nothing, so H1 is not engaged
-S5: HAND table                    — code-constant                      — trusted for exec; a judgment input to the figures
+B1: [merged review reports, rubrics, branch names in git] → [count.py regex parsing]   → [figures in the doc] (new)
+B2: [strings parsed from those reports: hash, path]       → [git argv, no shell]       → [git subprocess] (new)
+B3: [figures in the doc]                                  → [Verdict, owner question]  → [how much review is made] (new)
 ```
 
-The script turns repo text into numbers. No gate reads those numbers. B3 matters most, because an owner may cut the number of fact-check runs on the strength of them. Everywhere I looked, the doc argues against a cut and states what it cannot show.
+```
+S1: COMMIT argument (sys.argv[1])       - request-time    - typed by the person re-running; trusted for git argv
+S2: `Commit:` value in a report         - runtime-mutable - untrusted for exec/path; cut to 7 hex characters before use
+S3: file names and `Location` paths     - runtime-mutable - untrusted for exec/path; reach git after a hash or after `--`
+S4: verdict, Source and Status text     - runtime-mutable - untrusted for exec; used for counting and printing only
+S5: git config, attributes, hooks       - runtime-mutable - input to git; hostile planting is out of scope (S1 in docs/constraints.md)
+```
 
-### Findings
+The script reads text that agents wrote and passes parts of it to git as separate argv elements. It has no shell, `eval`, file write, network call or deserialization. The boundary that matters most is B3, because an owner may set the amount of review from these figures.
 
-#### 1. The question drafted for the owner leaves out the loss of severity
+## Findings
 
-**Severity:** Informational
-**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:489-492` (measured at line 95)
+#### 1. The owner question describes faults that would go unreported as "still seen but rated lower"
+
+**Severity:** Low
+**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:497`
 **Boundary:** B3
-**Move:** 5 (invert the model: what does the figure not cover?)
-**Confidence:** High that it is omitted; Medium that it would matter to the decision
+**Move:** #1, trace the trust boundaries (builds on the fact-check's Mostly accurate verdict for this line)
+**Confidence:** High
 **Legibility-target:** for-author
 
 **Evidence:**
+> `Some faults would still be seen but rated lower: of 160 claims judged Incorrect, one run would have lost that verdict on 45%, and two runs on 19%.`
 
-> `| **[2] two** | One run fewer in each such pass | None; saves about 9% of a day like that one | About 2 to 4 of the 29 reds would have passed that review unseen |`
+The doc's own table (line 91) and script output (lines 454-455) show that these percentages mix two outcomes:
 
-> `With one run, 45% would have lost the Incorrect verdict, and with two, 19%.` (line 95)
-
-A run counts as having "reported" a finding on any verdict except Verified. The option table therefore prices only findings that nobody saw. It says nothing about findings that would have been seen but rated lower, which line 95 measures. The owner reads the drafted question, not line 95, so the cost of options [2] and [3] looks a little smaller than the doc's own evidence shows.
-
-The effect on the reds looks small. I printed the per-run verdicts behind them. Of the 10 reds counted at two or three runs that link to a parsed claim, one changes: `mod-gap-design` R3 was seen by all three runs and called Incorrect by one (`{1: 2, 2: 2, 3: 4}`). Seven other reds counted at two or three runs have no parsed claim, so this check does not cover them.
-
-**Recommendation:** Add one sentence under the option table. For example: "Some faults would still be seen but rated lower: of 157 claims judged Incorrect, one run would have lost that verdict on 45% and two on 19%." This is not a reason to hold the merge, since the recommendation stays the same and gets slightly stronger.
-
-#### 2. `git blame` in the script runs a configured textconv command
-
-**Severity:** Informational, `out of scope (constraints S1)`
-**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:269`
-**Boundary:** B2
-**Move:** 12 (primitive sweep)
-**Confidence:** High (executed in a throwaway repo)
-**Legibility-target:** for-orchestrator-synthesis
-
-**Evidence:**
-
-> `if q not in memo: memo[q] = [l.split()[0].lstrip('^') for l in git('blame', '-s', '-l', r['first'] + '..' + k, '--', q, ok=True).splitlines()]`
-
-With a `diff.x.textconv` command configured and a matching attribute, `git blame` ran the command. `git show <commit>:<path>` did not. Reaching this needs planted git config, which S1 puts out of scope. No textconv is configured here, and the script is not a gate, so H1 is not breached.
-
-**Recommendation:** None needed. If the script is edited for another reason, `--no-textconv` on the blame call closes it.
-
-### Untested bypass candidates
-
-None. The diff adds no guardrail, matcher used as a control, or sanitizer.
-
-### Endorsement Claims
-
-- **Claim:** Running the printed script at the commit the doc names reproduces the printed output block and leaves `git status` unchanged.
-  **Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:175-473`
-  **Evidence:** executed
-  **Verified:** I extracted the block from 27b8024c and ran it with `python3 -I` at 5f88b7d8. Its output, without the red list, matched the doc's text block exactly, and `git status --short` was the same before and after.
-  **Not verified:** whether the figures are right. The fact-check already found that three merged reports are missed (lines 25-30).
-  **route: code-fact-check**
-
-- **Claim:** At that commit, none of the script's git calls fails silently.
-  **Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:180-183`, with `ok=True` at 258 and 269
-  **Evidence:** executed
-  **Verified:** `ok=True` hides a failed `rev-list` or `blame`. I added a print on every non-zero exit, and the run showed 0 failures, so no "untouched" figure rests on a hidden error.
-  **Not verified:** a run in a shallow clone, or at another commit.
-
-- **Claim:** Repo text reaches git as separate argv elements, with no shell.
-  **Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:180-184`
-  **Evidence:** read-static
-  **Verified:** the one `subprocess.run` call takes a list. A report's `Commit:` value is cut to seven hex characters before use (line 233), and blame paths follow `--`.
-  **Not verified:** a `TIP` argument that starts with `-`, which git would read as an option. The person running the script types that value.
-
-### Primitive sweep
-
-Primitive: process exec (`subprocess.run`, reached through `git()`)
-
-| Call site (doc line) | Source | Guard | Disposition |
+| Runs | Lost the Incorrect verdict | Not reported at all | Reported, but rated lower |
 |---|---|---|---|
-| 181 `subprocess.run(['git', *a])` | all below | argv list | cleared: the single exec point |
-| 184 `git show` | S2 | hash from `git log`, name after `<hash>:docs/reviews/` | cleared |
-| 216 `git log … TIP` | S3 | none | cleared: typed by the operator |
-| 221 `git log … -- docs/reviews/` | S2 | full hashes from git | cleared |
-| 258 `git rev-list` | S1, S2 | seven hex characters; full hash | cleared |
-| 259 `git ls-tree` | S1 | seven hex characters | cleared |
-| 260 `git log --name-only` | S1, S2 | same as 258 | cleared |
-| 269 `git blame` | S1, S2, S4 | path must be in the tree, after `--` | Finding 2 (out of scope) |
+| One | 72.0 of 160 (45%) | 39.0 (24%) | 33.0 (21%) |
+| Two | 30.7 of 160 (19%) | 13.0 (8%) | 17.7 (11%) |
 
-The script has no file writes, `eval`, network calls or deserialization.
+An owner who reads only the quoted question would take the whole 45% or 19% as downgraded but visible, so the text understates what a cut loses. That is the unsafe direction. The effect is limited: the question separately gives the reds that would pass unseen, recommends three runs, keeps three as the interim, and says the count supports neither cut. That is why this is Low and does not undermine the verdict.
 
-### Summary Table
+**Recommendation:** Replace the sentence with: "Of 160 claims judged Incorrect, one run would have lost that verdict on 45% (24% not reported at all, 21% rated lower), and two runs on 19% (8% and 11%)."
+
+## Endorsement Claims
+
+- **Claim:** The git calls that read report blobs and list changed files do not start a configured textconv program, and the blame call as written does not either.
+  **Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:181-185,222,270`
+  **Evidence:** executed
+  **Verified:** In a scratch repo with a textconv driver that leaves a marker file, `git show <hash>:<path>`, `git log --name-status` and `git blame --no-textconv` left no marker. A control `git blame` without the flag did.
+  **Not verified:** Other git settings that change output, such as `blame.ignoreRevsFile`.
+
+- **Claim:** Values parsed from reports reach git as argv elements and not as option strings: the report hash is matched as `[0-9a-f]{7}`, blame paths follow `--` and must be in the commit's tree, and blob paths follow a hash.
+  **Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:182-185,234-236,259-270`
+  **Evidence:** read-static
+  **Verified:** Read `git`, `show`, `files`, the report loop and `state` whole, and followed each value to its use.
+  **Not verified:** The operator's own `COMMIT` argument, which has no option guard.
+
+- **Claim:** A revision that git cannot resolve in the "touched by a fix" step stops the script instead of counting the text as untouched.
+  **Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:259-261`
+  **Evidence:** read-static
+  **Verified:** `rev-list` tolerates errors (`ok=True`), but the `git log` two lines later uses the same revisions without it, and `git()` exits on a non-zero code. In the scratch repo, that form of `git log` returned 128 on an unknown revision.
+  **Not verified:** The whole script against a repository with missing objects.
+
+None of these needs routing: a reader of the doc's conclusion does not rely on them, and the fact-check already confirmed that the output reproduces. My own re-run at the documented commit exited 0 and left `git status` clean; I did not compare its output again.
+
+## Primitive sweep
+
+Primitive: process execution (`subprocess.run`, argv list, no shell). There is one `subprocess.run`, at line 182. Every caller is listed.
+
+| Call site | Source | Guard | Disposition |
+|---|---|---|---|
+| `:185` `git show` | S2/S3 | hash prefix; hash comes from `git log` | cleared: does not start textconv |
+| `:217` `git log --merges` | S1 | none | cleared: typed by the operator, and the doc prints the exact value |
+| `:222` `git log --name-status` | git hashes | fixed path after `--` | cleared |
+| `:259` `git rev-list` | S2 | 7 hex characters | cleared: errors caught at `:261` |
+| `:260` `git ls-tree` | S2 | 7 hex characters | cleared: exits on error |
+| `:261` `git log --name-only` | S2 | 7 hex characters | cleared: exits on error |
+| `:270` `git blame` | S2/S3 | path in tree, `--`, `--no-textconv` | cleared: a failure gives "unknown", not "untouched" |
+
+## Summary Table
 
 | # | Finding | Severity | Boundary | Location | Confidence |
 |---|---------|----------|----------|----------|------------|
-| 1 | Drafted owner question leaves out the loss of severity | Informational | B3 | doc:489-492 | High / Medium |
-| 2 | `git blame` honours a configured textconv | Informational, out of scope (S1) | B2 | doc:269 | High |
+| 1 | Owner question describes unreported faults as "still seen but rated lower" | Low | B3 | `docs/working/research-2026-12-29-fact-check-replicates-yield.md:497` | High |
 
-### Overall Assessment
+## Overall Assessment
 
-I found nothing that should block the merge on security grounds. The script gates nothing, and it ran without changing the working tree. The conclusion an owner could act on is the cautious one: keep three runs, with neither cut supported. The fact-check's corrections do not move the red or agreement figures. All 11 single-run reds, which name past weaknesses in hooks and gates, have a rubric status of fixed or carried to a named fix, so I see no open hole disclosed in the lines I read. The most useful change is the one sentence in Finding 1, so that the owner sees the full cost of fewer runs. This is not a categorical all-clear: no findings above Informational within the code paths read, and the first endorsement claim is routed to the fact-check.
+I found no exploitable flaw in the script within the code paths read, and no conclusion in the doc that weakens review. The verdict keeps the stricter setting, and the doc says what the count cannot show, including defects that all three runs missed. The one thing worth fixing is the sentence at line 497, because it is written to be pasted to the owner without the table that corrects it. It is a wording fix and does not block the merge on security grounds. The other fact-check notes (16 ambers from passes where only two runs reported, one miscounted amber, and who read the rows) do not change the direction of the verdict.
 
 ## Goal-Alignment Note
 - Success criterion (restated verbatim): A markdown security review, structured per the security-reviewer skill, that a reader can act on.
-- Answered: whether the script is safe to re-run by hand, whether the doc could wrongly weaken review, and whether it discloses an open weakness. Two Informational findings, one actionable.
-- Out of scope: the accuracy of the counts (the fact-check covers it), planted git config or attributes (S1), and the earlier review records under `docs/reviews/`.
-- Escalate: nothing.
+- Answered: whether the printed script is reasonable to re-run by hand, and whether the doc's conclusions could wrongly weaken review. One Low finding, with replacement text.
+- Out of scope: hostile git config, hooks, refs or commits (constraints S1); this review's own records under `docs/reviews/`; re-verifying the figures the fact-check covered.
+- Escalate: nothing. Fix line 497 before the question is copied to the owner.
