@@ -54,53 +54,60 @@ commits() { mgit "$R" rev-list --count HEAD; }
 }
 
 @test "discard: the mounted folder is emptied, not replaced, so a running container loses the memory too" {
-  local before; before=$(stat -c %i "$R/tree")
-  mkdir "$R/tree/sub"; printf 'x\n' > "$R/tree/sub/a.md"; printf 'x\n' > "$R/tree/.dot"; ln -s a "$R/tree/link"
-  chmod 555 "$R/tree/sub" "$R/tree"
+  local before kept; before=$(stat -c %i "$R/tree")
+  mkdir -p "$R/tree/sub/deep"; printf 'x\n' > "$R/tree/sub/a.md"; printf 'x\n' > "$R/tree/.dot"; ln -s a "$R/tree/link"
+  chmod 555 "$R/tree/sub/deep" "$R/tree/sub" "$R/tree"
   CC_MEMORY_ANSWER=d run memory_review p1 start
   [ "$status" -eq 0 ]
   [ "$(stat -c %i "$R/tree")" = "$before" ]
   [ -z "$(ls -A "$R/tree")" ]
-  [ -f "$R"/discarded/*/sub/a.md ]
-  [ -f "$R"/discarded/*/.dot ]
-  [ -L "$R"/discarded/*/link ]
+  kept=("$R"/discarded/*)
+  [ -f "${kept[0]}/sub/a.md" ]
+  [ -f "${kept[0]}/.dot" ]
+  [ -L "${kept[0]}/link" ]
+  [ "$(stat -c %a "${kept[0]}/sub/deep")" = 555 ]   # chmod -R could reach a file outside through a swapped link
 }
 
-@test "discard: kept memory comes back whole, and git does not write in the mounted folder" {
+@test "discard: kept memory comes back whole, and git does not work in the mounted folder" {
   mkdir "$R/tree/sub"; printf 'kept\n' | tee "$R/tree/sub/a.md" "$R/tree/.dot" > "$R/tree/-b.md"
   CC_MEMORY_ANSWER=k memory_review p1 start >/dev/null
   printf 'bad\n' | tee "$R/tree/sub/a.md" > "$R/tree/new.md"
   eval "real_$(declare -f mgit)"
   mgit() {
-    real_mgit "$@" || return
-    [[ " $* " != *" checkout-index "* ]] || [ -z "$(ls -A "$R/tree")" ]
+    [[ " $* " == *" checkout-index "* ]] || { real_mgit "$@"; return; }
+    mkfifo "$R/tree/.gitattributes"   # as a process still running in the container could
+    timeout 20 bash -c 'source "$1"; shift; mgit "$@"' _ "$LAUNCHER" "$@" || return
+    rm "$R/tree/.gitattributes"; [ -z "$(ls -A "$R/tree")" ] || return
+    printf 'planted\n' > "$R/tree/.dot"; chmod 444 "$R/tree/.dot"
   }
   CC_MEMORY_ANSWER=d run memory_review p1 start
   echo "$output"
   [ "$status" -eq 0 ]
   [ "$(cd "$R/tree" && find . -type f | LC_ALL=C sort | tr '\n' ' ')" = "./-b.md ./.dot ./sub/a.md " ]
-  [ "$(cat "$R/tree/sub/a.md")" = kept ]
+  [ "$(cat "$R/tree/sub/a.md" "$R/tree/.dot")" = $'kept\nkept' ]
   [ "$(ls "$R/discarded" | wc -l)" -eq 1 ]
 }
 
 @test "discard: a step that fails fails the review and says where the moved memory is" {
-  local step kind discarding path=$PATH
+  local step kind discarding
+  printf 'kept\n' > "$R/tree/kept.md"; CC_MEMORY_ANSWER=k memory_review p1 start >/dev/null
   eval "real_$(declare -f mgit)"
   eval "real_$(declare -f memory_discard)"
   memory_discard() { discarding=1; real_memory_discard "$@"; }
   mgit() { [[ -z "$discarding" || " $* " != *" $step "* ]] || return 1; real_mgit "$@"; }
-  mkdir "$TEST_TMPDIR/bin"; printf '#!/bin/sh\nexit 1\n' > "$TEST_TMPDIR/bin/mv"; chmod +x "$TEST_TMPDIR/bin/mv"
-  for step in mv read-tree checkout-index; do
+  # find starts mv, so its stub is a program. It fails for one target: the kept copy, or the refill.
+  mkdir "$TEST_TMPDIR/bin"; printf '#!/bin/sh\ncase "$*" in *"-t $NO_MV"*) exit 1 ;; esac\nexec %q "$@"\n' "$(type -P mv)" > "$TEST_TMPDIR/bin/mv"
+  chmod +x "$TEST_TMPDIR/bin/mv"; PATH="$TEST_TMPDIR/bin:$PATH"
+  for step in "$R/discarded" "$R/tree" read-tree checkout-index; do
     for kind in file link; do   # a link takes the "cannot vouch" way to the discard
       discarding=
       rm -f "$R/tree/MEMORY.md"
       if [ "$kind" = link ]; then ln -s a "$R/tree/MEMORY.md"; else printf 'x\n' > "$R/tree/MEMORY.md"; fi
-      [ "$step" != mv ] || PATH="$TEST_TMPDIR/bin:$path"
-      CC_MEMORY_ANSWER=d run memory_review p1 start
-      PATH=$path
+      NO_MV=$step CC_MEMORY_ANSWER=d run memory_review p1 start
       echo "$step, $kind: status $status, $output"
       [ "$status" -ne 0 ]
       [[ "$output" == *"did not finish; anything it moved is in $R/discarded/"* ]]
+      [ -z "$(find "$R/discarded" -maxdepth 1 -name '*.new')" ]
     done
   done
 }
@@ -161,6 +168,16 @@ commits() { mgit "$R" rev-list --count HEAD; }
     [[ "$output" == *"cannot vouch"* ]]
     [ -z "$(ls -A "$R/tree")" ]
   done
+}
+
+@test "a FIFO named .gitattributes outside the memory folder does not hang the review" {
+  mkfifo "$TEST_TMPDIR/.gitattributes"
+  # A memory folder with the name of a kept copy: the FIFO in that copy must not be read either.
+  mkdir -p "$R/discarded/old" "$R/tree/discarded/old"; mkfifo "$R/discarded/old/.gitattributes"
+  printf 'x\n' | tee "$R/tree/a.md" > "$R/tree/discarded/old/a.md"
+  CC_MEMORY_ANSWER=k run timeout 20 bash -c 'cd "$2" && source "$1"; memory_review p1 start' _ "$(realpath "$LAUNCHER")" "$TEST_TMPDIR"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"memory: kept."* ]]
 }
 
 @test "a symlinked store is refused" {
@@ -234,7 +251,8 @@ went_on() { [ "$status" -eq 0 ] && [[ "$output" == *"went on" ]] || { echo "stat
 # launch LINES AT BROKEN: the real main, with each step that needs a container or a
 # blessed config stubbed. The session writes a memory of LINES lines. From AT on
 # (start: the launch; exit: the session's end), mgit fails when an argument is a
-# word of BROKEN (count, shown: see mgit below), and memory_discard fails on the word discard.
+# word of BROKEN (count, shown: see mgit below), and head and memory_discard fail on
+# the words head and discard.
 launch() {
   local ws="$TEST_TMPDIR/ws"
   mkdir -p "$TEST_TMPDIR/home/.ssh" && git init -q "$ws"
@@ -259,6 +277,7 @@ mgit() {
   fi
   real_mgit "$@"
 }
+head() { [[ " $broken " != *" head "* ]] || return 1; command head "$@"; }
 memory_discard() { [[ " $broken " != *" discard "* ]] || return 1; real_memory_discard "$@"; }
 devcontainer() {
   [[ " $* " == *" claude "* ]] || return 0
@@ -285,7 +304,7 @@ EOF
 
 @test "launch: the exit scan runs, and the launcher says so, when any step of the review fails" {
   local row ans words
-  for row in ':--stat' ':--no-textconv' 'k:count' 'k:shown' ':read-tree' 'd:discard' 'k:commit discard' ':add discard'; do
+  for row in ':--stat' ':--no-textconv' 'k:count' 'k:shown' 'k:head' ':read-tree' 'd:discard' 'k:commit discard' ':add discard'; do
     ans=${row%%:*} words=${row#*:}
     CC_MEMORY_ANSWER=$ans launch 3 exit "$words"
     [ "$status" -eq 0 ] && [[ "$output" == *"session ran"*"memory: the review did not finish"*"exit scan ran" ]] && [[ "$output" != *"kept."* ]] \

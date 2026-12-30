@@ -831,10 +831,10 @@ two_workspaces() {
 # /claude-memory, a bind mount of $(memory_root PID)/tree on the host. The git
 # directory for it is $(memory_root PID)/git: host-only, outside every mount, so
 # a session can write memory files but never the repository's config, hooks,
-# objects or index. Every session's changes are shown to the human and kept
-# (committed) or discarded (the whole tree moved aside, nothing deleted) before
-# the next session loads them. With no terminal at launch, changes are
-# discarded: nothing unreviewed is loaded.
+# objects or index. Every session's changes are shown to the human (of a tree it
+# cannot vouch for, only the reason) and kept (committed) or discarded (moved
+# aside, nothing deleted) before the next session loads them. With no terminal
+# at launch, changes are discarded: nothing unreviewed is loaded.
 #
 # Hostile shapes a session can leave in the tree, and why each is handled here:
 #   - a .gitignore hiding a file from review: changes are staged with add -f;
@@ -850,8 +850,9 @@ memory_root() {
   printf '%s/%s\n' "${CC_MEMORY_ROOT:-${XDG_STATE_HOME:-$HOME/.local/state}/claude-devcontainer/memory}" "$1"
 }
 
-# Git on ROOT/git with ROOT/tree as the work tree, with nothing inherited from
-# the caller's environment or config that could run code or change what is shown.
+# Git on ROOT/git with ROOT/tree as the work tree (a later --work-tree in ARGS wins), with nothing
+# inherited from the caller's environment or config that could run code or change what is shown.
+# It runs from ROOT/git: `git diff --cached` reads .gitattributes below its current folder.
 mgit() {
   local r=$1; shift
   env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_OBJECT_DIRECTORY \
@@ -859,7 +860,7 @@ mgit() {
       -u GIT_CONFIG_COUNT -u GIT_EXTERNAL_DIFF -u GIT_PAGER -u PAGER -u GIT_TEMPLATE_DIR \
     GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_NOSYSTEM=1 \
     GIT_ATTR_NOSYSTEM=1 GIT_TERMINAL_PROMPT=0 GIT_OPTIONAL_LOCKS=0 \
-    git --git-dir="$r/git" --work-tree="$r/tree" \
+    git -C "$r/git" --git-dir="$r/git" --work-tree="$r/tree" \
       -c core.hooksPath=/dev/null -c core.fsmonitor=false -c core.attributesFile=/dev/null \
       -c core.excludesFile=/dev/null -c commit.gpgSign=false -c core.pager=cat \
       -c user.name=cc-isolated -c user.email=cc-isolated@localhost "$@"
@@ -874,7 +875,7 @@ memory_prepare() {
     echo "ERROR: $r/git or $r/tree is a symlink; refusing to use the memory store." >&2; return 1
   fi
   if [ ! -d "$r/git" ]; then
-    mkdir -p "$r/tree" || return 1
+    mkdir -p "$r/tree" "$r/git" || return 1
     mgit "$r" init -q --template= >/dev/null || return 1
     mgit "$r" commit -q --allow-empty -m "memory store created" || return 1
   fi
@@ -883,13 +884,13 @@ memory_prepare() {
 }
 
 # Move ROOT/tree's contents aside and refill it from HEAD. A running container has the folder itself
-# mounted, so the folder stays, and git writes beside it: a link swapped in there could lead git outside.
+# mounted, so the folder stays, and git works beside it: a link or FIFO put in there could lead git outside or hang it.
 memory_discard() {
   local r=$1 dest; dest="$r/discarded/$(date -u +%Y%m%dT%H%M%SZ).$$"
   find "$r/tree" -maxdepth 1 -type d ! -perm -u=rwx -exec chmod u+rwx {} \; 2>/dev/null || :   # moving a folder needs write access to it
   mkdir -p "$dest" "$dest.new" && find "$r/tree" -mindepth 1 -maxdepth 1 -exec mv -t "$dest" -- {} + && mgit "$r" read-tree HEAD &&
-    mgit "$r" checkout-index -a --prefix="$dest.new/" && find "$dest.new" -mindepth 1 -maxdepth 1 -exec mv -t "$r/tree" -- {} + &&
-    rmdir "$dest.new" || { echo "memory: the discard did not finish; anything it moved is in $dest" >&2; return 1; }
+    mgit "$r" --work-tree="$dest.new" checkout-index -a && find "$dest.new" -mindepth 1 -maxdepth 1 -exec mv -f -t "$r/tree" -- {} + &&
+    rmdir "$dest.new" || { rm -rf -- "$dest.new"; echo "memory: the discard did not finish; anything it moved is in $dest" >&2; return 1; }
   echo "memory: changes discarded; the old tree is kept at $dest"
 }
 
@@ -900,7 +901,7 @@ memory_review() {
   local pid=$1 mode=$2 r ans odd total max=200000 d=(diff --cached HEAD --text --no-textconv --no-ext-diff --)
   r="$(memory_root "$pid")"
   [ -d "$r/git" ] && [ -d "$r/tree" ] || return 0
-  # Shape first: git shows no FIFO or device as a change, and waits forever on a FIFO named .gitattributes.
+  # Shape first: git shows no new FIFO or device, and waits forever on a FIFO named .gitattributes beside a file it stages.
   odd="$(find "$r/tree" -mindepth 1 \( -name .git -o \( ! -type f ! -type d \) \) -print -quit 2>/dev/null)" || odd=${odd:-$r/tree}
   [ -z "$odd" ] || { echo "memory: the tree holds a symlink, special file, .git or unlistable folder ($(printf %q "${odd#"$r"/}")), which review cannot vouch for."; memory_discard "$r"; return; }
   mgit "$r" add -f -A -- . 2>/dev/null || { echo "memory: could not stage the tree; discarding it." >&2; mgit "$r" read-tree HEAD; memory_discard "$r"; return; }
@@ -908,7 +909,7 @@ memory_review() {
   echo "== Claude's auto memory for this project changed since it was last reviewed:"
   mgit "$r" diff --cached HEAD --stat --text -- | cat -v || return 1
   total=$(mgit "$r" "${d[@]}" | cat -v | wc -c) || return 1
-  mgit "$r" "${d[@]}" | cat -v | { head -c "$max"; cat >/dev/null; } || return 1   # cat: an unread pipe ends in 141
+  mgit "$r" "${d[@]}" | cat -v | { head -c "$max" && cat >/dev/null; } || return 1   # cat: an unread pipe ends in 141
   echo
   [ "$total" -le "$max" ] || echo "memory: this change is too long to show in full: the last $((total - max)) of its $total bytes are not shown above. The files are in $r/tree; read them in an editor, not with cat."
   mgit "$r" read-tree HEAD || return 1   # the index goes back to HEAD whatever the answer
@@ -1162,7 +1163,7 @@ main() {
   # before the scan (a trapped signal, unlike an ignored one, is reset to its
   # default in the child, so claude still gets its own Ctrl-C).
   # Review what the last session left in auto memory before this one loads it.
-  memory_review "$pid" start || { printf 'ERROR: the memory review did not finish; not starting Claude Code. To start with an empty memory, move %s\n       (discarded copies included) aside, then recreate the container, which still has it mounted:\n         cc-isolated --probe-only %q && cc-isolated %q\n' "$(memory_root "$pid")" "$ws" "$ws" >&2; exit 1; }
+  memory_review "$pid" start || { printf 'ERROR: the memory review did not finish; not starting Claude Code.\n  To start with an empty memory, move %s (discarded copies included) aside,\n  then recreate the container, which still has it mounted:\n    cc-isolated --probe-only %q && cc-isolated %q\n' "$(memory_root "$pid")" "$ws" "$ws" >&2; exit 1; }
   local rc=0
   trap ':' INT
   devcontainer exec "${dc[@]}" claude ${FO_CLAUDE[@]+"${FO_CLAUDE[@]}"} || rc=$?

@@ -10,12 +10,12 @@ Research: [research-2026-12-29-memory-review-large-diff.md](research-2026-12-29-
 
 **Steps** (order: `1 → 2`)
 
-1. Tests in `test/cc-memory.bats` that fail on the old code. ~150 lines.
-2. The fix in `devcontainer-config/cc-isolated.sh`: about 20 lines changed, 3 lines of growth. The review passes added the changes to `memory_discard` and the earlier check for special files. The file is over 500 lines already; constraint S8 (no growth of the largest files, `docs/constraints.md`) is why the growth is capped.
+1. Tests in `test/cc-memory.bats` that fail on the old code. ~230 lines.
+2. The fix in `devcontainer-config/cc-isolated.sh`: about 20 lines changed, 2 lines of growth. The review passes added the changes to `memory_discard` and the earlier check for special files. The file is over 500 lines already; constraint S8 (no growth of the largest files, `docs/constraints.md`) is why the growth is capped.
 
 **Estimated context cost**: Research ~60k, Implementation ~20k, Review ~100k.
 
-**Actual context cost (post-implementation)**: Research and implementation not measured. Review went past its estimate: about 450k in the first pass's four agents.
+**Actual context cost (post-implementation)**: Research and implementation not measured. Review went past its estimate: about 450k in the first pass's four agents, and more in each of the two passes with three fact-check runs.
 
 **Test specification**
 
