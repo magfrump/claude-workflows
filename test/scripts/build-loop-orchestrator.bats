@@ -1906,7 +1906,7 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
         "A brief's ${q}spent:$q lines with no run number are its runs' in order, from run 1" \
         "A run has ended when its task notification was read or, if no subagent of this session still runs it, when a later run of its brief started, or its brief is closed or has a marker committed after the run's lock time" \
         "SIZE from its newest go question, step 8 (${q}?$q when that has no ${q}**Size:**$q line); then ${q}, ended DATE$q if it ended on a local day before this record's" \
-        "prints ${q}?$q twice or exits with anything but 0" \
+        "(once more when it prints ${q}?$q: another session may have been writing a log)" "still prints ${q}?$q or exits with anything but 0" \
         "${q}STEM run N spent: ? (REASON; last context C tokens), TOOLS tools, MINUTES min, SIZE$q" \
         "the sum of W over this record's ${q}spent:$q lines, less those with an ${q}ended DATE$q"; do want "$a" "$f" || return 1; done
     a="$(sect '### 8. Build briefs')"

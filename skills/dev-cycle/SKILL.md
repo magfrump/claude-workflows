@@ -892,10 +892,10 @@ rg --sort path -o '\S+ dispatched \d+, task \w+(, lock UTC [^ ;]+)?|\S+( run \d+
 
 A brief's `spent:` lines with no run number are its runs' in order, from run 1. A run has ended when its task notification was read or, if no subagent of
 this session still runs it, when a later run of its brief started, or its brief is closed or has a marker committed after the run's lock time. For each
-ended run with no line, run `/opt/claude-workflows/scripts/loop-spend.py TASKID`; it
+ended run with no line, run `/opt/claude-workflows/scripts/loop-spend.py TASKID` (once more when it prints `?`: another session may have been writing a log); it
 adds up, from Claude Code's own logs, every token logged for the loop and the agents below it (a headless `claude -p` they run is left out). The `7.` line adds `STEM run N spent: W weighted (R raw), AGENTS agents, TOOLS tools, MINUTES min, SIZE`:
 N as dispatched; W, R and AGENTS as the script prints them, a `+` ("at least") kept; TOOLS and MINUTES from the notification
-(`?` when not known); SIZE from its newest go question, step 8 (`?` when that has no `**Size:**` line); then `, ended DATE` if it ended on a local day before this record's. When the script is missing, prints `?` twice or exits with anything but 0, W and R
+(`?` when not known); SIZE from its newest go question, step 8 (`?` when that has no `**Size:**` line); then `, ended DATE` if it ended on a local day before this record's. When the script is missing, still prints `?` or exits with anything but 0, W and R
 are not known: write `STEM run N spent: ? (REASON; last context C tokens), TOOLS tools, MINUTES min, SIZE`, C the
 notification's token figure (or `?`), which is a small part of what was used and is never added to a total. The line ends with `Spent today: N weighted`,
 the sum of W over this record's `spent:` lines, less those with an `ended DATE`; `N+` when one it adds has a `+`, `N+?` when the W of one is `?`. Weighted counts each kind of
