@@ -60,6 +60,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   session that skips the check for planted git settings; before one, no session starts until the
   memory is cleared by hand. Found by the build that merged at 92a5c462, and run again
   by the cycle on main. The owner gave the go in session on 2026-12-29 (Q-557 [1]).
+  Merged at 9eefdc89; the check of its discard in a real container is watch Q-564.
 
 - **Agent: two faults in the questions script** (from two Ideas of 2026-12-25 and 2026-12-28; briefed
   iteration 2026-12-30-0041): `docs/working/briefs/2026-12-29-questions-script-two-fixes.md`, review:
@@ -86,6 +87,13 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   late fix restarts the count of fact-check runs, and one rule sits where its reader has already left
   (findings F3, F6 and one row of F9 in the same report). The owner gave the go in session on
   2026-12-29 (Q-560 [1]). The build is ready; whether to merge it is Q-561.
+
+- **Agent: saved memory can slip past the launcher's review** (filed 2026-12-29, step 7; briefed
+  iteration 2026-12-30-0227): `docs/working/briefs/2026-12-29-memory-review-hidden-text.md`, self-merge. Motive: in the
+  launcher's memory review, a git attributes file can hide text, so that a later change passes with no
+  question (run by the cycle on the launcher merged at 9eefdc89); a keep stages the files again after
+  they were shown; and a file of any size is read before the exit scan. The usage guide does not
+  describe the review. Found by the build that merged at 9eefdc89. Whether to start it is Q-563.
 
 ## Next
 
