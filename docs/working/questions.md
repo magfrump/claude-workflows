@@ -63,10 +63,10 @@ Install the release that carries the launcher's fixed memory review and the four
 
 **If you say no:** nothing breaks. The image keeps the old launcher and the old copies of the four changes, so a large change to saved memory can still pass the launcher's review without you seeing all of it.
 
-**A good moment to install.** Not yet: the full check is running on this state, and the build of the priority levels (Q-570 [1]), a large one, runs in this sandbox. Whether an install or a new sandbox would disturb a running build has not been checked, so a moment with none running is best. Nothing here is urgent.
+**A good moment to install.** Not yet: everything here has passed the full check, but the build of the priority levels (Q-570 [1]), a large one, runs in this sandbox. Whether an install or a new sandbox would disturb a running build has not been checked, so wait until it ends. Nothing here is urgent.
 
 - C (the image): `e14b31f89d6d2b4da56ea9ae1efcf8e0cf2a06b2`; M (main): `c6dbf7bdf60ed6f87b2f36e9133050fbed1aa921`
-- **Not fully checked yet:** the full check (every test and lint in the repo) last passed on `74f722d0`: 3,112 tests, no failure. One merge came after it, `d5579a6d`. It is running now on `c6dbf7bd`, the state this entry installs, and today's cycle record will give the result. It cannot build the image, so the install is the first test of that.
+- **Fully checked:** the full check (every test and lint in the repo) passed on `c6dbf7bd`, the state this entry installs: 3,113 tests, no failure. It cannot build the image, so the install is the first test of that.
 - **Merged without your review:**
   - `133abcee Merge branch 'fix/memory-review-hidden-text' (build-loop self-merge)`: the launcher's memory review shows text that a session tried to hide, keeps exactly what it showed, and moves notes over 500,000 bytes, or over 5,000 files and folders, aside unread. It changes the same program on your host as `9eefdc89` below. It has not been run live. What it does not stop: a program left running in the sandbox could swap a folder for a link while the notes are read, so that a file of yours from the host shows up in the review. If a review ever shows text you know from your own files, answer `d`.
   - `1e21e012 Merge branch 'research/fact-check-replicates-yield' (build-loop self-merge)`: a count of what repeated fact-checks find. Documents only.
