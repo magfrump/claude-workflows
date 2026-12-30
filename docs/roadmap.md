@@ -42,11 +42,17 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 ## In flight
 
+- **Agent: sort ideas into priority levels, with one go for the top level** (owner request, 2026-12-29; briefed
+  iteration 2026-12-30-0500): `docs/working/briefs/2026-12-29-priority-levels.md`, review: gate code. Motive: the owner
+  wants to review many ideas and briefs in advance and give one go for the highest level, in place of a
+  question per brief; all eleven such questions so far ended in go. Starts after the later-"no" build, whose rule it
+  uses. Whether to start it is Q-570.
+
 - **Agent: count what the second and third fact-checks find** (filed 2026-12-29, step 5; briefed iteration
   2026-12-30-0443): `docs/working/briefs/2026-12-29-fact-check-replicates-yield.md`, self-merge. Motive: fact-checks used 38% of the
   tokens of the seven builds that finished on 2026-12-29, more than twice what the other reviewers used together, and
   the test that would reopen the three runs of a confirming pass (decision-log row 63) was never counted. Research only.
-  Whether to start it is Q-569.
+  The owner gave the go in session on 2026-12-29 (Q-569 [1], the question whether to start it).
 
 - **Agent: a later "no" stops a build and its merge** (filed 2026-12-29, step 7; briefed
   iteration 2026-12-29-2121): `docs/working/briefs/2026-12-29-later-no-stops-build.md`, review:

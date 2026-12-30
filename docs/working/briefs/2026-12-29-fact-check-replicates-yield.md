@@ -40,3 +40,5 @@ Paths: docs/working/briefs/2026-12-29-fact-check-replicates-yield.md docs/workin
 - Running the test suites beyond what pr-prep asks of a documents-only change.
 - Editing past reports, `docs/roadmap.md`, `docs/working/questions.md`, `docs/working/watching.md`, `docs/working/idea-log.md` or anything in `docs/decisions/`.
 - Fetching web pages: none is needed.
+
+Applied: Q-569=go
