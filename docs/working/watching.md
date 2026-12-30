@@ -29,7 +29,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-511](#q-511--mod-check-at-launch-host-run) | deferred | Q-511: met — the owner's lines, sent back in session 2026-12-25 after the Q-528 install, show the pass: t... | 2026-12-23 |
 | [Q-520](#q-520--subagent-refusal-after-release) | deferred | After the release that holds 30f1c08c is installed: are background agents' shell commands refused instead o... | 2026-12-23 |
 | [Q-529](#q-529--guard-no-space-after-release) | deferred | Q-529: met — in the image 8e4c1ed1, with the session marked as having fetched a page, the guard asks abou... | 2026-12-24 |
-| [Q-530](#q-530--dev-cycle-read-back-works) | deferred | Did the read-back rule work: after a summary cuts the dev-cycle skill, does the session read the missing pa... | 2026-12-24 |
+| [Q-530](#q-530--dev-cycle-read-back-works) | deferred | Q-530: met — ended as its "Wrong" case on 2026-12-29: one of the first four summaries was read back only ... | 2026-12-24 |
 | [Q-531](#q-531--review-briefs-recount) | deferred | A month after the release, do review agents still get pointed at the reviewed branch's own skill files? | 2026-12-24 |
 | [Q-535](#q-535--scratch-pass-and-hook-removal-after-release) | deferred | Q-535: met — both halves, in the image 8e4c1ed1: (1) in a session marked as having fetched a page, the gu... | 2026-12-24 |
 | [Q-540](#q-540--installed-review-rules-after-release) | deferred | A month after the release, do build loops judge their work by the installed review rules, not by their own ... | 2026-12-24 |
@@ -260,6 +260,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-29 (iteration 2026-12-30-0011 UTC):** `scanned a1b3ce012393e6ae852186b06e67874a271c9f91..a62909828d1cf2f7d3de60ca9a3f4a773dd62879 commits=16 missing=0 next-cursor=a62909828d1cf2f7d3de60ca9a3f4a773dd62879`. Not met.
 - **2026-12-29 (iteration 2026-12-30-0041 UTC):** `scanned a62909828d1cf2f7d3de60ca9a3f4a773dd62879..9085fabc4d6eb87b9687b2ddce7318a898edac74 commits=9 missing=0 next-cursor=9085fabc4d6eb87b9687b2ddce7318a898edac74`. Not met.
 - **2026-12-29 (iteration 2026-12-30-0301 UTC):** `scanned 9085fabc4d6eb87b9687b2ddce7318a898edac74..67b5d795ff026688c3e2ca4293c06817b5f12191 commits=31 missing=0 next-cursor=67b5d795ff026688c3e2ca4293c06817b5f12191`. Not met.
+- **2026-12-29 (iteration 2026-12-30-0359 UTC):** `scanned 67b5d795ff026688c3e2ca4293c06817b5f12191..27ca0bf5f7eed3a430f7933d2feb44226cff5537 commits=41 missing=0 next-cursor=27ca0bf5f7eed3a430f7933d2feb44226cff5537`. Not met.
 
 ### Q-413 · approval-carry-build-trigger
 **Needs:** trigger · **Opened:** 2026-12-02 · **Status:** OPEN
@@ -340,6 +341,7 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-29 (iteration 2026-12-30-0011 UTC):** same counts as the line above (`would-carry=0`). Not met. The window ends 2027-01-01.
 - **2026-12-29 (iteration 2026-12-30-0041 UTC):** same counts as the line above (`would-carry=0`). Not met. The window ends 2027-01-01.
 - **2026-12-29 (iteration 2026-12-30-0301 UTC):** `code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=1`. Not met. The window ends 2027-01-01.
+- **2026-12-29 (iteration 2026-12-30-0359 UTC):** `code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=1`. Not met. The window ends 2027-01-01.
 
 ### Q-446 · merge-approval-revisit-3
 **Needs:** trigger · **Opened:** 2026-12-09 · **Status:** OPEN
@@ -460,26 +462,7 @@ After the release that holds 30f1c08c is installed: are background agents' shell
 - **2026-12-29 (iteration 2026-12-30-0011 UTC):** searched the 26 subagent transcripts newer than the image e14b31f8 (the build for the randomly failing test and its reviewers added): none holds the refusal. Second half not met.
 - **2026-12-29 (iteration 2026-12-30-0041 UTC):** searched the 33 subagent transcripts newer than the image e14b31f8 (the running launcher build and its helpers added): none holds the refusal. Second half not met.
 - **2026-12-29 (iteration 2026-12-30-0301 UTC):** searched the 81 subagent transcripts newer than the image e14b31f8: one holds the words, a review agent that read this file, and none holds the refusal. Second half not met.
-
-### Q-530 · dev-cycle-read-back-works
-**Needs:** deferred · **Opened:** 2026-12-24 · **Status:** OPEN
-
-Did the read-back rule work: after a summary cuts the dev-cycle skill, does the session read the missing part back?
-
-- **Read:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md`, its last section, and `docs/working/research-2026-12-22-dev-cycle-skill-split-design.md`, "For the dev cycle" item 3 and appendix B (the script).
-- **Condition:** the image's `commit=` line is 6b161953 or later (release entry Q-528), and six summaries since then were each followed by an iteration on a cut copy. At each full cycle run appendix B's script as `python3 -I ctx2.py CHECKOUT DAY`, DAY being the day after the release.
-- **Met:** all six read back whole within 5 minutes. Then unit 2 of the split design (two rarely used parts moved to separate files) goes to Next.
-- **Wrong:** any other result: a roadmap item for a hook that puts the text back after a summary, and unit 2 is not built. "Cannot tell": repair the script or run it later.
-- **Note too:** whether the first `/loop /dev-cycle` wakeup added a copy of the skill, and whether the cut is still at 60,000 characters.
-- **Interim:** a cycle on a cut copy reads the rest by hand.
-- **2026-12-25 (iteration 2026-12-25-2146 UTC):** the release is installed (image 8e4c1ed1, built 2026-12-25), so DAY is 2026-12-26: first reading at the first full cycle that day or later.
-- **2026-12-29 (iteration 2026-12-29-1948 UTC):** not read: the script counts records dated 2026-12-26 or later, and this iteration writes the first. First reading at the next full cycle.
-- **2026-12-29 (iteration 2026-12-29-2017 UTC):** first reading: `python3 -I ctx2.py /workspace 2026-12-26` prints `cannot tell: compactions, but no record of the skill text put back`. No summary counted yet, 0 of 6. If the next full cycle that follows a summary prints the same, the script needs repair. Not met.
-- **2026-12-29 (iteration 2026-12-29-2126 UTC):** the script prints the same `cannot tell`. This session's text of the skill was whole, so no summary was there to count. 0 of 6. Not met.
-- **2026-12-29 (iteration 2026-12-29-2250 UTC):** the script prints the same `cannot tell`.. This session's text of the skill was whole. 0 of 6. Not met.
-- **2026-12-29 (iteration 2026-12-30-0011 UTC):** the script prints the same `cannot tell`. This session's text of the skill was whole. 0 of 6. Not met.
-- **2026-12-29 (iteration 2026-12-30-0041 UTC):** the script prints the same `cannot tell`. This session's text of the skill was whole. 0 of 6. Not met.
-- **2026-12-29 (iteration 2026-12-30-0301 UTC):** the script now gives figures. Two summaries cut the skill to 60,000 characters in this session (first use of the copy at 01:45 and 02:10 UTC), and each time the next step read lines 687 to 1725, the whole missing part, at once. 2 of 6. Not met.
+- **2026-12-29 (iteration 2026-12-30-0359 UTC):** searched the 85 subagent transcripts newer than the image e14b31f8: one holds the words, the same review agent as in the line above, and none holds the refusal. Second half not met.
 
 ### Q-531 · review-briefs-recount
 **Needs:** deferred · **Opened:** 2026-12-24 · **Status:** OPEN
@@ -541,6 +524,7 @@ After a release carries it, does a build ever stop because its brief is wrong, a
 - **2026-12-29 (iteration 2026-12-29-1948 UTC):** the image e14b31f8 is at or past 0cba36d7, and both installed files (`scripts/build-loop.sh`, the dev-cycle skill) hold `brief looks wrong:`. No build has run on it yet: 0 of 3 stops read.
 - **2026-12-29 (iteration 2026-12-29-2250 UTC):** two builds have ended on the image e14b31f8 (the review of four merges, the re-stamp of the test reports), and neither stopped over its brief: 0 of 3 stops read. Not met.
 - **2026-12-29 (iteration 2026-12-30-0011 UTC):** a third build has ended on the image e14b31f8 (the one for the randomly failing test), and it did not stop over its brief: 0 of 3 stops read. Not met.
+- **2026-12-29 (iteration 2026-12-30-0359 UTC):** three more builds have ended on the image e14b31f8 since the line above (the questions script, the spend figures, the smaller text-only review), and the launcher build before them; none stopped over its brief: 0 of 3 stops read. Not met.
 
 ### Q-564 · memory-discard-in-running-container
 **Needs:** deferred · **Opened:** 2026-12-29 · **Status:** OPEN
@@ -553,6 +537,28 @@ After the release that installs 9eefdc89, does a discard in the launcher's memor
 - **Interim:** the merged fix stands; the image installed today still has the old discard.
 
 ## Closed
+
+### Q-530 · dev-cycle-read-back-works
+**Needs:** deferred · **Opened:** 2026-12-24 · **Status:** ANSWERED
+Q-530: met — ended as its "Wrong" case on 2026-12-29: one of the first four summaries was read back only after about eight minutes of work. The next step it names, a hook, is the brief `docs/working/briefs/2026-12-29-skill-read-back-hook.md`; unit 2 of the split design is not built.
+
+Did the read-back rule work: after a summary cuts the dev-cycle skill, does the session read the missing part back?
+
+- **Read:** `docs/working/research-2026-12-23-dev-cycle-skill-read-back.md`, its last section, and `docs/working/research-2026-12-22-dev-cycle-skill-split-design.md`, "For the dev cycle" item 3 and appendix B (the script).
+- **Condition:** the image's `commit=` line is 6b161953 or later (release entry Q-528), and six summaries since then were each followed by an iteration on a cut copy. At each full cycle run appendix B's script as `python3 -I ctx2.py CHECKOUT DAY`, DAY being the day after the release.
+- **Met:** all six read back whole within 5 minutes. Then unit 2 of the split design (two rarely used parts moved to separate files) goes to Next.
+- **Wrong:** any other result: a roadmap item for a hook that puts the text back after a summary, and unit 2 is not built. "Cannot tell": repair the script or run it later.
+- **Note too:** whether the first `/loop /dev-cycle` wakeup added a copy of the skill, and whether the cut is still at 60,000 characters.
+- **Interim:** a cycle on a cut copy reads the rest by hand.
+- **2026-12-25 (iteration 2026-12-25-2146 UTC):** the release is installed (image 8e4c1ed1, built 2026-12-25), so DAY is 2026-12-26: first reading at the first full cycle that day or later.
+- **2026-12-29 (iteration 2026-12-29-1948 UTC):** not read: the script counts records dated 2026-12-26 or later, and this iteration writes the first. First reading at the next full cycle.
+- **2026-12-29 (iteration 2026-12-29-2017 UTC):** first reading: `python3 -I ctx2.py /workspace 2026-12-26` prints `cannot tell: compactions, but no record of the skill text put back`. No summary counted yet, 0 of 6. If the next full cycle that follows a summary prints the same, the script needs repair. Not met.
+- **2026-12-29 (iteration 2026-12-29-2126 UTC):** the script prints the same `cannot tell`. This session's text of the skill was whole, so no summary was there to count. 0 of 6. Not met.
+- **2026-12-29 (iteration 2026-12-29-2250 UTC):** the script prints the same `cannot tell`.. This session's text of the skill was whole. 0 of 6. Not met.
+- **2026-12-29 (iteration 2026-12-30-0011 UTC):** the script prints the same `cannot tell`. This session's text of the skill was whole. 0 of 6. Not met.
+- **2026-12-29 (iteration 2026-12-30-0041 UTC):** the script prints the same `cannot tell`. This session's text of the skill was whole. 0 of 6. Not met.
+- **2026-12-29 (iteration 2026-12-30-0301 UTC):** the script now gives figures. Two summaries cut the skill to 60,000 characters in this session (first use of the copy at 01:45 and 02:10 UTC), and each time the next step read lines 687 to 1725, the whole missing part, at once. 2 of 6. Not met.
+- **2026-12-29 (iteration 2026-12-30-0359 UTC):** two more summaries. The one of 03:27 UTC cut the skill to 60,000 characters, and lines 687 to 1725, the whole missing part, were read at once. Before it, the session had gone on from another summary at about 03:19, with none of the skill in view, and read it only at 03:27: two landed passes, a build start and three approved merges came first, though the summary said to read it. The log has no summary mark for that one, so the script does not list it; the orchestrator saw it. All six can no longer be clean, so this is the watch's "Wrong" case.
 
 ### Q-552 · options-table-warning-after-release
 **Needs:** deferred · **Opened:** 2026-12-25 · **Status:** ANSWERED
