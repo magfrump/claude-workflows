@@ -506,7 +506,7 @@ full. IDs are stable forever: `Q-014` means the same thing here as it did there.
 | [Q-550](#q-550--merge-2026-12-25-push-rule-in-workflows-c5e7da3f891d) | Q-550: [1] | 2026-12-25 |
 | [Q-551](#q-551--merge-gate-2026-12-25-owner-entry-table-check-66faf2477d13) | Q-551: [1] | 2026-12-25 |
 | [Q-553](#q-553--approve-2026-12-29-post-hoc-review-four-merges) | Q-553: [1] | 2026-12-29 |
-| [Q-554](#q-554--approve-2026-12-29-later-no-stops-build) | Q-554: [3] | 2026-12-29 |
+| [Q-554](#q-554--approve-2026-12-29-later-no-stops-build) | Q-554: [1] | 2026-12-29 |
 | [Q-555](#q-555--approve-2026-12-29-restamp-reports-no-workflow-arm) | Q-555: [1] | 2026-12-29 |
 | [Q-556](#q-556--approve-2026-12-29-no-early-exit-pipes-in-tests) | Q-556: [1] | 2026-12-29 |
 | [Q-557](#q-557--approve-2026-12-29-memory-review-large-diff) | Q-557: [1] | 2026-12-29 |
@@ -19896,7 +19896,7 @@ The four merges are the ones you approved in session on 2026-12-28 and 29: your 
 
 ### Q-554 · approve-2026-12-29-later-no-stops-build
 **Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** ANSWERED
-Q-554: [3]
+Q-554: [1]
 
 Start a build that makes your later "no" stop a build you had said yes to, and stop its merge?
 

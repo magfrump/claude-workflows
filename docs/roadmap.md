@@ -49,8 +49,8 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   lands, the cycle reads the go question and the answers files' lines for it before each run and
   each self-merge, and starts and merges nothing on a "no". After it lands, two small edits to
   `docs/dev-cycle.md` are the owner's to make. The
-  owner put it on hold on 2026-12-29 (Q-554 [3], the question whether to start this build): it is
-  worth doing, not now, and a later [1] starts it.
+  owner put it on hold on 2026-12-29 and gave the go in session later that day (Q-554 [1], the
+  question whether to start this build).
 
 - **Agent: saved memory can slip past the launcher's review** (filed 2026-12-29, step 7; briefed
   iteration 2026-12-30-0227): `docs/working/briefs/2026-12-29-memory-review-hidden-text.md`, self-merge. Motive: in the
