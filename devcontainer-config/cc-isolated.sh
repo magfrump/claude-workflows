@@ -892,23 +892,26 @@ memory_discard() {
 }
 
 # memory_review PID MODE. MODE start: no terminal means discard. MODE exit: no
-# terminal means leave the changes for the next launch's review.
+# terminal means leave the changes for the next launch's review. main calls it with
+# `||`, which turns errexit off in here: a step that fails must return non-zero.
 memory_review() {
-  local pid=$1 mode=$2 r ans odd
+  local pid=$1 mode=$2 r ans odd total max=200000 d=(diff --cached HEAD --text --no-textconv --no-ext-diff --)
   r="$(memory_root "$pid")"
   [ -d "$r/git" ] && [ -d "$r/tree" ] || return 0
   # Shape first: git skips FIFOs and devices, so they never show as a change.
-  odd="$(find "$r/tree" -mindepth 1 \( -name .git -o \( ! -type f ! -type d \) \) -print -quit 2>/dev/null)"
-  mgit "$r" add -f -A -- . 2>/dev/null || { echo "memory: could not stage the tree; discarding it." >&2; mgit "$r" read-tree HEAD; memory_discard "$r"; return 0; }
+  odd="$(find "$r/tree" -mindepth 1 \( -name .git -o \( ! -type f ! -type d \) \) -print -quit 2>/dev/null)" || odd=${odd:-$r/tree}
+  mgit "$r" add -f -A -- . 2>/dev/null || { echo "memory: could not stage the tree; discarding it." >&2; mgit "$r" read-tree HEAD; memory_discard "$r"; return; }
   if [ -z "$odd" ] && mgit "$r" diff --cached --quiet HEAD --; then return 0; fi
   echo "== Claude's auto memory for this project changed since it was last reviewed:"
-  mgit "$r" diff --cached HEAD --stat --text -- | cat -v
-  mgit "$r" diff --cached HEAD --text --no-textconv --no-ext-diff -- | cat -v | head -c 200000
+  mgit "$r" diff --cached HEAD --stat --text -- | cat -v || return 1
+  total=$(mgit "$r" "${d[@]}" | cat -v | wc -c) || return 1
+  mgit "$r" "${d[@]}" | cat -v | { head -c "$max"; cat >/dev/null; } || return 1   # cat: an unread pipe ends in 141
   echo
-  mgit "$r" read-tree HEAD   # the index goes back to HEAD whatever the answer
+  [ "$total" -le "$max" ] || echo "memory: this change is too long to show in full: the last $((total - max)) of its $total bytes are not shown above."
+  mgit "$r" read-tree HEAD || return 1   # the index goes back to HEAD whatever the answer
   if [ -n "$odd" ]; then
-    echo "memory: the tree holds a symlink, special file or .git ($(printf %q "${odd#"$r"/}")), which review cannot vouch for."
-    memory_discard "$r"; return 0
+    echo "memory: the tree holds a symlink, special file, .git or unlistable folder ($(printf %q "${odd#"$r"/}")), which review cannot vouch for."
+    memory_discard "$r"; return
   fi
   if [ -n "${CC_MEMORY_ANSWER:-}" ]; then ans=$CC_MEMORY_ANSWER
   elif [ -t 0 ] && [ -t 1 ]; then
@@ -1160,13 +1163,13 @@ main() {
   # before the scan (a trapped signal, unlike an ignored one, is reset to its
   # default in the child, so claude still gets its own Ctrl-C).
   # Review what the last session left in auto memory before this one loads it.
-  memory_review "$pid" start
+  memory_review "$pid" start || { echo "ERROR: the memory review did not finish, so nothing was started. To launch with an empty memory, move $(memory_root "$pid") aside." >&2; exit 1; }
   local rc=0
   trap ':' INT
   devcontainer exec "${dc[@]}" claude ${FO_CLAUDE[@]+"${FO_CLAUDE[@]}"} || rc=$?
   # A Ctrl-C during the scan (it can take a while on a large or hostile checkout)
   # ends it; an unfinished scan is no scan, so say so and exit 4, never 0.
-  memory_review "$pid" exit
+  memory_review "$pid" exit || echo "memory: the review did not finish; the next launch reviews again." >&2
   trap scan_interrupted INT
   local scan=0
   git_exit_scan "$ws" "$git_before" "$lws" || scan=$?
