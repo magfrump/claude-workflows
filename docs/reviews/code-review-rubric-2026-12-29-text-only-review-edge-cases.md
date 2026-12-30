@@ -3,9 +3,9 @@ Fact-check runs: 1
 
 # Code Review Rubric
 
-**Scope:** `main...fix/text-only-review-edge-cases`, full branch, text-only at b3000950 | **Reviewed:** 2026-12-29 | **Status: ✅ PASSES REVIEW** — no red; both ambers are about the branch's own records and are fixed. Single-sample review; absence of findings is not an attestation
+**Scope:** `main...fix/text-only-review-edge-cases`, full branch, text-only at a40ebaab | **Reviewed:** 2026-12-29 | **Status: ✅ PASSES REVIEW** — no red; both ambers are about the branch's own records and are fixed. Single-sample review; absence of findings is not an attestation
 
-One pass, which is the last: it raised no Must Fix finding, and its fixes touch only the branch's own records (`workflows/review-fix-loop.md`, "Text-only branches"). No pass read those fixes.
+One pass, which is the last: it raised no Must Fix finding, and its fixes touch only the branch's own records (`workflows/review-fix-loop.md`, "Text-only branches"). No pass read those fixes; the fix-commit drift check over b3000950..a40ebaab found nothing. `scripts/health-check.sh` passes on that tip.
 
 ---
 
@@ -19,8 +19,8 @@ None.
 
 | # | Finding | Domain | Severity | Source | Legibility-target | Considered overrides | Status | Author note |
 |---|---|---|---|---|---|---|---|---|
-| A1 | The message of b3000950 says "Size: 18 code lines against main"; the size command prints 19 | Accuracy, own record | Incorrect (record only) | fact-check 1 | for-author | — | Fixed: the commit that adds this rubric gives the right count | The message itself is not rewritten: a build loop only adds commits |
-| A2 | The research doc's list of places that say how to save output missed the `.png` screenshots of `skills/ui-visual-review/references/runtime-verification.md:33-34` | Accuracy, own record | Mostly accurate | fact-check 4 | for-author | — | Fixed in the commit that adds this rubric | Images still make the scope `full`, as before this branch |
+| A1 | The message of b3000950 says "Size: 18 code lines against main"; the size command prints 19 | Accuracy, own record | Incorrect (record only) | fact-check 1 | for-author | — | Fixed: a40ebaab gives the right count | The message itself is not rewritten: a build loop only adds commits |
+| A2 | The research doc's list of places that say how to save output missed the `.png` screenshots of `skills/ui-visual-review/references/runtime-verification.md:33-34` | Accuracy, own record | Mostly accurate | fact-check 4 | for-author | — | Fixed: a40ebaab | Images still make the scope `full`, as before this branch |
 
 ---
 
