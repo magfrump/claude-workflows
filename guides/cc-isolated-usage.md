@@ -90,7 +90,8 @@ rest; what the first host run must show is in
    up` alone never rebuilds.
 6. Run the **boundary self-probe**, then the **mod check** (see below for both). Passing
    both writes the hash to `verified-live.sha256` next to the manifest.
-7. `devcontainer exec … claude`. Before step 4 the launcher snapshots what
+7. `devcontainer exec … claude`, between two runs of the
+   [memory review](#the-memory-review). Before step 4 the launcher snapshots what
    host git reads to decide what to run (hooks, configs, attributes, submodule
    and embedded git dirs, local remotes, rebase todo lists); when claude exits
    it compares, and exits **3** naming anything the session added, removed or
@@ -114,6 +115,51 @@ never taken and no session ran) but **4 at exit** (the session ran; its result
 is unknown).
 
 Target repos get **zero** new files — nothing is committed into them.
+
+### The memory review
+
+Claude saves notes for its later sessions ("auto memory"). A session can write
+anything there, and the next one loads it, so the launcher shows you what changed
+and asks before it counts as yours. It runs twice: before Claude starts, for
+whatever is still unreviewed, and when Claude exits, before the exit scan. When
+nothing changed it prints nothing.
+
+| You answer | What happens |
+|---|---|
+| `k` or `keep` | what was staged for the review is committed to a git store on the host |
+| anything else, Enter included | discard: the memory goes back to the last kept state, and the changed copy is moved aside |
+| nothing, because there is no terminal | before a session: discard. After one: the change stays, and the next launch reviews it |
+
+Everything is in `~/.local/state/claude-devcontainer/memory/<project-id>/`: the
+notes in `tree/`, the host's git store in `git/`, and each discarded copy in
+`discarded/<time>.<number>/`. A discard prints the path of its copy. Nothing deletes
+those copies; remove them when you like.
+
+**When the review is cut or refused:**
+
+- *"this change is too long to show in full"*: only the first 200,000 bytes were
+  printed, and the line says how many were not. A keep takes the unseen part too.
+  Read the files in `tree/` in an editor before you answer (not with `cat`: a
+  note can hold terminal codes), or discard.
+- *"the tree is over 1000000 bytes"*: the notes together are too big to review.
+  They are discarded without a question and moved aside. To save some of them, copy
+  those from `discarded/` into `tree/` between sessions; the next launch shows them
+  as a change. If the last *kept* state is itself too big, this line comes back at
+  every launch: delete files in `tree/` until it is under the limit, launch, and
+  answer `k`.
+- *"the tree holds a symlink, special file, .git or unlistable folder"*: the review
+  cannot show what is behind these, so the notes are discarded in the same way.
+- *"the memory review did not finish"*: before a session, Claude is not started,
+  and the message gives the commands that start again with an empty memory. After a
+  session the exit scan still runs, and the next launch reviews what is then in the
+  folder.
+
+**What it cannot promise.** The container is running during the review. A process
+left in it, or a second session on the same project, can write to `tree/` after you
+answered. A keep never commits such a change, and the next review shows it, but a
+session that starts in between can load it. The review also shows you text; it does
+not judge it. A note that reads as harmless can still steer a later session, so
+discard what you would not have written.
 
 ## Egress profiles (the registrable "languages")
 
@@ -218,7 +264,7 @@ session that reads a paper is thereafter taint-marked like any other web read.
 
 ## First session per project
 
-Run `claude` login once inside the container. Credentials and memory persist in
+Run `claude` login once inside the container. Credentials persist in
 that project's **own** named volume (`cc-<project-id>-claude-config`, mounted at
 `/home/node/.claude`) and survive rebuilds. Each project gets its own volume, so
 a compromised session in one project cannot read another's credentials.
