@@ -52,16 +52,6 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   owner put it on hold on 2026-12-29 (Q-554 [3], the question whether to start this build): it is
   worth doing, not now, and a later [1] starts it.
 
-- **Agent: a large memory change stops the launcher before its safety scan** (filed 2026-12-29,
-  step 7; briefed iteration 2026-12-29-2342):
-  `docs/working/briefs/2026-12-29-memory-review-large-diff.md`, self-merge. Motive: when Claude's
-  saved memory changed by much more than 200 KB, `memory_review` in
-  `devcontainer-config/cc-isolated.sh` ends the launcher with status 141 and no message. After a
-  session that skips the check for planted git settings; before one, no session starts until the
-  memory is cleared by hand. Found by the build that merged at 92a5c462, and run again
-  by the cycle on main. The owner gave the go in session on 2026-12-29 (Q-557 [1]).
-  Merged at 9eefdc89; the check of its discard in a real container is watch Q-564.
-
 - **Agent: two faults in the questions script** (from two Ideas of 2026-12-25 and 2026-12-28; briefed
   iteration 2026-12-30-0041): `docs/working/briefs/2026-12-29-questions-script-two-fixes.md`, review:
   `scripts/questions.sh` is gate code. Motive: `next-id` runs a command hidden in a malformed entry
@@ -579,6 +569,7 @@ Unranked. Each names the signal that motivates it.
 
 ## Done
 
+- **Agent: a large memory change stops the launcher before its safety scan**: merged 9eefdc89 (self-merge, 2026-12-29) after the owner's go (Q-557 [1]), brief `docs/working/briefs/closed/2026-12-29-memory-review-large-diff.md`. The launcher finishes its review of saved memory however much changed, says what it left out, and goes on to the exit scan; a discard now empties the mounted folder. It reaches the host at the next install, and watch Q-564 checks the discard there. The gaps it found are in In flight.
 - **Agent: a launcher test fails now and then because of how it searches output**: merged 92a5c462 (self-merge, 2026-12-29) after the owner's go (Q-556 [1]), brief `docs/working/briefs/closed/2026-12-29-no-early-exit-pipes-in-tests.md`. Its 12 searches in `test/cc-isolated-functions.bats` no longer pipe into a reader that stops early. It also found the launcher fault that is now In flight.
 - **Agent: 643 "shared harness changed since generation" warnings in each health check**: merged 1bbcbbea (self-merge, 2026-12-29) after the owner's go (Q-555 [1]), brief `docs/working/briefs/closed/2026-12-29-restamp-reports-no-workflow-arm.md`. The 174 stored reports are stamped again, not generated again, after the build checked that the harness change left them valid; its own health check printed none of the 643.
 - **Agent: post-hoc review of four merges**: merged 629e70c1 (self-merge, 2026-12-29) after the owner's go (Q-553 [1]), brief `docs/working/briefs/closed/2026-12-29-post-hoc-review-four-merges.md`. It read the commits of ecd983c85a9f, 998be9ed97d2, 0995b24a78d2 and e14b31f89d6d that no review pass had read. One serious finding, that a later "no" does not always stop a build, is the brief on hold in In flight; the rest are two items in Now.

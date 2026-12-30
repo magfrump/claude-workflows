@@ -35,7 +35,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-540](#q-540--installed-review-rules-after-release) | deferred | A month after the release, do build loops judge their work by the installed review rules, not by their own ... | 2026-12-24 |
 | [Q-546](#q-546--push-back-line-in-use) | deferred | A month after a release carries it, does any agent prompt use the new line that lets an agent say "this bri... | 2026-12-25 |
 | [Q-549](#q-549--wrong-brief-stop-after-release) | deferred | After a release carries it, does a build ever stop because its brief is wrong, and does the cycle settle th... | 2026-12-25 |
-| [Q-552](#q-552--options-table-warning-after-release) | deferred | After the release that installs the shorter global instructions and the options-table warning (Q-548), do q... | 2026-12-25 |
+| [Q-552](#q-552--options-table-warning-after-release) | deferred | Q-552: met — the eleven questions opened since the release (Q-553 to Q-563) all have their options table ... | 2026-12-25 |
 | [Q-564](#q-564--memory-discard-in-running-container) | deferred | After the release that installs 9eefdc89, does a discard in the launcher's memory review really clear what ... | 2026-12-29 |
 | [Q-161](#q-161--revive-hermeticity-layer2-after-q125) | trigger | When Q-125's sandbox merges (bwrap in the cc-isolated image), decision 017's T2 fires: revive hermeticity l... | 2026-10-14 |
 | [Q-262](#q-262--merge-approval-revisit) | trigger | Q-262: met — merge entries exceeded 11 a week in 3 of the 4 weekly digests after 2026-11-06: 8 (2026-11-1... | 2026-11-06 |
@@ -259,6 +259,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-29 (iteration 2026-12-29-2250 UTC):** `scanned 690938cee68e9488df7f8d6ef180e163279043eb..a1b3ce012393e6ae852186b06e67874a271c9f91 commits=21 missing=0 next-cursor=a1b3ce012393e6ae852186b06e67874a271c9f91`. Not met.
 - **2026-12-29 (iteration 2026-12-30-0011 UTC):** `scanned a1b3ce012393e6ae852186b06e67874a271c9f91..a62909828d1cf2f7d3de60ca9a3f4a773dd62879 commits=16 missing=0 next-cursor=a62909828d1cf2f7d3de60ca9a3f4a773dd62879`. Not met.
 - **2026-12-29 (iteration 2026-12-30-0041 UTC):** `scanned a62909828d1cf2f7d3de60ca9a3f4a773dd62879..9085fabc4d6eb87b9687b2ddce7318a898edac74 commits=9 missing=0 next-cursor=9085fabc4d6eb87b9687b2ddce7318a898edac74`. Not met.
+- **2026-12-29 (iteration 2026-12-30-0301 UTC):** `scanned 9085fabc4d6eb87b9687b2ddce7318a898edac74..67b5d795ff026688c3e2ca4293c06817b5f12191 commits=31 missing=0 next-cursor=67b5d795ff026688c3e2ca4293c06817b5f12191`. Not met.
 
 ### Q-413 · approval-carry-build-trigger
 **Needs:** trigger · **Opened:** 2026-12-02 · **Status:** OPEN
@@ -338,6 +339,7 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-29 (iteration 2026-12-29-2250 UTC):** same counts as the line above (`would-carry=0`). Not met. The window ends 2027-01-01.
 - **2026-12-29 (iteration 2026-12-30-0011 UTC):** same counts as the line above (`would-carry=0`). Not met. The window ends 2027-01-01.
 - **2026-12-29 (iteration 2026-12-30-0041 UTC):** same counts as the line above (`would-carry=0`). Not met. The window ends 2027-01-01.
+- **2026-12-29 (iteration 2026-12-30-0301 UTC):** `code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=1`. Not met. The window ends 2027-01-01.
 
 ### Q-446 · merge-approval-revisit-3
 **Needs:** trigger · **Opened:** 2026-12-09 · **Status:** OPEN
@@ -367,6 +369,7 @@ After the release that carries the "review by choice" bound (merged at aea56a73 
 - **2026-12-29 (iteration 2026-12-29-1948 UTC):** two of the ten record files are in (2026-12-24 and 2026-12-25), and neither holds a by-choice brief. Not met.
 - **2026-12-29 (iteration 2026-12-29-2017 UTC):** three of the ten record files are in (2026-12-24, 2026-12-25 and 2026-12-29), and none holds a by-choice brief. The brief written now is self-merge. Not met.
 - **2026-12-29 (iteration 2026-12-30-0041 UTC):** the three briefs written now are review because the gate or the never line refuses their paths, not by choice. Not met.
+- **2026-12-29 (iteration 2026-12-30-0301 UTC):** the brief written since the last line (2026-12-29-memory-review-hidden-text) is self-merge. Not met.
 
 ### Q-492 · claude-code-version-moves-past-2-1-354
 **Needs:** trigger · **Opened:** 2026-12-21 · **Status:** OPEN
@@ -431,6 +434,7 @@ Does the owner still get a merge entry for a branch that could have merged itsel
 - **2026-12-24 (iteration 2026-12-25-0454 UTC):** one entry read. Q-541 (builds follow the installed workflow files): `forced` (`scripts/build-loop.sh` and nine skills, all asked for by its brief). Not met.
 - **2026-12-24 (iteration 2026-12-25-0458 UTC):** one entry read. Q-542 (the write guard refuses by mode): `forced`, by one path: `docs/working/pre-mortem-2026-12-24-guard-refuse-by-mode.md`, which its brief asks for and a self-merge may not add. The hook itself is `free` in appendix B, so the brief's own reason, an enforcement hook, is one the rule does not accept. Not met, but only just. **Correction to the Q-533 line above:** it named `hooks/guard-trusted-writes.py` as the forcing path, and that file is `free`. The path was its pre-mortem, which its brief asked for, so `forced` stands.
 - **2026-12-29 (iteration 2026-12-29-1948 UTC):** one entry read. Q-550 (the push steps in the workflows): `forced` (`workflows/`, on the never list, which its brief asks for). Q-547 and Q-551 are `merge-gate-` entries, so they are not read. Not met.
+- **2026-12-29 (iteration 2026-12-30-0301 UTC):** one entry read. Q-561 (the smaller review for text-only changes): `forced` (`workflows/`, on the never list, which its brief asks for). Q-562 is a `merge-gate-` entry, so it is not read. Not met.
 
 ### Q-520 · subagent-refusal-after-release
 **Needs:** deferred · **Opened:** 2026-12-23 · **Status:** OPEN
@@ -455,6 +459,7 @@ After the release that holds 30f1c08c is installed: are background agents' shell
 - **2026-12-29 (iteration 2026-12-29-2250 UTC):** searched the 16 subagent transcripts newer than the image e14b31f8 (the re-stamp build and its reviewers added): none holds the refusal. Second half not met.
 - **2026-12-29 (iteration 2026-12-30-0011 UTC):** searched the 26 subagent transcripts newer than the image e14b31f8 (the build for the randomly failing test and its reviewers added): none holds the refusal. Second half not met.
 - **2026-12-29 (iteration 2026-12-30-0041 UTC):** searched the 33 subagent transcripts newer than the image e14b31f8 (the running launcher build and its helpers added): none holds the refusal. Second half not met.
+- **2026-12-29 (iteration 2026-12-30-0301 UTC):** searched the 81 subagent transcripts newer than the image e14b31f8: one holds the words, a review agent that read this file, and none holds the refusal. Second half not met.
 
 ### Q-530 · dev-cycle-read-back-works
 **Needs:** deferred · **Opened:** 2026-12-24 · **Status:** OPEN
@@ -474,6 +479,7 @@ Did the read-back rule work: after a summary cuts the dev-cycle skill, does the 
 - **2026-12-29 (iteration 2026-12-29-2250 UTC):** the script prints the same `cannot tell`.. This session's text of the skill was whole. 0 of 6. Not met.
 - **2026-12-29 (iteration 2026-12-30-0011 UTC):** the script prints the same `cannot tell`. This session's text of the skill was whole. 0 of 6. Not met.
 - **2026-12-29 (iteration 2026-12-30-0041 UTC):** the script prints the same `cannot tell`. This session's text of the skill was whole. 0 of 6. Not met.
+- **2026-12-29 (iteration 2026-12-30-0301 UTC):** the script now gives figures. Two summaries cut the skill to 60,000 characters in this session (first use of the copy at 01:45 and 02:10 UTC), and each time the next step read lines 687 to 1725, the whole missing part, at once. 2 of 6. Not met.
 
 ### Q-531 · review-briefs-recount
 **Needs:** deferred · **Opened:** 2026-12-24 · **Status:** OPEN
@@ -536,8 +542,21 @@ After a release carries it, does a build ever stop because its brief is wrong, a
 - **2026-12-29 (iteration 2026-12-29-2250 UTC):** two builds have ended on the image e14b31f8 (the review of four merges, the re-stamp of the test reports), and neither stopped over its brief: 0 of 3 stops read. Not met.
 - **2026-12-29 (iteration 2026-12-30-0011 UTC):** a third build has ended on the image e14b31f8 (the one for the randomly failing test), and it did not stop over its brief: 0 of 3 stops read. Not met.
 
+### Q-564 · memory-discard-in-running-container
+**Needs:** deferred · **Opened:** 2026-12-29 · **Status:** OPEN
+
+After the release that installs 9eefdc89, does a discard in the launcher's memory review really clear what the running container sees?
+
+- **Read:** `docs/working/research-2026-12-29-memory-review-large-diff.md`, "For the dev cycle". The security review of that build found that a discard moved the mounted folder away, so a running container kept the discarded memory; the fix empties the folder in place. It was tested with a process that held the folder, never in a container.
+- **At the next release:** after the install, in a repository whose saved memory you do not mind testing on: start `cc-isolated`, type `! echo test > /claude-memory/zz-test.md` in the session, exit, and answer `d` (discard) when the launcher shows the change. Start `cc-isolated` again and type `! ls /claude-memory; echo test > /claude-memory/zz-two.md`, then exit. Say whether `zz-test.md` was gone from the list with your other memory files still there, and whether the launcher then showed `zz-two.md` as a change (answer `d` again).
+- **Condition:** the image is built from a commit that holds 9eefdc89 and the owner's reply is on record. Met: the first file was gone, the others were there, and the second file was shown. Anything else: the fix does not hold in a container; file agent work that names what was seen.
+- **Interim:** the merged fix stands; the image installed today still has the old discard.
+
+## Closed
+
 ### Q-552 · options-table-warning-after-release
-**Needs:** deferred · **Opened:** 2026-12-25 · **Status:** OPEN
+**Needs:** deferred · **Opened:** 2026-12-25 · **Status:** ANSWERED
+Q-552: met — the eleven questions opened since the release (Q-553 to Q-563) all have their options table in main's questions files, and `questions.sh check` flags none of them wrongly
 
 After the release that installs the shorter global instructions and the options-table warning (Q-548), do questions for the owner still arrive with their options?
 
@@ -550,18 +569,7 @@ After the release that installs the shorter global instructions and the options-
 - **2026-12-29 (iteration 2026-12-29-2250 UTC):** Q-556 (whether to start the build for the randomly failing test) has its options table: 4 of 10, none without. Not met.
 - **2026-12-29 (iteration 2026-12-30-0011 UTC):** Q-557 (whether to start the build for the launcher's memory review) has its options table: 5 of 10, none without. Not met.
 - **2026-12-29 (iteration 2026-12-30-0041 UTC):** Q-558, Q-559 and Q-560 (whether to start three builds) have their options tables: 8 of 10, none without. Not met.
-
-### Q-564 · memory-discard-in-running-container
-**Needs:** deferred · **Opened:** 2026-12-29 · **Status:** OPEN
-
-After the release that installs 9eefdc89, does a discard in the launcher's memory review really clear what the running container sees?
-
-- **Read:** `docs/working/research-2026-12-29-memory-review-large-diff.md`, "For the dev cycle". The security review of that build found that a discard moved the mounted folder away, so a running container kept the discarded memory; the fix empties the folder in place. It was tested with a process that held the folder, never in a container.
-- **At the next release:** after the install, in a repository whose saved memory you do not mind testing on: start `cc-isolated`, type `! echo test > /claude-memory/zz-test.md` in the session, exit, and answer `d` (discard) when the launcher shows the change. Start `cc-isolated` again and type `! ls /claude-memory; echo test > /claude-memory/zz-two.md`, then exit. Say whether `zz-test.md` was gone from the list with your other memory files still there, and whether the launcher then showed `zz-two.md` as a change (answer `d` again).
-- **Condition:** the image is built from a commit that holds 9eefdc89 and the owner's reply is on record. Met: the first file was gone, the others were there, and the second file was shown. Anything else: the fix does not hold in a container; file agent work that names what was seen.
-- **Interim:** the merged fix stands; the image installed today still has the old discard.
-
-## Closed
+- **2026-12-29 (iteration 2026-12-30-0301 UTC):** Q-561, Q-562 and Q-563 have their options tables: 11 of 10, none without. Met.
 
 ### Q-519 · open-points-line-falsifier
 **Needs:** trigger · **Opened:** 2026-12-23 · **Status:** ANSWERED
