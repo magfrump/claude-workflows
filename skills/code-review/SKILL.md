@@ -161,8 +161,7 @@ Diff delivery to agents is conditional (decision 032 #3, see [Inline shared-cont
 #### Text-only scope
 
 A change to instructions or documents alone gets a smaller review (decision log 100). It is
-text-only when both of these hold, and a doubt about either means the full review (one that fails
-only condition 2 still gets the security and API-consistency critics, whatever Stage 1.5 says):
+text-only when both of these hold, and a doubt about either means the full review:
 
 1. Every changed file is a plain `.md` file outside a test or fixture folder (the names in the
    command), or a test file that still exists, with at least one of the former. No symlink or
@@ -198,6 +197,9 @@ On a text-only scope:
   `architecture-review` included. `--include` still adds one.
 - How a wrong instruction is rated is in
   [rubric.md](references/rubric.md#unified-severity-mapping), "Fact-check red is scoped by subject".
+- Raw output that an agent saves for the branch to commit goes in a `.md` file, in a code block,
+  whatever file type its own skill names: a `.log` or `.txt` file makes the scope `full`. Say so in
+  each agent's brief.
 - `--loop-pass` skips the Fact-Check Gate's pause and does nothing else: the pass reviews the full
   branch, never short-circuits, and runs Stage 2.5. With or without the flag, a pass that finds a
   `Loop closed at` line starts a new loop, as Step 1 says. How many passes a loop makes is in
@@ -865,6 +867,9 @@ After the Fact-Check Gate (and only if the user did NOT pass `--all-critics`), n
   confirm that each remaining core critic has *some* corroborating evidence in its
   domain. If the only thing keeping a critic alive is "we always run it," and Stage 1
   surfaced nothing in its domain, downgrade it.
+
+**Skip neither the security nor the API-consistency critic** on a change that passes the command of
+the [text-only scope](#text-only-scope) but gets the full review because of its condition 2.
 
 The default is **run all core critics** — skipping is conservative. The cost of running an extra critic is small; the cost of a missed finding is large. If you are uncertain whether a signal applies, do not skip.
 

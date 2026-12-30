@@ -883,14 +883,22 @@ for TIP, `auto@TIP12=redispatch` (TIP12 matched as a prefix of the full TIP) or
 `Q-NNN=redispatch` (its entry asked at TIP, as above), so the gate is not run on it again
 and step 10 takes it; this one rule is also the once-per-tip check.
 
-**Spend.** For each build loop whose task notification this session read since the last
-iteration, run `/opt/claude-workflows/scripts/loop-spend.py TASKID` (the `10.` line's task ID); it
-adds up, from Claude Code's own logs, every token logged for the loop and the agents below it (a headless `claude -p` they run is left out). The `7.` line adds `STEM spent: W weighted (R raw), AGENTS agents, TOOLS tools, MINUTES min, SIZE`:
-W, R and AGENTS as the script prints them, a `+` ("at least") kept; TOOLS and MINUTES from the notification
-(one it lacks reads `?`); SIZE from its go question, step 8. When the script is missing, prints `?` or exits with anything but 0, W and R
-are not known: write `STEM spent: ? (REASON; last context N tokens), TOOLS tools, MINUTES min, SIZE`, N the
-notification's token figure, which is a small part of what was used and is never added to a total. The line ends with `Spent today: N weighted`,
-the sum of W over the `7.` lines in this record, `N+` when one has a `+`, `N+?` when the W of one is `?`. Weighted counts each kind of
+**Spend.** Each run of a build loop gets one `spent:` line, by the first iteration that can tell it ended, whichever session
+ran it. In WT, this prints the runs and the `spent:` lines (none older than 2026-12-29, when these began, so no earlier build is logged now):
+
+```bash
+rg --sort path -o '\S+ dispatched \d+, task \w+(, lock UTC [^ ;]+)?|\S+( run \d+)? spent: .*' docs/working/cycles | awk '$0 >= "docs/working/cycles/cycle-2026-12-29"' | tail -n 80
+```
+
+A `spent:` line with no run number is for its brief's newest run printed above it. A run has ended when its task notification was read or, if no subagent of
+this session still runs it, when a later run of its brief started, or its brief is closed or has a marker committed after the run's lock time. For each
+ended run with no line, run `/opt/claude-workflows/scripts/loop-spend.py TASKID` (once more when it prints `?`: another session may have been writing a log); it
+adds up, from Claude Code's own logs, every token logged for the loop and the agents below it (a headless `claude -p` they run is left out). The `7.` line adds `STEM run N spent: W weighted (R raw), AGENTS agents, TOOLS tools, MINUTES min, SIZE`:
+N as dispatched; W, R and AGENTS as the script prints them, a `+` ("at least") kept; TOOLS and MINUTES from the notification
+(`?` when not known); SIZE from its newest go question, step 8 (`?` when that has no `**Size:**` line); then `, ended DATE` if it ended on a local day before this record's. When the script is missing, still prints `?` or exits with anything but 0, W and R
+are not known: write `STEM run N spent: ? (REASON; last context C tokens), TOOLS tools, MINUTES min, SIZE`, C the
+notification's token figure (or `?`), which is a small part of what was used and is never added to a total. The line ends with `Spent today: N weighted`,
+the sum of W over this record's `spent:` lines, less those with an `ended DATE`; `N+` when one it adds has a `+`, `N+?` when the W of one is `?`. Weighted counts each kind of
 token at its list-price ratio (cache reads at a tenth): it compares loops and is not a bill, since how
 the owner's plan meters use is not published. The final message repeats the total, saying so.
 
@@ -1297,9 +1305,9 @@ full the queue. Its question is whether to start the build loop, saying in plain
 loop would change and for whom; its `**If you say no:**` line says that nothing starts: a
 [2] or a [3] frees the brief's slot, and no answer keeps it, so with every slot kept that way no other
 work is offered; a line `**Size:** small, medium or large: WHY` says how big the
-loop is likely to be (small: one area and one review pass; medium: a few files with tests, or two
-passes; large: gate code, several areas, or all three passes), then the weighted tokens of up to
-three finished loops of that size (step 7's `spent:` lines, leaving out one whose W is `?`), or that none is logged yet, never a
+loop is likely to be (small: one area and at most two review passes; medium: a few files with tests;
+large: gate code, several areas, or all three passes), then the weighted tokens of the newest builds of that size (their last run's SIZE), up to
+three, whose brief reads `done`, each the sum of its runs' W, a `+` kept (step 7's **Spend** search finds them; leave out a build with a run, from 1 to its last, whose W is `?` or that has no line), or that none is logged yet, never a
 guessed number;
 `**Read:**` names
 the brief's path and `**Blocks:**` its roadmap item; its options are **[1] go** (step 10 starts
@@ -1484,7 +1492,7 @@ Write the record `docs/working/cycles/cycle-YYYY-MM-DD.md`, dated as the digest 
 (`date +%F`, local time; the branch name's DATE-HHMM is UTC): one file per day, each
 iteration appending its own block below the earlier ones and never editing them (reading
 them only for what steps 0.1 (the last pass and any later result), 0.5, 1, 2, 4, 4b and 7 take from the
-last ones, and step 10 (a failed check's fix brief): `0.` (a refused result), `1.`, `4.`,
+last ones, steps 7 and 8 through step 7's **Spend** search, and step 10 (a failed check's fix brief): `0.` (a refused result), `1.`, `4.`,
 `7.` and `10.`
 lines, verdicts and `Model:` from the last full block, step 4's count from ten days' blocks,
 the last `Main at:`; the file grows

@@ -1899,6 +1899,33 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
     bl --status "docs/working/briefs/closed/${B##*/}"; [[ "$output" == "ok docs/working/briefs/closed/${B##*/} dropped "* ]] || { show; return 1; }
 }
 
+@test "SKILL.md logs each run of a build once, whichever session ran it, and sizes a build by the sum of its runs" {
+    q=$'\x60'; want() { [[ "$1" == *"$2"* ]] || { echo "missing: $2"; return 1; }; }
+    a="$(sect '### 7. Collect')"
+    for f in "gets one ${q}spent:$q line, by the first iteration that can tell it ended, whichever session ran it" \
+        "A ${q}spent:$q line with no run number is for its brief's newest run printed above it" \
+        "A run has ended when its task notification was read or, if no subagent of this session still runs it, when a later run of its brief started, or its brief is closed or has a marker committed after the run's lock time" \
+        "SIZE from its newest go question, step 8 (${q}?$q when that has no ${q}**Size:**$q line); then ${q}, ended DATE$q if it ended on a local day before this record's" \
+        "(once more when it prints ${q}?$q: another session may have been writing a log)" "still prints ${q}?$q or exits with anything but 0" \
+        "${q}STEM run N spent: ? (REASON; last context C tokens), TOOLS tools, MINUTES min, SIZE$q" \
+        "the sum of W over this record's ${q}spent:$q lines, less those with an ${q}ended DATE$q"; do want "$a" "$f" || return 1; done
+    a="$(sect '### 8. Build briefs')"
+    for f in "(small: one area and at most two review passes; medium: a few files with tests; large: gate code, several areas, or all three passes)" \
+        "the newest builds of that size (their last run's SIZE), up to three, whose brief reads ${q}done$q, each the sum of its runs' W, a ${q}+$q kept" \
+        "leave out a build with a run, from 1 to its last, whose W is ${q}?$q or that has no line"; do want "$a" "$f" || return 1; done
+    want "$(sect '### 9. Record and land')" "steps 7 and 8 through step 7's **Spend** search" || return 1
+    # The search as written: runs and lines of both forms, none from before the first spent: line.
+    cmd="$(grep '^rg --sort path .* spent: ' "$REPO_ROOT/skills/dev-cycle/SKILL.md")"
+    cd "$BATS_TEST_TMPDIR" && mkdir -p docs/working/cycles && cd docs/working/cycles || return 1
+    echo '10. dispatch: old dispatched 1, task a0, lock UTC T' > cycle-2026-12-25.md
+    printf '%s\n' '10. dispatch: health check passed; x dispatched 1, task a1, lock UTC T; y dispatched 1, not started (WHY)' '7. collect: x ready. x spent: 1.00M weighted, small. Spent today: 1.00M weighted.' > cycle-2026-12-29.md
+    printf '%s\n' '7. collect: x run 2 spent: ? (WHY), small, ended 2026-12-29.' 'Spent today: 0 weighted' > cycle-2027-01-02.md
+    cd "$BATS_TEST_TMPDIR" && run bash -c "$cmd"
+    [ "$output" = "docs/working/cycles/cycle-2026-12-29.md:x dispatched 1, task a1, lock UTC T
+docs/working/cycles/cycle-2026-12-29.md:x spent: 1.00M weighted, small. Spent today: 1.00M weighted.
+docs/working/cycles/cycle-2027-01-02.md:x run 2 spent: ? (WHY), small, ended 2026-12-29." ] || { echo "$output"; return 1; }
+}
+
 @test "SKILL.md starts no build loop before the owner's go on its brief, logs what each loop spent, runs loops on opus and brainstorms only when asked; the gate reads the entry's options as keep, drop and done and takes the edits, a hold included (Q-493 [1])" {
     K="$REPO_ROOT/skills/dev-cycle/SKILL.md"; q=$'\x60'
     want() { [[ "$1" == *"$2"* ]] || { echo "missing: $2"; return 1; }; }
@@ -1907,12 +1934,12 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
     a="$(sect '### 8. Build briefs')"
     for f in "each brief gets one ${q}you: judgment$q entry, slug ${q}approve-STEM$q, in the iteration that writes it" \
         "A brief already in the queue with DISPATCHED 0 and no such entry (written or started by hand, say) gets one here too" \
-        "its options are **[1] go** (step 10 starts the loop), **[2] drop** (step 7 closes the brief) and **[3] hold** (worth doing, but not while tokens are short" "a line ${q}**Size:** small, medium or large: WHY$q says how big the loop is likely to be" "leaving out one whose W is ${q}?$q), or that none is logged yet, never a guessed number" "clearly larger than its ${q}**Size:**$q line said" "Then a brief that would run again gets a new entry, slug ${q}reapprove-N-STEM$q" "no further run starts before its own go, and every rule here for an ${q}approve-STEM$q entry holds for it too" "A ready self-merge branch is not merged: it gets a merge entry" \
+        "its options are **[1] go** (step 10 starts the loop), **[2] drop** (step 7 closes the brief) and **[3] hold** (worth doing, but not while tokens are short" "a line ${q}**Size:** small, medium or large: WHY$q says how big the loop is likely to be" "or that none is logged yet, never a guessed number" "clearly larger than its ${q}**Size:**$q line said" "Then a brief that would run again gets a new entry, slug ${q}reapprove-N-STEM$q" "no further run starts before its own go, and every rule here for an ${q}approve-STEM$q entry holds for it too" "A ready self-merge branch is not merged: it gets a merge entry" \
         "One go covers the brief end to end: every run up to the cap" "read as absent (one waiting on its go included) or working, plus those it sends back to a loop, less those the owner holds"; do want "$a" "$f" || return 1; done
     a="$(sect '### 7. Collect')"
     for f in "${q}Asked:$q items, merge entries and ${q}approve-STEM$q entry, less those on its ${q}Applied:$q line" \
         "${q}keep$q is the go, item ${q}Q-NNN=go$q" "read every iteration until its brief closes, its ID on ${q}Applied:$q or not" "text after the option, and in an answers file the lines under it before the next ${q}Q-$q line, are a note that changes the brief" "${q}drop$q closes the brief as step 6's check does, replacing a ${q}go$q item, even after a run started: stop the loop's task, if this session runs it, as soon as you read the [2]" "take the ${q}go$q item off for text that withholds the go" "Any other answer, or a note you cannot apply, starts nothing and gets no ${q}Applied:$q item" "name its PATH:LINE and ask the owner for the same option in both places" "An ${q}approve-STEM$q answer that is none of [1] to [3] gets no item (above)." "of a brief's several, only the newest, a ${q}reapprove-$q one included" "${q}done$q is **[3] hold**, item ${q}Q-NNN=hold$q, written and closed like any answer" "The brief's line carries one of ${q}go$q, ${q}hold$q and ${q}drop$q at a time" "is not merged but falls through, below, to a merge entry" "A rewrite that is a substantial surprise asks the owner again" "note and item together, so step 9 lands them and step 10 can start the brief in the same iteration" \
-        "run ${q}/opt/claude-workflows/scripts/loop-spend.py TASKID$q" "${q}STEM spent: W weighted (R raw), AGENTS agents, TOOLS tools, MINUTES min, SIZE$q" "prints ${q}?$q or exits with anything but 0" "is never added to a total" "${q}Spent today: N weighted$q" "it compares loops and is not a bill" "once it has the owner's go"; do want "$a" "$f" || return 1; done
+        "run ${q}/opt/claude-workflows/scripts/loop-spend.py TASKID$q" "${q}STEM run N spent: W weighted (R raw), AGENTS agents, TOOLS tools, MINUTES min, SIZE$q" "is never added to a total" "${q}Spent today: N weighted$q" "it compares loops and is not a bill" "once it has the owner's go"; do want "$a" "$f" || return 1; done
     a="$(sect '### 10. Dispatch')"
     for f in "- a brief's first run (DISPATCHED 0, absent or not), and any run of a brief with a ${q}reapprove-$q entry or a ${q}hold$q item, starts only when, on the default branch, its ${q}Applied:$q line holds its newest ${q}approve-STEM$q or ${q}reapprove-$q entry's ${q}Q-NNN=go$q and ${q}--check-answer Q-NNN$q prints ${q}keep$q" "otherwise it is not started" \
         "${q}awaiting go: STEM$q" "${q}model: opus$q whatever this session runs on" "with its ${q}approve-STEM$q entry, whose question opens by saying that the health check failed" \

@@ -82,6 +82,70 @@ unknown() {
     [[ "${lines[0]}" == *"at least: 2 compactions not counted" ]] || fail "$output"
 }
 
+# stamp AGENT TIME: a row with a time, at the end of its log
+stamp() { printf '{"type":"user","timestamp":"2026-01-01T0%s:00:00.000Z"}\n' "$2" >> "$D/agent-$1.jsonl"; }
+
+@test "an agent copied to a second session folder counts once, its compactions too" {
+    echo '{"type":"system","subtype":"compact_boundary","uuid":"mark-1"}' >> "$D/agent-root.jsonl"
+    compaction root a "$USAGE"; stamp root 1; stamp kid 1
+    want="spent 11.25M weighted (15.00M raw), 3 agents"
+    run "$LS" root; [ "${lines[0]}" = "$want" ] || fail "one folder: $output"
+    # As on disk: the copy is not marked finished.
+    one="$D"; D="$CLAUDE_CONFIG_DIR/projects/-work/session-2/subagents"; mkdir -p "${D%/*}"; cp -r "$one" "$D"
+    meta root '"spawnDepth":1'; meta kid '"spawnDepth":2,"parentAgentId":"root"'
+    run "$LS" root
+    [ "$status" -eq 0 ] && [ "${lines[0]}" = "$want" ] || fail "a copy: $output"
+    # A mark with no request logged is one gap, not one per folder.
+    rm -r "$one/model-calls" "$D/model-calls"
+    run "$LS" root
+    [ "${lines[0]}" = "spent 10.25M+ weighted (14.00M+ raw), 3 agents; at least: 1 compaction not counted" ] || fail "a gap: $output"
+    # The folder can also hold a stopped agent's record and no log of it.
+    rm "$D/agent-root.jsonl"; cp "$D/agent-root.meta.json" "$one/"
+    run "$LS" root
+    [ "${lines[0]}" = "spent 10.25M+ weighted (14.00M+ raw), 3 agents; at least: 1 not marked finished, 1 compaction not counted" ] || fail "no log: $output"
+}
+
+@test "an agent that went on in other sessions gets one total from every folder; unclear folders print ?" {
+    one="$D"; meta root '"spawnDepth":1'; stamp root 1; stamp kid 1
+    compaction root a "$USAGE"
+    D="$CLAUDE_CONFIG_DIR/projects/-work/session-2/subagents"; mkdir -p "$D"
+    meta root '"spawnDepth":1,"finished":true'; msg m5 2000000 0 0 0 0 > "$D/agent-root.jsonl"; stamp root 2
+    meta kid '"spawnDepth":2,"parentAgentId":"root","finished":true'; msg m6 3000000 0 0 0 0 > "$D/agent-kid.jsonl"
+    meta kid2 '"spawnDepth":2,"parentAgentId":"root","finished":true'; msg m7 4000000 0 0 0 0 > "$D/agent-kid2.jsonl"
+    compaction root b "$USAGE"
+    two="$D"; D="$CLAUDE_CONFIG_DIR/projects/-work/session-3/subagents"; mkdir -p "$D"   # holds kid2 and no root
+    meta kid2 '"spawnDepth":1,"finished":true'; msg m9 5000000 0 0 0 0 > "$D/agent-kid2.jsonl"
+    unknown "two folders disagree on which agent started agent-kid2"
+    meta kid2 '"spawnDepth":2,"parentAgentId":"root","finished":true'
+    # 10.25, both compactions, then m5, m6, m7 and m9
+    run "$LS" root
+    [ "$status" -eq 0 ] && [ "${lines[0]}" = "spent 26.25M weighted (30.00M raw), 4 agents" ] || fail "$output"
+    # The newest log is the unfinished one: at least.
+    D="$one"; stamp root 3
+    run "$LS" root
+    [ "${lines[0]}" = "spent 26.25M+ weighted (30.00M+ raw), 4 agents; at least: 1 not marked finished" ] || fail "$output"
+    # A finished record beside an empty log: its requests are missing, whatever the others hold.
+    meta root '"spawnDepth":1,"finished":true'; mv "$D/agent-root.jsonl" "$D/../kept"; : > "$D/agent-root.jsonl"
+    unknown "no assistant messages in agent-root.jsonl"
+    mv "$D/../kept" "$D/agent-root.jsonl"; meta root '"spawnDepth":1'
+    # No times: nothing shows which is newest.
+    D="$two"; msg m5 2000000 0 0 0 0 > "$D/agent-root.jsonl"
+    unknown "no times to show which log of agent-root is newest"
+    # Nor does a folder that holds the unfinished record and no log.
+    stamp root 4; rm "$one/agent-root.jsonl"
+    unknown "no times to show which log of agent-root is newest"
+}
+
+@test "a folder that holds only the agent's log, or only an agent it started, is not passed over" {
+    D="$CLAUDE_CONFIG_DIR/projects/-work/session-2/subagents"; mkdir -p "$D"
+    meta late '"spawnDepth":2,"parentAgentId":"root","finished":true'; msg m5 2000000 0 0 0 0 > "$D/agent-late.jsonl"
+    echo '{"half' > "$D/../agent-x"; mkdir -p "$D/../../session-3/subagents"; echo '{"half' > "$D/../../session-3/subagents/agent-new.meta.json"
+    run "$LS" root
+    [ "$status" -eq 0 ] && [ "${lines[0]}" = "spent 12.25M weighted (16.00M raw), 4 agents" ] || fail "$output"
+    msg m6 2000000 0 0 0 0 > "$D/agent-root.jsonl"
+    unknown "agent-root.jsonl is not a file of a known agent"
+}
+
 @test "an unknown compaction record prints ?" {
     compaction root a "$USAGE"; R="$D/model-calls/calls.jsonl.record"; good="$(cat "$R")"
     rec() { [ "$1" != "$good" ] || fail "the edit changed nothing: $2"; printf '%s\n' "$1" > "$R"; unknown "$2"; }
@@ -89,6 +153,7 @@ unknown() {
     rec "${good/\"first\":\"y\",\"agentId\":\"model-calls\"/\"agentId\":\"kid\"}" "does not say whose"
     rec "${good/\"came\"/\"back\"}" "unknown kind of row"
     rec "${good/\"parentUuid\":\"a-p\"/\"parentUuid\":\"zz\"}" "unknown kind of row"
+    rec "${good/\"parentUuid\":\"a-p\"/\"parentUuid\":[]}" "a log that cannot be read: TypeError"
     rec "${good/\"uuid\":\"a-p\"/\"id\":\"a-p\"}" "no ID"
     rec "${good/\"output_tokens\":0/\"output_tokens\":-1}" "no usable output_tokens"
     printf '%s\n' "$good" > "$R"; touch "$D/model-calls/more"; unknown "unknown file in model-calls"
@@ -105,9 +170,7 @@ unknown() {
     echo '"SECRET' > "$D/agent-kid.meta.json"; unknown "not a JSON object"
     meta kid '"spawnDepth":2,"finished":true'; unknown "does not say which agent started it"
     meta kid '"parentAgentId":"root","finished":true'; unknown "does not say which agent started it"
-    mkdir -p "$D/../../session-2/subagents"; cp "$D/agent-root.meta.json" "$D/../../session-2/subagents/"
-    unknown "2 logs for agent root"
-    rm -r "$D/../../session-2"; rm "$D"/agent-{kid,grandkid,other}.*; meta root '"spawnDepth":1'; : > "$D/agent-root.jsonl"; unknown "no requests logged"
+    rm "$D"/agent-{kid,grandkid,other}.*; meta root '"spawnDepth":1'; : > "$D/agent-root.jsonl"; unknown "no requests logged"
     rm -r "$CLAUDE_CONFIG_DIR/projects"; unknown "0 logs for agent root"
 }
 

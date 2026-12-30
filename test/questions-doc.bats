@@ -230,6 +230,74 @@ EOF
     [ "$output" = "Q-022" ]
 }
 
+# add_heading FILE HEADING: an entry with HEADING as its whole first line.
+add_heading() {
+    printf '\n%s\n**Needs:** trigger · **Opened:** 2026-09-17 · **Status:** OPEN\n\nText.\n' "$2" >> "$1"
+}
+
+@test "next-id never evaluates a heading's text, and counts the ID it starts with" {
+    cd "$BATS_TEST_TMPDIR"
+    local h
+    # The first is the brief's reproduction: bash arithmetic runs the subscript.
+    # The next two gave an arithmetic error and a wrong ID; the last was right.
+    # shellcheck disable=SC2016  # the headings must stay unexpanded
+    for h in '### Q-041 + LIVE[$(touch M)] · a-slug' '### Q-041 follow-up · a-slug' '### Q-041 * 2 · a-slug' '### Q-041 · '; do
+        cp "$QUESTIONS_LIVE" live.before
+        add_heading "$QUESTIONS_LIVE" "$h"
+        run --separate-stderr bash "$QS" next-id
+        [ ! -e M ] || { echo "ran the command in: $h"; return 1; }
+        [ "$status" -eq 0 ] && [ "$output" = "Q-042" ] || { echo "$h: $status $output ${stderr:-}"; return 1; }
+        # check still names each of them as malformed.
+        run --separate-stderr bash "$QS" check
+        [[ "$status" -eq 1 && "$stderr" == *"malformed entry heading: $h"* ]] || { echo "$h: $stderr"; return 1; }
+        mv live.before "$QUESTIONS_LIVE"
+    done
+}
+
+@test "next-id counts an ID in a heading the entry readers skip, in each of the three files" {
+    make_watching
+    local f h
+    # No blank after the number, another heading level, an indented heading, two blanks.
+    for f in "$QUESTIONS_LIVE" "$QUESTIONS_ARCHIVE" "$BATS_TEST_TMPDIR/watching.md"; do
+        for h in '### Q-041· a-slug' '### Q-041' '#### Q-041 · a-slug' '  ### Q-041: a slug' '###  Q-041 · a-slug'; do
+            cp "$f" "$BATS_TEST_TMPDIR/before"
+            add_heading "$f" "$h"
+            run --separate-stderr bash "$QS" next-id
+            [ "$status" -eq 0 ] && [ "$output" = "Q-042" ] || { echo "$f: $h: $status $output $stderr"; return 1; }
+            cp "$BATS_TEST_TMPDIR/before" "$f"
+        done
+    done
+}
+
+@test "next-id gives no ID when a file cannot be read or the highest ID is too long to add to" {
+    # 2^64 wraps to 0 in bash arithmetic, which would print Q-001, in use here.
+    cp "$QUESTIONS_LIVE" "$BATS_TEST_TMPDIR/before"
+    add_heading "$QUESTIONS_LIVE" '### Q-18446744073709551616 · a-slug'
+    run --separate-stderr bash "$QS" next-id
+    [ "$status" -eq 1 ] && [ -z "$output" ] && [[ "$stderr" == *"Q-18446744073709551616"*"no ID given"* ]] \
+        || { echo "$status $output $stderr"; return 1; }
+    cp "$BATS_TEST_TMPDIR/before" "$QUESTIONS_LIVE"
+    chmod 000 "$QUESTIONS_ARCHIVE"
+    run --separate-stderr bash "$QS" next-id
+    chmod 644 "$QUESTIONS_ARCHIVE"
+    [ "$status" -eq 1 ] && [ -z "$output" ] && [[ "$stderr" == *"✗"*"$QUESTIONS_ARCHIVE; no ID given"* ]] \
+        || { echo "$status $output $stderr"; return 1; }
+    # A dangling link, then a directory: its entries cannot be read either.
+    local w="$BATS_TEST_TMPDIR/watching.md" n
+    for n in 1 2; do
+        if [ "$n" = 1 ]; then ln -s nowhere "$w"; else rm "$w"; mkdir "$w"; fi
+        run --separate-stderr bash "$QS" next-id
+        [ "$status" -eq 1 ] && [ -z "$output" ] && [[ "$stderr" == *"not a regular file: $w; no ID given"* ]] \
+            || { echo "$n: $status $output $stderr"; return 1; }
+    done
+}
+
+@test "next-id gives Q-001 when no file has an entry" {
+    printf '# Running questions\n' | tee "$QUESTIONS_LIVE" > "$QUESTIONS_ARCHIVE"
+    run --separate-stderr bash "$QS" next-id
+    [ "$status" -eq 0 ] && [ "$output" = "Q-001" ] || { echo "$status $output $stderr"; return 1; }
+}
+
 # --- open ---
 
 @test "open lists only live entries, most costly route first" {
