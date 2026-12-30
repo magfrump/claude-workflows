@@ -244,3 +244,38 @@ counts() { cd "$P" && run bash "$QS" counts "$@"; }
     [[ "$output" == *"| real choice | 0 | 1 | 0 | 2 | 2 |"* ]] || { echo "$output"; return 1; }
     [[ "$output" == *"Sittings: 1 "* ]] || { echo "$output"; return 1; }
 }
+
+# opened_answered CLASS: the row's Opened and Answered cells, "N N".
+opened_answered() { awk -F' [|] ' -v c="| $1" '$1 == c { print $2, $3 }' <<<"$output"; }
+
+@test "counts gives the owner's go on a brief a row of its own, both slug forms, and the rows still add up" {
+    local w=(--since 2026-11-20 --until 2026-11-30) before c o a opened=0 answered=0
+    commit 2026-11-21 Q-030 'you: judgment' 2026-11-20 approve-2026-11-20-a-brief 'Q-030: [1]' \
+                      Q-031 'you: judgment' 2026-11-20 reapprove-2-2026-11-20-a-brief 'Q-031: [2]' \
+                      Q-032 'you: judgment' 2026-11-20 pick-a-name 'Q-032: [1]' \
+                      Q-033 'you: judgment' 2026-11-20 merge-2026-11-20-a-brief 'Q-033: [1]' \
+                      Q-034 'you: terminal' 2026-11-20 approve-on-the-host 'Q-034: done'
+    commit 2026-11-24 Q-035 'you: judgment' 2026-11-20 approve-2026-11-20-b-brief 'Q-035: [1]' \
+                      Q-036 'you: judgment' 2026-11-23 auto-approve-hook 'Q-036: [2]'
+    live Q-037 'you: judgment' 2026-11-24 OPEN approve-2026-11-24-c-brief 'Q-037 waits.'
+    counts "${w[@]}"
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    # Waits 1, 1 and 4; [1] twice, [2] once.
+    [[ "$output" == *"| build go | 4 | 3 | 2 | 1 | 4 |"* ]] || { echo "$output"; return 1; }
+    # approve- counts at the slug's start only, and only on a judgment entry.
+    [[ "$output" == *"| real choice | 2 | 2 | 1 | 1 | 1 |"* ]] || { echo "$output"; return 1; }
+    [[ "$output" == *"| terminal | 1 | 1 | n/a | 1 | 1 |"* ]] || { echo "$output"; return 1; }
+    # Every owner entry in exactly one row: 8 opened (Q-030 to Q-037), 8 answered
+    # (all but Q-037, and setup's Q-013, which the first commit above dates).
+    while IFS= read -r c; do
+        read -r o a <<<"$(opened_answered "$c")"
+        opened=$((opened + o)); answered=$((answered + a))
+    done < <(awk -F' [|] ' '/^[|] / && NF == 6 && $1 != "| Class" { print substr($1, 3) }' <<<"$output")
+    [ "$opened $answered" = "8 8" ] || { echo "rows add up to $opened $answered"; echo "$output"; return 1; }
+    # The same entries under plain slugs: the go row's numbers move to real choice.
+    before="$(opened_answered 'real choice')"
+    [ "$before" = "2 2" ] || { echo "$before"; return 1; }
+    sed -i -E 's/^(### Q-[0-9]+ · )(re)?approve-/\1plain-/' "$P"/docs/working/questions{,-archive}.md
+    counts "${w[@]}"
+    [ "$(opened_answered 'real choice')|$(opened_answered 'build go')" = "6 5|0 0" ] || { echo "$output"; return 1; }
+}
