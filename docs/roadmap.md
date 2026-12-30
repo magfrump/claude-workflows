@@ -39,20 +39,6 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   what remains here is the first live `--probe` run.
   2026-11-18: the run-or-refuse question now waits on watch Q-301 (`docs/working/watching.md`), not Q-278.
   2026-12-14: Q-267's sandbox was rolled back (7caea26d, decision-log row 88), so the live `--probe` run waits on watches Q-301 and Q-161 (bwrap's return). Held.
-- **Agent: the spend figures mean one thing, per run or per build** (filed 2026-12-29, step 7).
-  Motive: the cycle logs what one run used, while the size line of a go question reads that as a
-  whole build, and a build that ended after its session closed is not counted (findings F4, F7, F8
-  and one row of F9 in `docs/working/research-2026-12-29-post-hoc-review-four-merges.md`). First
-  step: brief that report's unit 2 (`skills/dev-cycle/SKILL.md`, `scripts/loop-spend.py` and their
-  tests; review). It changes the same file as the brief `2026-12-29-later-no-stops-build`, so it
-  follows that one. The first line of the old form, for one build with one run, is in the cycle
-  record of 2026-12-29.
-- **Agent: three edge cases of the smaller review for text-only changes** (filed 2026-12-29,
-  step 7). Motive: a raw log saved by a review turns such a branch into a full review, a late fix
-  restarts the count of fact-check runs, and one rule sits where its reader has already left
-  (findings F3, F6 and one row of F9 in the same report). First step: brief its unit 3, one
-  sentence each in `workflows/review-fix-loop.md` and `skills/code-review/SKILL.md` (review); it
-  can wait for the next change to either file.
 
 ## In flight
 
@@ -74,6 +60,29 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   session that skips the check for planted git settings; before one, no session starts until the
   memory is cleared by hand. Found by the build that merged at 92a5c462, and run again
   by the cycle on main. The owner gave the go in session on 2026-12-29 (Q-557 [1]).
+
+- **Agent: two faults in the questions script** (from two Ideas of 2026-12-25 and 2026-12-28; briefed
+  iteration 2026-12-30-0041): `docs/working/briefs/2026-12-29-questions-script-two-fixes.md`, review:
+  `scripts/questions.sh` is gate code. Motive: `next-id` runs a command hidden in a malformed entry
+  heading (run again on main at 9085fabc), and the weekly counter puts the owner's go questions under
+  "real choice", so their waiting time, which decision-log row 99 needs, can't be read. If the brief is
+  dropped, both go back to Ideas. Waits for the owner's go, Q-558.
+
+- **Agent: the spend figures mean one thing, per run or per build** (filed 2026-12-29, step 7; briefed
+  iteration 2026-12-30-0041): `docs/working/briefs/2026-12-29-spend-figures-one-meaning.md`, review: the
+  dev-cycle skill is gate code. Motive: the cycle logs what one run used, while the size line of a go
+  question reads that as a whole build, and a build that ended after its session closed is not counted
+  (findings F4, F7, F8 and one row of F9 in
+  `docs/working/research-2026-12-29-post-hoc-review-four-merges.md`). It no longer waits for the brief
+  on hold, `2026-12-29-later-no-stops-build`, which changes other parts of the same file and will start
+  from main as it is then. Waits for the owner's go, Q-559.
+
+- **Agent: three edge cases of the smaller review for text-only changes** (filed 2026-12-29, step 7;
+  briefed iteration 2026-12-30-0041):
+  `docs/working/briefs/2026-12-29-text-only-review-edge-cases.md`, review: `workflows/` is on
+  the owner's never line. Motive: a raw log saved by a review turns such a branch into a full review, a
+  late fix restarts the count of fact-check runs, and one rule sits where its reader has already left
+  (findings F3, F6 and one row of F9 in the same report). Waits for the owner's go, Q-560.
 
 ## Next
 
@@ -128,9 +137,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
    2026-12-03 (iteration 2026-12-04-0731 UTC): (d) merged at bf101977 on Q-420 [1] (Done). What remains of this item is (b)'s carry, which waits on watch Q-413.
 
 ## Ideas
-- **Count go questions apart in the weekly ask counter.** Signal: the review of `feat/loop-spend-approval`, 2026-12-28. `questions.sh counts` puts each `approve-STEM` entry (the owner's go before a build loop) under "real choice", so routine approvals swell that row and their waiting time cannot be read, which decision log row 99's go-back test needs. Would change: an `approve` class in `ask_class` in `scripts/questions.sh` (the gate's own code), its header and its test.
 - **Name the new version-check script in the repo's own coding rules.** Signal: the build that merged at 924118ce, 2026-12-25. The Code section of the root instruction file lists the scripts that start a headless `claude -p`, and `scripts/claude-version-reprobe.sh` is a new one. Would change: one name in that list; it rides with the next unit that changes that file.
-- **`questions.sh next-id` runs a command hidden in a malformed entry heading.** Signal: the build behind Q-551, 2026-12-25, and reproduced on main in a scratch repo the same day: a heading `### Q-001 + LIVE[$(touch M)] · a-slug` makes `next-id` create the file M, because the ID's text goes into bash arithmetic. `check` refuses such a heading, but nothing makes it run first. Would change: one line in `cmd_next_id` that keeps only the digits, and a test. Gate code, and the same function Q-551's branch changes, so its brief follows the answer to Q-551.
 - **The integration refresh takes pull requests by number, not by branch name.** Signal: the build behind Q-550, 2026-12-25. Steps 3 and 5 of the refresh in `workflows/branch-strategy.md` paste each pull request's branch name into `git fetch` and `git merge`, and git allows shell code in a name, so a name from outside could run a command (its security review: Medium, deferred). Would change: fetch `pull/<n>/head` instead (not tested yet), list more than the 30 pull requests `gh pr list` stops at, and tie the push that replaces `dev` to the commit the user was shown. Same lines as Q-550's branch, so after it merges; it matters once a repo takes pull requests from outside authors.
 - **Host probes test the Claude Code that is running, not the image's.** Signal: Q-474's paste starts a throwaway container from the image, whose Claude Code (2.1.316) was older than both the running container's and the changelog's first mention of the key under test (2.1.328). Would change: a line in the build-loop brief rules or `guides/` saying a host paste that probes Claude Code prints the version it tested and refuses when it differs from the running container's. (brainstorm 2026-12-21)
 - **Free the worktrees that finished cycle iterations left behind.** Signal: git refuses to delete the same merged branches in every full cycle, because worktrees of ended sessions have them checked out (three cycle branches on 2026-12-25). Would change: `build-loop.sh --free-worktrees` (gate code) also frees a clean dev-cycle worktree whose branch has merged and whose session has ended. (brainstorm 2026-12-25) 2026-12-25 (iteration 2026-12-26-0146 UTC): joined with a second Idea of 2026-12-03 that asked for the same: `git worktree list` still shows the worktree and health checkout of iteration 2026-11-27-0025, a month later. The rule it gave: remove a `wt-dev-cycle-*` worktree whose branch, or detached commit, main holds and whose tree is clean.
