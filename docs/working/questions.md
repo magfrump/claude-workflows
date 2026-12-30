@@ -26,15 +26,16 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
-| [Q-558](#q-558--approve-2026-12-29-questions-script-two-fixes) | you: judgment | Start a build that fixes two faults in the script that numbers and counts these questions? | 2026-12-29 |
-| [Q-559](#q-559--approve-2026-12-29-spend-figures-one-meaning) | you: judgment | Start a build that makes the token figures in these questions cover whole builds? | 2026-12-29 |
-| [Q-560](#q-560--approve-2026-12-29-text-only-review-edge-cases) | you: judgment | Start a build that closes three gaps in the smaller review for text-only changes? | 2026-12-29 |
+| [Q-558](#q-558--approve-2026-12-29-questions-script-two-fixes) | you: judgment | Q-558: [1] | 2026-12-29 |
+| [Q-559](#q-559--approve-2026-12-29-spend-figures-one-meaning) | you: judgment | Q-559: [1] | 2026-12-29 |
+| [Q-560](#q-560--approve-2026-12-29-text-only-review-edge-cases) | you: judgment | Q-560: [1] | 2026-12-29 |
 <!-- index:end -->
 
 ## Open
 
 ### Q-558 · approve-2026-12-29-questions-script-two-fixes
-**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** ANSWERED
+Q-558: [1]
 
 Start a build that fixes two faults in the script that numbers and counts these questions?
 
@@ -62,7 +63,8 @@ Start a build that fixes two faults in the script that numbers and counts these 
 - **If the answer differs:** nothing has to be redone.
 
 ### Q-559 · approve-2026-12-29-spend-figures-one-meaning
-**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** ANSWERED
+Q-559: [1]
 
 Start a build that makes the token figures in these questions cover whole builds?
 
@@ -92,7 +94,8 @@ Each of these questions has a **Size:** line that shows what earlier builds used
 - **If the answer differs:** nothing has to be redone.
 
 ### Q-560 · approve-2026-12-29-text-only-review-edge-cases
-**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** ANSWERED
+Q-560: [1]
 
 Start a build that closes three gaps in the smaller review for text-only changes?
 
