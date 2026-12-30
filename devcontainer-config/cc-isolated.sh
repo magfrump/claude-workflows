@@ -832,20 +832,19 @@ two_workspaces() {
 # directory for it is $(memory_root PID)/git: host-only, outside every mount, so
 # a session can write memory files but never the repository's config, hooks,
 # objects or index. Every session's changes are shown to the human (of a tree it
-# cannot vouch for, only the reason) and kept (committed) or discarded (moved
-# aside, nothing deleted) before the next session loads them. With no terminal
-# at launch, changes are discarded: nothing unreviewed is loaded.
+# cannot vouch for, only the reason) and kept (committed as shown) or discarded
+# (moved aside) before the next session loads them; with no terminal at launch they
+# are discarded. Only a process left in the container can still slip text in after.
 #
 # Hostile shapes a session can leave in the tree, and why each is handled here:
 #   - a .gitignore hiding a file from review: changes are staged with add -f;
-#   - a .gitattributes marking files binary, or diff/filter drivers: --text,
-#     --no-textconv, --no-ext-diff, and no global/system config, so no driver
-#     is defined;
-#   - terminal escape codes in a memory that hide lines: the diff goes through
-#     cat -v;
-#   - a symlink (to a file the review never shows), an embedded .git (a gitlink
-#     hides its content), a FIFO or device: anything but regular files and folders
-#     that can be listed makes "keep" impossible; the tree is discarded.
+#   - a .gitattributes marking files binary or naming a driver: --text, --no-textconv,
+#     --no-ext-diff, no global/system config; or making git store other text than the
+#     file holds (ident, eol, an encoding): the store's info/attributes outranks it;
+#   - terminal escape codes that hide lines: the diff goes through cat -v;
+#   - a symlink (to a file the review never shows), an embedded .git (a gitlink hides
+#     its content), a FIFO, device or unlistable folder, or more text than git can
+#     compare in seconds: "keep" is impossible and the tree is discarded.
 memory_root() {
   printf '%s/%s\n' "${CC_MEMORY_ROOT:-${XDG_STATE_HOME:-$HOME/.local/state}/claude-devcontainer/memory}" "$1"
 }
@@ -879,7 +878,7 @@ memory_prepare() {
     mgit "$r" init -q --template= >/dev/null || { rmdir "$r/git" 2>/dev/null; return 1; }   # so the next launch tries again
     mgit "$r" commit -q --allow-empty -m "memory store created" || return 1
   fi
-  mkdir -p "$r/tree" || return 1
+  mkdir -p "$r/tree" "$r/git/info" && echo '* -ident -text -eol -working-tree-encoding -filter' > "$r/git/info/attributes.$$" && mv -f "$r/git/info/attributes.$$" "$r/git/info/attributes" || return 1
   CC_MEMORY_DIR="$r/tree"; export CC_MEMORY_DIR
 }
 
@@ -898,19 +897,20 @@ memory_discard() {
 # terminal means leave the changes for the next launch's review. Non-zero: not finished.
 # main calls it with `||`, which turns errexit off in here, so a failed step must return.
 memory_review() {
-  local pid=$1 mode=$2 r ans odd total max=200000 d=(diff --cached HEAD --text --no-textconv --no-ext-diff --)
+  local pid=$1 mode=$2 r ans odd total tree max=200000 limit=1000000 d=(diff --text --no-textconv --no-ext-diff HEAD)
   r="$(memory_root "$pid")"
   [ -d "$r/git" ] && [ -d "$r/tree" ] || return 0
   # Shape first: git shows no new FIFO or device, and waits forever on a FIFO named .gitattributes beside a file it stages.
   odd="$(find "$r/tree" -mindepth 1 \( -name .git -o \( ! -type f ! -type d \) \) -print -quit 2>/dev/null)" || odd=${odd:-$r/tree}
   [ -z "$odd" ] || { echo "memory: the tree holds a symlink, special file, .git or unlistable folder ($(printf %q "${odd#"$r"/}")), which review cannot vouch for."; memory_discard "$r"; return; }
+  find "$r/tree" -type f -printf '%s\n' | awk -v limit="$limit" '{ s += $1 } END { exit (s > limit) }' || { echo "memory: the tree is over $limit bytes, too big to review, or its size could not be read."; memory_discard "$r"; return; }   # git reads files whole, sparse ones too
   mgit "$r" read-tree HEAD || return 1   # a fresh index: with the last one, git add can skip a file whose size and times look the same
-  mgit "$r" add -f -A -- . 2>/dev/null || { echo "memory: could not stage the tree; discarding it." >&2; memory_discard "$r"; return; }
-  if mgit "$r" diff --cached --quiet HEAD --; then return 0; fi
+  mgit "$r" add -f -A -- . 2>/dev/null && tree=$(mgit "$r" write-tree) || { echo "memory: could not stage the tree; discarding it." >&2; memory_discard "$r"; return; }
+  if mgit "$r" diff --quiet HEAD "$tree" --; then return 0; fi
   echo "== Claude's auto memory for this project changed since it was last reviewed:"
-  mgit "$r" diff --cached HEAD --stat --text -- | cat -v || return 1
-  total=$(mgit "$r" "${d[@]}" | cat -v | wc -c) || return 1
-  mgit "$r" "${d[@]}" | cat -v | { head -c "$max" && cat >/dev/null; } || return 1   # cat: an unread pipe ends in 141
+  mgit "$r" diff --stat --text HEAD "$tree" -- | cat -v || return 1
+  total=$(mgit "$r" "${d[@]}" "$tree" -- | cat -v | wc -c) || return 1
+  mgit "$r" "${d[@]}" "$tree" -- | cat -v | { head -c "$max" && cat >/dev/null; } || return 1   # cat: an unread pipe ends in 141
   echo
   [ "$total" -le "$max" ] || echo "memory: this change is too long to show in full: the last $((total - max)) of its $total bytes are not shown above. The files are in $r/tree; read them in an editor, not with cat."
   if [ -n "${CC_MEMORY_ANSWER:-}" ]; then ans=$CC_MEMORY_ANSWER
@@ -924,7 +924,7 @@ memory_review() {
   fi
   case "$ans" in
     k|K|keep)
-      if mgit "$r" add -f -A -- . && mgit "$r" commit -q -m "memory: kept after review ($mode, $(date -u +%Y-%m-%dT%H:%MZ))"; then
+      if tree=$(mgit "$r" commit-tree -p HEAD -m "memory: kept after review ($mode, $(date -u +%Y-%m-%dT%H:%MZ))" "$tree") && mgit "$r" update-ref HEAD "$tree"; then
         echo "memory: kept."
       else
         echo "memory: commit failed; discarding instead." >&2; memory_discard "$r"
