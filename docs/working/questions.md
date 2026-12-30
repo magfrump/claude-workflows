@@ -29,9 +29,137 @@ The index below is generated — edit entries, not the table.
 | [Q-561](#q-561--merge-2026-12-29-text-only-review-edge-cases-90b75a209c7e) | you: judgment | Merge the build that closes three gaps in the smaller review for text-only changes? | 2026-12-29 |
 | [Q-562](#q-562--merge-gate-2026-12-29-spend-figures-one-meaning-f6f8471d991c) | you: judgment | Merge the build that makes the token figures in these questions cover whole builds? | 2026-12-29 |
 | [Q-563](#q-563--approve-2026-12-29-memory-review-hidden-text) | you: judgment | Start a build that stops saved-memory text from slipping past the launcher's review? | 2026-12-29 |
+| [Q-565](#q-565--merge-gate-2026-12-29-questions-script-two-fixes-02d90600c8e2) | you: judgment | Merge the build that fixes two faults in the script that numbers and counts these questions? | 2026-12-29 |
 <!-- index:end -->
 
 ## Open
+
+### Q-565 · merge-gate-2026-12-29-questions-script-two-fixes-02d90600c8e2
+**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** OPEN
+
+Merge the build that fixes two faults in the script that numbers and counts these questions?
+
+**If you say no:** nothing merges, and both faults stay: a malformed heading can run a command, and the weekly count hides how long builds wait for your go.
+
+**Open points:** two rare headings are still not seen, so their number could be given out again ([3]): one with no space after the `#` marks, and one with the number in bold; a number can also come back right after the script moves an entry to the roadmap, as today ([3]); one word in a test's failure message was changed after the last review pass ([3]): 4904aa7f, 1 line added and 1 removed; one review finding is left open ([3]): row A19, a commit message that says two comments were corrected when it was three. You are asked because the change edits gate code (`scripts/questions.sh`).
+
+You approved this build in Q-558. What it changes:
+
+- **The next question number is safe to ask for.** The script takes only the digits after `Q-` from a heading, and runs nothing it finds there. On 60 past versions of the questions files it gives the same number as before. When it cannot read a file, it gives no number instead of one that may be in use.
+- **The weekly count shows your go questions apart.** A new row, `build go`, holds questions like "start this build?" with their waiting time. For December so far, 29 "real choices" become 21, plus 8 go questions. No other line changes.
+- **What the cycle does with the merge:** it rewords watch Q-498 (it looks for signs that too many questions reach you), which leaves go questions out by hand and would otherwise leave them out twice.
+
+It takes effect at your next image install. A merge makes a release entry due.
+
+**How it was reviewed:** the rubric `docs/reviews/code-review-rubric-2026-12-29-questions-script-two-fixes.md` has one row open, A19, an amber one marked Won't-Fix; fact-check runs per pass in it: 1, 3, 3 (the loop's own count, not checked).
+
+**What an attacker would want here:** the fault this closes. A stranger's text that a session copied into a question's heading could have run as a command when the next number was asked for. No heading here looks like that.
+
+**Paths that a build may not merge by itself:** `scripts/questions.sh` is gate code. `docs/failure-patterns.md` is the list of past bugs that later sessions read; it gains one line.
+
+- **Read:** the change, `git diff main...fix/questions-script-two-fixes -- scripts` (one file, 26 lines added) · the build's notes, `git show fix/questions-script-two-fixes:docs/working/research-2026-12-29-questions-script-two-fixes.md`
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The cycle merges it in its next iteration | This answer, and an image install when you next do one | A wrong number or count until the merge is reverted, in one step |
+| **[2] drop** | The branch is not merged and the brief closes | None | Both faults stay, and the build's 9.83M weighted tokens are lost |
+| **[3] changes needed** | The build runs again. A bare [3] asks for the points named above; or say what you want instead | The tokens of another run, and a second merge question | Tokens go on headings nobody has written |
+
+- **Blocks:** the roadmap's In flight item "two faults in the questions script".
+- **Interim:** nothing is merged; the script in the image runs as today.
+- **If the answer differs:** nothing has to be redone.
+
+The exact commit you would approve: 02d90600c8e27c38b1d8ee73b8f608545fe4e4c5
+
+What the merge gate printed (each `path` line is a file the branch adds, `A`, or changes, `M`):
+
+> ok docs/working/briefs/2026-12-29-questions-script-two-fixes.md 02d90600c8e27c38b1d8ee73b8f608545fe4e4c5 512df90fb94e58169b86a0b3d18d79cbb280d365
+> path docs/working/briefs/2026-12-29-questions-script-two-fixes.md M docs/failure-patterns.md
+> path docs/working/briefs/2026-12-29-questions-script-two-fixes.md A docs/reviews/api-consistency-review-2026-12-29-questions-script-two-fixes.md
+> path docs/working/briefs/2026-12-29-questions-script-two-fixes.md A docs/reviews/code-fact-check-report-2026-12-29-questions-script-two-fixes.md
+> path docs/working/briefs/2026-12-29-questions-script-two-fixes.md A docs/reviews/code-fact-check-report-r1-2026-12-29-questions-script-two-fixes.md
+> path docs/working/briefs/2026-12-29-questions-script-two-fixes.md A docs/reviews/code-fact-check-report-r2-2026-12-29-questions-script-two-fixes.md
+> path docs/working/briefs/2026-12-29-questions-script-two-fixes.md A docs/reviews/code-fact-check-report-r3-2026-12-29-questions-script-two-fixes.md
+> path docs/working/briefs/2026-12-29-questions-script-two-fixes.md A docs/reviews/code-fact-check-submitted-claims-2026-12-29-questions-script-two-fixes.md
+> path docs/working/briefs/2026-12-29-questions-script-two-fixes.md A docs/reviews/code-review-rubric-2026-12-29-questions-script-two-fixes.md
+> path docs/working/briefs/2026-12-29-questions-script-two-fixes.md M docs/reviews/override-log.md
+> path docs/working/briefs/2026-12-29-questions-script-two-fixes.md A docs/reviews/performance-review-2026-12-29-questions-script-two-fixes.md
+> path docs/working/briefs/2026-12-29-questions-script-two-fixes.md A docs/reviews/security-review-2026-12-29-questions-script-two-fixes.md
+> path docs/working/briefs/2026-12-29-questions-script-two-fixes.md M docs/working/briefs/2026-12-29-questions-script-two-fixes.md
+> path docs/working/briefs/2026-12-29-questions-script-two-fixes.md A docs/working/research-2026-12-29-questions-script-two-fixes.md
+> path docs/working/briefs/2026-12-29-questions-script-two-fixes.md M scripts/questions.sh
+> path docs/working/briefs/2026-12-29-questions-script-two-fixes.md M test/questions-doc.bats
+> path docs/working/briefs/2026-12-29-questions-script-two-fixes.md M test/scripts/questions-counts.bats
+> rubric docs/working/briefs/2026-12-29-questions-script-two-fixes.md: open docs/reviews/code-review-rubric-2026-12-29-questions-script-two-fixes.md A19 amber: Won't-Fix
+> rubric docs/working/briefs/2026-12-29-questions-script-two-fixes.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-29-questions-script-two-fixes.md: 1, 3, 3 (the loop's own count, not checked)
+
+What the build said when it finished, in its own words. "Amber" is a finding that must be fixed or answered before a merge; "exit condition 2" is the review rule for shipping with a known issue that is written down; "confined" means run with the network cut off; `migrate`, `check` and `archive` are other commands of the same script:
+
+> What changed. Two faults in scripts/questions.sh are fixed.
+>
+> 1. next-id, the command that prints the next free question number, ran a
+> command hidden in a malformed heading and could print a number in use. It
+> now takes only the digits that follow Q- in every # heading of the three
+> questions files. On an ordinary file it answers as before (60 past commits,
+> no difference; Q-561 on this branch's files, before and after).
+>
+> 2. counts, the ask counter pasted into the weekly digest, put the owner's
+> go questions (slug approve-STEM or reapprove-N-STEM) in the "real choice"
+> row. They now have a row of their own, "build go". For December, 29 opened
+> becomes 8 build go and 21 real choice. No other line changes.
+>
+> Choice made: a malformed heading gives its leading digits, not a refusal.
+> A refusal would stop every new question because of one old heading. It does
+> refuse, printing no number, when a file cannot be read, when watching.md is
+> not a plain file, or when the number has more than 18 digits.
+>
+> Tests: five new ones. Four failed on the old script, the fifth pins what
+> already worked. The three test files the brief names: 93 ok, 0 not ok.
+> scripts/confine-tests.sh --probe exits 3: "confine-tests: NO CONFINEMENT
+> PRIMITIVE AVAILABLE — refusing to run." So the plain run and the
+> hermeticity lint (exit 0, 151 test files) stand in.
+> Health check: passed (exit 0) at 4904aa7f; the only later change is
+> the brief's Status line. Its first run failed on one shellcheck warning in a
+> new test, fixed there.
+>
+> Review: 3 of 3 passes, no red finding in any. 19 amber ones, all about
+> wording in comments, the research doc or a commit message; 18 are fixed.
+> The loop ended on exit condition 2 (ship with a documented known issue).
+> Commit b7862656 says condition 3; condition 2 is right, since one amber row
+> was closed without a fix. Two changes came after the last pass, so no
+> reviewer read them: 3d2e9e7b changes only the research doc, and 4904aa7f
+> changes one word in a test's failure message. In the last pass, two of the three
+> fact-check agents saw the earlier rubric, so they were not fully blind.
+>
+> Known issue: the message of commit e13c114d says two comments were
+> corrected; it was three.
+>
+> For the dev cycle. The first item belongs with the landing; the exact text
+> is in docs/working/research-2026-12-29-questions-script-two-fixes.md, under
+> "For the dev cycle".
+> - Watch Q-498 (it reopens how many questions reach the owner, in
+>   docs/working/watching.md) takes the go questions out of "real choice" by
+>   hand. Once this lands they would be taken out twice. The doc gives new
+>   wording for its condition 4, "When it is read" and "When it fires" lines.
+> - After migrate moves an agent entry out of questions.md, next-id can give
+>   that entry's number again. A misfiled agent entry is enough, because check
+>   tells the reader to run migrate. The same on main.
+> - check does not name a heading at another level, indented, with two blanks,
+>   or with no blank after the marks; no command lists such an entry.
+> - archive can say it moved an entry it left in place, when the heading's ID
+>   part holds a backslash sequence. No text is lost.
+> - migrate stops with exit 1 and no message when an entry's route is not a
+>   known one. Not in the research doc; seen in the last pass, the same on
+>   the old script.
+>
+> No question for the owner.
+>
+> Confidence: high
+> Notes: the brief's Status is done. Nothing was pushed, and no questions
+> file, watch or roadmap was changed.
+>
+> Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaHz1eGvE5rabdvjbce
 
 ### Q-563 · approve-2026-12-29-memory-review-hidden-text
 **Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** OPEN
