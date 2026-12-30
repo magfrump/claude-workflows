@@ -52,35 +52,6 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   owner put it on hold on 2026-12-29 (Q-554 [3], the question whether to start this build): it is
   worth doing, not now, and a later [1] starts it.
 
-- **Agent: two faults in the questions script** (from two Ideas of 2026-12-25 and 2026-12-28; briefed
-  iteration 2026-12-30-0041): `docs/working/briefs/2026-12-29-questions-script-two-fixes.md`, review:
-  `scripts/questions.sh` is gate code. Motive: `next-id` runs a command hidden in a malformed entry
-  heading (run again on main at 9085fabc), and the weekly counter puts the owner's go questions under
-  "real choice", so their waiting time, which decision-log row 99 needs, can't be read. If the brief is
-  dropped, both go back to Ideas. The owner gave the go in session on
-  2026-12-29 (Q-558 [1]). Merged at bd4242ec (Q-565 [1]); the next
-  iteration moves this line to Done.
-
-- **Agent: the spend figures mean one thing, per run or per build** (filed 2026-12-29, step 7; briefed
-  iteration 2026-12-30-0041): `docs/working/briefs/2026-12-29-spend-figures-one-meaning.md`, review: the
-  dev-cycle skill is gate code. Motive: the cycle logs what one run used, while the size line of a go
-  question reads that as a whole build, and a build that ended after its session closed is not counted
-  (findings F4, F7, F8 and one row of F9 in
-  `docs/working/research-2026-12-29-post-hoc-review-four-merges.md`). It no longer waits for the brief
-  on hold, `2026-12-29-later-no-stops-build`, which changes other parts of the same file and will start
-  from main as it is then. The owner gave the go in session on
-  2026-12-29 (Q-559 [1]). Merged at faf93c5c (Q-562 [1]); the next
-  iteration moves this line to Done.
-
-- **Agent: three edge cases of the smaller review for text-only changes** (filed 2026-12-29, step 7;
-  briefed iteration 2026-12-30-0041):
-  `docs/working/briefs/2026-12-29-text-only-review-edge-cases.md`, review: `workflows/` is on
-  the owner's never line. Motive: a raw log saved by a review turns such a branch into a full review, a
-  late fix restarts the count of fact-check runs, and one rule sits where its reader has already left
-  (findings F3, F6 and one row of F9 in the same report). The owner gave the go in session on
-  2026-12-29 (Q-560 [1]). Merged at 0dcb7a3d (Q-561 [1]); the next
-  iteration moves this line to Done.
-
 - **Agent: saved memory can slip past the launcher's review** (filed 2026-12-29, step 7; briefed
   iteration 2026-12-30-0227): `docs/working/briefs/2026-12-29-memory-review-hidden-text.md`, self-merge. Motive: in the
   launcher's memory review, a git attributes file can hide text, so that a later change passes with no
@@ -88,6 +59,12 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   they were shown; and a file of any size is read before the exit scan. The usage guide does not
   describe the review. Found by the build that merged at 9eefdc89. The owner gave the go in
   session on 2026-12-29 (Q-563 [1]).
+
+- **Agent: a hook puts the dev cycle's instructions back in view after a summary** (filed 2026-12-29, step 3; briefed
+  iteration 2026-12-30-0359): `docs/working/briefs/2026-12-29-skill-read-back-hook.md`, self-merge. Motive: watch Q-530 closed as
+  failed: once on 2026-12-29 the cycle went on for about eight minutes after a summary, three merges included,
+  before it read the skill back. Unit 2 of the split design (two rare blocks to reference files) is not built.
+  Whether to start it is Q-567.
 
 ## Next
 
@@ -574,6 +551,9 @@ Unranked. Each names the signal that motivates it.
 
 ## Done
 
+- **Agent: two faults in the questions script**: merged bd4242ec on Q-565 [1] (2026-12-29) after the owner's go (Q-558 [1]), brief `docs/working/briefs/closed/2026-12-29-questions-script-two-fixes.md`. `next-id` reads only a heading's digits and runs nothing it finds there, and `counts` puts the owner's go questions in a `build go` row. Watch Q-498 counts by that row now. It takes effect at the next install; four smaller faults it met are in Ideas.
+- **Agent: the spend figures mean one thing, per run or per build**: merged faf93c5c on Q-562 [1] (2026-12-29) after the owner's go (Q-559 [1]), brief `docs/working/briefs/closed/2026-12-29-spend-figures-one-meaning.md`. Each run of a build gets its own line, the size line of a go question adds up all runs of a build, and a build that ended after its session closed is logged later. It takes effect at the next install.
+- **Agent: three edge cases of the smaller review for text-only changes**: merged 0dcb7a3d on Q-561 [1] (2026-12-29) after the owner's go (Q-560 [1]), brief `docs/working/briefs/closed/2026-12-29-text-only-review-edge-cases.md`. A raw log saved as `.md` keeps the smaller review, a late fix no longer restarts the count of fact-check runs, and the rule for a nearly text-only change stands where reviewers are picked. It takes effect at the next install.
 - **Agent: a large memory change stops the launcher before its safety scan**: merged 9eefdc89 (self-merge, 2026-12-29) after the owner's go (Q-557 [1]), brief `docs/working/briefs/closed/2026-12-29-memory-review-large-diff.md`. The launcher finishes its review of saved memory however much changed, says what it left out, and goes on to the exit scan; a discard now empties the mounted folder. It reaches the host at the next install, and watch Q-564 checks the discard there. The gaps it found are in In flight.
 - **Agent: a launcher test fails now and then because of how it searches output**: merged 92a5c462 (self-merge, 2026-12-29) after the owner's go (Q-556 [1]), brief `docs/working/briefs/closed/2026-12-29-no-early-exit-pipes-in-tests.md`. Its 12 searches in `test/cc-isolated-functions.bats` no longer pipe into a reader that stops early. It also found the launcher fault that is now In flight.
 - **Agent: 643 "shared harness changed since generation" warnings in each health check**: merged 1bbcbbea (self-merge, 2026-12-29) after the owner's go (Q-555 [1]), brief `docs/working/briefs/closed/2026-12-29-restamp-reports-no-workflow-arm.md`. The 174 stored reports are stamped again, not generated again, after the build checked that the harness change left them valid; its own health check printed none of the 643.
