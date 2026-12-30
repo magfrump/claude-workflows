@@ -20,7 +20,7 @@ One awk reader in the shared lib prints a list's items or why it is malformed. `
 
 Implementation order: `1 → 2 → 3 → 4`; 5 needs 2 (the reader checks the list).
 
-The three scripts and the skill are already over 500 lines; a new lib file would need a second list in `scripts/d6.sh`, so the additions stay where the reader is. The whole unit is planned under the 400-line cap, so it does not need the split criterion 12 allows.
+The three scripts and the skill are already over 500 lines; a new lib file would need an entry in `scripts/d6.sh`'s list, or its own check before use, so the additions stay where the reader is. The whole unit is planned under the 400-line cap, so it does not need the split criterion 12 allows.
 
 - **Estimated context cost**: Research ~120k, Implementation ~60k, Review ~100k
 - **Actual context cost (post-implementation)**: __
@@ -31,10 +31,10 @@ Written by hand, not by the `test-strategy` skill: the brief's criterion 9 lists
 
 | Test case | Expected | Level | On failure |
 |---|---|---|---|
-| order and words of `--check-level` | `go N` in file order, `no LEVEL`, `unlisted`, `none` | integration | wanted and printed output |
+| order and words of `--check-level` | `go BRIEF N` in file order, `no BRIEF LEVEL`, `unlisted`, `none` | integration | wanted and printed output |
 | each malformation | `skip` naming the line | integration | same |
 | the cycle adds, moves in, reorders, rewords or loses a sorted line | `refuse` naming the title | integration | same |
-| the owner's word in session | passes with `--sorted`, but not with a changed text | integration | same |
+| the owner's word in session | passes with `--sorted LEVEL:TITLE`, but not at another level or with a changed text | integration | same |
 | a build branch changes the file | `deny` | integration | same |
 | an item leaves level 1 | `--start` refuses | integration | same |
 | the skill's rules | each sentence present | text pin | the missing sentence |

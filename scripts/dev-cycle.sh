@@ -26,7 +26,7 @@
 #             tracked file, or a gitignored one under docs/working/; at most 50
 #             per argument), "skip <arg or match>: <reason>" otherwise.
 #   --check-write  the same for one of the cycle's own bookkeeping files
-#             (roadmap, questions files, idea log, watching.md, the listing
+#             (roadmap, questions files, idea log, watching.md, priorities.md, the listing
 #             `questions.sh migrate` leaves for the roadmap, cycle records,
 #             weekly digests, open briefs and briefs/closed/); the file need
 #             not exist yet.
@@ -102,7 +102,9 @@
 #             The lib's check_answer comment lists every case.
 #   --check-level  where the owner's priority list, docs/working/priorities.md
 #             on the default branch's commit, holds a brief, or the whole list
-#             (all); the lib's check_level comment gives each line it prints.
+#             (all): "go BRIEF N" (level 1, in the owner's order), "no BRIEF
+#             LEVEL", "unlisted BRIEF", "none BRIEF" (no list) or "skip BRIEF:
+#             WHY"; the lib's check_level comment says more, and gives all's lines.
 #   --git-exec-baseline  write section 7c's baseline (lib/git-exec-state.sh; its only write) when --check-answer's reading of Q-NNN is
 #             "keep Q-NNN" and the entry's heading is "Q-NNN · git-exec-state-" and the current hash's first 16 digits (section 7c prints it).
 #             One line, exit 0: "baseline written: HASH", "changed again: ...", "declined: Q-NNN's answer ... reads WORD to

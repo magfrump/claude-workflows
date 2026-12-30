@@ -13,11 +13,11 @@
 - `dispatch` (`--start`, `--prompt`) refuses a brief for one reason at a time in an `elif` chain. It does not read the go question. [observed]
 - `skills/dev-cycle/SKILL.md`: "The go check" (step 7) is the later-no rule from d5579a6d; "The owner's go" (step 8) files `approve-STEM`; step 10 starts a run only on a go. [observed]
 - `docs/roadmap.md` is 1,372 lines and 248 KB; Next holds 3 items and Ideas 142. [observed]
-- No `approve-STEM` question is open today, and the only two open briefs are this one and the merged later-no build. [observed]
+- No `approve-STEM` question is open today, and the only open brief is this one (the later-no build's reads `done`). [observed]
 
 ## Invariants
 
-- Without the file, every rule and output stays as it is: a repo that has no list keeps its questions. [observed: each new rule keys on the file]
+- Without the file, a repo keeps its questions and every rule it has: each new rule keys on the file. Only the usage lines change, and a build branch that would create the file is refused. [observed]
 - A gate runs from a copy the change cannot edit (constraint H1), so the parser goes in the shared lib, not in the skill's text.
 - Which finished builds need the owner's approval to merge does not change (`approval`, `srules` untouched).
 - The later-no text pinned by `test/scripts/build-loop-orchestrator.bats` stays true.
@@ -31,7 +31,7 @@
 - Failure-pattern grep: FP-184, FP-197, FP-198 (see Prior failures section)
 - `read` with a tab as `IFS` joins empty fields, so a line without a brief carries `-`.
 - `awk -v` reads backslashes in a value, so titles from the command line reach awk through a file.
-- A new lib file would have to be added to `scripts/d6.sh`'s list and the tests' copies of the gate; extending `dev-cycle-read.sh` needs neither.
+- A new lib file would need an entry in `scripts/d6.sh`'s list, or its own check in both scripts, and the tests' copies of the gate; extending `dev-cycle-read.sh` needs neither.
 
 ### Prior failures
 
@@ -68,8 +68,8 @@ Prior pruning grep: no matches found for [roadmap, board, priorit, approval, web
 - **Item identity**: the title, not a new number: the owner reads titles, and the roadmap has them already.
 - **"As the owner read it"**: the gate refuses any change by the cycle to a level 1 line's text, even one the owner just moved in session, so no hash or date is stored. The cycle may only add the brief's path; anything else sends the line back to "New, not sorted".
 - **What the cycle may do to sorted lines**: a line stands under a heading other than "New, not sorted" only if it stood there on main or the owner said so in session. This is wider than criterion 2 (level 1 only), as one rule covers all four headings.
-- **Session route**: `--sorted TITLE`, once per item, beside `--answered`. The option keeps the text rule.
-- **Start refusal in code**: `--start` and `--prompt` refuse a brief the list holds outside level 1, and every brief while the list is malformed. The skill's text says the same; the script makes it certain.
+- **Session route**: `--sorted LEVEL:TITLE`, once per item, beside `--answered`: the level too, so that "Zeta to 3" cannot land under 1. The option keeps the text rule.
+- **Start refusal in code**: `--start` and `--prompt` refuse a brief outside level 1 (an unlisted one too, unless its `Applied:` line holds a go), and every brief while the list is malformed. The skill's text says the same; the script makes it certain.
 - **The merge half of the later no** stays with the skill's go check. A script refusal of the merge is the later-no build's own follow-up and should cover both the question and the list.
 
 ## Same fact twice (S3)
@@ -100,7 +100,7 @@ Where the items come from: the roadmap at 69abd2ee holds 3 items under Next and 
 
 - **7 say "Dropped"** in their own title.
 - **11 are parked by an owner answer**: gate-only changes approved by the release paste; models answer their own questions; one more read when a loop's last round changed gate code; size a brief against its review cost; show bidi characters in install diffs; brainstorm confidence routing; install.sh's archive and replace refs; fixtures for the unfixtured skills; adjudication of Contested-Soundness rows; skill-format-audit F1; the release entry and self-merges outside gate code.
-- **8 are done or closed**: generated output and the size cap; union-merge of the review logs; a readable route for a runtime-log trigger; reader-tests before filing; the trusted-writes guard's `ask`; fact-check report files; the commit helper; review artifacts that collide. The last one is an inference: no line closes it.
+- **8 are done or closed**: generated output and the size cap; union-merge of the review logs; a readable route for a runtime-log trigger; reader-tests before filing; the trusted-writes guard's `ask`; fact-check report files; the commit helper; review artifacts that collide. The last three are inferences: no line closes them.
 - **3 repeat another item**: an approval that carries to a new tip; leftover worktrees at step 0.3; moving `hermetic-git.bash`.
 - **8 are notes or collections of findings**, with no single thing to build. A few of the findings in the first three could be built; none was checked for being still open.
 
@@ -252,7 +252,7 @@ No build may change that file. In its **Slots** bullet, replace the sentence tha
 
 1. Create `docs/working/priorities.md` from "The first list", in the first iteration that runs a gate holding this change. Update it from the roadmap first: items that landed since 69abd2ee come out, new ones go under New.
 2. File a watch for the measure (criterion 11), over the ten builds that start after the list exists. Count (a) the owner's messages and commits that sort or approve, divided by the builds the `10.` lines mark `(level 1)`, against 1 per build today; (b) the `taken back: STEM` marks on the `7.` lines. It came out badly at 1 or more per build, or at 3 or more taken back: then the question per brief was no worse.
-3. The roadmap's "Agent: a script refuses to start or merge a build whose go was taken back" is half built: `--start` and `--prompt` refuse a brief the list holds outside level 1, and every brief while the list is malformed. Left: the merge, and the older go questions.
+3. The roadmap's "Agent: a script refuses to start or merge a build whose go was taken back" is half built: `--start` and `--prompt` refuse a brief outside level 1 (an unlisted one too, unless its `Applied:` line holds a go), and every brief while the list is malformed. Left: the merge, and the older go questions.
 4. The owner's edit to `docs/dev-cycle.md` above touches the same bullet as the later-no build's two edits, if those are not in yet.
 
 Failure-pattern skip: no fix commit repairs a fault that was on main; review fixes here are to this branch's own new code.

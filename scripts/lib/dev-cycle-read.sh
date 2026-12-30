@@ -1135,7 +1135,9 @@ floor_why() {
 # go. LEVELS_AWK (after FENCE_AWK) prints per item, tab-separated: the level
 # (1, 2, 3, dropped, new), levelkey's title, the brief's file name or "-", and
 # the line without its brief; or one line "bad<TAB>WHY". Any line under a
-# heading that is neither blank nor an item is bad, never passed over (FP-197).
+# heading that is neither blank nor an item is bad, never passed over (FP-197),
+# and so is a line that names a brief in any other form or place: a brief
+# misread as unlisted would lose the owner's no.
 LEVELS=docs/working/priorities.md
 # shellcheck disable=SC2016  # awk code, not shell: $0 must stay literal
 LEVELKEY_AWK='function levelkey(t) { gsub(/[ \t]+/, " ", t); sub(/^ /, "", t); sub(/[ .:]+$/, "", t); return tolower(t) }
@@ -1152,6 +1154,7 @@ fence($0) { if (cur != "") bad("is in a code fence"); next }
   if (cur == "") bad("is a heading this list does not have"); else if (seen[cur]++) bad("repeats the heading \"## " h "\"")
   next
 }
+cur == "" && /^- .*briefs\/[0-9]/ { bad("names a brief above the first heading") }
 cur == "" || /^[ \t]*$/ { next }
 !/^- +[^ \t]/ { bad("is not an item (\"- TITLE: what it changes\")"); next }
 {
@@ -1159,10 +1162,11 @@ cur == "" || /^[ \t]*$/ { next }
   if (match($0, / Brief: *`?docs\/working\/briefs\/(closed\/)?[0-9a-z-]+\.md`?\.?$/)) {
     b = substr($0, RSTART); $0 = substr($0, 1, RSTART - 1); sub(/ +$/, ""); sub(/.*\//, "", b); sub(/`?\.?$/, "", b)
   }
-  if ($0 ~ / Brief: /) bad("names a brief other than as \"Brief: docs/working/briefs/YYYY-MM-DD-NAME.md\" at its end")
+  if (tolower($0) ~ /(^|[^a-z])brief:|docs\/working\/briefs\//) bad("names a brief other than as \"Brief: docs/working/briefs/YYYY-MM-DD-NAME.md\" at its end")
   t = $0; sub(/^- +/, "", t)
   if (match(t, /^\*\*[^*]+\*\*/)) t = substr(t, 3, RLENGTH - 4); else if (i = index(t, ": ")) t = substr(t, 1, i - 1)
   k = levelkey(t)
+  if (k == "" || t ~ /^(~~|<!--)/) bad("has no title, or is struck or commented out: move it to another heading instead")
   if (k in at) bad("lists \"" t "\" again (line " at[k] ")"); else at[k] = NR
   if (b != "-") { if (b in at) bad("lists the brief " b " again (line " at[b] ")"); else at[b] = NR }
   row[++n] = cur "\t" k "\t" b "\t" $0
@@ -1174,14 +1178,15 @@ END {
   if (why != "") print "bad\t" why; else for (i = 1; i <= n; i++) print row[i]
 }'
 # check_level BRIEF|all: the list on the default branch's commit. For a brief:
-# "go N BRIEF" (the Nth line under 1), "no LEVEL BRIEF" (under another
+# "go BRIEF N" (the Nth line under 1), "no BRIEF LEVEL" (under another
 # heading), "unlisted BRIEF", "none BRIEF" (there is no list) or "skip BRIEF:
 # WHY" (it is malformed or unread, so nothing in it is a go). For all: "ok all
-# COUNT", then "LEVEL N BRIEF LINE" per item, in the file's order.
+# COUNT", then "LEVEL N BRIEF LINE" per item, in the file's order (BRIEF its
+# path in docs/working/briefs/, or "-").
 check_level() {
   local a="$1" l k b x r=""
   local -A n=()
-  if [[ "$a" != all ]] && ! anybrief "$a"; then echo "skip ${a//$'\n'/ }: not a build brief"; return; fi
+  if [[ "$a" != all ]] && ! anybrief "$a"; then echo "skip ${a//$'\n'/ }: not a build brief (docs/working/briefs/[closed/]YYYY-MM-DD-<slug>.md)"; return; fi
   if ! main_file "$LEVELS" "$LEVELS_AWK"; then
     if [[ "$FILE_WHY" == absent ]]; then echo "none $a"; else echo "skip $a: $FILE_WHY"; fi; return
   fi
@@ -1190,10 +1195,10 @@ check_level() {
   while IFS=$'\t' read -r l k b x; do
     [[ -n "$l" ]] || continue
     n[$l]=$(( ${n[$l]:-0} + 1 ))
-    if [[ "$a" == all ]]; then echo "$l ${n[$l]} $b $x"
-    elif [[ "$b" == "${a##*/}" ]]; then r="no $l"; [[ "$l" != 1 ]] || r="go ${n[$l]}"; fi
+    if [[ "$a" == all ]]; then [[ "$b" == - ]] || b="docs/working/briefs/$b"; echo "$l ${n[$l]} $b $x"
+    elif [[ "$b" == "${a##*/}" ]]; then r="no $a $l"; [[ "$l" != 1 ]] || r="go $a ${n[$l]}"; fi
   done <<<"$FILE_OUT"
-  [[ "$a" == all ]] || echo "${r:-unlisted} $a"
+  [[ "$a" == all ]] || echo "${r:-unlisted $a}"
 }
 # The keep-or-drop answer rule, for one entry of a questions file. Prints keep,
 # drop, done, open, unrecognized, dup (the heading appears more than once),

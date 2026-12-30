@@ -27,10 +27,10 @@ landed() { list; commit_all list; git checkout -q -b chore/dev-cycle-2026-10-12;
     level_is "none $BX" "$BX"
     list; level_is "none $BX" "$BX"  # the default branch's copy counts, not the working tree's
     commit_all list
-    level_is "$(printf '%s\n' "go 1 $BX" "no 3 $BY" "unlisted docs/working/briefs/2026-10-01-w.md" "go 1 docs/working/briefs/closed/2026-10-01-x.md" "skip README.md: not a build brief")" \
+    level_is "$(printf '%s\n' "go $BX 1" "no $BY 3" "unlisted docs/working/briefs/2026-10-01-w.md" "go docs/working/briefs/closed/2026-10-01-x.md 1" "skip README.md: not a build brief (docs/working/briefs/[closed/]YYYY-MM-DD-<slug>.md)")" \
         "$BX" "$BY" docs/working/briefs/2026-10-01-w.md docs/working/briefs/closed/2026-10-01-x.md README.md
-    level_is "$(printf '%s\n' 'ok all 6' "1 1 2026-10-01-x.md - **Beta**: fewer reads. Size: small." '1 2 - - **Alpha**: less waiting: a lot. Size: large.' \
-        '2 1 - - gamma: typed by hand' "3 1 2026-10-01-y.md - **Delta**: d. Size: small." 'dropped 1 - - **Eps**: e. Not worth it.' 'new 1 - - **Zeta**: z. Size: small. Suggested: 2.')" all
+    level_is "$(printf '%s\n' 'ok all 6' "1 1 $BX - **Beta**: fewer reads. Size: small." '1 2 - - **Alpha**: less waiting: a lot. Size: large.' \
+        '2 1 - - gamma: typed by hand' "3 1 $BY - **Delta**: d. Size: small." 'dropped 1 - - **Eps**: e. Not worth it.' 'new 1 - - **Zeta**: z. Size: small. Suggested: 2.')" all
 }
 
 @test "a malformed list gives no go and names the line: a missing, repeated or unknown heading, a stray line, an item or brief listed twice, a bad brief path, a fence" {
@@ -47,6 +47,11 @@ s/^- gamma/- **ALPHA.**/|line 9 lists "ALPHA." again (line 7)
 s/2026-10-01-y/2026-10-01-x/|line 11 lists the brief 2026-10-01-x.md again (line 6)
 s/ Brief: docs.*/ Brief: x.md/|line 6 names a brief other than as "Brief: docs/working/briefs/YYYY-MM-DD-NAME.md" at its end
 s/^- gamma.*/```\n- a: b\n```/|line 9 is in a code fence
+s/`\(docs[^`]*\)`\./(\1)/|line 11 names a brief other than as "Brief: docs/working/briefs/YYYY-MM-DD-NAME.md" at its end
+s/Brief: `/brief: `/|line 11 names a brief other than as "Brief: docs/working/briefs/YYYY-MM-DD-NAME.md" at its end
+s/^- gamma/- /|line 9 has no title, or is struck or commented out: move it to another heading instead
+s/^- gamma.*/- ~~gamma: typed~~/|line 9 has no title, or is struck or commented out: move it to another heading instead
+s/^Move.*/- x: y Brief: docs\/working\/briefs\/2026-10-01-z.md/|line 2 names a brief above the first heading
 CASES
     list; sed -i 's/^- gamma.*/```/' "$L"; commit_all bad; level_is "skip $BX: the code fence opened at line 9 of $L is never closed, so the file is not read" "$BX"
 }
@@ -60,13 +65,15 @@ CASES
 }
 
 @test "--cycle-diff refuses the cycle's own sort: into level 1, between levels, a new order, another text or brief, a line lost, the list deleted or malformed" {
-    landed; r="refuse $L:"; own='the owner alone puts an item there (--sorted TITLE for one they named in session)'
+    landed; r="refuse $L:"; own='the owner alone puts an item there (--sorted LEVEL:TITLE for one they named in session)'
     try() { local w="$1"; shift; sed -i "$@" "$L"; diff_is "$w" || { echo "edit: $*"; return 1; }; git reset -q --hard; }
     try "$r \"zeta\" moved from new to 1; $own" -e '/Zeta/d' -e '/Alpha/a - **Zeta**: z. Size: small. Suggested: 2.'
     try "$r \"eta\" is new under 1; $own" '/Alpha/a - **Eta**: h.'
     try "$r \"gamma\" moved from 2 to 3; $own" -e '/^- gamma/d' -e '/^## 3/a - gamma: typed by hand'
     try "$r \"alpha\" changed its text under 1, which the owner read as a go; move it to New, not sorted, instead" 's/less waiting/more waiting/'
-    try "$r \"beta\" names another brief under 1 than the owner's go covers; move it to New, not sorted, instead" "s/2026-10-01-x/2026-10-01-w/"
+    try "$r \"beta\" no longer names its brief, 2026-10-01-x.md; move it to New, not sorted, instead" "s/2026-10-01-x/2026-10-01-w/"
+    try "$r \"delta\" no longer names its brief, 2026-10-01-y.md; move it to New, not sorted, instead" 's/ Brief: `.*//'
+    try "$r \"alpha\" takes the brief of \"delta\", which the owner did not put under 1 with it; move it to New, not sorted, instead" -e '/Delta/d' -e "s|^- \*\*Alpha.*|& Brief: $BY|"
     try "$r \"beta\" is out of the owner's order under 1" -e '/Beta/{h;d}' -e '/Alpha/G'
     try "$r \"gamma\" is gone from 2, and names no brief; move it to New, not sorted, instead" '/^- gamma/d'
     try "$r its index copy: line 9 is not an item (\"- TITLE: what it changes\")" 's/^- gamma/gamma/'
@@ -77,11 +84,12 @@ CASES
 }
 
 @test "--sorted lands what the owner said in session, by title, with the text they read; --land-cycle judges the merge, so an item they moved out meanwhile stays out" {
-    landed; sed -i -e '/Zeta/d' -e '/^## 1/a - **Zeta**: z. Size: small. Suggested: 2.' "$L"; diff_is ok --sorted Zeta
-    diff_is "refuse $L: \"zeta\" moved from new to 1; the owner alone puts an item there (--sorted TITLE for one they named in session)" --sorted Alpha
+    landed; sed -i -e '/Zeta/d' -e '/^## 1/a - **Zeta**: z. Size: small. Suggested: 2.' "$L"; diff_is ok --sorted 1:Zeta
+    diff_is "refuse $L: \"zeta\" moved from new to 1; the owner alone puts an item there (--sorted LEVEL:TITLE for one they named in session)" --sorted 1:Alpha --sorted 3:Zeta
     sed -i 's/: z\. Size/: zz. Size/' "$L"
-    diff_is "refuse $L: \"zeta\" changed its text under 1, which the owner read as a go; move it to New, not sorted, instead" --sorted zeta
-    run bash "$BL" --cycle-diff --sorted; [ "$status" -eq 1 ]
+    diff_is "refuse $L: \"zeta\" changed its text under 1, which the owner read as a go; move it to New, not sorted, instead" --sorted 1:zeta
+    for o in "" Zeta 4:Zeta new:Zeta 1:; do run bash "$BL" --cycle-diff --sorted "$o"; [ "$status" -eq 1 ] || { echo "took: $o"; return 1; }; done
+    git reset -q --hard; sed -i '/^- gamma/d' "$L"; diff_is "refuse $L: \"gamma\" is gone from 2, and names no brief; move it to New, not sorted, instead" --sorted 2:gamma
     git reset -q --hard; echo '- **Eta**: h.' >> "$L"; mkdir -p docs/working/cycles; echo 'Branch: chore/dev-cycle-2026-10-12' > docs/working/cycles/cycle-2026-10-12.md; commit_all cycle
     git checkout -q main; sed -i -e '/Alpha/d' -e '/^## 3/a - **Alpha**: less waiting: a lot. Size: large.' "$L"; commit_all owner; git checkout -q chore/dev-cycle-2026-10-12
     run --separate-stderr bash "$BL" --land-cycle --main "$(git rev-parse main)"; [[ "$status" -eq 0 && "$output" == landed* ]] || { echo "$output$stderr"; return 1; }
@@ -96,6 +104,10 @@ CASES
     run --separate-stderr bash "$BL" --start "$BY"; is 2 "refuse $BY: the owner's priority list ($L) holds it under 3, not under 1"
     sed -i 's/^## 3.*/## three/' "$L"; commit_all bad
     run --separate-stderr bash "$BL" --start "$BY"; is 2 "refuse $BY: $L: line 10 is a heading this list does not have, so nothing in it is a go"
+    list; sed -i '/Delta/d' "$L"; commit_all unlisted
+    run --separate-stderr bash "$BL" --start "$BY"; is 2 "refuse $BY: the owner's priority list ($L) does not hold it, and its Applied: line holds no go"
+    brief w "Status: open" "Branch: feat/w" "Policy: review" "Applied: Q-7=go, Q-8=merged"
+    run --separate-stderr bash "$BL" --start "$B"; [ "$status" -eq 0 ] || { echo "$output$stderr"; return 1; }
     list; sed -i -e '/Delta/d' -e "/^## 1/a - **Delta**: d. Brief: $BY" "$L"; commit_all go
     run --separate-stderr bash "$BL" --start "$BY"; [ "$status" -eq 0 ] || { echo "$output$stderr"; return 1; }
 }
@@ -104,8 +116,8 @@ CASES
     K="$(tr '\n' ' ' < "$REPO_ROOT/skills/dev-cycle/SKILL.md" | tr -s ' ')"; q=$'\x60'; miss=0
     for f in "**The priority list.**" "no ${q}approve-STEM$q or ${q}reapprove-$q entry is filed" "Level 1 is a go to build, never to merge" \
         "the queue counts only level 1 briefs" "A ${q}no$q from ${q}--check-level BRIEF$q is a no" "its answer keeps its meaning" \
-        "${q}--sorted TITLE$q for each item the owner placed in session" "${q}taken back: STEM$q" "level 1 in order, each line saying running" \
-        "then the lines under New, not sorted, in full, and only a count of the rest" "the list holds the order and the go, the roadmap the motive"; do
+        "${q}--sorted LEVEL:TITLE$q for each item the owner placed in session" "${q}taken back: STEM$q" "level 1 in order, each line saying running" \
+        "then the lines under New, not sorted, in full" "and only a count of the rest" "the list holds the order and the go, the roadmap the motive"; do
         [[ "$K" == *"$f"* ]] || { echo "missing: $f"; miss=1; }
     done
     [ "$miss" -eq 0 ] && grep -q 'docs/working/priorities.md' "$REPO_ROOT/guides/owner-questions.md"

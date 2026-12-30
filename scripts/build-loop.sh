@@ -9,8 +9,8 @@
 #        scripts/build-loop.sh --marker BRIEF
 #        scripts/build-loop.sh --state
 #        scripts/build-loop.sh --main-log SINCE
-#        scripts/build-loop.sh --cycle-diff [--answered Q-NNN]... [--file-answered Q-NNN]... [--migrated ID]... [--sorted TITLE]...
-#        scripts/build-loop.sh --land-cycle --main SHA [--answered Q-NNN]... [--file-answered Q-NNN]... [--migrated ID]... [--sorted TITLE]...
+#        scripts/build-loop.sh --cycle-diff [--answered Q-NNN]... [--file-answered Q-NNN]... [--migrated ID]... [--sorted LEVEL:TITLE]...
+#        scripts/build-loop.sh --land-cycle --main SHA [--answered Q-NNN]... [--file-answered Q-NNN]... [--migrated ID]... [--sorted LEVEL:TITLE]...
 #        scripts/build-loop.sh --check BRIEF... [--expect SHA]
 #        scripts/build-loop.sh --merge BRIEF --expect SHA [--approved Q-NNN]
 #        scripts/build-loop.sh --start BRIEF [--dir DIR]
@@ -284,12 +284,15 @@
 #                 new roadmap or idea log is not judged.
 #                 docs/working/priorities.md (the owner's priority list): a
 #                 line stands under a heading other than New, not sorted, only
-#                 where BASE has it, unless --sorted names its title
-#                 (repeatable; the owner's words in session, never repo text;
-#                 an unused one is ignored); under 1 its order, text and brief
-#                 stay too (a brief may be added, and --sorted frees only the
-#                 order); one gone from those headings must have named a brief;
-#                 a copy the lib's LEVELS_AWK calls bad refuses.
+#                 where BASE has it, unless --sorted LEVEL:TITLE names it
+#                 there (LEVEL 1, 2, 3 or dropped; TITLE matched as levelkey
+#                 does; repeatable; the owner's words in session, never repo
+#                 text; an unused one is ignored). Under 1 its text stays too,
+#                 its order unless --sorted names it, and a brief may be added
+#                 only if BASE has that brief on no other line. Outside New a
+#                 brief is never changed or taken off, and a line that names
+#                 none is never deleted. Deleting the file refuses, as does a
+#                 copy the lib's LEVELS_AWK calls bad.
 #                 docs/working/watching.md (the cycle's watches, decision
 #                 040): free, a close under "## Closed" included, but an
 #                 entry heading line (not fence-aware) ("### Q-NNN ...") on BASE that is no line
@@ -340,8 +343,8 @@
 #             --cycle-diff checked; --merge's --expect is a branch tip
 #             instead). The merge of HEAD into main, as --check's
 #             (merge-tree, no repo config), is judged against main by
-#             --cycle-diff's rules with these --answered, --file-answered
-#             and --migrated IDs (what lands: a
+#             --cycle-diff's rules with these --answered, --file-answered,
+#             --migrated and --sorted values (what lands: a
 #             rename git pairs into a questions file, or a fence pair that
 #             captures main's answer, shows here) and must add or change a
 #             cycle record holding "Branch: B" (--main-log's chore). Then it
@@ -495,7 +498,7 @@
 #                 Status: line outside a fence changes,
 #                 from open to done (mode kept); and, compared lower-cased, the
 #                 dev cycle's own files (the roadmap, the questions files, the
-#                 idea log, docs/working/watching.md and
+#                 idea log, docs/working/watching.md, priorities.md and
 #                 roadmap-from-questions.md, a dated digest under
 #                 docs/working/weekly/, docs/dev-cycle.md, anything under
 #                 docs/working/briefs/ or docs/working/cycles/, or either
@@ -661,7 +664,9 @@
 #   --start   dispatches a build loop for BRIEF (D1): after --check's state
 #             gate, with --settings' constraints line ok and --status reading
 #             the brief open, dispatched under 4 times and its branch absent,
-#             it creates the branch at the default branch's commit and adds
+#             and, where there is a priority list (the lib's check_level),
+#             the brief under its level 1, or unlisted with a Q-NNN=go on its
+#             Applied: line (both checked for --prompt too), it creates the branch at the default branch's commit and adds
 #             a worktree for it at DIR (absolute; default WTB/wt-STEM, WTB
 #             being --worktree-base's directory, which it makes), locked with the reason "build-loop dispatch
 #             of STEM at TIP, UTC TIME" (TIP: the tip the loop starts from).
@@ -895,7 +900,7 @@ constraints_line() {
     *) echo "constraints unreadable: line $c looks like a constraint but is not exactly \"H<n>: text\" or \"S<n>: text\" (optionally after \"- \", n without a leading 0)" ;;
   esac
 }
-usage() { echo "$1 (usage: build-loop.sh --settings | --check-constraints FILE | --status BRIEF... | --marker BRIEF | --state | --main-log SINCE | --cycle-diff [--answered Q-NNN]... [--file-answered Q-NNN]... [--migrated ID]... [--sorted TITLE]... | --land-cycle --main SHA [--answered Q-NNN]... [--file-answered Q-NNN]... [--migrated ID]... [--sorted TITLE]... | --check BRIEF... [--expect SHA] | --merge BRIEF --expect SHA [--approved Q-NNN] | --start BRIEF [--dir DIR] | --prompt BRIEF [--dir DIR] [--steal [--ended LOCKTIME ENDTIME]] | --free-worktrees | --worktree-base | --health-prep HC)" >&2; exit 1; }
+usage() { echo "$1 (usage: build-loop.sh --settings | --check-constraints FILE | --status BRIEF... | --marker BRIEF | --state | --main-log SINCE | --cycle-diff [--answered Q-NNN]... [--file-answered Q-NNN]... [--migrated ID]... [--sorted LEVEL:TITLE]... | --land-cycle --main SHA [--answered Q-NNN]... [--file-answered Q-NNN]... [--migrated ID]... [--sorted LEVEL:TITLE]... | --check BRIEF... [--expect SHA] | --merge BRIEF --expect SHA [--approved Q-NNN] | --start BRIEF [--dir DIR] | --prompt BRIEF [--dir DIR] [--steal [--ended LOCKTIME ENDTIME]] | --free-worktrees | --worktree-base | --health-prep HC)" >&2; exit 1; }
 # utc_epoch TIME: prints TIME's epoch seconds when TIME is exactly YYYY-MM-DDTHH:MM:SSZ
 # and a real UTC time (the round trip refuses one date would normalise, such as 02-30).
 utc_epoch() {
@@ -921,11 +926,11 @@ case "${1:-}" in
     while [[ $# -gt 0 ]]; do
       if [[ "$1" == --main && "$MODE" == land-cycle && $# -ge 2 && -z "$LAND_MAIN" && "$2" =~ ^([0123456789abcdef]{40}|[0123456789abcdef]{64})$ ]]; then LAND_MAIN="$2"
       elif [[ "$1" == --answered && $# -ge 2 && "$2" =~ ^Q-[0123456789]+$ ]]; then ANSWERED+=("$2")
-      elif [[ "$1" == --sorted && $# -ge 2 && -n "$2" ]]; then SORTED+=("$2")
+      elif [[ "$1" == --sorted && $# -ge 2 && "$2" =~ ^(1|2|3|dropped):[^[:space:]] ]]; then SORTED+=("$2")
       elif [[ "$1" == --file-answered && $# -ge 2 && "$2" =~ ^Q-[0123456789]+$ ]]; then FILE_ANSWERED+=("$2")
       elif [[ "$1" == --migrated && $# -ge 2 && "$2" =~ ^[abcdefghijklmnopqrstuvwxyz0123456789][abcdefghijklmnopqrstuvwxyz0123456789-]*$ ]]; then MIGRATED+=("$2")
-      elif [[ "$MODE" == cycle-diff ]]; then usage "--cycle-diff takes only --answered Q-NNN, --file-answered Q-NNN, --migrated ID and --sorted TITLE, one each"
-      else usage "--land-cycle takes --main SHA (the default branch's full commit id), once, and --answered Q-NNN, --file-answered Q-NNN, --migrated ID and --sorted TITLE, one each"; fi
+      elif [[ "$MODE" == cycle-diff ]]; then usage "--cycle-diff takes only --answered Q-NNN, --file-answered Q-NNN, --migrated ID and --sorted LEVEL:TITLE, one each"
+      else usage "--land-cycle takes --main SHA (the default branch's full commit id), once, and --answered Q-NNN, --file-answered Q-NNN, --migrated ID and --sorted LEVEL:TITLE, one each"; fi
       shift 2
     done
     [[ "$MODE" == cycle-diff || -n "$LAND_MAIN" ]] || usage "--land-cycle needs --main SHA, the default branch's commit --cycle-diff checked" ;;
@@ -2275,7 +2280,9 @@ dispatch() {
   elif [[ "$MODE" == start && "${STATUS[loop]}" != absent ]]; then x="its branch $br exists; --prompt re-dispatches it"
   elif [[ "$MODE" == prompt && "${STATUS[loop]}" == absent ]]; then x="its branch $br does not exist; --start creates it"
   elif lv="$(check_level "$a")"; [[ "$lv" == skip\ * ]]; then x="${lv#*: }"
-  elif [[ "$lv" == no\ * ]]; then lv="${lv#no }"; x="the owner's priority list ($LEVELS) holds it under ${lv%% *}, not under 1"
+  elif [[ "$lv" == no\ * ]]; then x="the owner's priority list ($LEVELS) holds it under ${lv##* }, not under 1"
+  # From before the list: its go is the answered question its Applied: line holds.
+  elif [[ "$lv" == unlisted\ * ]] && ! git cat-file blob "$MAIN_SHA:$a" | awk '/^Applied:.* Q-[0-9]+=go(,|[ \t\r]*$)/ { ok = 1 } END { exit !ok }'; then x="the owner's priority list ($LEVELS) does not hold it, and its Applied: line holds no go"
   elif ! ct="$(git cat-file blob "$MAIN_SHA:docs/constraints.md")"; then x="docs/constraints.md could not be read from the default branch"
   elif ! wt_of "$br"; then x="the worktrees could not be listed"
   # An unborn checkout of the absent branch: --start would relock it and create nothing (final r3, security 2).
@@ -2509,7 +2516,7 @@ End with one marker, an empty commit at your branch tip whose first line is exac
 Your brief is wrong only when its motive or goal rests on something you found to be false, so that meeting its criteria would not help. Commit the evidence in your research doc first (what the brief says, what is true, and the file and line, commit or existing test that shows it: the dev cycle runs no command a doc quotes), then end with "handoff: stopped: brief looks wrong: WHAT IS FALSE" (its opening words exact; REASON's 120 characters include them). The dev cycle checks that evidence itself, then rewrites the brief, drops it or sends it back; it takes your claim to the owner only when that puts a decision of theirs in doubt. Work that is hard, long or tedious does not make a brief wrong, and neither does an idea better than the brief's. When a criterion is wrong but the goal stands, meet the others and name it, with the evidence, in your research doc and your ready marker's body.
 Start subagents only for research and review, each with its own scratch directory under $s/ in your scratchpad directory for its working files; each returns its report in its final message, not as a file (Claude Code has refused subagents' report files), and you save what you need. Never start build loops, schedules or agents that outlive your run; never send your branch to a remote, merge into any branch but your own, open a pull request or publish. You may merge the default branch, and no other branch, into your own branch (for example when --check says your branch conflicts with the default branch): "git merge --no-edit refs/heads/$MAIN", with git's default strategy (no -s or -X); resolve any conflict within your brief's scope, then re-run pr-prep's review-fix loop and the tests your brief names. When a conflict cannot be resolved without discarding a change from either side, or needs a path outside your brief's Paths: on a self-merge brief, run "git merge --abort" and end with "handoff: stopped: REASON".
 When pr-prep or code-review has you wait for a subagent or job you started, wait inside your turn: ending your turn can end your run with no marker. Wait for a subagent's report, which comes as a message between your tool calls, by making short reads (git log, git status) until it arrives; wait for a file or job with one Bash call, its timeout at 600000 ms, running timeout 540 sh -c 'until test -e "\$1"; do sleep 15; done' _ ./FILE, not run_in_background or the Monitor tool. Wait at most 30 minutes for any one subagent or job; then end with "handoff: stopped: REASON", naming what did not finish.
-Never write the questions files, docs/working/watching.md, the roadmap, docs/dev-cycle.md or any other brief. In your own brief change only the Status line, from open to done, in your final change.
+Never write the questions files, docs/working/watching.md, docs/working/priorities.md, the roadmap, docs/dev-cycle.md or any other brief. In your own brief change only the Status line, from open to done, in your final change.
 PROMPT
 }
 
@@ -3056,17 +3063,18 @@ cycle_rules() {
 # shellcheck disable=SC2016  # awk code, not shell: $0 must stay literal
 LEVELS_DIFF_AWK="$LEVELKEY_AWK"'
 function no(w) { print "\"" $2 "\" " w }
-BEGIN { own = "; the owner alone puts an item there (--sorted TITLE for one they named in session)"; back = "; move it to New, not sorted, instead" }
-FILENAME == ARGV[1] { said[levelkey($0)] = 1; next }
-FILENAME == ARGV[2] { ol[$2] = $1; ob[$2] = $3; ox[$2] = $4; oi[$2] = FNR; next }
+BEGIN { own = "; the owner alone puts an item there (--sorted LEVEL:TITLE for one they named in session)"; back = "; move it to New, not sorted, instead" }
+FILENAME == ARGV[1] { i = index($0, ":"); said[substr($0, 1, i - 1), levelkey(substr($0, i + 1))] = 1; next }
+FILENAME == ARGV[2] { if ($3 != "-") on[$3] = $2; ol[$2] = $1; ob[$2] = $3; ox[$2] = $4; oi[$2] = FNR; next }
 { here[$2] = 1; was = ($2 in ol) ? ol[$2] : "" }
 $1 == "1" && was != "" && ox[$2] != $4 { no("changed its text under 1, which the owner read as a go" back); next }
-$1 == "1" && was != "" && ob[$2] != "-" && ob[$2] != $3 { no("names another brief under 1 than the owner" q "s go covers" back); next }
-$2 in said || $1 == "new" { next }
+$1 != "new" && was != "" && ob[$2] != "-" && ob[$2] != $3 { no("no longer names its brief, " ob[$2] back); next }
+$1 == "1" && ($3 in on) && on[$3] != $2 { no("takes the brief of \"" on[$3] "\", which the owner did not put under 1 with it" back); next }
+($1, $2) in said || $1 == "new" { next }
 was == "" { no("is new under " $1 own); next }
 was != $1 { no("moved from " was " to " $1 own); next }
 $1 == "1" { if (oi[$2] < last) no("is out of the owner" q "s order under 1"); else last = oi[$2] }
-END { for (k in ol) if (!(k in here) && !(k in said) && ol[k] != "new" && ob[k] == "-") print "\"" k "\" is gone from " ol[k] ", and names no brief" back }'
+END { for (k in ol) if (!(k in here) && ol[k] != "new" && ob[k] == "-") print "\"" k "\" is gone from " ol[k] ", and names no brief" back }'
 levels_kept() {
   local t="$GATE_TMP/cy" i="$1" s w bad=0
   [[ "${RAW_S[i]}" != D ]] || { echo "refuse $LEVELS: it is deleted"; return 1; }
