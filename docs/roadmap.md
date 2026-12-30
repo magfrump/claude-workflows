@@ -58,7 +58,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   heading (run again on main at 9085fabc), and the weekly counter puts the owner's go questions under
   "real choice", so their waiting time, which decision-log row 99 needs, can't be read. If the brief is
   dropped, both go back to Ideas. The owner gave the go in session on
-  2026-12-29 (Q-558 [1]). The build is ready; whether to merge it is Q-565. In the iteration that
+  2026-12-29 (Q-558 [1]). The build is ready; the owner approved the merge in session (Q-565 [1]). In the iteration that
   merges it, reword watch Q-498 as its research doc says ("For the dev cycle", item 1).
 
 - **Agent: the spend figures mean one thing, per run or per build** (filed 2026-12-29, step 7; briefed
@@ -69,7 +69,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   `docs/working/research-2026-12-29-post-hoc-review-four-merges.md`). It no longer waits for the brief
   on hold, `2026-12-29-later-no-stops-build`, which changes other parts of the same file and will start
   from main as it is then. The owner gave the go in session on
-  2026-12-29 (Q-559 [1]). The build is ready; whether to merge it is Q-562.
+  2026-12-29 (Q-559 [1]). The build is ready; the owner approved the merge in session (Q-562 [1]).
 
 - **Agent: three edge cases of the smaller review for text-only changes** (filed 2026-12-29, step 7;
   briefed iteration 2026-12-30-0041):
@@ -77,14 +77,15 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   the owner's never line. Motive: a raw log saved by a review turns such a branch into a full review, a
   late fix restarts the count of fact-check runs, and one rule sits where its reader has already left
   (findings F3, F6 and one row of F9 in the same report). The owner gave the go in session on
-  2026-12-29 (Q-560 [1]). The build is ready; whether to merge it is Q-561.
+  2026-12-29 (Q-560 [1]). The build is ready; the owner approved the merge in session (Q-561 [1]).
 
 - **Agent: saved memory can slip past the launcher's review** (filed 2026-12-29, step 7; briefed
   iteration 2026-12-30-0227): `docs/working/briefs/2026-12-29-memory-review-hidden-text.md`, self-merge. Motive: in the
   launcher's memory review, a git attributes file can hide text, so that a later change passes with no
   question (run by the cycle on the launcher merged at 9eefdc89); a keep stages the files again after
   they were shown; and a file of any size is read before the exit scan. The usage guide does not
-  describe the review. Found by the build that merged at 9eefdc89. Whether to start it is Q-563.
+  describe the review. Found by the build that merged at 9eefdc89. The owner gave the go in
+  session on 2026-12-29 (Q-563 [1]).
 
 ## Next
 

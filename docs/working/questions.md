@@ -26,16 +26,17 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
-| [Q-561](#q-561--merge-2026-12-29-text-only-review-edge-cases-90b75a209c7e) | you: judgment | Merge the build that closes three gaps in the smaller review for text-only changes? | 2026-12-29 |
-| [Q-562](#q-562--merge-gate-2026-12-29-spend-figures-one-meaning-f6f8471d991c) | you: judgment | Merge the build that makes the token figures in these questions cover whole builds? | 2026-12-29 |
-| [Q-563](#q-563--approve-2026-12-29-memory-review-hidden-text) | you: judgment | Start a build that stops saved-memory text from slipping past the launcher's review? | 2026-12-29 |
-| [Q-565](#q-565--merge-gate-2026-12-29-questions-script-two-fixes-02d90600c8e2) | you: judgment | Merge the build that fixes two faults in the script that numbers and counts these questions? | 2026-12-29 |
+| [Q-561](#q-561--merge-2026-12-29-text-only-review-edge-cases-90b75a209c7e) | you: judgment | Q-561: [1] | 2026-12-29 |
+| [Q-562](#q-562--merge-gate-2026-12-29-spend-figures-one-meaning-f6f8471d991c) | you: judgment | Q-562: [1] | 2026-12-29 |
+| [Q-563](#q-563--approve-2026-12-29-memory-review-hidden-text) | you: judgment | Q-563: [1] | 2026-12-29 |
+| [Q-565](#q-565--merge-gate-2026-12-29-questions-script-two-fixes-02d90600c8e2) | you: judgment | Q-565: [1] | 2026-12-29 |
 <!-- index:end -->
 
 ## Open
 
 ### Q-565 · merge-gate-2026-12-29-questions-script-two-fixes-02d90600c8e2
-**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** ANSWERED
+Q-565: [1]
 
 Merge the build that fixes two faults in the script that numbers and counts these questions?
 
@@ -162,7 +163,8 @@ What the build said when it finished, in its own words. "Amber" is a finding tha
 > Claude-Session: https://claude.ai/code/session_01LnnDaHz1eGvE5rabdvjbce
 
 ### Q-563 · approve-2026-12-29-memory-review-hidden-text
-**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** ANSWERED
+Q-563: [1]
 
 Start a build that stops saved-memory text from slipping past the launcher's review?
 
@@ -192,7 +194,8 @@ Start a build that stops saved-memory text from slipping past the launcher's rev
 - **If the answer differs:** nothing has to be redone.
 
 ### Q-562 · merge-gate-2026-12-29-spend-figures-one-meaning-f6f8471d991c
-**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** ANSWERED
+Q-562: [1]
 
 Merge the build that makes the token figures in these questions cover whole builds?
 
@@ -295,7 +298,8 @@ What the build said when it finished, in its own words. "Drift check" is an auto
 > docs/dev-cycle.md needs no change.
 
 ### Q-561 · merge-2026-12-29-text-only-review-edge-cases-90b75a209c7e
-**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** ANSWERED
+Q-561: [1]
 
 Merge the build that closes three gaps in the smaller review for text-only changes?
 
