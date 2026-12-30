@@ -86,9 +86,9 @@ Install the release that carries the launcher's fixed memory review and the thre
 
 **If you say no:** nothing breaks. The image keeps the old launcher and the old copies of the three changes, so a large change to saved memory can still pass the launcher's review without you seeing all of it.
 
-**A good moment to install.** Not yet: a build is running in this sandbox. `2026-12-29-memory-review-hidden-text` is the next fix to that same review. Whether an install or a new sandbox would disturb a running build has not been checked. Once it has merged and been checked, the cycle rewrites this entry, and one install can carry everything.
+**A good moment to install.** Not yet: two builds are running in this sandbox or about to. `2026-12-29-memory-review-hidden-text` is the next fix to that same review, and worth waiting for. `2026-12-29-later-no-stops-build` makes a later "no" from you stop a build and its merge; it comes to you for approval first. Whether an install or a new sandbox would disturb a running build has not been checked, so a moment with none running is best. The cycle rewrites this entry as they end.
 
-- C (the image): `e14b31f89d6d2b4da56ea9ae1efcf8e0cf2a06b2`; M (main): `53e54aaf251fd4809e135ffd718d22fe6f72c560`
+- C (the image): `e14b31f89d6d2b4da56ea9ae1efcf8e0cf2a06b2`; M (main): `a48cd9367cdbbeb323fefb8df922540ba6dba6df`
 - **Fully checked:** the full check (every test and lint in the repo) passed on `27ca0bf5`: 3,099 tests, no failure. Only cycle records have landed since, up to the state this entry installs. It cannot build the image, so the install is the first test of that.
 - **Merged without your review:**
   - `9eefdc89 Merge branch 'fix/memory-review-large-diff' (build-loop self-merge)`: when a session ends, the launcher shows what changed in its saved memory and asks whether to keep it. A large change is now shown whole, and a discard empties the folder in place, so a container that is still running loses the text too. The only change here to a program that runs on your host.
@@ -99,8 +99,8 @@ Install the release that carries the launcher's fixed memory review and the thre
   - `bd4242ec` (Q-565 [1]): asking for the next question number can no longer run a command hidden in a heading, and the weekly count shows your "start this build?" questions in a row of their own.
   - `faf93c5c` (Q-562 [1]): the token figures in those questions cover every run of a build, and builds that end after their session closed are counted.
   - `0dcb7a3d` (Q-561 [1]): a review log saved as a `.md` file no longer turns the smaller review for text-only changes into a full one.
-- Routine: 45 other landings: cycle records, your answers, and your own edits (four build slots at `9085fabc`, the direction notes at `113b0d3c`).
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' e14b31f89d6d..53e54aaf251fd4809e135ffd718d22fe6f72c560`
+- Routine: 46 other landings: cycle records, your answers, and your own edits (four build slots at `9085fabc`, the direction notes at `113b0d3c`).
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' e14b31f89d6d..a48cd9367cdbbeb323fefb8df922540ba6dba6df`
 - Paths changed outside `docs/`: `devcontainer-config/cc-isolated.sh`, `scripts/loop-spend.py`, `scripts/questions.sh`, `skills/code-review/SKILL.md`, `skills/dev-cycle/SKILL.md`, `workflows/review-fix-loop.md`; under `test/`: 181 paths; under `docs/`: 82 paths.
 
 **Also at this release:** these are the watches' own asks, not checked as the paste is.
@@ -108,7 +108,7 @@ Install the release that carries the launcher's fixed memory review and the thre
 - Ask: after the install, in a repository whose saved memory you do not mind testing on: start `cc-isolated`, type `! echo test > /claude-memory/zz-test.md` in the session, exit, and answer `d` (discard) when the launcher shows the change. Start `cc-isolated` again and type `! ls /claude-memory; echo test > /claude-memory/zz-two.md`, then exit. Say whether `zz-test.md` was gone from the list with your other memory files still there, and whether the launcher then showed `zz-two.md` as a change (answer `d` again). (for watch Q-564, which waits to see that a discard in the launcher's memory review also clears what a running container sees)
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/cc-mod-check.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "53e54aaf251fd4809e135ffd718d22fe6f72c560:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 53e54aaf251fd4809e135ffd718d22fe6f72c560: run the dev cycle for a new paste"; fi; done; case "$n" in 12) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 12 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/cc-mod-check.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "a48cd9367cdbbeb323fefb8df922540ba6dba6df:$p")"; then n=$((n+1)); else echo "release refused: $p changed after a48cd9367cdbbeb323fefb8df922540ba6dba6df: run the dev cycle for a new paste"; fi; done; case "$n" in 12) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 12 checks passed"; false;; esac'
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
