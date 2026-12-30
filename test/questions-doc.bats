@@ -239,7 +239,7 @@ add_heading() {
     cd "$BATS_TEST_TMPDIR"
     local h
     # The first is the brief's reproduction: bash arithmetic runs the subscript.
-    # The others gave an arithmetic error or a wrong ID.
+    # The next two gave an arithmetic error and a wrong ID; the last was right.
     # shellcheck disable=SC2016  # the headings must stay unexpanded
     for h in '### Q-041 + LIVE[$(touch M)] · a-slug' '### Q-041 follow-up · a-slug' '### Q-041 * 2 · a-slug' '### Q-041 · '; do
         cp "$QUESTIONS_LIVE" live.before
@@ -257,7 +257,7 @@ add_heading() {
 @test "next-id counts an ID in a heading the entry readers skip, in each of the three files" {
     make_watching
     local f h
-    # No blank after the number, another heading level, an indented heading.
+    # No blank after the number, another heading level, an indented heading, two blanks.
     for f in "$QUESTIONS_LIVE" "$QUESTIONS_ARCHIVE" "$BATS_TEST_TMPDIR/watching.md"; do
         for h in '### Q-041· a-slug' '### Q-041' '#### Q-041 · a-slug' '  ### Q-041: a slug' '###  Q-041 · a-slug'; do
             cp "$f" "$BATS_TEST_TMPDIR/before"
@@ -280,7 +280,16 @@ add_heading() {
     chmod 000 "$QUESTIONS_ARCHIVE"
     run --separate-stderr bash "$QS" next-id
     chmod 644 "$QUESTIONS_ARCHIVE"
-    [ "$status" -eq 1 ] && [ -z "$output" ] && [[ "$stderr" == *"no ID given"* ]] || { echo "$status $output $stderr"; return 1; }
+    [ "$status" -eq 1 ] && [ -z "$output" ] && [[ "$stderr" == *"✗"*"$QUESTIONS_ARCHIVE; no ID given"* ]] \
+        || { echo "$status $output $stderr"; return 1; }
+    # A dangling link, then a directory: its entries cannot be read either.
+    local w="$BATS_TEST_TMPDIR/watching.md" n
+    for n in 1 2; do
+        if [ "$n" = 1 ]; then ln -s nowhere "$w"; else rm "$w"; mkdir "$w"; fi
+        run --separate-stderr bash "$QS" next-id
+        [ "$status" -eq 1 ] && [ -z "$output" ] && [[ "$stderr" == *"not a regular file: $w; no ID given"* ]] \
+            || { echo "$n: $status $output $stderr"; return 1; }
+    done
 }
 
 @test "next-id gives Q-001 when no file has an entry" {

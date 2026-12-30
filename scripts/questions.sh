@@ -34,8 +34,11 @@
 #                                             with no options table, or one the fence reader stopped in or right after
 #   ~/.claude/scripts/questions.sh index      regenerate the index tables in place
 #   ~/.claude/scripts/questions.sh archive    move ANSWERED entries to the archive, reindex
-#   ~/.claude/scripts/questions.sh next-id    print the next free Q-NNN (and, on stderr, the
-#                                             path of the rules for entries)
+#   ~/.claude/scripts/questions.sh next-id    print the next free Q-NNN, one past the highest in any
+#                                             heading that starts with an ID, malformed or fenced ones
+#                                             included (and, on stderr, the path of the rules for entries);
+#                                             refused, with no ID, when a file cannot be read or that
+#                                             number has more than 18 digits
 #   ~/.claude/scripts/questions.sh open       list live entries and open watches, one per line (ID, route, slug)
 #   ~/.claude/scripts/questions.sh migrate    move agent/deferred/trigger entries out of questions.md
 #                                             (refused, with nothing written, when one holds a heading
@@ -647,20 +650,19 @@ cmd_archive() {
     echo "  ✓ archived $moved entr$([[ $moved -eq 1 ]] && echo y || echo ies)"
 }
 
-# The ID is read from every heading that starts with one, by its digits alone:
-# `$(( ))` runs a command hidden in what it is given, and parse_entries' ID is
-# everything up to the first " · ". So a malformed heading's number still counts
-# as used, and naming the heading stays check's job.
+# A heading's ID is read by its digits alone: `$(( ))` runs a command hidden in
+# what it is given, and parse_entries' ID is everything up to the first " · ".
 cmd_next_id() {
     local max ids; local -a files=("$LIVE" "$ARCHIVE")
     require_files
-    [[ ! -f "$WATCHING" ]] || files+=("$WATCHING")
+    if [[ -f "$WATCHING" ]]; then files+=("$WATCHING")
+    elif [[ -e "$WATCHING" || -L "$WATCHING" ]]; then die "not a regular file: $WATCHING; no ID given"; fi
     # grep exits 1 for no heading (the first ID) and 2 for a file it cannot read.
     ids="$(grep -ahoE '^ {0,3}#+[[:blank:]]+Q-[0-9]+' -- "${files[@]}")" || (( $? == 1 )) \
-        || die "next-id cannot read every questions file; no ID given"
+        || die "cannot read one of ${files[*]}; no ID given"
     max="$(sed 's/.*Q-//' <<<"$ids" | sort -n | tail -1)"
-    # Past 18 digits bash arithmetic wraps, and could give an ID in use.
-    (( ${#max} <= 18 )) || die "next-id cannot add to Q-$max, the highest ID in a heading; no ID given"
+    # Past 18 digits bash arithmetic can wrap, and give an ID in use.
+    (( ${#max} <= 18 )) || die "Q-$max is too long to add to; no ID given: correct that heading, in one of ${files[*]}"
     # 10# forces base 10: IDs are zero-padded, and bash reads a leading zero as
     # octal, so a bare $((021 + 1)) yields 18 rather than 22 — and silently,
     # which would hand out an ID that is already in use.

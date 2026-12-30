@@ -40,8 +40,8 @@ An ordinary file gives the same answer: old and new agree on the questions files
 
 No choice had three viable options, so divergent design did not run.
 
-- **A malformed ID: its leading digits, not a refusal.** With the digits, the number counts as used, so it is never handed out again, and nothing stops. A refusal would stop every new question in a repository because of one old heading, `next-id` gates nothing, and `check` already names the heading and fails the health check. The digits are read from every Markdown heading that starts with an ID, at any level, not only from the headings `parse_entries` accepts.
-- **When it does refuse:** a file it cannot read, and a highest ID of more than 18 digits. In both a printed ID could be one in use, so it prints none (constraint H2 in `docs/constraints.md`: fail closed, and name the gap). The old code printed an ID from the other files when one could not be read.
+- **A malformed ID: its leading digits, not a refusal.** With the digits, the number counts as used, so it is never handed out again, and nothing stops. A refusal would stop every new question in a repository because of one old heading, `next-id` gates nothing, and `check` names a malformed heading that starts `### Q-` and fails the health check. The digits are read from every Markdown heading that starts with an ID, at any level, not only from the headings `parse_entries` accepts; one at another level, indented or with two blanks is counted here and `check` does not see it (item 3 under "For the dev cycle").
+- **When it does refuse:** a file it cannot read, a watching file that is not a plain file (as `open` refuses it), and a highest ID of more than 18 digits. In each a printed ID could be one in use, so it prints none (constraint H2 in `docs/constraints.md`: fail closed, and name the gap). The old code printed an ID from the other files when the live file or the archive could not be read.
 - **The row's name is `build go`**, not `go`: the owner reads the table pasted in the weekly digest, where a bare "go" says little.
 - **The slug test is `approve-*` or `reapprove-*` at the start of a judgment entry's slug**, like the `merge-*` test beside it. The archive's older `auto-approve-…` slugs do not match, and no judgment entry with an `approve-` slug is older than the rule. [observed]
 - **The first-option column** is printed for the first rows of the class list, up to a count taken before the other routes are added, so the judgment classes are listed once.
@@ -67,7 +67,7 @@ Read from every `$(( ))`, `(( ))`, `-eq`-style test, subscript, command string a
 | awk and sed programs | yes | their text is the script's own; entry text comes as input or through `awk -v` |
 | `awk -v want="$id"` in `extract_entry` and `live_without_entry` | runs nothing, but can misread | awk turns a backslash sequence in the value into another character: see "For the dev cycle" |
 
-A probe backs the table: all seven commands, on fixtures with one of six payloads (such as `LIVE[$(touch HIT)]`, a backquoted command, a closing quote) in one of seven fields (ID, slug, route, date, status, body, section heading), over three routes and both statuses. The script of 01a51b2e ran the hidden command in 6 of the 588 runs that carried a `LIVE[…]` payload, all of them `next-id` with the payload in the ID. The new script ran it in none, and printed no arithmetic error. The runs with the other payloads ran nothing on either script. [observed]
+A probe backs the table: every command but `init`, which reads no entry, on fixtures with one of six payloads (such as `LIVE[$(touch HIT)]`, a backquoted command, a closing quote) in one of seven fields (ID, slug, route, date, status, body, section heading), over three routes and both statuses. The script of 01a51b2e ran the hidden command in 6 of the 588 runs that carried a `LIVE[…]` payload, all of them `next-id` with the payload in the ID. The new script ran it in none, and printed no arithmetic error. The runs with the other payloads ran nothing on either script. [observed]
 
 ## Who reads the counter's output or its class names
 
@@ -77,7 +77,7 @@ A probe backs the table: all seven commands, on fixtures with one of six payload
 | Watch Q-498 (`docs/working/watching.md`: reopen how many questions reach the owner), condition 4 | It adds `re-dispatch` and `real choice` and leaves the go entries out by hand. `real choice` now leaves them out already, so doing it by hand too would subtract them twice. New wording below. |
 | Watch Q-446 (merge entries over 11 a week) | Reads only the `merge` row: no change. |
 | Closed watches Q-381 and Q-355 | Closed, so no reading is left to take. |
-| Decision-log row 99 (no build starts before the owner's go) | Its go-back condition, briefs waiting on the go longer than the saved quota is worth, can now be read from the `build go` row's two wait columns. |
+| Decision-log row 99 (no build starts before the owner's go) | Its go-back condition, briefs waiting on the go longer than the saved quota is worth, can now be read from the `build go` row's two wait columns for the answered ones. One still waiting has no wait yet: it shows as Opened less Answered. |
 | Older weekly digests in `docs/working/weekly/` | Pasted text, unchanged. None covers a day with a go entry (the first opened on 2026-12-29), so their `real choice` numbers compare directly with the new ones. |
 | `test/scripts/questions-counts.bats` | Its older cases match single rows and pass unchanged. |
 | "real choice" in the skill's prose and in `test/scripts/build-loop-orchestrator.bats` | Plain English, not the class name. |
@@ -86,9 +86,9 @@ No script reads the output.
 
 ## Gotchas
 
-- Failure-pattern grep: FP-171
-  (grep: `arithmetic|octal|command-injection|shell-eval|re-?parse|used-id|injection|questions`.) FP-171 is this same line: zero-padded IDs read as octal handed out a used ID. The `10#` that fixed it stays. FP-032 (a quote in interpolated text reached a shell) has the same cause in another script. This branch adds FP-227.
-- `$(...)` clears `set -e` inside itself, so the old three-reader pipeline hid an unreadable file.
+- Failure-pattern grep: FP-032, FP-171, FP-184, FP-194, FP-202, FP-203, FP-204, FP-205, FP-206
+  (grep: `arithmetic|octal|command-injection|shell-eval|re-?parse|used-id|injection|questions`.) Two bear on this work. FP-171 is this same line: zero-padded IDs read as octal handed out a used ID. The `10#` that fixed it stays. FP-032 (a quote in interpolated text reached a shell) has the same cause in another script. This branch adds FP-227.
+- `$(...)` clears `set -e` inside itself, so the old three-reader pipeline hid an unreadable live file or archive.
 
 ## Plan (as carried out)
 
@@ -111,4 +111,5 @@ Pre-mortem: not triggered (no enforcement file by `hooks/live-verify-gate.sh`, a
    > N is `re-dispatch` plus `real choice`, M is `merge`. Entries filed because the owner chose to be asked before each build loop starts (2026-12-28, Q-493 [1]) are not in N: `counts` puts them in its `build go` row, so take nothing out of `real choice` by hand. If the output has no `build go` row, the script is older than that change: then leave out of N each judgment entry whose slug starts `approve-` or `reapprove-`, and name it. N against M so far:
 
    In the same watch's "When it is read" line, "the entry IDs left out of N" becomes "the entry IDs left out of N (none when the output has a `build go` row)".
-2. **`archive` can say it moved an entry it left in place.** With a backslash sequence in the heading before the ` · ` (`### Q-001 a\tb · x`, ANSWERED), it prints "archived 1 entry" while the entry stays in `questions.md` and the archive gets nothing. No text is lost, and `check` calls the heading malformed. Cause: `awk -v` turns `\t` into a tab, so the ID never matches. `migrate` uses the same two readers. Not fixed here: nothing is evaluated, and it is in the entry readers, not in the two commands this brief changes.
+2. **`archive` can say it moved an entry it left in place.** With a backslash sequence in the heading before the ` · ` (`### Q-001 a\tb · x`, ANSWERED), it prints "archived 1 entry" while the entry stays in `questions.md` and the archive gets only a blank line. No text is lost, and `check` calls the heading malformed. Cause: `awk -v` turns `\t` into a tab, so the ID never matches. `migrate` uses the same two readers. Not fixed here: nothing is evaluated, and it is in the entry readers, not in the two commands this brief changes.
+3. **`check` does not name a heading at another level, indented, or with two blanks** (`#### Q-041 · a-slug`), though no command lists such an entry and `next-id` now counts its number. It reads only lines that start `### Q-`. Older than this change; widening it could turn an older project's check red.
