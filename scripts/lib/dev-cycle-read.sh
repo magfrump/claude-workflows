@@ -249,11 +249,12 @@ isanswers() { [[ "$1" == docs/human-author/answers-* && "$1" != docs/human-autho
 # day after their own TODAY). In UTC, since a local midnight a clock change
 # skips is no time.
 realday() { [[ "$1" =~ ^$DIGIT{4}-$DIGIT{2}-$DIGIT{2}$ ]] && date -u -d "$1" >/dev/null 2>&1; }
-# watching.md holds the cycle's watches (decision 040), and
+# watching.md holds the cycle's watches (decision 040), priorities.md the
+# owner's priority list (check_level), and
 # roadmap-from-questions.md the agent entries `questions.sh migrate` left for
 # step 6 to fold into the roadmap and delete.
 writable() {
-  [[ "$1" =~ ^docs/roadmap\.md$|^docs/working/(questions|questions-archive|idea-log|watching|roadmap-from-questions)\.md$ ]] || isrecord "$1" || isweekly "$1" || anybrief "$1"
+  [[ "$1" =~ ^docs/roadmap\.md$|^docs/working/(questions|questions-archive|idea-log|watching|priorities|roadmap-from-questions)\.md$ ]] || isrecord "$1" || isweekly "$1" || anybrief "$1"
 }
 # The machine grammar the readers trust (decision log row 81; brief
 # 2026-11-02-relax-grammar-and-loop-prompt): column-0 key lines (Status:,
@@ -1126,6 +1127,73 @@ floor_why() {
     below) echo "a path below the name of an instruction or prompt file, or of a .md file one imports with @" ;;
     *) echo "refused by the self-merge floor (${1:-no reason recorded})" ;;
   esac
+}
+# The owner's priority list (brief 2026-12-29-priority-levels): the headings
+# below, each once, and under them one line per item, "- TITLE: WHAT", with
+# "Brief: PATH" at its end once it has a brief. TITLE is the bold text the line
+# opens with, else what stands before its first ": ". Level 1 is the owner's
+# go. LEVELS_AWK (after FENCE_AWK) prints per item, tab-separated: the level
+# (1, 2, 3, dropped, new), levelkey's title, the brief's file name or "-", and
+# the line without its brief; or one line "bad<TAB>WHY". Any line under a
+# heading that is neither blank nor an item is bad, never passed over (FP-197).
+LEVELS=docs/working/priorities.md
+# shellcheck disable=SC2016  # awk code, not shell: $0 must stay literal
+LEVELKEY_AWK='function levelkey(t) { gsub(/[ \t]+/, " ", t); sub(/^ /, "", t); sub(/[ .:]+$/, "", t); return tolower(t) }
+'
+# shellcheck disable=SC2016
+LEVELS_AWK="$LEVELKEY_AWK"'
+function bad(w) { if (why == "") why = "line " NR " " w }
+BEGIN { nh = split("1, build|2, next|3, later|Dropped|New, not sorted", head, "|"); split("1 2 3 dropped new", level, " ") }
+{ sub(/\r$/, "") }
+fence($0) { if (cur != "") bad("is in a code fence"); next }
+/^## / {
+  h = substr($0, 4); sub(/[ \t]+$/, "", h); cur = ""
+  for (i = 1; i <= nh; i++) if (h == head[i]) cur = level[i]
+  if (cur == "") bad("is a heading this list does not have"); else if (seen[cur]++) bad("repeats the heading \"## " h "\"")
+  next
+}
+cur == "" || /^[ \t]*$/ { next }
+!/^- +[^ \t]/ { bad("is not an item (\"- TITLE: what it changes\")"); next }
+{
+  gsub(/\t/, " "); sub(/ +$/, ""); b = "-"
+  if (match($0, / Brief: *`?docs\/working\/briefs\/(closed\/)?[0-9a-z-]+\.md`?\.?$/)) {
+    b = substr($0, RSTART); $0 = substr($0, 1, RSTART - 1); sub(/ +$/, ""); sub(/.*\//, "", b); sub(/`?\.?$/, "", b)
+  }
+  if ($0 ~ / Brief: /) bad("names a brief other than as \"Brief: docs/working/briefs/YYYY-MM-DD-NAME.md\" at its end")
+  t = $0; sub(/^- +/, "", t)
+  if (match(t, /^\*\*[^*]+\*\*/)) t = substr(t, 3, RLENGTH - 4); else if (i = index(t, ": ")) t = substr(t, 1, i - 1)
+  k = levelkey(t)
+  if (k in at) bad("lists \"" t "\" again (line " at[k] ")"); else at[k] = NR
+  if (b != "-") { if (b in at) bad("lists the brief " b " again (line " at[b] ")"); else at[b] = NR }
+  row[++n] = cur "\t" k "\t" b "\t" $0
+}
+END {
+  if (odd) { print "odd " odd " " oddwhy; exit }
+  if (infence) { print "unbalanced " fline; exit }
+  for (i = 1; i <= nh; i++) if (why == "" && !(level[i] in seen)) why = "it has no heading \"## " head[i] "\""
+  if (why != "") print "bad\t" why; else for (i = 1; i <= n; i++) print row[i]
+}'
+# check_level BRIEF|all: the list on the default branch's commit. For a brief:
+# "go N BRIEF" (the Nth line under 1), "no LEVEL BRIEF" (under another
+# heading), "unlisted BRIEF", "none BRIEF" (there is no list) or "skip BRIEF:
+# WHY" (it is malformed or unread, so nothing in it is a go). For all: "ok all
+# COUNT", then "LEVEL N BRIEF LINE" per item, in the file's order.
+check_level() {
+  local a="$1" l k b x r=""
+  local -A n=()
+  if [[ "$a" != all ]] && ! anybrief "$a"; then echo "skip ${a//$'\n'/ }: not a build brief"; return; fi
+  if ! main_file "$LEVELS" "$LEVELS_AWK"; then
+    if [[ "$FILE_WHY" == absent ]]; then echo "none $a"; else echo "skip $a: $FILE_WHY"; fi; return
+  fi
+  if [[ "$FILE_OUT" == bad$'\t'* ]]; then echo "skip $a: $LEVELS: ${FILE_OUT#*$'\t'}, so nothing in it is a go"; return; fi
+  [[ "$a" != all ]] || echo "ok all $(grep -c . <<<"$FILE_OUT" || true)"
+  while IFS=$'\t' read -r l k b x; do
+    [[ -n "$l" ]] || continue
+    n[$l]=$(( ${n[$l]:-0} + 1 ))
+    if [[ "$a" == all ]]; then echo "$l ${n[$l]} $b $x"
+    elif [[ "$b" == "${a##*/}" ]]; then r="no $l"; [[ "$l" != 1 ]] || r="go ${n[$l]}"; fi
+  done <<<"$FILE_OUT"
+  [[ "$a" == all ]] || echo "${r:-unlisted} $a"
 }
 # The keep-or-drop answer rule, for one entry of a questions file. Prints keep,
 # drop, done, open, unrecognized, dup (the heading appears more than once),
