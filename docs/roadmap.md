@@ -39,6 +39,13 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   what remains here is the first live `--probe` run.
   2026-11-18: the run-or-refuse question now waits on watch Q-301 (`docs/working/watching.md`), not Q-278.
   2026-12-14: Q-267's sandbox was rolled back (7caea26d, decision-log row 88), so the live `--probe` run waits on watches Q-301 and Q-161 (bwrap's return). Held.
+- **Agent: a script refuses to start or merge a build whose go was taken back** (filed 2026-12-29, step 7). Motive:
+  the build that waits in Q-571 states that rule in the dev cycle's instructions only, so a cycle that skips the
+  check by a slip still merges (`docs/working/research-2026-12-29-later-no-stops-build.md` on its branch, "For the dev cycle" 3). First step:
+  `--merge` and `--prompt` in `scripts/build-loop.sh` refuse a brief when one of its go questions reads `drop`, or
+  prints a `skip` that names one; any other `skip` passes, so one malformed file stops no merge. Held by Q-571 (its
+  merge) and Q-570 (the priority levels would change where a go is written, so this check is built once, for the
+  form the owner picks).
 
 ## In flight
 
@@ -63,6 +70,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   `docs/dev-cycle.md` are the owner's to make. The
   owner put it on hold on 2026-12-29 and gave the go in session later that day (Q-554 [1], the
   question whether to start this build).
+  The build is finished (three review passes); whether to merge it is Q-571.
 
 - **Agent: saved memory can slip past the launcher's review** (filed 2026-12-29, step 7; briefed
   iteration 2026-12-30-0227): `docs/working/briefs/2026-12-29-memory-review-hidden-text.md`, self-merge. Motive: in the
