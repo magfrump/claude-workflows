@@ -1938,10 +1938,11 @@ docs/working/cycles/cycle-2027-01-02.md:x run 2 spent: ? (WHY), small, ended 202
         "On anything else but a ${q}keep$q (a ${q}done$q, a [3] in session, any other ${q}skip$q), no run starts, but a merge goes ahead" \
         "An older entry's no, ${q}done$q or ${q}skip$q (never its go) counts as the newest's, unless the owner gave the newest a [1] after it" \
         "A ${q}drop$q closes the brief (below), unless an approved merge answers it" "An approved merge is stopped only by a no given after its merge entry was filed, a ${q}drop$q included" \
-        "if none does, the no stands and the final message asks" "words that say to stop are quoted on a ${q}> $q line under the entry's answer line until a later [1] in session takes them out" \
+        "if none does, the no stands and the final message asks" "words that say to stop are quoted on a ${q}> $q line under the entry's answer line until a later [1] in session, or an option on a merge entry that names them, takes them out; a [3] on this entry does not" \
+        "each with the owner's words under it before the next ${q}Q-$q line" "words in session that say not to merge are quoted under this entry's answer line until a later option on it" \
         "as soon as you read the [2], or words in session that say to stop it" "one read from an older entry keeps that entry's ID" \
         "make the go check first (above), which a no fails, then ${q}--merge BRIEF --expect TIP$q" \
-        "${q}keep$q makes the go check (above), this entry's own lines read for a no too, then runs ${q}--merge BRIEF --expect TIP --approved Q-NNN$q" \
+        "${q}keep$q makes the go check (above), the owner's words on this entry read for a no too, then runs ${q}--merge BRIEF --expect TIP --approved Q-NNN$q" \
         "no later run starts and its branch does not merge" \
         "To change a recorded answer, the owner gives the new one in session" \
         "A new number, or a no in words, in a file alone does not stop a running loop"; do want "$a" "$f"; done

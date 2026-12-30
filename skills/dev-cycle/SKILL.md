@@ -923,22 +923,24 @@ a failed read (the environment's, as below); the failure-pattern library
 new tip still gets its own merge entry.
 
 **The go check.** A later answer to a brief's go question (`approve-STEM` or `reapprove-`, step 8) can take the
-go back, wherever it is written on main or said in session. Make this check with each iteration's answers (below), before each merge or merge
-entry, and again before each run (step 10): run `--check-answer` on every such entry of the brief, older ones too, and
-read on main each entry's own answer lines and the answers files' lines that name or span its ID (not one last
-changed before the entry was on main: it is about another question), each with the lines under it before the next `Q-` line, in a
-file the script cannot read too. A **no** is a `drop`, a `skip` that names a `drop`, or a [2] or words that say to stop, not to
-start or not to merge, in any of those lines or last said in session, landed or not.
+go back, wherever it is written on main or said in session. Make this check with each iteration's answers
+(below), before each merge or merge entry, and again before each run (step 10): run `--check-answer` on every
+such entry of the brief, older ones too, and read on main each entry's own answer lines and the answers files'
+lines that name or span its ID (not one last changed before the entry was on main: it is about another
+question), each with the owner's words under it before the next `Q-` line, in a file the script cannot read too.
+A **no** is a `drop`, a `skip` that names a `drop`, or a [2] or words that say to stop, not to start or not to
+merge, in any of those lines or last said in session, landed or not.
 - On a no, no run starts and nothing merges. A `drop` closes the brief (below), unless an approved merge answers
-  it (last bullet); after it, or a [2] in session, no merge entry is filed either, and one filed after any other no
-  names it on its `**Open points:**` line. The `7.` line and the final message quote any other no with its PATH:LINE, name the finished branch it holds and ask for the answer in session, and for any
-  file line that says otherwise to be changed.
+  it (last bullet); after it, or a [2] in session, no merge entry is filed either, and one filed after any other
+  no names it on its `**Open points:**` line. The `7.` line and the final message quote any other no with its
+  PATH:LINE, name the finished branch it holds and ask for the answer in session, and for any file line that
+  says otherwise to be changed.
 - On anything else but a `keep` (a `done`, a [3] in session, any other `skip`), no run starts, but a merge goes
   ahead: one malformed file must not stop every merge. The final message quotes a `skip`.
-- An older entry's no, `done` or `skip` (never its go) counts as the newest's, unless the owner gave the newest a [1] after it. An
-  approved merge is stopped only by a no given after its merge entry was filed, a `drop` included: that entry's [1]
-  answers any earlier one. The commits on main, this session or a merge entry that names the no show which came
-  first; if none does, the no stands and the final message asks.
+- An older entry's no, `done` or `skip` (never its go) counts as the newest's, unless the owner gave the newest
+  a [1] after it. An approved merge is stopped only by a no given after its merge entry was filed, a `drop`
+  included: that entry's [1] answers any earlier one. The commits on main, this session or a merge entry that
+  names the no show which came first; if none does, the no stands and the final message asks.
 
 - **absent**: not dispatched yet; step 10 takes it once it has the owner's go.
 - **working**: a loop holds it. One whose subagent this session started still runs on,
@@ -1220,25 +1222,27 @@ after B) is a `skip` naming it for each open entry opened on or before the file'
   already going finishes, and its work is merged or filed as usual, but no later one starts. A
   later [1], given in session, is the go. The brief's line carries one of `go`, `hold` and `drop` at a time: the new
   item replaces the old, an older entry's included. A [2] or [3] that names an older entry of the
-  brief is taken as given on the newest; one read from an older entry keeps that entry's ID. Any other answer, or a note you cannot apply,
-  starts nothing and gets no `Applied:` item: the entry stays as it is (one given in session is
-  not written, but words that say to stop are quoted on a `> ` line under the entry's answer line until a later [1]
-  in session takes them out), and the final message asks for a plain [1], [2] or [3]. To change a recorded answer,
-  the owner gives the new one in session, which replaces any answer line the entry holds, and on any
-  answers-file line that still says the old one, since `--check-answer` skips until they agree: name
-  its PATH:LINE and ask the owner for the same option in both places. A new number, or a no in words, in a file alone
-  does not stop a running loop: the final message says that it runs on, that nothing new starts, and
-  that the answer is needed in session.
-- A merge entry: `keep` makes the go check (above), this entry's own lines read for a no too, then runs `--merge BRIEF --expect TIP --approved Q-NNN`, TIP the full
-  one the entry names, never the branch's live tip. A no, MAIN_WT's state, no identity or a
-  moved main is retried next iteration and named in the final message, the ID left off
-  `Applied:`; any other refusal is filed as `stopped`, its lines the reason, but for an
-  auto send-back (above), whose item is then `Q-NNN=redispatch`. `drop` closes the brief; `done` re-dispatches it, naming the ID; `unrecognized`: the record and
-  the final message, but on an entry offering [4] it re-dispatches as `done` (the loop reads
-  the answer from the default branch: a [4] has it apply ALT; `--approved` reads only [1], for
-  one tip, so the new tip gets its own merge entry; a printed PATH:LINE goes on the `7.` line). An answer the user gave in session is read here once
-  step 9 has landed it (as `--answered`), so it is acted on in the next iteration, like one they
-  committed.
+  brief is taken as given on the newest; one read from an older entry keeps that entry's ID. Any other answer,
+  or a note you cannot apply, starts nothing and gets no `Applied:` item: the entry stays as it is (one given in
+  session is not written, but words that say to stop are quoted on a `> ` line under the entry's answer line
+  until a later [1] in session, or an option on a merge entry that names them, takes them out; a [3] on this
+  entry does not), and the final message asks for a plain [1], [2] or [3]. To change a recorded answer, the
+  owner gives the new one in session, which replaces any answer line the entry holds, and on any answers-file
+  line that still says the old one, since `--check-answer` skips until they agree: name its PATH:LINE and ask
+  the owner for the same option in both places. A new number, or a no in words, in a file alone does not stop a
+  running loop: the final message says that it runs on, that nothing new starts, and that the answer is needed
+  in session.
+- A merge entry: `keep` makes the go check (above), the owner's words on this entry read for a no too, then runs
+  `--merge BRIEF --expect TIP --approved Q-NNN`, TIP the full one the entry names, never the branch's live tip.
+  A no, MAIN_WT's state, no identity or a moved main is retried next iteration and named in the final message,
+  the ID left off `Applied:` (words in session that say not to merge are quoted under this entry's answer line
+  until a later option on it); any other refusal is filed as `stopped`, its lines the reason, but for an auto
+  send-back (above), whose item is then `Q-NNN=redispatch`. `drop` closes the brief; `done` re-dispatches it,
+  naming the ID; `unrecognized`: the record and the final message, but on an entry offering [4] it re-dispatches
+  as `done` (the loop reads the answer from the default branch: a [4] has it apply ALT; `--approved` reads only
+  [1], for one tip, so the new tip gets its own merge entry; a printed PATH:LINE goes on the `7.` line). An
+  answer the user gave in session is read here once step 9 has landed it (as `--answered`), so it is acted on in
+  the next iteration, like one they committed.
 
 Add each ID acted on to the brief's `Applied:` line as `Q-NNN=ACTION` (", " between items;
 none yet: a line `Applied: ITEM` at its end), ACTION being `redispatch`, `merged`, `go`, `hold`, `drop`
