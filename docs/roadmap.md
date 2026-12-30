@@ -60,6 +60,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   tokens of the seven builds that finished on 2026-12-29, more than twice what the other reviewers used together, and
   the test that would reopen the three runs of a confirming pass (decision-log row 63) was never counted. Research only.
   The owner gave the go in session on 2026-12-29 (Q-569 [1], the question whether to start it).
+  Merged at 1e21e012: keep three runs. The next iteration moves this line to Done.
 
 - **Agent: a later "no" stops a build and its merge** (filed 2026-12-29, step 7; briefed
   iteration 2026-12-29-2121): `docs/working/briefs/2026-12-29-later-no-stops-build.md`, review:
@@ -79,6 +80,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   they were shown; and a file of any size is read before the exit scan. The usage guide does not
   describe the review. Found by the build that merged at 9eefdc89. The owner gave the go in
   session on 2026-12-29 (Q-563 [1]).
+  Merged at 133abcee; the next iteration moves this line to Done.
 
 ## Next
 
@@ -133,6 +135,10 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
    2026-12-03 (iteration 2026-12-04-0731 UTC): (d) merged at bf101977 on Q-420 [1] (Done). What remains of this item is (b)'s carry, which waits on watch Q-413.
 
 ## Ideas
+
+- **The launcher reviews a copy of the saved memory that only the host sees.** Signal: the review of the build merged at 133abcee (its rows A15 and A16): a program left running in the sandbox can swap a folder for a link while git reads the memory, so a host file shows in the review, and a keep followed by a discard would hand its text to the sandbox; the same swap lets the discard add the owner's own permissions to a host file. Would change: the launcher copies the tree first, and checks and stages the copy. Not in Now: it needs a hostile program in the sandbox and an owner who keeps text from their own files, no case is on record, and `cc-isolated.sh` may not grow (S8), so the functions would have to move to a file of their own.
+- **Two sentences still say that memory lives in the project's volume.** Signal: row A6 of the same review: `guides/devcontainer-setup.md` ("Credentials and memory persist in that project's own named volume") and a comment in `devcontainer-config/devcontainer.json`; it is a folder on the host. A change of two lines, which rides with the next unit that touches either file.
+- **One fact-check in a review loop's middle passes, three in the last.** Signal: the count merged at 1e21e012: about 3M weighted tokens saved over the seven builds of 2026-12-29, and what it would miss was not measured. Would change: nothing until that is measured (S7 in `docs/constraints.md` allows a cut in the review only after such a check).
 - **Dropped 2026-12-29: a hook that puts the dev cycle's instructions back in view after a summary** (brief `docs/working/briefs/closed/2026-12-29-skill-read-back-hook.md`, branch `feat/skill-read-back-hook` at f4e59464, no code written). The owner answered Q-568 [2], drop, in session: the failure it was approved for never happened, since the cycle had read its instructions back within seconds. What brings it back: a failed reading of watch Q-530, which counts whether the written rule holds (4 of 6 so far).
 - **A brief that rests on "X failed" quotes the evidence for it.** Signal: Q-567 and Q-568, 2026-12-29: the owner approved a build because the cycle said its reread rule had failed. The build checked the session log and found that it had not. The go and 0.41M weighted tokens were spent on a false fact. Would change: one sentence in step 8 of `skills/dev-cycle/SKILL.md`: a motive that says something failed names the command or log line that shows it, run by the cycle itself before the go question is filed. Gate code, so a review unit; after the build of `docs/working/briefs/2026-12-29-later-no-stops-build.md`, which changes the same file. (brainstorm 2026-12-29)
 - **The go question gives the range of all finished builds, not only of its size.** Signal: of the seven builds that finished on 2026-12-29, the ones called small used 1.82M to 10.18M weighted tokens, the medium one 7.36M and the large ones 6.44M and 9.83M, so the size word told the owner little about the cost. Would change: the `**Size:**` line in step 8 of `skills/dev-cycle/SKILL.md`; a few words. Rides with the next unit that changes that step. Look again at about 15 finished builds, when the sizes may separate. (brainstorm 2026-12-29)
