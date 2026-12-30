@@ -1933,7 +1933,7 @@ docs/working/cycles/cycle-2027-01-02.md:x run 2 spent: ? (WHY), small, ended 202
         "A **no** is a ${q}drop$q, a ${q}skip$q that names a ${q}drop$q, a [2] given in session, landed or not, or a line that reads [2] or says to stop, not to start or not to merge" \
         "On a no, no run starts and nothing merges" \
         "On a ${q}done$q (a [3] given in session too) or any other ${q}skip$q, no run starts, but a merge goes ahead" \
-        "An older entry's answer counts as the newest's, unless the owner gave the newest a [1] after it" \
+        "An older entry's no, ${q}done$q or ${q}skip$q (never its go) counts as the newest's, unless the owner gave the newest a [1] after it" \
         "An approved merge is held only by a no given after its merge entry was filed" \
         "make the go check first (above), which a no fails, then ${q}--merge BRIEF --expect TIP$q" \
         "${q}keep$q makes the go check (above), then runs ${q}--merge BRIEF --expect TIP --approved Q-NNN$q" \

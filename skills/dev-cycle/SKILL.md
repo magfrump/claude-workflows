@@ -928,12 +928,12 @@ and again before each run (step 10): run `--check-answer` on every such entry of
 read the answers files' own lines on main that name or span one of their IDs, each with the lines under it before the next
 `Q-` line, in a file the script cannot read too. A **no** is a `drop`, a `skip` that names a `drop`, a [2] given in session, landed
 or not, or a line that reads [2] or says to stop, not to start or not to merge.
-- On a no, no run starts and nothing merges. A `drop` closes the brief (below), and it or a [2] in session comes
-  before any merge entry is filed. The final message quotes any other no with its
+- On a no, no run starts and nothing merges. A `drop` closes the brief (below); after it, or a [2] in session,
+  no merge entry is filed either. The final message quotes any other no with its
   PATH:LINE, names the finished branch it holds and asks for the answer in session.
 - On a `done` (a [3] given in session too) or any other `skip`, no run starts, but a merge goes ahead: one
   malformed file must not stop every merge. The final message quotes the `skip`.
-- An older entry's answer counts as the newest's, unless the owner gave the newest a [1] after it. An
+- An older entry's no, `done` or `skip` (never its go) counts as the newest's, unless the owner gave the newest a [1] after it. An
   approved merge is held only by a no given after its merge entry was filed: that entry's [1]
   answers any earlier one. The commits on main show which came first; if they do not, the no stands and the final message asks.
 
