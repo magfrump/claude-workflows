@@ -63,10 +63,10 @@ Install the release that carries the launcher's fixed memory review and the five
 
 **If you say no:** nothing breaks. The image keeps the old launcher and the old copies of the five changes, so a large change to saved memory can still pass the launcher's review without you seeing all of it.
 
-**A good moment to install.** Wait for the result of the full check, which is running now; it is written here when it ends. After that, any time: no build is running. The list you sort starts only after this install, and two pieces of work wait on it (the script that refuses to merge a build whose go you took back, and moving two rarely used parts of the dev cycle's instructions to their own files).
+**A good moment to install.** Now, or any time: everything here has passed the full check, and no build is running. The list you sort starts only after this install, and two pieces of work wait on it (the script that refuses to merge a build whose go you took back, and moving two rarely used parts of the dev cycle's instructions to their own files).
 
 - C (the image): `e14b31f89d6d2b4da56ea9ae1efcf8e0cf2a06b2`; M (main): `5754a007a640ca85238c5a830c1df899c070bac6`
-- **Not fully checked yet:** the full check (every test and lint in the repo) last passed on `c6dbf7bd`: 3,113 tests, no failure. The priority levels merged after it. It is running now on `5754a007`, the state this entry installs, and today's cycle record will give the result. It cannot build the image, so the install is the first test of that.
+- **Fully checked:** the full check (every test and lint in the repo) passed on `5754a007`, the state this entry installs: 3,120 tests, no failure. It cannot build the image, so the install is the first test of that.
 - **Merged without your review:**
   - `133abcee Merge branch 'fix/memory-review-hidden-text' (build-loop self-merge)`: the launcher's memory review shows text that a session tried to hide, keeps exactly what it showed, and moves notes over 500,000 bytes, or over 5,000 files and folders, aside unread. It changes the same program on your host as `9eefdc89` below. It has not been run live. What it does not stop: a program left running in the sandbox could swap a folder for a link while the notes are read, so that a file of yours from the host shows up in the review. If a review ever shows text you know from your own files, answer `d`.
   - `1e21e012 Merge branch 'research/fact-check-replicates-yield' (build-loop self-merge)`: a count of what repeated fact-checks find. Documents only.
