@@ -56,18 +56,6 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   uses. The owner gave the go in session on 2026-12-29
   (Q-570 [1]).
 
-- **Agent: a later "no" stops a build and its merge** (filed 2026-12-29, step 7; briefed
-  iteration 2026-12-29-2121): `docs/working/briefs/2026-12-29-later-no-stops-build.md`, review:
-  the skill is gate code. Motive: the review of four merges found that a [2] given after a go does
-  not always stop the next run or the merge (its findings F1, F2, F5 and two rows of F9). Until it
-  lands, the cycle reads the go question and the answers files' lines for it before each run and
-  each self-merge, and starts and merges nothing on a "no". After it lands, two small edits to
-  `docs/dev-cycle.md` are the owner's to make. The
-  owner put it on hold on 2026-12-29 and gave the go in session later that day (Q-554 [1], the
-  question whether to start this build).
-  The build is finished (three review passes); the owner approved the merge in session (Q-571 [1]).
-  Merged at d5579a6d; the next iteration moves this line to Done. The two edits to `docs/dev-cycle.md` are Q-572.
-
 ## Next
 
 1. **Agent first-pass playtest before each `you: walkthrough`** (owner request, 2026-11-12;
@@ -571,6 +559,7 @@ Unranked. Each names the signal that motivates it.
 
 ## Done
 
+- **Agent: a later "no" stops a build and its merge**: merged d5579a6d on Q-571 [1] (2026-12-29) after the owner's go (Q-554 [1]), brief `docs/working/briefs/closed/2026-12-29-later-no-stops-build.md`. The dev cycle's instructions now read the owner's answers before each start and each merge, wherever a "no" is given. It takes effect at the next install (Q-566). A script that enforces it is a Now item, and two sentences for `docs/dev-cycle.md` are Q-572.
 - **Agent: saved memory can slip past the launcher's review**: merged 133abcee (self-merge, 2026-12-29) after the owner's go (Q-563 [1]), brief `docs/working/briefs/closed/2026-12-29-memory-review-hidden-text.md`. The review shows text that a session's git attributes hid, a keep commits exactly what was shown, and a tree over 500,000 bytes or 5,000 files and folders is moved aside unread. `guides/cc-isolated-usage.md` describes the review. It reaches the host at the next install (Q-566). Two older faults it found, and two stale sentences, are in Ideas.
 - **Agent: count what the second and third fact-checks find**: merged 1e21e012 (self-merge, 2026-12-29) after the owner's go (Q-569 [1]), brief `docs/working/briefs/closed/2026-12-29-fact-check-replicates-yield.md`. Keep three runs: 11 of 29 red findings were seen by one run only, and the runs agree on 86% of claims about untouched code, under the 90% that would reopen decision-log row 63.
 - **Agent: two faults in the questions script**: merged bd4242ec on Q-565 [1] (2026-12-29) after the owner's go (Q-558 [1]), brief `docs/working/briefs/closed/2026-12-29-questions-script-two-fixes.md`. `next-id` reads only a heading's digits and runs nothing it finds there, and `counts` puts the owner's go questions in a `build go` row. Watch Q-498 counts by that row now. It takes effect at the next install; four smaller faults it met are in Ideas.
