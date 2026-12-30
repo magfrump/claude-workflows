@@ -248,6 +248,8 @@ text_only_block() {
   for spec in \
     'text-only|skills/a/SKILL.md' \
     'text-only|docs/a.md test/scripts/a.bats' \
+    'text-only|a.md docs/reviews/execution-logs/run.md' \
+    'full|a.md docs/reviews/execution-logs/run.log' \
     'text-only|README.md src/a.test.ts tests/test_a.py' \
     'full|a.md scripts/a.sh' \
     'full|a.md hooks/wiring.json' \
@@ -324,12 +326,16 @@ text_only_block() {
     'a test loosened while the text it pinned stays; a changed test helper or `setup`' \
     'How a wrong instruction is rated is in' \
     'reviews the full branch, never short-circuits, and runs Stage 2.5' \
+    'Raw output that an agent saves for the branch to commit goes in a `.md` file, in a code block' \
     'a pass that finds a `Loop closed at` line starts a new loop' \
     '`text-only at <sha>`' \
     '(../../workflows/review-fix-loop.md#text-only-branches)' \
     '`--all-critics` turns this section off'; do
     echo "$s" | grep -qF -- "$p" || fail "SKILL.md's Text-only scope lacks: $p"
   done
+  p="$(echo "$SKILL_CONTENT" | awk '/^### Stage 1.5: / { on = 1; next } on && /^###/ { exit } on' | tr '\n' ' ')"
+  [[ "$p" == *'**Skip neither the security nor the API-consistency critic** on a change that passes the command of the [text-only scope](#text-only-scope) but gets the full review because of its condition 2.'* ]] \
+    || fail "Stage 1.5 does not keep the two critics on a change that fails only condition 2 of the text-only scope"
   stage1_flat | grep -qF 'but one on a [text-only scope](#text-only-scope), which is k=1 too' \
     || fail "Stage 1 does not except a text-only scope from k=3"
   w="$(awk '/^### Text-only branches$/ { on = 1; next } on && /^##/ { exit } on' "$REPO_ROOT/workflows/review-fix-loop.md" | tr '\n' ' ')"
@@ -342,6 +348,8 @@ text_only_block() {
     'take `text-only at` off that line, remove any `Loop closed at` line this pass wrote, and go on' \
     'After a third pass that takes a cap decision first.' \
     'The cap is two passes, or three once a third is due.' \
+    'In that case, first remove the `Loop closed at` line the clean pass wrote' \
+    'On a send-back leave that line' \
     'under the full rules, with the same counter'; do
     echo "$w" | grep -qF -- "$p" || fail "review-fix-loop.md's Text-only branches lacks: $p"
   done
