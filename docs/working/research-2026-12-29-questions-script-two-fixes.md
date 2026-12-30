@@ -77,7 +77,7 @@ A probe backs the table: every command but `init`, which reads no entry, on fixt
 | Watch Q-498 (`docs/working/watching.md`: reopen how many questions reach the owner), condition 4 | It adds `re-dispatch` and `real choice` and leaves the go entries out by hand. `real choice` now leaves them out already, so doing it by hand too would subtract them twice. New wording below. |
 | Watch Q-446 (merge entries over 11 a week) | Reads only the `merge` row: no change. |
 | Closed watches Q-381 and Q-355 | Closed, so no reading is left to take. |
-| Decision-log row 99 (no build starts before the owner's go) | Its go-back condition, briefs waiting on the go longer than the saved quota is worth, can now be read from the `build go` row's two wait columns for the answered ones. One still waiting has no wait yet: it shows as Opened less Answered. |
+| Decision-log row 99 (no build starts before the owner's go) | Its go-back condition, briefs waiting on the go longer than the saved quota is worth, can now be read from the `build go` row's two wait columns for the answered ones. One still waiting is in the Opened column only, with no wait. |
 | Older weekly digests in `docs/working/weekly/` | Pasted text, unchanged. None covers a day with a go entry (the first opened on 2026-12-29), so their `real choice` numbers compare directly with the new ones. |
 | `test/scripts/questions-counts.bats` | Its older cases match single rows and pass unchanged. |
 | "real choice" in the skill's prose and in `test/scripts/build-loop-orchestrator.bats` | Plain English, not the class name. |
