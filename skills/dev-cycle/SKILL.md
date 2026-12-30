@@ -940,7 +940,7 @@ merge, in any of those lines or last said in session, landed or not.
   when it holds a finished branch; else the `10.` line records it.
 - On a no, no run starts and nothing merges. A `drop` closes the brief (below), unless an approved merge answers
   it (last bullet); after it, or a [2] in session, no merge entry is filed either, and one filed after any other
-  no names it on its `**Open points:**` line. The `7.` line and the final message quote any other no with its
+  no names it on its `**Open points:**` line. The `7.` line and the final message quote any other no (but the list's, above) with its
   PATH:LINE, name the finished branch it holds and ask for the answer in session, and for any file line that
   says otherwise to be changed.
 - On anything else but a `keep` (a `done`, a [3] in session, any other `skip`), no run starts, but a merge goes

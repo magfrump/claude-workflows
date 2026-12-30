@@ -292,7 +292,8 @@
 #                 a line BASE has only if BASE does not have that brief's
 #                 file. Outside New a brief is never changed or taken off, and
 #                 a line is deleted only if it names a brief whose file does
-#                 not read "Status: open" after the change. Deleting the file refuses, as does a
+#                 not read "Status: open" after the change (an unreadable one
+#                 refuses). Deleting the file refuses, as does a
 #                 copy the lib's LEVELS_AWK calls bad.
 #                 docs/working/watching.md (the cycle's watches, decision
 #                 040): free, a close under "## Closed" included, but an

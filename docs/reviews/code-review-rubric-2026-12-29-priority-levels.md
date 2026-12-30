@@ -38,7 +38,6 @@ Delivery: the shared diff as one file each agent read whole. Agents: 1 fact-chec
 | A13 | Pass 2: step 7 would ask the owner about each level 2 or 3 brief | API | Inconsistent | API 1 | for-author | — | ✅ Fixed: it asks only when a finished branch is held | — |
 | A14 | Pass 2: `taken back: STEM` counted the cycle's own moves, which skews the measure | API | Inconsistent | API 2 | for-author | — | ✅ Fixed | — |
 | A15 | Pass 2: loose sentences on riders, the how-to's reason, the usage lines and `all`'s path | Docs | Mostly accurate | fact-check 5b, 6, 12, 14; API 5, 6; security 4 | for-author | — | ✅ Fixed | — |
-| A16 | Pass 2: b83da449's message says "in another form" and "can no longer move", both wider than its code; the override row C10 says 29 ms where 12 was measured | Docs | Mostly accurate | fact-check 3b, 16 | for-author | — | Accepted-immutable (the message; the later fix makes both true) | [auto: code-review] the branch may only add commits; the timing changes no decision |
 
 ---
 
@@ -59,6 +58,7 @@ Delivery: the shared diff as one file each agent read whole. Agents: 1 fact-chec
 | C12 | Pass 2: the levels `--sorted` takes, `held: STEM (2)`, the fix brief's place, the guide on `reapprove-`, a rider that loses its sorted line, the first message's 109 lines | API 4, 7, 8; architecture 4, 5; performance 1 | Minor | for-author | — | ✅ Fixed |
 | C13 | Pass 2: `[ ]` or "NOT YET" on a level 1 line still reads `go` | security 5 | Informational | for-author | — | ✅ Fixed in the how-to: a note does not hold an item |
 | C14 | Pass 2: `--sorted 1:TITLE` lands a new line whose text the owner may not have seen | security 6 | Informational | for-author | — | ✅ Fixed: the final message quotes it whole |
+| C15 | Pass 2: b83da449's message says "in another form" and "can no longer move", both wider than its code; the override row on rubric C10 says 29 ms where 12 was measured | fact-check 3b, 16 | Mostly accurate | for-author | — | Won't-Fix |
 | C10 | `--check-level` parses the list once per brief (about 29 ms each) | performance 2 | Informational | for-author | — | Won't-Fix |
 
 ---
