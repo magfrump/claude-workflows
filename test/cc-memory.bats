@@ -332,25 +332,26 @@ went_on() { [ "$status" -eq 0 ] && [[ "$output" == *"went on" ]] || { echo "stat
   done
 }
 
-@test "a tree over 500000 bytes or 5000 files is discarded before git reads it, in either mode" {
+@test "a tree over 500000 bytes or 5000 files and folders is discarded before git reads it, in either mode" {
   local shape mode n
-  for shape in sparse total links files; do
+  for shape in sparse total links files folders; do
     for mode in start exit; do
       mkdir "$R/tree/sub"
       case $shape in
         sparse) truncate -s 1T "$R/tree/sub/a.md" ;;
         total) for n in 1 2 3; do truncate -s 166667 "$R/tree/sub/$n.md"; done ;;
         links) truncate -s 250001 "$R/tree/sub/a.md"; ln "$R/tree/sub/a.md" "$R/tree/sub/b.md" ;;
-        files) (cd "$R/tree/sub" && seq 1 5001 | xargs touch) ;;
+        files) (cd "$R/tree/sub" && seq 1 5000 | xargs touch) ;;   # with sub, 5001
+        folders) (cd "$R/tree/sub" && seq 1 5000 | xargs mkdir) ;;
       esac
       CC_MEMORY_ANSWER=k review "$mode"
       went_on
-      [[ "$output" == *"over 500000 bytes or 5000 files"*"changes discarded"* ]]
+      [[ "$output" == *"over 500000 bytes or 5000 files and folders"*"changes discarded"* ]]
       [ -z "$(ls -A "$R/tree")" ]
       [ "$(commits)" = 1 ]
     done
   done
-  truncate -s 500000 "$R/tree/a.md"
+  truncate -s 500000 "$R/tree/a.md"; (cd "$R/tree" && seq 1 4999 | xargs mkdir)
   CC_MEMORY_ANSWER=k review start
   went_on
   [[ "$output" == *"memory: kept."* ]]
@@ -363,6 +364,53 @@ went_on() { [ "$status" -eq 0 ] && [[ "$output" == *"went on" ]] || { echo "stat
   echo "${output: -300}"
   [[ "$output" == *"could not stage the tree"*"changes discarded"* ]]
   [ -z "$(ls -A "$R/tree")" ]
+}
+
+@test "a .gitattributes that git takes far too long to match is discarded after 30 seconds, and leaves no lock" {
+  local d; d=$(printf 'a/%.0s' {1..60})
+  mkdir -p "$TEST_TMPDIR/bin" "$R/tree/$d"; REAL_TIMEOUT=$(command -v timeout); export REAL_TIMEOUT LIMITED="$TEST_TMPDIR/limited"
+  cat > "$TEST_TMPDIR/bin/timeout" <<'EOF'
+#!/bin/sh
+case "$1 $2 $3" in
+  "--foreground 30 git") echo "$*" >> "$LIMITED"; shift 2; exec "$REAL_TIMEOUT" --foreground 3 "$@" ;;
+  "--foreground 0 git") shift 2; exec "$@" ;;
+esac
+echo "stub timeout: $*" >&2; exit 125
+EOF
+  chmod +x "$TEST_TMPDIR/bin/timeout"
+  printf 'x\n' > "$R/tree/${d}c"
+  printf '%s\n' '**/a/**/a/**/a/**/a/**/a/**/a/**/a/**/a/**/a/b q' > "$R/tree/.gitattributes"
+  CC_MEMORY_ANSWER=k PATH="$TEST_TMPDIR/bin:$PATH" run "$REAL_TIMEOUT" 60 bash -c 'source "$1"; memory_review p1 exit; echo "went on"' _ "$LAUNCHER" < /dev/null
+  went_on
+  [[ "$output" == *"could not stage the tree"*"changes discarded"* ]]
+  [ -z "$(ls -A "$R/tree")" ] && [ -z "$(find "$R/git" -name '*.lock')" ]
+  [ "$(wc -l < "$LIMITED")" = 1 ] && grep -q ' add -f' "$LIMITED"   # no other step: a paused terminal must not end a diff
+}
+
+@test "locked folders are opened by a few chmod calls, not one for each" {
+  mkdir "$TEST_TMPDIR/bin"; REAL_CHMOD=$(command -v chmod); export REAL_CHMOD CALLS="$TEST_TMPDIR/calls"
+  printf '#!/bin/sh\necho x >> "$CALLS"\nexec "$REAL_CHMOD" "$@"\n' > "$TEST_TMPDIR/bin/chmod"
+  chmod +x "$TEST_TMPDIR/bin/chmod"
+  (cd "$R/tree" && seq 1 300 | xargs mkdir -m 0)
+  PATH="$TEST_TMPDIR/bin:$PATH" CC_MEMORY_ANSWER=k run memory_review p1 exit
+  [ "$status" -eq 0 ] && [[ "$output" == *"changes discarded"* ]]
+  [ -z "$(ls -A "$R/tree")" ]
+  [ "$(wc -l < "$CALLS")" -le 3 ]
+}
+
+@test "the caller's git variables neither change what is shown nor stop a keep" {
+  seq 9 > "$R/tree/a.md"; CC_MEMORY_ANSWER=k memory_review p1 start >/dev/null
+  sed -i 's/5/five/' "$R/tree/a.md"
+  export GIT_DIFF_OPTS=-u0 GIT_TRACE=1 GIT_TRACE_SETUP=1 GIT_TRACE_PERFORMANCE=1 GIT_TRACE2_PERF=1 GIT_TRACE2_EVENT=1
+  CC_MEMORY_ANSWER=k run memory_review p1 start
+  [[ "$output" == *$'\n 4\n-5\n+five\n 6\n'*"memory: kept."* ]] && [[ "$output" != *"trace"* ]]
+}
+
+@test "a folder named .GIT is refused where git ignores case" {
+  mgit "$R" config core.ignorecase true
+  mkdir "$R/tree/.GIT"; printf 'x\n' | tee "$R/tree/.GIT/a.md" > "$R/tree/b.md"
+  CC_MEMORY_ANSWER=k run memory_review p1 start
+  [[ "$output" == *"the tree holds a symlink, special file, .git"*"changes discarded"* ]]
 }
 
 @test "a second launcher that starts its review halfway through the first does not hide the change" {

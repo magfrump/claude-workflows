@@ -843,23 +843,23 @@ two_workspaces() {
 #     file holds (ident, eol, an encoding): the store's info/attributes outranks it;
 #   - terminal escape codes that hide lines: the diff goes through cat -v;
 #   - a symlink (to a file the review never shows), an embedded .git (a gitlink hides
-#     its content), a FIFO, device or unlistable folder, a path git cannot open, or
-#     more text or files than git compares in seconds: the tree is discarded, never kept.
+#     its content), a FIFO, device or unlistable folder, a path git cannot open, more
+#     than git compares in seconds, or a .gitattributes too slow to match: discarded, never kept.
 memory_root() {
   printf '%s/%s\n' "${CC_MEMORY_ROOT:-${XDG_STATE_HOME:-$HOME/.local/state}/claude-devcontainer/memory}" "$1"
 }
 
-# Git on ROOT/git with ROOT/tree as the work tree (a later --work-tree in ARGS wins), with nothing inherited
-# from the caller that could run code or change what is shown. It runs from ROOT/git, since `git diff` reads
+# Git on ROOT/git with ROOT/tree as the work tree (a later --work-tree in ARGS wins), without the caller's GIT_
+# variables, which could run code or change what is shown. git add gets 30 seconds: one short line in a
+# .gitattributes can keep it busy for hours. It runs from ROOT/git, since `git diff` reads
 # .gitattributes below its current folder. Its index is this launcher's own: a second one cannot reset it midway.
 mgit() {
-  local r=$1; shift
-  env -u GIT_DIR -u GIT_WORK_TREE -u GIT_TRACE -u GIT_TRACE2 -u GIT_OBJECT_DIRECTORY \
-      -u GIT_ALTERNATE_OBJECT_DIRECTORIES -u GIT_CONFIG -u GIT_CONFIG_PARAMETERS \
-      -u GIT_CONFIG_COUNT -u GIT_EXTERNAL_DIFF -u GIT_PAGER -u PAGER -u GIT_TEMPLATE_DIR \
+  local r=$1 most=0; [ "$2" != add ] || most=30; shift   # 0: no limit, so a paused terminal cannot end a diff
+  # shellcheck disable=SC2046 # one word for each exported GIT_ variable, as in -uGIT_DIR
+  env -u PAGER $(compgen -P -u -e GIT_) \
     GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_NOSYSTEM=1 \
     GIT_ATTR_NOSYSTEM=1 GIT_TERMINAL_PROMPT=0 GIT_OPTIONAL_LOCKS=0 GIT_INDEX_FILE="$r/git/index.$$" \
-    git -C "$r/git" --git-dir="$r/git" --work-tree="$r/tree" \
+    timeout --foreground "$most" git -C "$r/git" --git-dir="$r/git" --work-tree="$r/tree" \
       -c core.hooksPath=/dev/null -c core.fsmonitor=false -c core.attributesFile=/dev/null \
       -c core.excludesFile=/dev/null -c commit.gpgSign=false -c core.pager=cat \
       -c user.name=cc-isolated -c user.email=cc-isolated@localhost "$@"
@@ -878,7 +878,7 @@ memory_prepare() {
     mgit "$r" commit -q --allow-empty -m "memory store created" || return 1
   fi
   mkdir -p "$r/tree" "$r/git/info" && echo '* -ident -text -eol -working-tree-encoding -filter' > "$r/git/info/attributes.$$" && mv -f "$r/git/info/attributes.$$" "$r/git/info/attributes" || return 1
-  find "$r/git" -maxdepth 1 -name 'index*' -mmin +60 -delete 2>/dev/null || :   # left by ended launchers; a review makes its own again
+  find "$r/git" -maxdepth 1 -name 'index*' -mmin +60 -delete 2>/dev/null || :   # mostly from ended launchers; a review or discard makes its own again
   CC_MEMORY_DIR="$r/tree"; export CC_MEMORY_DIR
 }
 
@@ -886,7 +886,7 @@ memory_prepare() {
 # mounted, so the folder stays, and git works beside it: a link or FIFO put in there could lead git outside or hang it.
 memory_discard() {
   local r=$1 dest; dest="$r/discarded/$(date -u +%Y%m%dT%H%M%SZ).$$"
-  find "$r/tree" -maxdepth 1 -type d ! -perm -u=rwx -exec chmod u+rwx {} \; 2>/dev/null || :   # moving a folder needs write access to it
+  chmod u+rwx "$r/tree" && find "$r/tree" -mindepth 1 -maxdepth 1 -type d ! -perm -u=rwx -exec chmod u+rwx {} + 2>/dev/null || :   # moving a folder needs write access to it
   mkdir -p "$dest" "$dest.new" && find "$r/tree" -mindepth 1 -maxdepth 1 -exec mv -t "$dest" -- {} + && mgit "$r" read-tree HEAD &&
     mgit "$r" --work-tree="$dest.new" checkout-index -a && find "$dest.new" -mindepth 1 -maxdepth 1 -exec mv -f -t "$r/tree" -- {} + &&
     rmdir "$dest.new" || { rm -rf -- "$dest.new"; echo "memory: the discard did not finish; anything it moved is in $dest" >&2; return 1; }
@@ -901,9 +901,9 @@ memory_review() {
   r="$(memory_root "$pid")"
   [ -d "$r/git" ] && [ -d "$r/tree" ] || return 0
   # Shape first: git shows no new FIFO or device, and waits forever on a FIFO named .gitattributes beside a file it stages.
-  odd="$(find "$r/tree" -mindepth 1 \( -name .git -o \( ! -type f ! -type d \) \) -print -quit 2>/dev/null)" || odd=${odd:-$r/tree}
+  odd="$(find "$r/tree" -mindepth 1 \( -iname .git -o \( ! -type f ! -type d \) \) -print -quit 2>/dev/null)" || odd=${odd:-$r/tree}
   [ -z "$odd" ] || { echo "memory: the tree holds a symlink, special file, .git or unlistable folder ($(printf %q "${odd#"$r"/}")), which review cannot vouch for."; memory_discard "$r"; return; }
-  find "$r/tree" -type f -printf '%s\n' | awk -v limit="$limit" -v most="$most" '{ s += $1 } END { exit (s > limit || NR > most) }' || { echo "memory: the tree is over $limit bytes or $most files, too big to review, or its size could not be read."; memory_discard "$r"; return; }   # git reads files whole, sparse ones too
+  find "$r/tree" -mindepth 1 \( -type d -printf '0\n' -o -printf '%s\n' \) | awk -v limit="$limit" -v most="$most" '{ s += $1 } END { exit (s > limit || NR > most) }' || { echo "memory: the tree is over $limit bytes or $most files and folders, too big to review, or its size could not be read."; memory_discard "$r"; return; }   # git reads files whole, sparse ones too
   mgit "$r" read-tree HEAD || return 1   # a fresh index: with the last one, git add can skip a file whose size and times look the same
   odd=$(mgit "$r" add -f -A -- . 2>&1) && [ -z "$odd" ] && tree=$(mgit "$r" write-tree) || { echo "memory: could not stage the tree; discarding it." >&2; memory_discard "$r"; return; }   # git only warns about a path too long to open
   if mgit "$r" diff --quiet HEAD "$tree" --; then return 0; fi
