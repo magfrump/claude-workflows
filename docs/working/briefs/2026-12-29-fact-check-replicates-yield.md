@@ -42,3 +42,4 @@ Paths: docs/working/briefs/2026-12-29-fact-check-replicates-yield.md docs/workin
 - Fetching web pages: none is needed.
 
 Applied: Q-569=go
+Dispatched: 1
