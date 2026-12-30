@@ -46,17 +46,10 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   prints a `skip` that names one; any other `skip` passes, so one malformed file stops no merge. The priority
   levels merged at 899f77da and built half of it: `--start` and `--prompt` refuse a brief outside level 1, and every brief while the
   list is malformed. Left: the merge, and the older go questions, which those modes do not read
-  (`docs/working/research-2026-12-29-priority-levels.md`, "For the dev cycle" 3).
+  (`docs/working/research-2026-12-29-priority-levels.md`, "For the dev cycle" 3). Waits for the owner's sort of
+  the priority list, which holds it as a line and exists after the next install (Q-566, watch Q-574).
 
 ## In flight
-
-- **Agent: sort ideas into priority levels, with one go for the top level** (owner request, 2026-12-29; briefed
-  iteration 2026-12-30-0500): `docs/working/briefs/2026-12-29-priority-levels.md`, review: gate code. Motive: the owner
-  wants to review many ideas and briefs in advance and give one go for the highest level, in place of a
-  question per brief; all eleven such questions so far ended in go. Starts after the later-"no" build, whose rule it
-  uses. The owner gave the go in session on 2026-12-29
-  (Q-570 [1]). The build is finished (three review passes); the owner approved the merge in session (Q-573 [1]),
-  and it merged at 899f77da. It moves to Done in the next iteration.
 
 ## Next
 
@@ -115,7 +108,8 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
    saves about 6% of an iteration's cost and pays back in 40 to 50 days
    (`docs/working/research-2026-12-22-dev-cycle-skill-split-design.md`, "Unit 2"). Ready since watch Q-530 closed as met on
    2026-12-29: the written reread rule works. First step: a brief from that section. The build of the
-   priority levels, which changed the same skill file, merged at 899f77da; it can wait without harm.
+   priority levels, which changed the same skill file, merged at 899f77da. Waits for the owner's sort of the priority list,
+   which holds it as a line and exists after the next install (Q-566, watch Q-574); it can wait without harm.
 
 ## Ideas
 
@@ -561,6 +555,7 @@ Unranked. Each names the signal that motivates it.
 
 ## Done
 
+- **Agent: sort ideas into priority levels, with one go for the top level**: merged 899f77da on Q-573 [1] (2026-12-29) after the owner's go (Q-570 [1]), brief `docs/working/briefs/closed/2026-12-29-priority-levels.md`. The owner sorts one line per idea in `docs/working/priorities.md`, and a line under level 1 is the go to build it. It takes effect at the next install (Q-566); the first pass after that creates the file with about 109 ideas (watch Q-574). The settings text for it is Q-572. The merge half of taking a go back is a Now item.
 - **Agent: a later "no" stops a build and its merge**: merged d5579a6d on Q-571 [1] (2026-12-29) after the owner's go (Q-554 [1]), brief `docs/working/briefs/closed/2026-12-29-later-no-stops-build.md`. The dev cycle's instructions now read the owner's answers before each start and each merge, wherever a "no" is given. It takes effect at the next install (Q-566). A script that enforces it is a Now item, and two sentences for `docs/dev-cycle.md` are Q-572.
 - **Agent: saved memory can slip past the launcher's review**: merged 133abcee (self-merge, 2026-12-29) after the owner's go (Q-563 [1]), brief `docs/working/briefs/closed/2026-12-29-memory-review-hidden-text.md`. The review shows text that a session's git attributes hid, a keep commits exactly what was shown, and a tree over 500,000 bytes or 5,000 files and folders is moved aside unread. `guides/cc-isolated-usage.md` describes the review. It reaches the host at the next install (Q-566). Two older faults it found, and two stale sentences, are in Ideas.
 - **Agent: count what the second and third fact-checks find**: merged 1e21e012 (self-merge, 2026-12-29) after the owner's go (Q-569 [1]), brief `docs/working/briefs/closed/2026-12-29-fact-check-replicates-yield.md`. Keep three runs: 11 of 29 red findings were seen by one run only, and the runs agree on 86% of claims about untouched code, under the 90% that would reopen decision-log row 63.
