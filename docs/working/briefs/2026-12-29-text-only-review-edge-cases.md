@@ -48,5 +48,5 @@ If what you find shows that this brief rests on something false, or looks wrong,
 - Editing `docs/dev-cycle.md`, `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`.
 - Fetching or searching the web, by you or any agent you start.
 
-Applied: Q-560=go
+Applied: Q-560=go, Q-561=merged
 Dispatched: 1

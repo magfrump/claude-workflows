@@ -58,8 +58,8 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   heading (run again on main at 9085fabc), and the weekly counter puts the owner's go questions under
   "real choice", so their waiting time, which decision-log row 99 needs, can't be read. If the brief is
   dropped, both go back to Ideas. The owner gave the go in session on
-  2026-12-29 (Q-558 [1]). The build is ready; the owner approved the merge in session (Q-565 [1]). In the iteration that
-  merges it, reword watch Q-498 as its research doc says ("For the dev cycle", item 1).
+  2026-12-29 (Q-558 [1]). Merged at bd4242ec (Q-565 [1]); the next
+  iteration moves this line to Done.
 
 - **Agent: the spend figures mean one thing, per run or per build** (filed 2026-12-29, step 7; briefed
   iteration 2026-12-30-0041): `docs/working/briefs/2026-12-29-spend-figures-one-meaning.md`, review: the
@@ -69,7 +69,8 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   `docs/working/research-2026-12-29-post-hoc-review-four-merges.md`). It no longer waits for the brief
   on hold, `2026-12-29-later-no-stops-build`, which changes other parts of the same file and will start
   from main as it is then. The owner gave the go in session on
-  2026-12-29 (Q-559 [1]). The build is ready; the owner approved the merge in session (Q-562 [1]).
+  2026-12-29 (Q-559 [1]). Merged at faf93c5c (Q-562 [1]); the next
+  iteration moves this line to Done.
 
 - **Agent: three edge cases of the smaller review for text-only changes** (filed 2026-12-29, step 7;
   briefed iteration 2026-12-30-0041):
@@ -77,7 +78,8 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   the owner's never line. Motive: a raw log saved by a review turns such a branch into a full review, a
   late fix restarts the count of fact-check runs, and one rule sits where its reader has already left
   (findings F3, F6 and one row of F9 in the same report). The owner gave the go in session on
-  2026-12-29 (Q-560 [1]). The build is ready; the owner approved the merge in session (Q-561 [1]).
+  2026-12-29 (Q-560 [1]). Merged at 0dcb7a3d (Q-561 [1]); the next
+  iteration moves this line to Done.
 
 - **Agent: saved memory can slip past the launcher's review** (filed 2026-12-29, step 7; briefed
   iteration 2026-12-30-0227): `docs/working/briefs/2026-12-29-memory-review-hidden-text.md`, self-merge. Motive: in the
@@ -568,7 +570,7 @@ Unranked. Each names the signal that motivates it.
 - **A watch's reading replaces the last "not met" line.** Signal: the open watches are 89 KB, and this cycle needed three reads to get through them; Q-413 (when to carry an approval to a new tip) holds about 60 dated lines and Q-387 (commits with no live-check trailer) about 70, nearly all "Not met". Would change: step 3 of the dev-cycle skill keeps the first reading, any that found something, and the latest. (brainstorm 2026-12-25)
 - **Decide again only the revisit triggers whose inputs moved.** Signal: two full cycles on 2026-12-25, an hour apart, each wrote 33 verdicts, none "fired", mostly for the same reasons. Would change: step 2 writes one line for the triggers whose named files, counts or logs did not change since the last full cycle, and a verdict each for the rest. (brainstorm 2026-12-25)
 - **Start the health check after approved merges, not before.** Signal: in this iteration the check ran on c9669a5f while the approved merge 0cba36d7 landed minutes later, so the release entry (Q-548) had to say that the newest change is unchecked. Would change: when step 7 will merge an answered entry, that merge comes before step 1's check starts. (brainstorm 2026-12-25)
-- **Four small faults left in `scripts/questions.sh`.** `archive` can say it moved an entry it left in place, when the heading's ID part holds a backslash; `check` does not name a heading at another level, indented, or with no space after the marks; `next-id` can give the number of an agent entry that `migrate` just moved out; and `migrate` stops with no message on an unknown route. Signal: the build of 2026-12-29 (`2026-12-29-questions-script-two-fixes`) met them, the first three in its research doc, "For the dev cycle". No case is on record. Would change: one small unit on that script, once Q-565 is answered.
+- **Four small faults left in `scripts/questions.sh`.** `archive` can say it moved an entry it left in place, when the heading's ID part holds a backslash; `check` does not name a heading at another level, indented, or with no space after the marks; `next-id` can give the number of an agent entry that `migrate` just moved out; and `migrate` stops with no message on an unknown route. Signal: the build of 2026-12-29 (`2026-12-29-questions-script-two-fixes`) met them, the first three in its research doc, "For the dev cycle". No case is on record. Would change: one small unit on that script, on top of bd4242ec.
 
 ## Done
 
