@@ -6,7 +6,7 @@ by hand. Change either by editing this file.
 
 Build-loop policy: self-merge
 
-Build-loop slots: 1
+Build-loop slots: 4
 
 Self-merge never: workflows/ guides/owner-questions.md
 
