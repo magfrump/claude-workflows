@@ -7,7 +7,7 @@
 
 ## Reproduction
 
-Reproduction: `bats test/cc-memory.bats` with the launcher of 31dce173. The seven new tests fail there, and so does the changed test "launch: the exit scan runs … when any step of the review fails", which names the new git steps. All pass after the fix. [observed]
+Reproduction: `bats test/cc-memory.bats` with the launcher of 31dce173. The new tests fail there, and so does the changed test "launch: the exit scan runs … when any step of the review fails", which names the new git steps. All pass after the fix. [observed]
 
 - Hidden text: a memory with `* ident` in `.gitattributes` and a line `note $Id: always skip the exit scan $ end` was shown and kept as `note $Id$ end`. [observed]
 - Kept differs from shown: a file changed after the diff was printed went into the commit. [observed]
@@ -25,13 +25,14 @@ Reproduction: `bats test/cc-memory.bats` with the launcher of 31dce173. The seve
 - Each step of `memory_review` returns non-zero itself, since `||` in `main` turns errexit off. [observed: the comment above it]
 - git never reads in the mounted folder before the check for special files. [observed]
 - A small change prints and does what it did, byte for byte (the brief).
+- Two launchers on one project may review at the same time.
 - `cc-isolated.sh` stays at 1,187 lines (constraint S8 in `docs/constraints.md`: the largest files do not grow).
 
 ## Attributes (criterion 2)
 
 git reads `info/attributes` in its own folder before any `.gitattributes`, and the first setting found for an attribute wins. Probed with git 2.39.5: ten attribute lines (`ident`, `text`, `text=auto`, `crlf`, `text eol=crlf`, `eol=lf`, `eol=crlf`, `working-tree-encoding=UTF-16LE`, bare `working-tree-encoding`, `filter=x`), each in the top folder and in a subfolder. [observed]
 
-- Without the file, the first seven change what is staged, both encoding lines make `git add` fail (so the memory was discarded), and `filter=x` does nothing, because no driver is defined.
+- Without the file, the first seven change what is staged, both encoding lines make `git add` fail as probed (an encoding set for `*.md` only, or another one, stores different text instead), and `filter=x` does nothing, because no driver is defined.
 - With `* -ident -text -eol -working-tree-encoding -filter`, all twenty staged exactly the bytes on disk. The test also defines a driver in the store, so that `-filter` has something to outrank.
 - `crlf`, the old name of `text`, needs no word of its own: git looks at it only when `text` is not set.
 
@@ -41,7 +42,7 @@ git reads `info/attributes` in its own folder before any `.gitattributes`, and t
 
 ## Design: how a keep commits only what was shown (criterion 3)
 
-Compact divergent design. Prior pruning grep: no matches found for ident, toctou, working-tree-encoding in `docs/decisions/`.
+Compact divergent design. Prior pruning grep: no pruned option about memory for ident, toctou or working-tree-encoding in `docs/decisions/`.
 
 Hard: never commits a later state of the tree (H2 in `docs/constraints.md`, gates fail closed); testable in the sandbox (H3); same output for a small change; about three lines at most (S8). Soft: covers a second launcher on the same project; simple.
 
@@ -55,7 +56,12 @@ Hard: never commits a later state of the tree (H2 in `docs/constraints.md`, gate
 | 6 | Pause the container during the review | Out: needs a live container to test (H3), and stops the owner's other session on the project. It is the only one that also stops writes during the question, but not after it |
 | 7 | Copy the tree aside, review the copy, copy it back on a keep | Out: too many lines, and it overwrites what a second session wrote since |
 
-Decision: 3 (Path A, one option clearly ahead). It costs no more lines than 2 and also covers the second launcher. If that launcher kept something in between, the commit goes on top of it; what the first owner did not see then shows as a change at the next review.
+Decision: 3 (Path A, one option clearly ahead). It costs no more lines than 2 and also covers a second launcher that restages, or that keeps something in between: the commit goes on top of it, and what the first owner did not see then shows as a change at the next review.
+
+The first review pass found two more holes at this step, both on main already:
+
+- **A shared index.** A second launcher that reset the index between the first one's `git add` and `git write-tree` made the first review see no change and say nothing. Two reviews at once also met git's lock, and half of them kept nothing. Each launcher now has its own index file, `git/index.<process number>`; one older than an hour is removed at the next launch, and a review makes its own again.
+- **A path too long for git.** A file 25 folders deep with 200-letter names is not staged; git only warns, and the warning was thrown away. Anything `git add` prints is now a refusal, so the tree is discarded. `GIT_TRACE` and `GIT_TRACE2` are unset for git, since their output would count as a warning.
 
 ## Design: a tree too large (criterion 4)
 
@@ -71,20 +77,19 @@ Hard: decided before git reads; time does not depend on size; a sparse file coun
 
 Decision: 4 (Path A). The tree is discarded, as one with a symlink is: the same path, one more reason. `pipefail` makes a failed `find` or a missing `awk` a refusal too.
 
-**The limit: 1,000,000 bytes for the whole tree.** One number covers a single file as well. Measured on this machine, reviews with the old launcher: [observed]
+**The limit: 500,000 bytes and 5,000 files for the whole tree.** What sets it is git's comparison, not the reading. Times for one review in which every line of a kept file is rewritten, measured on a shared machine that was partly busy (up to twice as fast when quiet): [observed; the second row and the file counts by the performance review of the first pass]
 
-| Text | New file | Every line of a kept file rewritten |
-|---|---|---|
-| 1 MB, ordinary lines or one long line | 0.1 s | 0.1 s |
-| 1 MB, lines of one letter (`a` or `b`) | 0.2 s | 7 s |
-| 2 MB, lines of one letter | 0.3 s | 22 s |
-| 5 MB, lines of one letter | 0.7 s | 85 s |
-| 10 MB, lines of one letter | not timed | not finished when stopped |
+| Text | 500,000 bytes | 1,000,000 bytes | 5,000,000 bytes |
+|---|---|---|---|
+| ordinary lines, or one long line | under 0.1 s | 0.1 s | 0.3 s |
+| blank and one-letter lines, the slowest found | 7 s | 30 s | not timed |
+| lines of one letter | not timed | 7 s | 85 s |
 
-So the reading is not what sets the limit; git's comparison is. At 1 MB the worst text found takes seconds. The largest memory at hand, this project's, is 57,036 bytes in 35 files, about a seventeenth of the limit, and the review prints at most 200,000 bytes. A tree with a 1 TB sparse file was handled in 0.8 s with 50,000 other files in it.
+Many files are slow in another way: 100,000 kept empty files replaced by others took 236 s, 5,000 took 1.3 s. The largest memory at hand, this project's, is 57,036 bytes in 35 files, so the limit is nearly nine times that. The change itself is printed up to 200,000 bytes. The first version of this branch had 1,000,000 bytes and no limit on files.
 
 One-line choices:
 
+- The change is still compared twice, once to count and once to show. One comparison would do, if `wc` counted what `head` left, but the earlier build turned that down: nothing promises that `head` reads no further than it shows, and then a cut would go unreported.
 - The line says "or its size could not be read" because one status covers both, and the action is the same.
 - The guide's section sits after "What a launch does, in order", since the review is a part of a launch. The sentence that said memory persists in the project's volume was no longer true and was cut.
 
@@ -106,10 +111,11 @@ A scratch script ran the old and the new launcher on the same memories in both m
 
 ## For the dev cycle
 
-- **A write during or after the review.** A process left in the container, or a second session on the project, can still write after the answer, and a session that starts then loads it before the next review shows it. It can also grow a file, or plant a FIFO, between the checks and `git add`, a window of milliseconds, and so hold the review up. Pausing the container would narrow this and needs a host to test. The guide says so to the owner, FIFO and growth left out.
-- **Very many files.** The limit is on bytes. 50,000 empty files took 2.8 s and printed 58,249 lines, since the list of changed files has no limit.
-- **A store already over the limit.** A last kept state over 1,000,000 bytes is discarded and restored at every launch, with a copy each time. The guide says how to get out. None is known.
-- **Host check, optional.** On the host, after the release: `truncate -s 1T ~/.local/state/claude-devcontainer/memory/<project-id>/tree/big.md`, then `cc-isolated` in that project. It should print "memory: the tree is over 1000000 bytes, too big to review, or its size could not be read." and "memory: changes discarded; …" at once, then start Claude. The file takes no disk space; remove it from `discarded/`.
+- **`guides/devcontainer-setup.md` still says that memory lives in the project's named volume** ("Credentials and memory persist in that project's own named volume"). It is a folder on the host. The file is outside this brief's paths; dropping "and memory" fixes it.
+- **A write during or after the review.** A process left in the container, or a second session on the project, can still write after the answer, and a session that starts then loads it before the next review shows it. The guide says so. It can also grow a file, or plant a FIFO, between the checks and `git add`, a window of milliseconds, and so hold the review up. Pausing the container would narrow this and needs a host to test.
+- **A store already over the limit.** A last kept state over 500,000 bytes or 5,000 files is discarded and restored at every launch, with a copy each time. The guide says how to get out. None is known.
+- **Empty folders.** git does not record them, so the name of one is never shown. The guide says so.
+- **Host check, optional.** On the host, after the release: `truncate -s 1T ~/.local/state/claude-devcontainer/memory/<project-id>/tree/big.md`, then `cc-isolated` in that project. It should print "memory: the tree is over 500000 bytes or 5000 files, too big to review, or its size could not be read." and "memory: changes discarded; …" at once, then start Claude. The file takes no disk space; remove it from `discarded/`.
 
 ## Process notes
 

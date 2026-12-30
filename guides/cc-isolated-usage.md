@@ -126,12 +126,13 @@ nothing changed it prints nothing.
 
 | You answer | What happens |
 |---|---|
-| `k` or `keep` | what was staged for the review is committed to a git store on the host |
-| anything else, Enter included | discard: the memory goes back to the last kept state, and the changed copy is moved aside |
+| `k`, `K` or `keep` | what the review covered becomes the last kept state, a commit in a git store on the host |
+| anything else, `y` and Enter included | discard: the memory goes back to the last kept state, and the changed copy is moved aside |
 | nothing, because there is no terminal | before a session: discard. After one: the change stays, and the next launch reviews it |
 
-Everything is in `~/.local/state/claude-devcontainer/memory/<project-id>/`: the
-notes in `tree/`, the host's git store in `git/`, and each discarded copy in
+Everything is in `~/.local/state/claude-devcontainer/memory/<project-id>/` (under
+`$XDG_STATE_HOME` if you set it, or in `$CC_MEMORY_ROOT/<project-id>/`; the id is on
+the launch's `Project:` line): the notes in `tree/`, the host's git store in `git/`, and each discarded copy in
 `discarded/<time>.<number>/`. A discard prints the path of its copy. Nothing deletes
 those copies; remove them when you like.
 
@@ -141,7 +142,8 @@ those copies; remove them when you like.
   printed, and the line says how many were not. A keep takes the unseen part too.
   Read the files in `tree/` in an editor before you answer (not with `cat`: a
   note can hold terminal codes), or discard.
-- *"the tree is over 1000000 bytes"*: the notes together are too big to review.
+- *"the tree is over 500000 bytes or 5000 files"*: the notes together are too big to
+  review, or, if they are plainly small, `find` or `awk` failed on the host.
   They are discarded without a question and moved aside. To save some of them, copy
   those from `discarded/` into `tree/` between sessions; the next launch shows them
   as a change. If the last *kept* state is itself too big, this line comes back at
@@ -149,15 +151,20 @@ those copies; remove them when you like.
   answer `k`.
 - *"the tree holds a symlink, special file, .git or unlistable folder"*: the review
   cannot show what is behind these, so the notes are discarded in the same way.
-- *"the memory review did not finish"*: before a session, Claude is not started,
+- *"could not stage the tree"* or *"commit failed"*: git could not read or save the
+  notes (an unreadable file, a path too long, a full disk), so they are discarded in
+  the same way, even if you answered `k`.
+- *"review did not finish"*: before a session, Claude is not started,
   and the message gives the commands that start again with an empty memory. After a
   session the exit scan still runs, and the next launch reviews what is then in the
-  folder.
+  folder. If *"the discard did not finish"* stands above it, what was already moved
+  is at the path that line prints.
 
 **What it cannot promise.** The container is running during the review. A process
 left in it, or a second session on the same project, can write to `tree/` after you
 answered. A keep never commits such a change, and the next review shows it, but a
-session that starts in between can load it. The review also shows you text; it does
+session that starts in between can load it. The name of an empty folder is not
+shown, since git keeps only files. The review also shows you text; it does
 not judge it. A note that reads as harmless can still steer a later session, so
 discard what you would not have written.
 
@@ -1261,6 +1268,7 @@ cuts every open HTTPS connection and empties the log, so copy
 
 | Symptom | Cause / fix |
 |---------|-------------|
+| A line that starts with `memory:`, or `ERROR: the memory review did not finish` | See [The memory review](#the-memory-review). |
 | `devcontainer CLI not found` | `npm install -g @devcontainers/cli` on the host. |
 | `no blessed manifest` / `installed config changed` | Review `~/.config/claude-devcontainer/` by hand, then `cc-isolated --bless`. Re-run `install.sh` after any canonical-config change. |
 | `ERROR: host-tool check failed — refusing to launch, probe, register or acknowledge` | A host tool the launcher runs or sources (`cc-exit-scan.sh`, `cc-gitdir.sh` or `cc-first-open.sh`) changed since the last bless, or `host-tools.sha256` is missing, unreadable or malformed (the indented lines say which); the launcher sources neither the scan nor the first-open check. Review the named files, then run the bless command the message prints (it names the dir). If the boundary config changed too, its diff is shown above: review that as well. `--list` shows which entry points refuse. |

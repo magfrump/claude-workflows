@@ -15,16 +15,18 @@ How text nobody was shown could be kept, or the exit scan held up.
 | An attribute that makes git stage other text than the file holds: `ident`, `text`, `crlf`, `eol`, `working-tree-encoding`, `filter`, in any folder | Yes: the store's host-only `info/attributes` outranks them; test for each, top folder and subfolder |
 | The same in a store made before this change, with hidden text already kept | Yes: the file is written at every launch, and the hidden text shows as a change; test |
 | A macro in the tree's `.gitattributes` that sets one of these | Yes: a macro sets the same attributes, which the store's file has set first |
-| An attribute that changes how the diff is drawn (`-diff`, `diff=x`) | Yes, from before: `--text`, `--no-textconv`, `--no-ext-diff`; test |
+| An attribute that changes how the diff is drawn (`-diff`, `diff=x`) | Yes, from before: `--text`, `--no-textconv`, `--no-ext-diff`; test for `-diff` |
 | A file changed between the question and the keep | Yes: the keep commits the tree object that was shown; test |
 | A second launcher on the project that stages, or keeps, while the first waits for its answer | Yes: the tree object does not depend on the shared index; test for the staging |
-| A second launcher that resets the index between the first one's `git add` and `git write-tree` | Not covered, a window of milliseconds: the first review can then see no change. The same before; the change is still on disk and shows at the next review |
+| A second launcher that resets the index between the first one's `git add` and `git write-tree` | Yes, found by the first review pass: each launcher has its own index; test |
+| A file git cannot open and only warns about, such as one below a very long path | Yes, found by the same pass: anything `git add` prints is a refusal; test |
 | A file changed after the keep, before Claude loads it | Not covered: the next review shows it. In the guide and the research doc |
 | A sparse or large file, many files with a large total, one file under many names | Yes: apparent sizes are added up before git runs; tests |
-| Text under the limit that git compares slowly | Narrowed: at the limit, the worst text found took 7 s |
-| A size that cannot be added up (`find` fails, no `awk`, a sum past 2^63) | Yes: a failed step refuses, test; `awk` adds in floating point, so a sum does not wrap |
+| Text under the limit that git compares slowly | Narrowed: at the limit, the slowest text found took about 7 s |
+| A size that cannot be added up (`find` fails, no `awk`, a sum past 2^63) | Yes: a failed step refuses, test for `awk`; `awk` adds in floating point, so a sum does not wrap |
 | A file that grows, or a FIFO planted, between the checks and `git add` | Not covered: needs a live process and a window of milliseconds. In the research doc |
-| Very many empty files | Not covered: 50,000 took 2.8 s. In the research doc |
+| Very many files | Yes: more than 5,000 are refused; test |
+| Text in the name of an empty folder | Not covered: git does not record it. In the guide |
 
 ## Failure narratives
 

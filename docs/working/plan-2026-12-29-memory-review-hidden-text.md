@@ -10,7 +10,7 @@ Research: [research-2026-12-29-memory-review-hidden-text.md](research-2026-12-29
 
 **Steps** (order: `1 → 2 → 3`)
 
-1. Tests in `test/cc-memory.bats` that fail on the old launcher. About 130 lines.
+1. Tests in `test/cc-memory.bats` that fail on the old launcher. About 170 lines.
 2. The fix in `devcontainer-config/cc-isolated.sh`, with the comments. About 15 lines changed, no growth. The file is over 500 lines already, so shortened comments pay for the new lines.
 3. The section in `guides/cc-isolated-usage.md`. About 50 lines.
 
@@ -26,14 +26,16 @@ Research: [research-2026-12-29-memory-review-hidden-text.md](research-2026-12-29
 | Eight attribute lines, top folder and subfolder | the kept bytes are the disk's | unit | the attribute and the output |
 | A store without the attributes file, hidden text kept | the full line is shown at the next review | unit | the output |
 | A change after the diff is shown, by a process and by a second launcher | the shown text is kept, the later one shown next time | unit | the output |
-| Over the limit: one sparse file, a total, hard links; exactly at the limit | discarded within the time limit in both modes; at the limit, reviewed | unit, own shell with errexit on | status and the end of the output |
+| Over the limit: one sparse file, a total, hard links, 5,001 files; exactly at the byte limit | discarded within the time limit in both modes; at the limit, reviewed | unit, own shell with errexit on | status and the end of the output |
+| A file below a path too long for git | discarded, and the line says so | unit | the end of the output |
+| A second launcher resets its index halfway through a review | the change is still shown and kept; an old index file is removed | unit | the failing match |
 | `awk` missing | discarded, and the line says so | unit | the failing match |
 | `main`, a session that leaves about 1.8 MB | discarded, then the exit scan | integration, container steps stubbed | status and the end of the output |
 | `main`, each new git step fails | the launcher says so, the scan runs, the memory stays | integration | the broken step, status, output |
 
 **Failure modes considered**: `/pre-mortem` fired because the plan changes an enforcement file: [pre-mortem-2026-12-29-memory-review-hidden-text.md](../reviews/pre-mortem-2026-12-29-memory-review-hidden-text.md). `/architecture-review`: not triggered; one module.
 
-**Risks**: a later git could add an attribute that changes staged text; the list would need it. A project whose memory really passes 1,000,000 bytes loses the change to the kept copies until its files are trimmed.
+**Risks**: a later git could add an attribute that changes staged text; the list would need it. A project whose memory really passes 500,000 bytes loses the change to the kept copies until its files are trimmed.
 
 ## Rollback
 
