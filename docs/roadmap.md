@@ -40,12 +40,12 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   2026-11-18: the run-or-refuse question now waits on watch Q-301 (`docs/working/watching.md`), not Q-278.
   2026-12-14: Q-267's sandbox was rolled back (7caea26d, decision-log row 88), so the live `--probe` run waits on watches Q-301 and Q-161 (bwrap's return). Held.
 - **Agent: a script refuses to start or merge a build whose go was taken back** (filed 2026-12-29, step 7). Motive:
-  the build that waits in Q-571 states that rule in the dev cycle's instructions only, so a cycle that skips the
-  check by a slip still merges (`docs/working/research-2026-12-29-later-no-stops-build.md` on its branch, "For the dev cycle" 3). First step:
+  the build merged at d5579a6d states that rule in the dev cycle's instructions only, so a cycle that skips the
+  check by a slip still merges (`docs/working/research-2026-12-29-later-no-stops-build.md`, "For the dev cycle" 3). First step:
   `--merge` and `--prompt` in `scripts/build-loop.sh` refuse a brief when one of its go questions reads `drop`, or
-  prints a `skip` that names one; any other `skip` passes, so one malformed file stops no merge. Held by Q-571 (its
-  merge) and Q-570 (the priority levels would change where a go is written, so this check is built once, for the
-  form the owner picks).
+  prints a `skip` that names one; any other `skip` passes, so one malformed file stops no merge. Held by the
+  build of the priority levels (In flight), which changes where a go is written: this check is built once, after it, for
+  the form that build ends with, unless that build already includes it.
 
 ## In flight
 
@@ -66,6 +66,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   owner put it on hold on 2026-12-29 and gave the go in session later that day (Q-554 [1], the
   question whether to start this build).
   The build is finished (three review passes); the owner approved the merge in session (Q-571 [1]).
+  Merged at d5579a6d; the next iteration moves this line to Done. The two edits to `docs/dev-cycle.md` are Q-572.
 
 ## Next
 
@@ -123,8 +124,8 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
    back after every summary, and the reader-test part and the git-state part (11% of it) are seldom needed; moving them
    saves about 6% of an iteration's cost and pays back in 40 to 50 days
    (`docs/working/research-2026-12-22-dev-cycle-skill-split-design.md`, "Unit 2"). Ready since watch Q-530 closed as met on
-   2026-12-29: the written reread rule works. First step: a brief from that section. Held by Q-571 and Q-570, whose
-   builds change the same skill file; it can wait without harm.
+   2026-12-29: the written reread rule works. First step: a brief from that section. Held by the
+   build of the priority levels (In flight), which changes the same skill file; it can wait without harm.
 
 ## Ideas
 
