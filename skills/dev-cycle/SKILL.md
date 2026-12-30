@@ -1647,7 +1647,7 @@ Then land WT's branch (D13; not through `pr-prep`: rows 747-759, 781), all from 
    --migrated` line never does (merging main changes no registry): like `refuse index`, a
    whole-file refusal of main's copy, or a `refuse PATH: --migrated` line the iteration's own
    change did not cause, it is a stop.
-4. `--land-cycle --main M`, with the same `--answered`, `--file-answered`, `--migrated` and `--sorted`. `landed B HEAD TREE NEW`: check
+4. `--land-cycle --main M`, with the same `--answered`, `--file-answered` and `--migrated`, and `--sorted`. `landed B HEAD TREE NEW`: check
    `git -C WT merge-base --is-ancestor HEAD refs/heads/main` (D13). `refuse HEAD` naming a
    moved default branch: merge main in, then 3 again; any other refusal is a stop. While MAIN_WT has main checked out,
    the land fast-forwards it there, carrying MAIN_WT's tracked edits at paths the merge
