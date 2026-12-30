@@ -265,6 +265,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-29 (iteration 2026-12-30-0553 UTC):** `scanned 27ca0bf5f7eed3a430f7933d2feb44226cff5537..74f722d0fbf3ff5442d497e9d7b5bc3c9194bc7d commits=58 missing=0 next-cursor=74f722d0fbf3ff5442d497e9d7b5bc3c9194bc7d`. Not met.
 - **2026-12-29 (iteration 2026-12-30-0604 UTC):** `scanned 74f722d0fbf3ff5442d497e9d7b5bc3c9194bc7d..c6dbf7bdf60ed6f87b2f36e9133050fbed1aa921 commits=22 missing=0 next-cursor=c6dbf7bdf60ed6f87b2f36e9133050fbed1aa921`. Not met.
 - **2026-12-29 (iteration 2026-12-30-0729 UTC):** `scanned c6dbf7bdf60ed6f87b2f36e9133050fbed1aa921..5754a007a640ca85238c5a830c1df899c070bac6 commits=31 missing=0 next-cursor=5754a007a640ca85238c5a830c1df899c070bac6`. Not met.
+- **2026-12-30 (iteration 2026-12-30-0915 UTC):** `scanned 5754a007a640ca85238c5a830c1df899c070bac6..ce3802b05e217bbb0e108573385911739c13a460 commits=8 missing=0 next-cursor=ce3802b05e217bbb0e108573385911739c13a460`. Not met.
 
 ### Q-413 · approval-carry-build-trigger
 **Needs:** trigger · **Opened:** 2026-12-02 · **Status:** OPEN
@@ -349,6 +350,7 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-29 (iteration 2026-12-30-0553 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=1`. Not met. The window ends 2027-01-01.
 - **2026-12-29 (iteration 2026-12-30-0604 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=1`. Not met. The window ends 2027-01-01.
 - **2026-12-29 (iteration 2026-12-30-0729 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=1`. Not met. The window ends 2027-01-01.
+- **2026-12-30 (iteration 2026-12-30-0915 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=1`. Not met. The window ends 2027-01-01.
 
 ### Q-446 · merge-approval-revisit-3
 **Needs:** trigger · **Opened:** 2026-12-09 · **Status:** OPEN
@@ -379,6 +381,7 @@ After the release that carries the "review by choice" bound (merged at aea56a73 
 - **2026-12-29 (iteration 2026-12-29-2017 UTC):** three of the ten record files are in (2026-12-24, 2026-12-25 and 2026-12-29), and none holds a by-choice brief. The brief written now is self-merge. Not met.
 - **2026-12-29 (iteration 2026-12-30-0041 UTC):** the three briefs written now are review because the gate or the never line refuses their paths, not by choice. Not met.
 - **2026-12-29 (iteration 2026-12-30-0301 UTC):** the brief written since the last line (2026-12-29-memory-review-hidden-text) is self-merge. Not met.
+- **2026-12-30 (iteration 2026-12-30-0915 UTC):** one brief written since the last line (2026-12-29-dev-cycle-skill-references): review because it changes gate code, not by choice. Not met.
 
 ### Q-492 · claude-code-version-moves-past-2-1-354
 **Needs:** trigger · **Opened:** 2026-12-21 · **Status:** OPEN
@@ -535,6 +538,7 @@ After a release carries it, does a build ever stop because its brief is wrong, a
 - **2026-12-29 (iteration 2026-12-30-0359 UTC):** three more builds have ended on the image e14b31f8 since the line above (the questions script, the spend figures, the smaller text-only review), and the launcher build before them; none stopped over its brief: 0 of 3 stops read. Not met.
 - **2026-12-29 (iteration 2026-12-30-0425 UTC):** the first such stop: `2026-12-29-skill-read-back-hook`, which said that the failure its brief rests on never happened. The cycle checked the claim on the session log and it holds. The owner's go (Q-567) had been given on that false fact, so an owner decision is in doubt and the stop went to them as Q-568. The stop cost 0.41M weighted tokens and no code. 1 of 3 stops read. Not met.
 - **2026-12-29 (iteration 2026-12-30-0729 UTC):** two more builds have ended since the line above (the later-"no" rule and the priority levels), and neither stopped over its brief: 1 of 3 stops read. Not met.
+- **2026-12-30 (iteration 2026-12-30-0915 UTC):** one more build has ended (the split of the dev-cycle skill), and it did not stop over its brief: 1 of 3 stops read. Not met.
 
 ### Q-564 · memory-discard-in-running-container
 **Needs:** deferred · **Opened:** 2026-12-29 · **Status:** OPEN
