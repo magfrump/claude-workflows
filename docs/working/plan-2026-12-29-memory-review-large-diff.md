@@ -2,7 +2,7 @@
 
 - **Goal**: However much Claude's saved memory changed, the launcher finishes its memory review, says when it showed only part of the change, and after a session reaches the exit scan.
 - **Project state**: This branch fixes `memory_review` and its two calls in `main` · follow-up to the build of 2026-12-29 that found it · not blocked (cite: docs/working/briefs/2026-12-29-memory-review-large-diff.md)
-- **Task status**: in-progress (built, in review)
+- **Task status**: complete (built, tested and reviewed in three passes)
 
 Research: [research-2026-12-29-memory-review-large-diff.md](research-2026-12-29-memory-review-large-diff.md)
 
@@ -15,7 +15,7 @@ Research: [research-2026-12-29-memory-review-large-diff.md](research-2026-12-29-
 
 **Estimated context cost**: Research ~60k, Implementation ~20k, Review ~100k.
 
-**Actual context cost (post-implementation)**: Research and implementation not measured. Review went past its estimate: about 450k in the first pass's four agents, and more in each of the two passes with three fact-check runs.
+**Actual context cost (post-implementation)**: Research and implementation not measured. Review went past its estimate: about 450k in the first pass's four agents, about 850k in the second pass's six and about 980k in the third's seven.
 
 **Test specification**
 

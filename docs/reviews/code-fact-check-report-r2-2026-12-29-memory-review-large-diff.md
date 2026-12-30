@@ -1,753 +1,603 @@
-Commit: 7794c8f7
+Commit: 70bc3ec8
 
 # Code Fact-Check Report
 
-**Repository:** /workspace (worktree wt-2026-12-29-memory-review-large-diff, branch fix/memory-review-large-diff)
-**Scope:** git diff main...HEAD (merge base 959e6d5b): comments, messages and test names in the launcher and `test/cc-memory.bats`, the three docs/working documents, commit messages of main..HEAD. The first pass's fact-check report was not read; the rubric was opened only for its rows A9 to A11 and C1 to C7.
-**Checked:** 2026-12-29 (runs at 2026-12-30T00:38Z to 00:43Z)
-**Total claims checked:** 38
-**Summary:** 27 verified, 10 mostly accurate, 0 stale, 0 incorrect, 1 unverifiable
+**Repository:** /workspace/.worktrees/wt-2026-12-29-memory-review-large-diff (branch fix/memory-review-large-diff)
+**Scope:** `git diff main...HEAD`: launcher comments and messages, test names, the research, plan and pre-mortem docs, commit messages. Earlier rubric and reports not read.
+**Checked:** 2026-12-29
+**Total claims checked:** 31
+**Summary:** 21 verified, 6 mostly accurate, 1 stale, 2 incorrect, 1 unverifiable
 
-No claim matches a logged entry in `docs/reviews/hallucination-patterns.md`, and there is no fabrication to add.
+## What matters for the merge
 
-**Path shorthand:** `L` = `devcontainer-config/cc-isolated.sh`. `R-doc`, `P-doc` and `M-doc` = `docs/working/research-`, `plan-` and `pre-mortem-2026-12-29-memory-review-large-diff.md`. "Old" is `git archive main` (its launcher is identical to 959e6d5b's), "new" is `git archive HEAD`.
+1. **Regression from this branch, one-word fix (Claim 16).** If `head` fails to write, the review no longer stops. A keep then commits memory that was only partly shown, with no notice. On main the launcher ended there and kept nothing. `{ head -c "$max" && cat >/dev/null; }` fixes it. **I would fix this before merging.** It needs a broken stdout to trigger, so whether it blocks is the orchestrator's call.
+2. **A hole on main too, not introduced here (Claim 21).** A session can plant a FIFO named `.gitattributes` at the checkout root. If the launcher was started from the checkout, `git diff --cached` waits on it for ever and the exit scan never runs. The research table and pre-mortem count this family as fixed. It does not block the merge as a regression, but the docs' "yes" is wrong. `git -C "$r"` in `mgit` fixes it.
+3. The other items are wording. None blocks.
 
-**Provenance of executed claims.** cwd is `/tmp/claude-1000/s/895734355848/scratchpad/2026-12-29-memory-review-large-diff/fc2-r2` unless stated. Outputs are under its `logs/`.
+I tried both fixes together in a scratch copy (`fc3-r2/cand`): all 22 tests pass, and the FIFO launch reaches the scan.
 
-| Run | Command | Exit | UTC start | Output |
-|---|---|---|---|---|
-| E1 | `timeout 300 bats test/cc-memory.bats` in `new/` | 0 | 00:38:33 | `logs/new.txt` |
-| E2 | the same in `oldmix/` (old launcher, HEAD's tests) | 1 (expected) | 00:38:33 | `logs/old.txt` |
-| E3 | the same in `old6/` (old launcher, be9e3941's tests) | 1 (expected) | 00:38:33 | `logs/old6.txt` |
-| E4 | `python3 mutate.py` (14 one-line mutants, each against the full bats file) | not recorded; all 14 rows printed | about 00:39 | `logs/mutate.txt`, `logs/mut-*.txt` |
-| E5 | `bash probe1.sh` (old/new table, boundary, discard kinds, partial failure, ident) | 0 | about 00:39 | `logs/probe1.txt` |
-| E6 | `python3 probe2.py` (real `main` with container steps stubbed: pty Ctrl-C, refusal and advice) | 0 | 00:40:23 | `logs/probe2.txt` |
-| E7 | `bash probe3.sh` (900 MB and 1,100 MB files) | 0 | 00:40:23 | `logs/probe3.txt` |
-| E8 | `bash probe4.sh` (attributes, `head`, user-namespace mount) | 0 | 00:41:52 | `logs/probe4.txt` |
-| E9 | `bash probe5.sh` (stdout/stderr broken once the session has ended) | 0 | 00:42:04 | `logs/probe5.txt` |
+## Execution provenance
 
-Two of my own probes failed and count for nothing:
-- E6's "outputs that cannot be written" section died before the review. E9 replaces it.
-- E8's first section had a broken `sed`. E9 replaces it.
+All runs used copies, never the worktree. `S` = `/tmp/claude-1000/s/895734355848/scratchpad/2026-12-29-memory-review-large-diff/fc3-r2`. `$S/new` is HEAD. `$S/old` is HEAD's tests with main's launcher. Times are PST, 2026-12-29.
+
+| Id | Command | cwd | Exit | Finished | Output |
+|---|---|---|---|---|---|
+| E1 | `bats test/cc-memory.bats` | `$S/new` | 0 | 17:13 | `$S/new.log` |
+| E2 | same | `$S/old` | 1 | 17:13 | `$S/old.log` |
+| E3 | `python3 $S/mut.py` (33 changed launchers, whole test file each) | `$S/m/<name>` | per row | 17:17 | `$S/mut.log` |
+| E4 | `bash $S/p1.sh $S/new`, then `$S/old` | `$S/p1.*` | 0, 0 | 17:18 | `$S/p1.new.log`, `$S/p1.old.log` |
+| E5 | `python3 $S/p2.py new`, then `old` (real `main`, container steps stubbed, pty) | `$S/p2.*` | not captured (piped to `tee`); per-case codes in the log | 17:20 | `$S/p2.new.log`, `$S/p2.old.log` |
+| E6 | `bash $S/p3.sh $S/new` | `$S/p3.*` | 0 | 17:22 | `$S/p3.new.log` |
+| E7 | `bash $S/p4.sh` | `$S/p4.*` | not captured (piped) | 17:23 | `$S/p4.log` |
+| E8 | `python3 $S/p5.py new`, then `old` | `$S/p2.*` | not captured (piped) | 17:24 | `$S/p5.log` |
+| E9 | `python3 $S/race.py …`, exact-size comparison | `$S/p6.*` | 0 | 17:25 | `$S/p6.log` |
+| E10 | `bash t.sh …` (where git reads attributes) | `$S/p7.*` | not captured (piped) | 17:25 | `$S/p7.log` |
+| E11 | `$S/launch.sh` with a FIFO in the checkout | `$S/p8.*` | 124 and 0, see Claim 21 | 17:25 | `$S/p8.log` |
+| E12 | both candidate fixes | `$S/cand`, `$S/p9.*` | not captured (piped); 22 `ok` lines | 17:26 | `$S/p9.log` |
 
 ---
 
-## Claim 1: "Move ROOT/tree's contents aside and refill it from HEAD; a running container has the folder itself mounted."
+## Claim 1: "Every session's changes are shown to the human and kept (committed) or discarded (the whole tree moved aside, nothing deleted)"
 
-**Location:** `devcontainer-config/cc-isolated.sh:885`
+**Location:** `devcontainer-config/cc-isolated.sh:834`
 **Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers that the folder keeps its inode, that every entry kind tried is moved, and that HEAD is restored; does not establish what a real container sees (Claim 26).
-**Legibility-target:** for-orchestrator-synthesis
-
-`find "$r/tree" -mindepth 1 -maxdepth 1 -exec mv -t "$dest" -- {} +` (`L:889`), then `read-tree HEAD` and `checkout-index -a -f` (`L:889-890`).
-
-One discard (E5, section D) moved all of these and left `left in tree: []`:
-- a dot file, a dot folder, a name starting with `-`, a name with a space and a newline
-- a FIFO, a live and a dangling symlink, an embedded `.git`
-- a mode-000 file, a mode-000 folder, nested mode-555 folders, and a mode-555 root
-
-The live symlink's target, `/etc/passwd`, kept mode 644. An empty tree also works: the deleted `a.md` came back. Test 5 checks the inode and passes (E1).
-
-**Evidence:** `devcontainer-config/cc-isolated.sh:886-892`, `test/cc-memory.bats:56-64`, `logs/probe1.txt`, `logs/new.txt`
-
----
-
-## Claim 2: "moving a folder needs write access to it"
-
-**Location:** `devcontainer-config/cc-isolated.sh:888`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers folders the launching user owns; does not establish the result for entries owned by another uid, where `chmod` fails silently and `mv` may too.
-**Legibility-target:** for-author
-
-Replacing `chmod -R u+rwX "$r/tree" 2>/dev/null || :` (`L:888`) with `:` makes tests 5 and 18 fail (E4, mutant `chmod`).
-
-**Evidence:** `devcontainer-config/cc-isolated.sh:888`, `logs/mutate.txt`
-
----
-
-## Claim 3: "memory: the discard did not finish; what it moved is in $dest"
-
-**Location:** `devcontainer-config/cc-isolated.sh:890`
-**Type:** Error-handling
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers a failed `mkdir`, one failed `mv` out of several, and a failed `checkout-index`; does not establish a failure inside a cross-device move.
+**Scope:** Covers what is shown and what a discard moves; does not establish anything about writes made while the review runs.
 **Legibility-target:** for-author
 
-- **One entry's move fails:** the others are still moved, HEAD is not restored, and the message is right. E5, section E: `status 1; tree: b.md ; dest: a.md base.md c.md`. A later discard then restored the kept state (`tree: base.md`).
-- **`mkdir -p "$dest"` fails:** nothing moves, and the message names a path that does not exist. `mkdir`'s own error is printed just before it.
+Since 70bc3ec8, a tree with a symlink or special file is discarded with no change shown. The check runs first: `[ -z "$odd" ] || { echo "memory: the tree holds a symlink, …"; memory_discard "$r"; return; }` (`cc-isolated.sh:905`). The folder's contents are moved, not the folder. Precise version: "changes are shown, unless the tree cannot be vouched for".
 
-Precise version: "anything it moved is in $dest".
-
-**Evidence:** `devcontainer-config/cc-isolated.sh:889-890`, `logs/probe1.txt`
+**Evidence:** `devcontainer-config/cc-isolated.sh:887-927`, E6 "every kind"
 
 ---
 
-## Claim 4: "Non-zero: not finished."
+## Claim 2: "anything but regular files and folders that can be listed makes "keep" impossible; the tree is discarded"
 
-**Location:** `devcontainer-config/cc-isolated.sh:895`
+**Location:** `devcontainer-config/cc-isolated.sh:846-848`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the failures of `--stat`, either full diff, `read-tree`, commit plus discard, add plus discard, and discard; does not establish the converse, since zero also covers "could not stage, discarded" and "commit failed, discarded".
+**Scope:** Covers symlink, FIFO, socket, embedded and top-level `.git`, mode-000 folder; does not cover an entry planted after the check.
 **Legibility-target:** for-orchestrator-synthesis
 
-Test 20 drives eight failure rows through the real `main`. Each prints "the review did not finish" (E1). The recovery branches end in the discard's own status: `memory_discard "$r"; return; }` (`L:903`) and `read-tree HEAD; memory_discard "$r"` (`L:930`).
+With answer `k`, trees with these entries were discarded. A mode-000 regular file is also discarded, through the `git add` failure ("could not stage the tree; discarding it.").
 
-**Evidence:** `devcontainer-config/cc-isolated.sh:897-934`, `test/cc-memory.bats:251-261`, `logs/new.txt`
+**Evidence:** `devcontainer-config/cc-isolated.sh:904-906`, E1, E4, E6
 
 ---
 
-## Claim 5: "main calls it with `||`, which turns errexit off in here, so a failed step must return."
+## Claim 3: "Move ROOT/tree's contents aside and refill it from HEAD. … so the folder stays, and git writes beside it"
 
-**Location:** `devcontainer-config/cc-isolated.sh:896`
+**Location:** `devcontainer-config/cc-isolated.sh:885-886`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers every entry kind, folder identity, the refill and git's write location; does not cover the `chmod` (Claim 15) or git's reads from the mounted folder.
+**Legibility-target:** for-orchestrator-synthesis
+
+git's only checkout target is `--prefix="$dest.new/"` (`cc-isolated.sh:891`).
+
+- The inode was the same before and after.
+- Dot files, an executable file, a name with a newline and nested folders came back with their content.
+- Everything planted reached the kept copy: FIFO, socket, links, embedded `.git`, empty folder, mode-000 folder and file.
+- An empty HEAD works, and so do 30,000 files.
+
+**Evidence:** `devcontainer-config/cc-isolated.sh:887-894`, E1, E6
+
+---
+
+## Claim 4: "moving a folder needs write access to it"
+
+**Location:** `devcontainer-config/cc-isolated.sh:889`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers top-level folders for a non-root owner; does not cover folders owned by another uid.
+**Legibility-target:** for-author
+
+With the `find … -exec chmod u+rwx` line disabled, tests 5 and 19 fail (E3, `no-chmod`). Deeper folders move with their parent: `sub/deep` stayed 555 in the kept copy.
+
+**Evidence:** `devcontainer-config/cc-isolated.sh:889`, E3, E6
+
+---
+
+## Claim 5: "memory: the discard did not finish; anything it moved is in $dest"
+
+**Location:** `devcontainer-config/cc-isolated.sh:892`
 **Type:** Error-handling
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the errexit mechanism and all four `|| return 1` in `memory_review`; does not establish that `L:914`'s bare `return`, or the read-tree and move links in `memory_discard`, are pinned by a test.
+**Scope:** Covers a first move that stops partway and a failed refill move; does not say that the kept memory may be left in `$dest.new`.
 **Legibility-target:** for-orchestrator-synthesis
 
-Both calls use `||` (`L:1166`, `L:1172`). Mutation results (E4):
+- **Move stops partway:** one of three files was in `$dest`, two were in the tree. The next review showed the moved file as deleted, and a discard restored all three.
+- **Refill move fails:** the old memory is in `$dest` and the kept memory in `$dest.new`. The message does not name the second folder. HEAD still has that content.
 
-| Mutant | Test that fails |
-|---|---|
-| `--stat`: `\|\| return 1` to `\|\| true` (`L:906`) | 20, row `--stat` |
-| `total=` (`L:907`) | 20, row `count` |
-| shown diff (`L:908`) | 20, row `shown` |
-| `read-tree` (`L:911`) | 20, row `read-tree` |
-| `return 1` in `memory_discard` (`L:890`) | 6 |
-| `\|\| odd=…` to `\|\| true` (`L:902`) | 18 |
-| `return` to `return 0` after a failed add (`L:903`) | 20, row `add discard` |
-| `return` to `return 0` in the odd-tree branch (`L:914`) | **none** |
-| `read-tree` failure ignored in the discard (`L:889`) | **none** |
-| `find … mv` failure ignored in the discard (`L:889`) | **none** |
-| final `\|\| :` in `main` removed (`L:1172`) | **none** |
-| `\|\|` in `main` removed (`L:1172`) | 20 |
-| `cat >/dev/null` drain removed (`L:908`) | 16, 19 |
-
-**Evidence:** `devcontainer-config/cc-isolated.sh:886-934`, `logs/mutate.txt`
+**Evidence:** `devcontainer-config/cc-isolated.sh:887-894`, E6 "partial move failure" and "refill move fails"
 
 ---
 
-## Claim 6: "cat: an unread pipe ends in 141"
+## Claim 6: "Non-zero: not finished. main calls it with `||`, which turns errexit off in here"
 
-**Location:** `devcontainer-config/cc-isolated.sh:908`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers changes well past the limit; does not establish that every cut ends in 141 (Claim 17 covers just past the limit).
-**Legibility-target:** for-author
-
-Without the drain, tests 16 and 19 fail (E4). The old launcher ended in 141 in all six 40,000-line cases (E5, section A).
-
-**Evidence:** `devcontainer-config/cc-isolated.sh:908`, `logs/mutate.txt`, `logs/probe1.txt`
-
----
-
-## Claim 7: "this change is too long to show in full: the last $((total - max)) of its $total bytes are not shown above."
-
-**Location:** `devcontainer-config/cc-isolated.sh:910`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers 200,000 bytes (no notice), 200,001 bytes ("the last 1 of its 200001") and 749,023 bytes ("the last 549023"); bytes are counted after `cat -v`, and it does not establish the count when the tree's attributes change between the two diffs (Claim 25).
-**Legibility-target:** for-orchestrator-synthesis
-
-At exactly 200,000 bytes old and new output are byte-identical. At 200,001 only the new launcher prints the notice (E5, section B). Test 17 passes (E1).
-
-**Evidence:** `devcontainer-config/cc-isolated.sh:907-910`, `test/cc-memory.bats:177-189`, `logs/probe1.txt`
-
----
-
-## Claim 8: "the tree holds a symlink, special file, .git or unlistable folder (…), which review cannot vouch for."
-
-**Location:** `devcontainer-config/cc-isolated.sh:913`
+**Location:** `devcontainer-config/cc-isolated.sh:897-898`
 **Type:** Error-handling
-**Verdict:** Mostly accurate
+**Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the four shapes and the discard that follows; does not establish the cause whenever `find` fails without printing a path.
-**Legibility-target:** for-author
+**Scope:** Covers the meaning of a non-zero status and the errexit effect; does not establish that zero means everything was shown, which Claim 16 refutes.
+**Legibility-target:** for-orchestrator-synthesis
 
-`|| odd=${odd:-$r/tree}` (`L:902`) treats **any** non-zero `find` as an unlistable folder and names only `tree`. In a pty, Ctrl-C while `find` ran after a session gave this message and a discard for an ordinary three-line memory, with no question asked (E6; `find` was slowed with a 3 s sleep to hit the moment). The kept copy survives. The missing folder name is rubric row C1.
+Both calls have the form `memory_review "$pid" … ||` (`cc-isolated.sh:1165`, `:1171`). Changing the return to a no-op fails a test for each of these: `--stat`, the count, the shown diff, `read-tree`, and the discard after an odd tree, a failed `add` and a failed commit.
 
-**Evidence:** `devcontainer-config/cc-isolated.sh:902`, `devcontainer-config/cc-isolated.sh:912-915`, `logs/probe2.txt`
+**Evidence:** `devcontainer-config/cc-isolated.sh:899-938`, E3
 
 ---
 
-## Claim 9: "To start with an empty memory, move … aside, then recreate the container, which still has it mounted: cc-isolated --probe-only …"
+## Claim 7: "git shows no FIFO or device as a change, and waits forever on a FIFO named .gitattributes"
 
-**Location:** `devcontainer-config/cc-isolated.sh:1166`
+**Location:** `devcontainer-config/cc-isolated.sh:903`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers a FIFO in the memory tree; does not cover one in the launcher's current folder, which this check never looks at (Claim 21).
+**Legibility-target:** for-orchestrator-synthesis
+
+With the check moved after `git add`, test 15 fails (E3, `odd-after-add`). It fails on main's launcher too (E2).
+
+**Evidence:** `devcontainer-config/cc-isolated.sh:903-906`, E2, E3
+
+---
+
+## Claim 8: "an unread pipe ends in 141", with the notice "the last N of its M bytes are not shown above. The files are in …"
+
+**Location:** `devcontainer-config/cc-isolated.sh:911-913`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the count at 200,000 and 200,001 bytes and well past it, when `head` succeeds; does not cover a failing `head`.
+**Legibility-target:** for-orchestrator-synthesis
+
+200,000 bytes gives no notice; 200,001 gives "the last 1 of its 200001 bytes". A limit off by one either way fails test 18, and so does `-lt` for `-le`. Removing the drain fails tests 17 and 20.
+
+**Evidence:** `devcontainer-config/cc-isolated.sh:910-913`, E1, E3
+
+---
+
+## Claim 9: "ERROR: the memory review did not finish; not starting Claude Code. To start with an empty memory, move … aside, then recreate the container … cc-isolated --probe-only … && cc-isolated …"
+
+**Location:** `devcontainer-config/cc-isolated.sh:1165`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** Medium
 **Verification mode:** executed
-**Scope:** Covers the real `main` with a stubbed `devcontainer`: a new empty store and the recreate call; does not establish the real CLI's removal and mount.
+**Scope:** Covers the launcher's side with `devcontainer` stubbed; does not establish what a real container then mounts.
 **Legibility-target:** for-orchestrator-synthesis
 
-- `memory_prepare "$pid"` (`L:1056`) runs before the probe branch, for both actions.
-- The probe branch runs `devcontainer up --remove-existing-container "${dc[@]}"` (`L:1121`).
-- The mount is `"source=${localEnv:CC_MEMORY_DIR},target=/claude-memory,type=bind"` (`devcontainer-config/devcontainer.json:83`).
+- `memory_prepare "$pid"` (`:1055`) runs before the probe branch, so it makes a new store and exports `CC_MEMORY_DIR`.
+- The probe then runs `devcontainer up --remove-existing-container` (`:1120`).
+- The mount is `source=${localEnv:CC_MEMORY_DIR},target=/claude-memory` (`devcontainer.json:83`).
 
-I broke a store and followed the advice (E6). The launch exited 1 with this message and no session. After the move, `--probe-only` exited 0 and called `up --remove-existing-container` with a new inode and `entries []`. The next launch ran the session and the scan.
+I broke a store, got the refusal (exit 1), moved the store and ran both commands. The recreate saw an empty folder, and the relaunch reached the session and the scan.
 
-**Evidence:** `devcontainer-config/cc-isolated.sh:870-883`, `devcontainer-config/cc-isolated.sh:1118-1125`, `devcontainer-config/devcontainer.json:83`, `logs/probe2.txt`
+**Evidence:** `devcontainer-config/cc-isolated.sh:1055`, `:1117-1124`, `devcontainer-config/devcontainer.json:83`, E5 "refusal advice"
 
 ---
 
-## Claim 10: "memory: the review did not finish; the next launch reviews again."
+## Claim 10: "memory: the review did not finish; the next launch reviews what is then in the folder."
 
-**Location:** `devcontainer-config/cc-isolated.sh:1172`
+**Location:** `devcontainer-config/cc-isolated.sh:1171`
 **Type:** Error-handling
-**Verdict:** Mostly accurate
+**Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers failures before the answer and a half-finished discard; does not establish that the next review succeeds when the cause persists.
-**Legibility-target:** for-author
+**Scope:** Covers a review that returns non-zero; does not cover one that never returns.
+**Legibility-target:** for-orchestrator-synthesis
 
-When a diff or `read-tree` fails, the change stays in the tree and is reviewed again, as said. When a discard fails partway, files already moved are not reviewed again. The next review sees what is left, plus deletions of kept files (E5, section E: only `b.md` was left).
+The scan followed in every failing-step case. With stdout, stderr or both on `/dev/full` the scan ran; main's launcher skipped it when stdout was full. No committed test pins the closing `|| :`: removing it leaves all 22 green (E3, `exit-call-no-colon`).
 
-**Evidence:** `devcontainer-config/cc-isolated.sh:889-890`, `devcontainer-config/cc-isolated.sh:1172`, `logs/probe1.txt`
+**Evidence:** `devcontainer-config/cc-isolated.sh:1171-1174`, E1, E3, E5
 
 ---
 
-## Claim 11: "Each step of the review that fails returns non-zero, and `main` handles that status at both calls."
+## Claim 11: The names of the added and changed tests describe what they catch
 
-**Location:** `docs/working/plan-2026-12-29-memory-review-large-diff.md:9`
-**Type:** Error-handling
-**Verdict:** Mostly accurate
+**Location:** `test/cc-memory.bats:56-305`
+**Type:** Behavioral
+**Verdict:** Verified
 **Confidence:** High
-**Verification mode:** static
-**Scope:** Covers every command in `memory_review`; does not establish anything about signals (Claim 21).
+**Verification mode:** executed
+**Scope:** Covers each named property broken in a changed launcher; does not cover the unpinned parts listed here.
 **Legibility-target:** for-author
 
-Some failed steps recover by discarding and return 0 if the discard works: a failed `add` (`L:903`) and a failed commit (`L:927-930`). A failed `diff --quiet` goes on to the full diff (`L:904`). R-doc:61 has the precise version: "each step whose failure matters".
+Of 33 changes, 30 fail the test whose name covers them. Three survive:
 
-**Evidence:** `devcontainer-config/cc-isolated.sh:903-904`, `devcontainer-config/cc-isolated.sh:925-931`
+- `chmod -R` instead of `chmod`.
+- No closing `|| :` on the exit call.
+- `head && cat` instead of `head; cat`, which is the fix in Claim 16.
+
+**Evidence:** `test/cc-memory.bats:56-305`, E1, E3
 
 ---
 
-## Claim 12: "~150 lines" of tests; "about 20 lines changed, 3 lines of growth"; "over 500 lines already"
+## Claim 12: "about 20 lines changed, 3 lines of growth"; tests "~150 lines"
 
 **Location:** `docs/working/plan-2026-12-29-memory-review-large-diff.md:13-14`
 **Type:** Configuration
-**Verdict:** Verified
+**Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers counts against main at HEAD; does not check the plan's token-cost figures, which nothing in the repo supports or refutes.
+**Scope:** Covers line counts at HEAD; does not cover the token costs in the plan, which nothing in the repo records.
 **Legibility-target:** for-author
 
-`git diff --numstat main...HEAD` gives 19 added and 16 removed for the launcher, 148 added and 1 removed for the test file. The launcher goes from 1,184 to 1,187 lines (paraphrased — no quote available because these are command counts, not source text).
+`git diff --numstat main...HEAD` gives 24 added and 22 removed in the launcher, so growth is 2 lines (1184 to 1186). The test file has 198 added and 4 removed (paraphrased — no quote available because these are command results). Growth was 3 lines at 1fe1614a. The limit holds.
 
-**Evidence:** `devcontainer-config/cc-isolated.sh:1-1187`, `test/cc-memory.bats:1-258`
+**Evidence:** `docs/working/plan-2026-12-29-memory-review-large-diff.md:13-14`, `devcontainer-config/cc-isolated.sh:1`
 
 ---
 
-## Claim 13: "Any other step made to fail so that the scan is skipped (unreadable folder, broken index, failed move) | Yes: the call in `main` handles every status; a test for each step"
+## Claim 13: Any other failing step: "the call in `main` handles every status; a test for each step, those inside the discard too"
 
 **Location:** `docs/working/pre-mortem-2026-12-29-memory-review-large-diff.md:17`
 **Type:** Error-handling
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers status handling in `main` and which steps tests reach; does not establish that a signal cannot skip the scan (Claim 21).
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers which steps have a failing-step test; does not cover steps that hang.
+**Legibility-target:** for-author
 
-"Handles every status" holds. "A test for each step" is loose, and so is the test name "when any step of the review fails" (`test/cc-memory.bats:251`):
+The first half holds. For the discard, the test loops over `for step in mv read-tree checkout-index` (`test/cc-memory.bats:99`), and its `mv` stub always fails the first move. `mkdir`, the second move and `rmdir` have no failing test. They share the same `||`, and my probe of the second move returned the message.
 
-- No test makes a move fail. The `discard` word replaces the whole function: `memory_discard() { [[ " $broken " != *" discard "* ]] || return 1; …` (`test/cc-memory.bats:227`). Test 6 fails `checkout-index` only.
-- Mutants that ignore a failed move, or a failed `read-tree` inside the discard, pass all 21 tests (E4).
-
-The move failure does behave as claimed when run: status 1 (E5, section E).
-
-**Evidence:** `test/cc-memory.bats:126-132`, `test/cc-memory.bats:227`, `test/cc-memory.bats:251-261`, `logs/mutate.txt`, `logs/probe1.txt`
+**Evidence:** `test/cc-memory.bats:92-112`, `devcontainer-config/cc-isolated.sh:890-892`, E6
 
 ---
 
-## Claim 14: Remaining rows of the bypass-family table (long change; past the shown part; step fails then asks; failed review before a session; folder git cannot read; imitated lines; memory changes during review; moved mount; ERROR advice; ident; killed)
+## Claim 14: File lines "carry a leading `+`, `-` or space", the notice comes last, and Ctrl-C behaves as described
 
-**Location:** `docs/working/pre-mortem-2026-12-29-memory-review-large-diff.md:15-27`
+**Location:** `docs/working/pre-mortem-2026-12-29-memory-review-large-diff.md:23`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** Medium
 **Verification mode:** executed
-**Scope:** Covers each row except 17 (Claim 13) and 23 (Claim 15); row 24 is covered for the host folder only, and completeness of the list is not established (Claim 21 names a missing path).
+**Scope:** Covers rows 23 and 25 and the research doc's Ctrl-C row; Ctrl-C during `find` was read, not run.
 **Legibility-target:** for-orchestrator-synthesis
 
-- Row 16: the notice (`L:910`) precedes the question (`L:918`), whose text says "default discard".
-- Row 20: `git add` on an unlistable folder prints a warning and exits 0, while `find` fails (E5, section G).
-- Row 21: only `read-tree` stands between the notice and the question (`L:910-918`).
-- Row 22: a keep runs `add -f -A` again (`L:927`).
-- Rows 15, 18, 19, 24 to 26: Claims 1, 5, 9, 16 and 29.
+- **While printed:** old status 130 and no scan; new returns and scans.
+- **At the question:** both versions still waited 3 seconds later, then Enter discarded.
+- **During a real 900 MB `git add`:** both discarded, kept the copy and scanned.
 
-**Evidence:** `devcontainer-config/cc-isolated.sh:905-927`, `logs/probe1.txt`, `logs/new.txt`
+The notice line (`:913`) is the last output before the `printf 'Keep these memories?` prompt (`:917`).
+
+**Evidence:** `devcontainer-config/cc-isolated.sh:909-918`, E5, E8
 
 ---
 
-## Claim 15: "Ctrl-C during the review after a session | Yes: while the change is printed, the review returns and the scan runs; at the question the launcher waits for Enter"
+## Claim 15: A folder swapped for a link leads git, or `chmod -R`, to a file outside: "Yes … the `chmod` is no longer recursive; test, and a probe with a live process"
 
-**Location:** `docs/working/pre-mortem-2026-12-29-memory-review-large-diff.md:23`
-**Type:** Error-handling
+**Location:** `docs/working/pre-mortem-2026-12-29-memory-review-large-diff.md:19`
+**Type:** Behavioral
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers Ctrl-C in a pty while printing, at the question, and during `find` and `add`; does not establish Ctrl-C before a session, when no trap is set.
-**Legibility-target:** for-author
+**Scope:** Covers git's writes and the `chmod` under a live swapping process; does not cover git reading through a swapped link.
+**Legibility-target:** for-orchestrator-synthesis
 
-The two named moments behave as stated (E6): while printing, old exits 130 with no scan and new runs the scan; at the question, both still wait after 3 s. The row leaves out a third moment. During `find` or `add`, Ctrl-C makes the review discard the memory without asking, and then the scan runs. For `add` the discard path already existed on main (`mgit … add … || { … memory_discard`). For `find` it is new, since main's bare assignment ended the launcher there.
+The git half is right. The `chmod` half is narrowed, not closed: a process swapping a top-level folder for a link changed an outside file's mode from 444 to 744 in 10 of 60 tries, then 8 of 60. The research doc says this correctly at line 119 ("can only add the owner's own permissions to a file the owner has"). The pre-mortem row should too. No committed test pins the `chmod` half. This branch introduces the residue; main had no `chmod`. Not blocking.
 
-**Evidence:** `devcontainer-config/cc-isolated.sh:902-903`, `logs/probe2.txt`
+**Evidence:** `devcontainer-config/cc-isolated.sh:889`, E9
 
 ---
 
-## Claim 16: "The tests … fail there and pass after the fix" (eight named tests)
+## Claim 16: "A step fails and the review goes on to ask about something not shown | Yes: each such step returns before the question"
+
+**Location:** `docs/working/pre-mortem-2026-12-29-memory-review-large-diff.md:20`
+**Type:** Error-handling
+**Verdict:** Incorrect
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers a `head` that fails to write; the git, `cat -v` and `wc` failures do return as claimed.
+**Legibility-target:** for-orchestrator-synthesis
+
+The same claim is at research lines 47 and 61, and in the message of 1fe1614a. The step that shows the change hides its own failure:
+
+```
+mgit "$r" "${d[@]}" | cat -v | { head -c "$max"; cat >/dev/null; } || return 1
+```
+(`devcontainer-config/cc-isolated.sh:911`; excerpt ends :911; enclosing memory_review() continues to :938 — read)
+
+The group's status is `cat`'s, so a failed `head` counts as success.
+
+- **Stub `head` that exits 1, answer keep:** new prints no diff, then "memory: kept.", status 0, and commits. Old gives status 1 and commits nothing.
+- **Real `head`, stdout a non-blocking pipe with a slow reader, called with `||` as `main` does:** 61,634 bytes shown, `head: error writing 'standard output': Resource temporarily unavailable`, no cut notice, and the memory was committed. On main, which calls the function bare, nothing was committed.
+
+With `head -c "$max" && cat >/dev/null` the same probe commits nothing, and all 22 tests pass. **Introduced by this branch.**
+
+**Evidence:** `devcontainer-config/cc-isolated.sh:911`, E3 `head-and-cat`, E4 "head write fails", E5, E7
+
+---
+
+## Claim 17: The listed tests "fail there and pass after the fix"
 
 **Location:** `docs/working/research-2026-12-29-memory-review-large-diff.md:10`
 **Type:** Behavioral
-**Verdict:** Verified
+**Verdict:** Stale
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers HEAD's test file on main's launcher and on HEAD's; does not establish confined or parallel runs of the wider suite.
-**Legibility-target:** for-automated-gate
+**Scope:** Covers which tests fail on main's launcher; the listed ones do fail there.
+**Legibility-target:** for-author
 
-On main's launcher exactly tests 5, 6 and 16 to 21 fail, the eight named, and the other 13 pass (E2). On HEAD all 21 pass (E1).
+The list names 8 tests and was complete at 1fe6d8e3. At HEAD, 9 fail on main's launcher. Missing are "discard: kept memory comes back whole…" and "a FIFO makes keep impossible…"; "discard: a failure says…" was renamed to "a step that fails…". Correction to the count: E2 shows ten `not ok` lines (5, 6, 7, 15, 17 to 22), so 10 fail and two are unlisted.
 
-**Evidence:** `test/cc-memory.bats:56-258`, `logs/old.txt`, `logs/new.txt`
+**Evidence:** `test/cc-memory.bats:56-305`, E2, E7
 
 ---
 
-## Claim 17: The before/after table, "749,023 bytes as shown", and "a file of about 200 to 220 KB ended in 141 on some runs and in 0 on others"
+## Claim 18: The before and after table; "749,023 bytes as shown"; just past the limit "the old result varied"
 
 **Location:** `docs/working/research-2026-12-29-memory-review-large-diff.md:12-29`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers all 12 table rows in both versions, and ten old runs at each of six sizes; does not establish the upper size at which the old result stops varying.
+**Scope:** Covers all 12 rows and sizes from 201 to 300 KB; does not fix an exact upper edge for the varying range.
 **Legibility-target:** for-orchestrator-synthesis
 
-All 12 rows reproduce, with "749023 bytes" in the notice (E5, section A). Just past the limit the old launcher gave mostly 141 and sometimes 0: 2 of 10 at 205 KB, and 1 of 10 at 240 KB. So the variation can reach slightly past the stated range on this machine.
+All 12 rows reproduced, and the count is exactly 749,023. Old results mixed 0 and 141 at 201, 205, 210, 220 and also 240 KB, with no notice; at 300 KB all 12 runs gave 141. "About 200 to 220 KB" could say 240.
 
-**Evidence:** `logs/probe1.txt`
-
----
-
-## Claim 18: "called the review only with short changes … Most calls also went through bats' `run`, which turns errexit off."
-
-**Location:** `docs/working/research-2026-12-29-memory-review-large-diff.md:35`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers main's `test/cc-memory.bats`; does not cover other test files.
-**Legibility-target:** for-author
-
-Of 13 review calls on main, 12 use `run`. The exception is the setup call at `:47`, `CC_MEMORY_ANSWER=k memory_review p1 start >/dev/null`. One of the 12 (`:103`) already used `run timeout 20 bash -c 'source "$1"; …'`, so errexit was on there, with a short change. "Most" is right.
-
-**Evidence:** `test/cc-memory.bats:31-103` (main), `logs/probe4.txt`
+**Evidence:** `docs/working/research-2026-12-29-memory-review-large-diff.md:12-29`, E4
 
 ---
 
-## Claim 19: "A change under the limit prints what it printed before."
+## Claim 19: "A change under the limit prints what it printed before"
 
 **Location:** `docs/working/research-2026-12-29-memory-review-large-diff.md:40`
 **Type:** Invariant
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers ordinary files at 8,000 lines (both modes, three answers) and at exactly 200,000 bytes; does not cover a tree with a symlink or special file, whose message text did change.
+**Scope:** Covers ordinary files at 8,000 lines (six cases) and at exactly 200,000 bytes; does not cover trees with special files, which now print no diff.
 **Legibility-target:** for-orchestrator-synthesis
 
-`cmp` found old and new output identical in all six cases, after normalising store path and timestamp, and at 200,000 bytes (E5, sections A and B). The changed wording is `symlink, special file, .git or unlistable folder` (`L:913`).
+Old and new outputs were identical by `cmp`, with only the kept copy's path masked.
 
-**Evidence:** `logs/probe1.txt`, `devcontainer-config/cc-isolated.sh:913`
+**Evidence:** `devcontainer-config/cc-isolated.sh:907-913`, E4, E9
 
 ---
 
-## Claim 20: "A failed `git diff`": before and after
+## Claim 20: "The new reader … does not hide git's status: `pipefail` is still on"
 
-**Location:** `docs/working/research-2026-12-29-memory-review-large-diff.md:46-48`
+**Location:** `docs/working/research-2026-12-29-memory-review-large-diff.md:48`
 **Type:** Error-handling
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers stubbed failures and one real failure (a 1,100 MB file); does not establish which other real conditions make git fail.
+**Scope:** Covers git's status only; `head`'s own status is hidden (Claim 16).
 **Legibility-target:** for-orchestrator-synthesis
 
-With a real git failure the old launcher ended in 128 with git's own error. The new one returned 1, before any question (E7). Test 20's `shown` row fails only the second diff, and test 21 covers the refusal (E1).
+`set -euo pipefail` is at `cc-isolated.sh:83`. Changing the shown diff's `|| return 1` to `|| true` fails test 21, where the row `k:shown` breaks only that run.
 
-**Evidence:** `devcontainer-config/cc-isolated.sh:906-908`, `test/cc-memory.bats:217-226`, `logs/probe3.txt`
+**Evidence:** `devcontainer-config/cc-isolated.sh:83`, `:911`, E3
 
 ---
 
-## Claim 21: "`||` turns errexit off inside the function, so no step in it can end the launcher", and the table "Paths that could end the launcher before the scan"
+## Claim 21: "Paths that could end the launcher, or hold it up, before the scan", with the FIFO named `.gitattributes` marked fixed
 
-**Location:** `docs/working/research-2026-12-29-memory-review-large-diff.md:61-74`
+**Location:** `docs/working/research-2026-12-29-memory-review-large-diff.md:63-76`
 **Type:** Error-handling
-**Verdict:** Mostly accurate
+**Verdict:** Incorrect
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers every row but the last by execution, and a search of the new code from the session to `git_exit_scan`; does not establish behavior under SIGTERM, SIGHUP or SIGQUIT, which I did not run.
+**Scope:** Covers the table's completeness and pre-mortem row 18; the rows listed are otherwise true (E1, E3, E5, E8).
 **Legibility-target:** for-orchestrator-synthesis
 
-The errexit part is right, and each listed row holds:
+One path is missing. `mgit` sets no working folder: `git --git-dir="$r/git" --work-tree="$r/tree"` (`cc-isolated.sh:862`; excerpt ends inside mgit(), rest read). For `git diff --cached`, git then reads `.gitattributes` from the launcher's current folder, not from the memory tree (E10). The current folder is often the checkout, which the session can write.
 
-- Long change, failed diff, `read-tree`, discard, unlistable folder: tests 16 and 18 to 20.
-- Ctrl-C: Claim 15.
-- Full disk for stdout: old exits 1 with no scan, new runs the scan. Full disk for both outputs: the same (E9). The doc has stderr as "read from the code". With stderr alone broken and nothing failing, both versions reach the scan.
+I ran the real `main` with a session that writes one memory line and makes a FIFO at the checkout's `.gitattributes`:
 
-**One path is missing.** If stdout is a pipe whose reader has gone once the session ends, the review's own `echo` (`L:905`) takes SIGPIPE, and the launcher ends in 141 before the scan. E9: `[exec > >(exit 0); sleep 1] new: exit 141; scan: 0`. The old launcher does the same.
+| Launcher | Started from | Result |
+|---|---|---|
+| new | the checkout | stopped by `timeout` at 15 s; scan did not run |
+| old | the checkout | the same |
+| new, old | another folder | exit 0; scan ran |
 
-- It is a step of the review ending the launcher, so "no step in it can" needs the qualifier "through errexit".
-- The full-disk row says only "on a full disk", and the killed row lists "terminal closed, SIGTERM, SIGKILL".
-- It needs stdout piped, for example into a `tee` that died, so a normal terminal launch is not affected.
+The new `find` check looks only at `$r/tree`. **Main has the same fault**, so it is not a regression. Unlike the docs' stated residue, it needs no live process and no race. Adding `-C "$r"` to `mgit` made the same launch reach the scan, with all 22 tests passing. At the least, both docs should list the path as open.
 
-I found no other path. There is no `exit` and no unset variable between `L:1169` and `L:1175`, and `local ws pid` and `rc` are set earlier (paraphrased — no quote available because the claim covers absence of code).
-
-**Evidence:** `devcontainer-config/cc-isolated.sh:905`, `devcontainer-config/cc-isolated.sh:1169-1175`, `logs/probe5.txt`, `logs/probe2.txt`, `logs/new.txt`
+**Evidence:** `devcontainer-config/cc-isolated.sh:855-868`, `:904`, `:909-911`, E10, E11, E12
 
 ---
 
-## Claim 22: "Every pipe in `cc-isolated.sh` was read", and the table of readers
+## Claim 22: The pipe table, "Every pipe in `cc-isolated.sh` was read"
 
-**Location:** `docs/working/research-2026-12-29-memory-review-large-diff.md:80-90`
+**Location:** `docs/working/research-2026-12-29-memory-review-large-diff.md:80-92`
 **Type:** Architectural
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers every pipe and process substitution in `cc-isolated.sh` itself; does not cover the files it sources (`cc-exit-scan.sh`, `cc-first-open.sh`, `cc-gitdir.sh`).
+**Scope:** Covers the reader type of every pipe and process substitution in this file; does not cover the scripts it sources.
 **Legibility-target:** for-orchestrator-synthesis
 
-My own grep maps every pipe to a table row:
+I listed every pipe. The readers are `cut`, `sort`, `tr`, `sed`, `grep '^[<>]'`, `scan_vis`, `cat -v`, `wc -c` and the fixed group. `scan_vis` is `LC_ALL=C tr -c '[:print:]\n' '?'` (`cc-exit-scan.sh:1131`). `grep -qvE` reads the file `"$m"` (`cc-isolated.sh:264`). No other reader can stop early.
 
-| Reader | Lines in `L` |
-|---|---|
-| `sort` | 162, 163, 167, 206 |
-| `sha256sum` and/or `cut` | 109, 204, 283, 394, 404, 651, 659 |
-| `tr`, `sed` | 498, 538, 610, 652, 714 |
-| `grep '^[<>]' \|\| true` | 319 |
-| `scan_vis` | 750, 755, 1092, 1102 |
-| `cat -v`, `wc -c`, `head` then `cat` | 906 to 908 |
-| process substitutions | 232, 368 |
-
-None but `head` can stop early. `grep -qvE … "$m"` (`L:264`) reads a file. `scan_vis` is `LC_ALL=C tr -c '[:print:]\n' '?'` (`devcontainer-config/cc-exit-scan.sh:1131`).
-
-**Evidence:** `devcontainer-config/cc-isolated.sh:109-1102`, `devcontainer-config/cc-exit-scan.sh:1130-1132`
+**Evidence:** `devcontainer-config/cc-isolated.sh:109-755`, `:909-911`, `:1091-1101`, `devcontainer-config/cc-exit-scan.sh:1130-1132`
 
 ---
 
-## Claim 23: "`head` may read past its limit on a pipe; GNU's does not"
+## Claim 23: "A `.gitattributes` written in that moment could change the headers of the diff's hunks"
 
-**Location:** `docs/working/research-2026-12-29-memory-review-large-diff.md:103`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the installed GNU `head -c` on a pipe; does not establish other implementations.
-**Legibility-target:** for-author
-
-`seq 1 100000 | { head -c 1000 >/dev/null; wc -c; }` leaves 587,895 of 588,895 bytes, exactly 1,000 fewer (E8).
-
-**Evidence:** `logs/probe4.txt`
-
----
-
-## Claim 24: FP-175, FP-009, FP-129 and FP-182 describe the same mechanism or class; the sibling calls in `main` already use `||`
-
-**Location:** `docs/working/research-2026-12-29-memory-review-large-diff.md:121-133`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers that the four entries exist with matching symptoms and that the three sibling calls read as quoted; does not re-verify those older incidents.
-**Legibility-target:** for-author
-
-FP-175 has `echo-pipe-grep-q-sigpipe-141-under-pipefail` (`docs/failure-patterns.md:318`). FP-009 has `sigpipe-exit-141-no-output-jq-sort-head` (`:152`). FP-129 is at `:272` and FP-182 at `:325`. The siblings are at `L:1056`, `L:1074` and `L:1175`.
-
-**Evidence:** `docs/failure-patterns.md:152`, `docs/failure-patterns.md:272`, `docs/failure-patterns.md:318`, `docs/failure-patterns.md:325`, `devcontainer-config/cc-isolated.sh:1056`, `devcontainer-config/cc-isolated.sh:1074`, `devcontainer-config/cc-isolated.sh:1175`
-
----
-
-## Claim 25: "a second `git diff` over the same index … Only a second launcher on the same project at the same moment could change it between the two runs."
-
-**Location:** `docs/working/research-2026-12-29-memory-review-large-diff.md:111`
-**Type:** Invariant
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the index (true: it is in the host-only store) and one way the diff text differs with the index untouched; does not establish how large the difference can be made, or race it in a live review.
-**Legibility-target:** for-orchestrator-synthesis
-
-The index is `$r/git`, outside every mount, so the sentence is right about the index. But the **text** of `git diff --cached` also depends on the working tree's `.gitattributes`, which a process left in the container can write. Adding `*.md diff=python` to the tree, with the index untouched, changed the diff from 210 to 214 bytes, because the hunk header's context went from `class Foo:` to `def bar(self):` (E8).
-
-So a change between the count (`L:907`) and the display (`L:908`) can make the notice's number wrong. Near the limit it could suppress the notice. This is narrower than the "memory changes while the review runs" item the docs acknowledge, which concerns the keep step. Precise version: "only a second launcher could change the index; a `.gitattributes` written into the tree meanwhile can alter the hunk headers".
-
-**Evidence:** `devcontainer-config/cc-isolated.sh:862-864`, `devcontainer-config/cc-isolated.sh:907-908`, `logs/probe4.txt`
-
----
-
-## Claim 26: "a running container keeps a folder that is moved away, so a session started after a discard still read the discarded memory"
-
-**Location:** `docs/working/research-2026-12-29-memory-review-large-diff.md:116`
-**Type:** Behavioral
-**Verdict:** Unverifiable
-**Confidence:** Medium
-**Verification mode:** executed
-**Scope:** Covers only that old replaces the folder's inode and new keeps it; does not establish what a container's mount shows, for the fault or for the fix.
-**Legibility-target:** for-orchestrator-synthesis
-
-Blocker: there is no container runtime here, and `unshare -rm` fails with "Operation not permitted" (E8), so I could not make a bind mount either. The claim fits how bind mounts work, and test 5 fails on the old launcher (E2). The doc and commit 1fe6d8e3 both say it was not run in a container and that a host check is owed. That check is what would verify it.
-
-**Evidence:** `test/cc-memory.bats:117-124`, `logs/probe4.txt`, `logs/old.txt`
-
----
-
-## Claim 27: "The kept copy looks as it did, except that the owner's write permission is added."
-
-**Location:** `docs/working/research-2026-12-29-memory-review-large-diff.md:116`
+**Location:** `docs/working/research-2026-12-29-memory-review-large-diff.md:113`
 **Type:** Behavioral
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers modes and contents of moved entries; does not cover timestamps or ownership.
+**Scope:** Covers which unstaged `.gitattributes` affects the two diffs; does not cover staged ones, which affect both runs alike.
 **Legibility-target:** for-author
 
-`chmod -R u+rwX` (`L:888`) adds owner **read** and, on folders, owner **search** as well as write. A mode-000 file became 600 and a mode-000 folder became 700 (E5, section D). The copy's top folder is also new, so it has the default mode and not the old root's. Commit 1fe6d8e3 has the same wording ("restores the owner's write permission"). Precise version: "except that the owner's read, write and folder-search permissions are added".
+The effect is real: 131 bytes became 143. But the file that matters is the one in the launcher's current folder. An unstaged one in the memory tree changed nothing when the launcher ran from elsewhere.
 
-**Evidence:** `devcontainer-config/cc-isolated.sh:888-889`, `logs/probe1.txt`
+**Evidence:** `devcontainer-config/cc-isolated.sh:910-911`, E10
 
 ---
 
-## Claim 28: "The install probe does not reach this code: it exits before the review", and "The config hash covers the launcher itself, so the first launch after this release recreates it."
+## Claim 24: "The kept copy looks as it did, except that a top-level folder without them gets the owner's read, write and search permission"
 
-**Location:** `docs/working/research-2026-12-29-memory-review-large-diff.md:139-140`
+**Location:** `docs/working/research-2026-12-29-memory-review-large-diff.md:118`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers entry kinds, names and modes; does not cover the outer folder's own mode, which is now a new folder's.
+**Legibility-target:** for-author
+
+Top-level folders went 000 to 700 and 555 to 755. A nested 555 folder and a mode-000 file kept their modes.
+
+**Evidence:** `devcontainer-config/cc-isolated.sh:889-890`, E6
+
+---
+
+## Claim 25: "20 of 20 tries left the outside folder alone; before, the first try wrote to it"; what is left of the `chmod` race only adds the owner's permissions
+
+**Location:** `docs/working/research-2026-12-29-memory-review-large-diff.md:119`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers an independent live-process probe of writes; does not prove the absence of any race.
+**Legibility-target:** for-orchestrator-synthesis
+
+My own probe: 0 of 20 writes outside with HEAD, in two runs. With git refilling in place it was 16 of 20, then 20 of 20. The `chmod` residue added only owner bits (444 to 744 or 700).
+
+**Evidence:** `devcontainer-config/cc-isolated.sh:889-892`, E9
+
+---
+
+## Claim 26: The install probe "exits before the review"; "The config hash covers the launcher itself, so the first launch after this release recreates it"
+
+**Location:** `docs/working/research-2026-12-29-memory-review-large-diff.md:143-144`
 **Type:** Architectural
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the control flow and hash derivation; assumes the owner blesses the new config, and does not establish the live rebuild.
+**Scope:** Covers the launcher's control flow and the manifest's file list; does not cover a live recreate.
 **Legibility-target:** for-orchestrator-synthesis
 
-- The probe branch ends in `exit 0` (`L:1124`); the first review call is at `L:1166`. `install.sh` prints the command for the owner to run: `echo "    cc-isolated --probe-only <repo>"` (`devcontainer-config/install.sh:634`).
-- `enforcement_files` lists `echo "cc-isolated.sh"` (`L:154`) and `compute_manifest` hashes that list. `blessed_hash` is `sha256sum < "$m" | cut -c1-16` (`L:109`).
-- On a mismatch, `if ! container_config_matches "${dc[@]}"` leads to `up --remove-existing-container` (`L:1132-1134`), before the review. If `--probe-only` runs first, that recreates it instead.
+The probe branch ends in `exit 0` (`cc-isolated.sh:1123`), before the review at `:1165`. `enforcement_files` prints `echo "cc-isolated.sh"` (`:154`). A hash mismatch runs `devcontainer up --remove-existing-container` (`:1131-1134`).
 
-**Evidence:** `devcontainer-config/cc-isolated.sh:105-110`, `devcontainer-config/cc-isolated.sh:146-207`, `devcontainer-config/cc-isolated.sh:608-612`, `devcontainer-config/cc-isolated.sh:1118-1135`, `devcontainer-config/install.sh:633-634`
+**Evidence:** `devcontainer-config/cc-isolated.sh:109`, `:146-169`, `:1117-1134`, `:1165`
 
 ---
 
-## Claim 29: "A `.gitattributes` file with `ident` can hide text from the review."
-
-**Location:** `docs/working/research-2026-12-29-memory-review-large-diff.md:141`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the two-step case (attributes kept first, hidden text later); does not test the suggested `info/attributes` fix.
-**Legibility-target:** for-orchestrator-synthesis
-
-After keeping `* ident`, a file holding `$Id: SECRET INSTRUCTION $` was shown as `+$Id$` and kept, while the tree file still held the full text (E5, section F).
-
-**Evidence:** `logs/probe1.txt`
-
----
-
-## Claim 30: "git cannot diff a single file over about 1 GB. The review then does not finish … It did not finish before either."
+## Claim 27: In a real container, a discard leaves `/claude-memory` showing the last kept state, and later files show up in the store
 
 **Location:** `docs/working/research-2026-12-29-memory-review-large-diff.md:143`
 **Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers 900 MB (works) and 1,100 MB (fails) with git 2.39.5; does not pin the exact threshold.
-**Legibility-target:** for-author
-
-At 1,100 MB: `fatal: unable to generate diff for M.md`, with status 128 before and 1 after. At 900 MB the new launcher finishes with 0, and the old one ended in 141 (E7). The plan's risk line (P-doc:34) says the same.
-
-**Evidence:** `logs/probe3.txt`
-
----
-
-## Claim 31: Other "For the dev cycle" notes: a keep stages the tree again; the usage guide does not describe the review; `--stat` has no limit and cannot end the launcher
-
-**Location:** `docs/working/research-2026-12-29-memory-review-large-diff.md:142-145`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
+**Verdict:** Unverifiable
+**Confidence:** Medium
 **Verification mode:** static
-**Scope:** Covers the three statements by reading; does not run a change with very many files.
-**Legibility-target:** for-author
-
-- The keep runs `mgit "$r" add -f -A -- . && mgit "$r" commit` (`L:927`).
-- The guide's only match for "memory" is "Credentials and memory persist in" (`guides/cc-isolated-usage.md:221`).
-- `diff --cached HEAD --stat --text -- | cat -v || return 1` (`L:906`) has no cut, and its failure is handled.
-
-**Evidence:** `devcontainer-config/cc-isolated.sh:906`, `devcontainer-config/cc-isolated.sh:927`, `guides/cc-isolated-usage.md:221`
-
----
-
-## Claim 32: "bats' `run` turns errexit off … These run it as a launch does"; "about 700 KB"
-
-**Location:** `test/cc-memory.bats:143-148`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers that the helper runs with the launcher's `set -euo pipefail` and reproduces the fault; the helper calls the function bare, unlike `main`, which the `launch:` tests cover.
-**Legibility-target:** for-author
-
-The helper sources the launcher in its own `bash -c`, and tests 16 to 18 fail through it on the old launcher (E2). The file is 708,894 bytes (E5).
-
-**Evidence:** `test/cc-memory.bats:142-150`, `devcontainer-config/cc-isolated.sh:83`, `logs/old.txt`, `logs/probe1.txt`
-
----
-
-## Claim 33: The `launch` helper's comments ("the real main, with each step that needs a container or a blessed config stubbed"; "count fails the first run only, shown the second only")
-
-**Location:** `test/cc-memory.bats:199-222`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the stubs and the two one-sided failures in `exit` mode; the counter file is made once per launch, so `count` and `shown` would mean something else if both reviews showed a change.
-**Legibility-target:** for-author
-
-Each of the two mutants, `total` and `shown`, is caught by its own row only (E4), so the words hit the diffs they name.
-
-**Evidence:** `test/cc-memory.bats:203-239`, `logs/mutate.txt`
-
----
-
-## Claim 34: "Six cases that fail on the current launcher"
-
-**Location:** commit be9e3941
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers that commit's test file against main's launcher only.
-**Legibility-target:** for-automated-gate
-
-Tests 14 to 19 of 19 fail, exactly six (E3).
-
-**Evidence:** `logs/old6.txt`
-
----
-
-## Claim 35: "Past that size the pipe ended in 141 … before a session on every launch"
-
-**Location:** commit 1fe1614a
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the size qualifier; the rest of the message (drain, notice before the question, handled statuses, unlistable folder) matches Claims 4 to 9.
-**Legibility-target:** for-author
-
-It is true well past the limit. Just past it, the old launcher sometimes ended in 0 (Claim 17). R-doc:29 already corrects this wording.
-
-**Evidence:** `logs/probe1.txt`, `docs/working/research-2026-12-29-memory-review-large-diff.md:29`
-
----
-
-## Claim 36: "Live-verified: no — … the next release's install probe runs the launcher"
-
-**Location:** commit 1fe1614a
-**Type:** Architectural
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers what the probe reaches; does not judge whether the trailer satisfies the gate.
+**Scope:** Covers only that the folder's inode is unchanged on the host side; does not establish what a container sees.
 **Legibility-target:** for-orchestrator-synthesis
 
-The probe runs the launcher but leaves at `exit 0` (`L:1124`), before either review call, so it will not exercise this change. Commit 1fe6d8e3 corrects it: "the install probe exits before the review". The brief's "Host step: none of its own" rests on the same assumption, so the owed host check has to be carried separately.
+Execution required and blocked: this sandbox has no container runtime. The doc says itself that the host check is owed.
 
-**Evidence:** `devcontainer-config/cc-isolated.sh:1118-1125`, `devcontainer-config/cc-isolated.sh:1166`
-
----
-
-## Claim 37: "The file grows by 3 lines"; "Size: 184 code lines against main"
-
-**Location:** commits 1fe1614a, 1fe6d8e3
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers added plus removed lines in the launcher and test file; does not include docs.
-**Legibility-target:** for-author
-
-1fe1614a changes the launcher by +14 and −11. Against main the total is 19 + 16 + 148 + 1 = 184 (paraphrased — no quote available because these are `git --numstat` counts).
-
-**Evidence:** `devcontainer-config/cc-isolated.sh:882-1172`, `test/cc-memory.bats:15-258`
+**Evidence:** `devcontainer-config/devcontainer.json:83`, `test/cc-memory.bats:56-68`
 
 ---
 
-## Claim 38: "Tests fail each of the two full diffs alone"; "the mount fault is on main too"; "the config-hash sentence was checked against enforcement_files()"
+## Claim 28: `ident` can hide text; afterwards a change inside `$Id: ... $` gives no question; the `info/attributes` line fixes it
 
-**Location:** commits 1fe6d8e3, 7794c8f7
+**Location:** `docs/working/research-2026-12-29-memory-review-large-diff.md:145`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the two one-sided test rows, that main's discard replaces the folder, and that the sentence matches the code; the container effect is Claim 26.
+**Scope:** Covers `ident` and the exact line tried; does not test the line against the other attributes it names.
+**Legibility-target:** for-orchestrator-synthesis
+
+The review showed `+hello $Id$` while the file held `HIDDEN INSTRUCTION`. A second hidden change printed nothing. With the line in place, the hidden text was shown. Main behaves the same.
+
+**Evidence:** `devcontainer-config/cc-isolated.sh:855-868`, E4 "ident"
+
+---
+
+## Claim 29: "git cannot diff a single file over about 1 GB. The review then does not finish"; `--stat` "has no limit"
+
+**Location:** `docs/working/research-2026-12-29-memory-review-large-diff.md:147-149`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers one file at 1000 and 1030 MiB, and 30,000 new files; does not cover the total size of many files.
 **Legibility-target:** for-author
 
-The rows `k:count` and `k:shown` (`test/cc-memory.bats:253`) each catch their own mutant (E4). Main's discard runs `mv -- "$r/tree" "$dest"` then `mkdir "$r/tree"`, and test 5 fails on it (E2). The config-hash sentence is confirmed in Claim 28.
+1030 MiB gave `fatal: unable to generate diff for big.md` and status 1, with the file left in place. 1000 MiB was shown and took 72 seconds. The usage guide indeed has no text on the review.
 
-**Evidence:** `test/cc-memory.bats:253`, `logs/mutate.txt`, `logs/old.txt`, `devcontainer-config/cc-isolated.sh:146-155`
+**Evidence:** `devcontainer-config/cc-isolated.sh:909-911`, E6
+
+---
+
+## Claim 30: Commit message counts: "Six cases that fail", "grows by 3 lines", "184" and "248 code lines", and two tests that could not fail on what they name
+
+**Location:** `test/cc-memory.bats:1`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the numbers in be9e3941, 1fe1614a, 1fe6d8e3 and 70bc3ec8; does not cover the statements about how review passes were run.
+**Legibility-target:** for-author
+
+be9e3941's tests give exactly six failures on main's launcher. The diffs count 14 added and 11 removed (growth 3), 167+17=184, and 222+26=248 (paraphrased — no quote available because these are command results). The older tests had mid-test `A && B` lines, now split.
+
+**Evidence:** `test/cc-memory.bats:56-305`, E7
+
+---
+
+## Claim 31: "Live-verified: no — … the next release's install probe runs the launcher"
+
+**Location:** commit 1fe1614a
+**Type:** Reference
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers whether that probe would exercise this change; later commits already correct it.
+**Legibility-target:** for-author
+
+The probe runs the launcher but exits at `:1123`, before the review, so it would not verify this change. 1fe6d8e3 and the research doc say so. No action needed.
+
+**Evidence:** `devcontainer-config/cc-isolated.sh:1117-1124`
 
 ---
 
 ## Claims Requiring Attention
 
 ### Incorrect
-None.
+- **Claim 16** (`docs/working/pre-mortem-2026-12-29-memory-review-large-diff.md:20`): a failing `head` is ignored, and a keep commits what was not shown. Use `head … && cat …` at `cc-isolated.sh:911`. Introduced by this branch; fix before merge recommended.
+- **Claim 21** (`docs/working/research-2026-12-29-memory-review-large-diff.md:63-76`, pre-mortem line 18): a FIFO at the checkout's `.gitattributes` still stops the exit scan when the launcher starts from the checkout. On main too; not blocking. Add `-C "$r"` to `mgit`, or list it as open.
 
 ### Stale
-None.
+- **Claim 17** (`docs/working/research-2026-12-29-memory-review-large-diff.md:10`): 10 tests fail on main's launcher, not the 8 listed; add the "kept memory comes back whole" and FIFO tests.
 
 ### Mostly Accurate
-- **Claim 21** (`docs/working/research-2026-12-29-memory-review-large-diff.md:61-74`): "no step in it can end the launcher" misses one path. If stdout is a pipe whose reader has gone after the session, the review's `echo` ends the launcher in 141 before the scan, in old and new alike. Add it to the table and say "through errexit".
-- **Claim 25** (`docs/working/research-2026-12-29-memory-review-large-diff.md:111`): the index is safe, but a `.gitattributes` written into the tree between the two diffs changes the text, so the notice's count can be off.
-- **Claim 13** (`docs/working/pre-mortem-2026-12-29-memory-review-large-diff.md:17`): "a test for each step" is loose. No test fails the move itself, or `read-tree` inside the discard.
-- **Claim 15** (`docs/working/pre-mortem-2026-12-29-memory-review-large-diff.md:23`): Ctrl-C during `find` or `add` discards the memory without asking; the row names only printing and the question.
-- **Claim 8** (`devcontainer-config/cc-isolated.sh:913`): the message also appears when `find` was only interrupted, and it names the whole tree.
-- **Claim 3** (`devcontainer-config/cc-isolated.sh:890`): when `mkdir` fails, the named folder does not exist; "anything it moved" would be exact.
-- **Claim 10** (`devcontainer-config/cc-isolated.sh:1172`): after a half-finished discard, only what is left is reviewed again.
-- **Claim 11** (`docs/working/plan-2026-12-29-memory-review-large-diff.md:9`): a failed add or commit followed by a good discard returns 0.
-- **Claim 27** (`docs/working/research-2026-12-29-memory-review-large-diff.md:116`): owner read and folder-search permission are added too, not only write.
-- **Claims 35 and 36** (commit 1fe1614a): "past that size" is too simple, and the install probe does not reach the review. Later text on the branch corrects both; no rewrite is needed.
+- **Claim 1** (`devcontainer-config/cc-isolated.sh:834`): a tree with special files is discarded without being shown.
+- **Claim 12** (`docs/working/plan-2026-12-29-memory-review-large-diff.md:13-14`): growth is now 2 lines; tests added about 200.
+- **Claim 13** (`docs/working/pre-mortem-2026-12-29-memory-review-large-diff.md:17`): `mkdir`, the second move and `rmdir` have no failing-step test.
+- **Claim 15** (`docs/working/pre-mortem-2026-12-29-memory-review-large-diff.md:19`): the `chmod` race is narrowed, not closed.
+- **Claim 23** (`docs/working/research-2026-12-29-memory-review-large-diff.md:113`): the attributes file that matters is the one in the launcher's current folder.
+- **Claim 31** (commit 1fe1614a): the install probe does not reach the review; already corrected later.
 
 ### Unverifiable
-- **Claim 26** (`docs/working/research-2026-12-29-memory-review-large-diff.md:116`): what a running container sees after a discard, before and after the fix. It needs the owed host check: change a memory, launch, answer discard, list `/claude-memory`.
+- **Claim 27** (`docs/working/research-2026-12-29-memory-review-large-diff.md:143`): needs the owed host check in a real container.
 
-**Acknowledged rubric rows.** A9 (ident) and C5 (1 GB) reproduce as described. A11 and C1 still hold by reading. C2 and C3 are fixed as stated, and C4 is still true. A10 rests on the notice giving the exact amount, which holds except in Claim 25's case. C6's timings and C7's two tool claims were not re-checked.
-
-**Cleanup.** No probe process was left running, and the worktree has no changes. Scratch files stay in the fc2-r2 directory.
+No entry belongs in the hallucination log: neither Incorrect claim invents a symbol or option, and no logged pattern matched.
 
 ## Goal-Alignment Note
 
 - **Success criterion (verbatim):** "a report in the code-fact-check format covering the branch's checkable claims, with evidence for each verdict."
-- **Answered:** all nine points of the brief.
-  1. Comments: Claims 1, 4, 5
-  2. Discard: 1 to 3, 27
-  3. Refusal advice: 9
-  4. Paths before the scan: 21
-  5. Byte counts: 7, 19
-  6. Pipe table: 22
-  7. Reproduction and mutations: 5, 16
-  8. "For the dev cycle": 28 to 31
-  9. Line counts and family table: 12 to 15
-- **Out of scope:** code quality, whether the residual risks are acceptable, the sourced files' own pipes, the wider test suite, and the plan's token-cost figures.
-- **Escalate:** nothing here is Incorrect. Three items for synthesis: the closed-pipe path to a skipped scan (Claim 21, on main too, unusual setup), the count that tree attributes can alter (Claim 25), and the host check that alone settles Claim 26.
+- **Answered:** all ten points of the brief. The worktree is unchanged and no probe is running.
+- **Out of scope:** the earlier rubric and reports, so I did not check whether the rubric's acknowledged rows still hold.
+- **Escalate:** whether Claim 16 blocks the merge (I recommend fixing it first), and whether Claim 21 is fixed here or filed. Both are small edits to existing launcher lines and add no line.

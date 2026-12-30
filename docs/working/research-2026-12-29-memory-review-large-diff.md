@@ -3,7 +3,7 @@
 - **Goal**: However much Claude's saved memory changed, the launcher finishes its memory review, says when it showed only part of the change, and after a session reaches the exit scan.
 - **Problem framing**: A step of the review that fails, or a reader that stops early, ends the whole launcher because errexit and `pipefail` are on. Considered and discarded: "the 200,000-byte limit is too low"; a higher limit only moves the size at which it breaks.
 - **Project state**: This branch fixes `memory_review` and its two calls in `main` · follow-up to the build of 2026-12-29 that found it · not blocked (cite: docs/working/briefs/2026-12-29-memory-review-large-diff.md)
-- **Task status**: in-progress (built and tested, in review)
+- **Task status**: complete (built, tested and reviewed in three passes)
 
 ## Reproduction
 
