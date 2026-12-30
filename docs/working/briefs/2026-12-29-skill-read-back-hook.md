@@ -46,3 +46,5 @@ If what you find shows that this brief rests on something false, or looks wrong,
 - Other skills. If the hook could serve them at no cost, say so under "For the dev cycle".
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`.
 - Fetching or searching the web, by you or any agent you start.
+
+Applied: Q-567=go

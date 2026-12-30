@@ -64,7 +64,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   iteration 2026-12-30-0359): `docs/working/briefs/2026-12-29-skill-read-back-hook.md`, self-merge. Motive: watch Q-530 closed as
   failed: once on 2026-12-29 the cycle went on for about eight minutes after a summary, three merges included,
   before it read the skill back. Unit 2 of the split design (two rare blocks to reference files) is not built.
-  Whether to start it is Q-567.
+  The owner said to start it (Q-567 [1]).
 
 ## Next
 
