@@ -657,3 +657,20 @@ The day's second. Trigger: Now holds no item ready for a brief and has changed s
 - The script behind watch Q-530 says how many summaries it saw when it cannot tell (signal: its first reading on 2026-12-29 gave a reason but no count)
 - Print the "shared harness changed since generation" warning once per run, with the number of old stamps and their hashes, in place of once per test (signal: the third clean-up of these warnings in six weeks, 643 lines this time; `docs/working/research-2026-12-29-restamp-reports-no-workflow-arm.md`, "For the dev cycle")
 - The test that no host-only tool is copied into the image also reads `ADD`, later sources and odd spellings of `COPY` (signal: row C3 of `docs/reviews/code-review-rubric-2026-12-29-no-early-exit-pipes-in-tests.md`; today's Dockerfile has no such line)
+
+## Brainstorm 2026-12-29 (iteration 2026-12-30-0443 UTC)
+
+Trigger: the owner asked in session. Now holds no ready item, two of four build slots are free, and six ideas were seeded since the last brainstorm. Read: the digest, the six seeds, the Ideas, the owner's direction note of 2026-12-28 as changed on 2026-12-29, today's builds' "For the dev cycle" sections, and their token use split by agent. The idea source in `docs/dev-cycle.md` has not changed since 2026-03-23 and was not read again. Seven ideas kept, the first briefed in this iteration.
+
+- Count what the second and third fact-checks of a confirming pass find (signal: fact-checks used 16.62M of the 43.78M weighted tokens of the seven builds that finished on 2026-12-29, and decision-log row 63's own test was never counted)
+- A brief that rests on "X failed" quotes the evidence for it (signal: Q-568, a build approved on a failure that did not happen)
+- The go question gives the range of all finished builds (signal: small builds used 1.82M to 10.18M, large ones 6.44M and 9.83M)
+- A build's last fixes get a read before it says it is ready (signal: the seed above; more than three ways, so divergent design first)
+- Print the old-stamp warning once per run (signal: the seed above)
+- Reviewers stop their processes by number, never by name (signal: the seed above)
+- The health check picks its job count from free memory too (signal: the seed above)
+- Joined to an older Idea: one script for the cycle's start, which also says light or full (signal: a session of 26 iterations wrote it by hand)
+- Weighed and left out: passes that find nothing to do write no record (signal: only 3 of the 26 iterations of 2026-12-29 were of that kind)
+- Weighed and left out: the script of watch Q-530 says how many summaries it saw (signal: the seed above; it lists them since the readings of 2026-12-30 UTC)
+- Weighed and left out: the image test also reads `ADD` and odd spellings of `COPY` (signal: the seed above; the Dockerfile has no such line)
+- Do nothing to fill the fourth slot: the other ideas worth a build change the dev-cycle skill, which the running later-no build is changing (signal: that build's brief)
