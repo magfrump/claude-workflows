@@ -167,21 +167,6 @@ Failure-pattern grep: FP-083, FP-088
 - FP-083 (a report from another run matched by a loose file name): reports are matched by their `Commit:` line here, not by name alone.
 - FP-088 (agreement overstated by a wrong denominator): the reason for the three ways of counting, and for leaving part reports out.
 
-## For the dev cycle
-
-1. **Row 63's revisit trigger can be recorded as checked and not fired**: 86% on untouched code, last pass, 154 claims, 33 builds, counted at 5f88b7d8.
-2. **A question for the owner**, if the cycle wants the number of runs confirmed. It is theirs: they accepted about 300,000 more tokens a loop for three runs in Q-087, the question on how many fact-checks the last review pass makes.
-
-> A confirming review pass runs the fact-check three times on the same text and keeps the most severe verdict. That was 11.5M of the 43.8M weighted tokens of the seven builds of 2026-12-29. A count over the builds merged since 2026-12-02 found 29 red findings from such passes; 11 of them were seen by one run only. How many runs should a confirming pass make?
->
-> | Option | What it means |
-> |---|---|
-> | **[1] three** (recommended) | No change. |
-> | **[2] two** | Saves about 9% of a day like that one. About one red in eight would have been missed (2 to 4 of the 29). |
-> | **[3] one** | Saves about 18%. About three reds in ten would have been missed (5 to 9 of the 29). |
-
-3. **Not measured, and worth a look before any cut:** a loop's second pass now also makes three runs, though a third pass usually follows it. In the seven builds, three of the eight three-run passes were such middle passes. One run there and three in the last pass would have saved about 3M tokens. The rows here do not say how many findings that would lose for good.
-
 ## Appendix: the script
 
 Save the block as `count.py` and run `python3 -I count.py 5f88b7d8a732d8b8c99242f1f1a477951e63eae7` in the repository. It reads git only.
@@ -483,3 +468,18 @@ AMBER 1991 {'runs not known': 221, 'single-run pass': 568, 'stated in the row': 
   fixed, by number of runs {1: '232/261 = 89%', 2: '163/182 = 90%', 3: '248/278 = 89%'}
 CHECK rows where both ways give a number: same 188/213 = 88%
 ```
+
+## For the dev cycle
+
+1. **Row 63's revisit trigger can be recorded as checked and not fired**: 86% on untouched code, last pass, 154 claims, 33 builds, counted at 5f88b7d8.
+2. **A question for the owner**, if the cycle wants the number of runs confirmed. It is theirs: they accepted about 300,000 more tokens a loop for three runs in Q-087, the question on how many fact-checks the last review pass makes.
+
+> A confirming review pass runs the fact-check three times on the same text and keeps the most severe verdict. That was 11.5M of the 43.8M weighted tokens of the seven builds of 2026-12-29. A count over the builds merged since 2026-12-02 found 29 red findings from such passes; 11 of them were seen by one run only. How many runs should a confirming pass make?
+>
+> | Option | What it means |
+> |---|---|
+> | **[1] three** (recommended) | No change. |
+> | **[2] two** | Saves about 9% of a day like that one. About one red in eight would have been missed (2 to 4 of the 29). |
+> | **[3] one** | Saves about 18%. About three reds in ten would have been missed (5 to 9 of the 29). |
+
+3. **Not measured, and worth a look before any cut:** a loop's second pass now also makes three runs, though a third pass usually follows it. In the seven builds, three of the eight three-run passes were such middle passes. One run there and three in the last pass would have saved about 3M tokens. The rows here do not say how many findings that would lose for good.
