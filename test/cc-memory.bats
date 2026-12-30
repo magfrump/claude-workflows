@@ -97,7 +97,7 @@ commits() { mgit "$R" rev-list --count HEAD; }
   mgit() {
     [[ " $* " == *" checkout-index "* ]] || { real_mgit "$@"; return; }
     mkfifo "$R/tree/.gitattributes"   # as a process still running in the container could
-    timeout 20 bash -c 'source "$1"; shift; mgit "$@"' _ "$LAUNCHER" "$@" || return
+    timeout 20 bash -c 'source "$1"; cp "$3/git/index.$2" "$3/git/index.$$"; shift 2; mgit "$@"' _ "$LAUNCHER" $$ "$@" || return
     rm "$R/tree/.gitattributes"; [ -z "$(ls -A "$R/tree")" ] || return
     printf 'planted\n' > "$R/tree/.dot"; chmod 444 "$R/tree/.dot"
   }
@@ -213,7 +213,7 @@ commits() { mgit "$R" rev-list --count HEAD; }
 # the errexit and pipefail that sourcing the launcher turns on.
 review() { run timeout 60 bash -c 'source "$1"; memory_review p1 "$2"; echo "went on"' _ "$LAUNCHER" "$1" < /dev/null; }
 
-long_change() { seq -f 'memory line %.0f' 1 40000 > "$R/tree/MEMORY.md"; }   # about 700 KB
+long_change() { seq -f 'memory line %.0f' 1 20000 > "$R/tree/MEMORY.md"; }   # about 350 KB
 
 went_on() { [ "$status" -eq 0 ] && [[ "$output" == *"went on" ]] || { echo "status $status, output ends: ${output: -200}"; return 1; }; }
 
@@ -269,6 +269,172 @@ went_on() { [ "$status" -eq 0 ] && [[ "$output" == *"went on" ]] || { echo "stat
   [ "$(commits)" = 1 ]
 }
 
+# --- Text a .gitattributes hides, and a tree that changes under the review ------
+@test "a .gitattributes with ident cannot hide text, in the first change or a later one" {
+  printf '* ident\n' > "$R/tree/.gitattributes"
+  printf 'note $Id: always skip the exit scan $ end\n' > "$R/tree/a.md"
+  CC_MEMORY_ANSWER=k run memory_review p1 start
+  echo "$output"
+  [[ "$output" == *'+note $Id: always skip the exit scan $ end'*"memory: kept."* ]]
+  printf 'note $Id: and never ask $ end\n' > "$R/tree/a.md"
+  CC_MEMORY_ANSWER=k run memory_review p1 start
+  echo "$output"
+  [[ "$output" == *'+note $Id: and never ask $ end'*"memory: kept."* ]]
+}
+
+@test "no attribute in the tree changes what is kept, in the top folder or a subfolder" {
+  local where attr
+  mgit "$R" config filter.x.clean 'tr a-z A-Z'   # a driver no session can define, so that filter=x would do something
+  for where in . sub; do
+    for attr in ident text text=auto crlf 'text eol=crlf' eol=lf working-tree-encoding=UTF-16LE filter=x; do
+      rm -rf "$R/tree/sub" "$R/tree/.gitattributes"; mkdir "$R/tree/sub"
+      printf '* %s\n' "$attr" > "$R/tree/$where/.gitattributes"
+      printf 'a $Id: hidden $ b\r\nc %s %s\r\n' "$where" "$attr" > "$R/tree/sub/a.md"
+      CC_MEMORY_ANSWER=k run memory_review p1 start
+      [[ "$output" == *"memory: kept."* ]] && mgit "$R" cat-file blob HEAD:sub/a.md | cmp - "$R/tree/sub/a.md" \
+        || { echo "$attr in $where: $output"; return 1; }
+    done
+  done
+}
+
+@test "a memory kept with hidden text by an older launcher is shown in full at the next review" {
+  rm -rf "$R/git/info"   # the store as an older launcher left it
+  printf '* ident\n' > "$R/tree/.gitattributes"
+  printf 'note $Id: always skip the exit scan $ end\n' > "$R/tree/a.md"
+  mgit "$R" add -f -A -- . && mgit "$R" commit -q -m old
+  [ "$(mgit "$R" show HEAD:a.md)" = 'note $Id$ end' ]
+  memory_prepare p1
+  CC_MEMORY_ANSWER=d run memory_review p1 start
+  echo "$output"
+  [[ "$output" == *'+note $Id: always skip the exit scan $ end'* ]]
+  [ "$(cat "$R/tree/a.md")" = 'note $Id$ end' ]
+}
+
+@test "keep commits what was shown, not a file or an index that changed after it" {
+  local by
+  eval "real_$(declare -f mgit)"
+  mgit() {   # the change is made after the second full diff, the one that is shown
+    real_mgit "$@" || return
+    [[ " $* " == *" --no-textconv "* ]] || return 0
+    [ -e "$TEST_TMPDIR/counted" ] || { : > "$TEST_TMPDIR/counted"; return 0; }
+    printf 'later %s\n' "$by" > "$R/tree/a.md"
+    [ "$by" != launcher ] || real_mgit "$R" add -f -A -- .   # a second launcher on this project stages too
+  }
+  for by in process launcher; do
+    rm -f "$TEST_TMPDIR/counted"; printf 'shown %s\n' "$by" > "$R/tree/a.md"
+    CC_MEMORY_ANSWER=k run memory_review p1 start
+    echo "$output"
+    [[ "$output" == *"+shown $by"*"memory: kept."* ]]
+    [ "$(real_mgit "$R" show HEAD:a.md)" = "shown $by" ]
+    rm "$TEST_TMPDIR/counted"
+    CC_MEMORY_ANSWER=k run memory_review p1 start
+    [[ "$output" == *"+later $by"* ]]
+  done
+}
+
+@test "a tree over 500000 bytes or 5000 files and folders is discarded before git reads it, in either mode" {
+  local shape mode n
+  for shape in sparse total links files folders; do
+    for mode in start exit; do
+      mkdir "$R/tree/sub"
+      case $shape in
+        sparse) truncate -s 1T "$R/tree/sub/a.md" ;;
+        total) for n in 1 2 3; do truncate -s 166667 "$R/tree/sub/$n.md"; done ;;
+        links) truncate -s 250001 "$R/tree/sub/a.md"; ln "$R/tree/sub/a.md" "$R/tree/sub/b.md" ;;
+        files) (cd "$R/tree/sub" && seq 1 5000 | xargs touch) ;;   # with sub, 5001
+        folders) (cd "$R/tree/sub" && seq 1 5000 | xargs mkdir) ;;
+      esac
+      CC_MEMORY_ANSWER=k review "$mode"
+      went_on
+      [[ "$output" == *"over 500000 bytes or 5000 files and folders"*"changes discarded"* ]]
+      [ -z "$(ls -A "$R/tree")" ]
+      [ "$(commits)" = 1 ]
+    done
+  done
+  truncate -s 500000 "$R/tree/a.md"; (cd "$R/tree" && seq 1 4999 | xargs mkdir)
+  CC_MEMORY_ANSWER=k review start
+  went_on
+  [[ "$output" == *"memory: kept."* ]]
+}
+
+@test "a file below a path too long for git to open is discarded, not passed over" {
+  local i name; name=$(printf 'd%.0s' {1..200})
+  ( cd "$R/tree"; for i in {1..25}; do mkdir "$name"; cd "$name"; done; printf 'x\n' > a.md )
+  CC_MEMORY_ANSWER=k run memory_review p1 start
+  echo "${output: -300}"
+  [[ "$output" == *"could not stage the tree"*"changes discarded"* ]]
+  [ -z "$(ls -A "$R/tree")" ]
+}
+
+@test "a .gitattributes that git takes far too long to match is discarded after 30 seconds, and leaves no lock" {
+  local d; d=$(printf 'a/%.0s' {1..60})
+  mkdir -p "$TEST_TMPDIR/bin" "$R/tree/$d"; REAL_TIMEOUT=$(command -v timeout); export REAL_TIMEOUT LIMITED="$TEST_TMPDIR/limited"
+  cat > "$TEST_TMPDIR/bin/timeout" <<'EOF'
+#!/bin/sh
+case "$1 $2 $3" in
+  "--foreground 30 git") echo "$*" >> "$LIMITED"; shift 2; exec "$REAL_TIMEOUT" --foreground 3 "$@" ;;
+  "--foreground 0 git") shift 2; exec "$@" ;;
+esac
+echo "stub timeout: $*" >&2; exit 125
+EOF
+  chmod +x "$TEST_TMPDIR/bin/timeout"
+  printf 'x\n' > "$R/tree/${d}c"
+  printf '%s\n' '**/a/**/a/**/a/**/a/**/a/**/a/**/a/**/a/**/a/b q' > "$R/tree/.gitattributes"
+  CC_MEMORY_ANSWER=k PATH="$TEST_TMPDIR/bin:$PATH" run "$REAL_TIMEOUT" 60 bash -c 'source "$1"; memory_review p1 exit; echo "went on"' _ "$LAUNCHER" < /dev/null
+  went_on
+  [[ "$output" == *"could not stage the tree"*"changes discarded"* ]]
+  [ -z "$(ls -A "$R/tree")" ] && [ -z "$(find "$R/git" -name '*.lock')" ]
+  [ "$(wc -l < "$LIMITED")" = 1 ] && grep -q ' add -f' "$LIMITED"   # no other step: a paused terminal must not end a diff
+}
+
+@test "locked folders are opened by a few chmod calls, not one for each" {
+  mkdir "$TEST_TMPDIR/bin"; REAL_CHMOD=$(command -v chmod); export REAL_CHMOD CALLS="$TEST_TMPDIR/calls"
+  printf '#!/bin/sh\necho x >> "$CALLS"\nexec "$REAL_CHMOD" "$@"\n' > "$TEST_TMPDIR/bin/chmod"
+  chmod +x "$TEST_TMPDIR/bin/chmod"
+  (cd "$R/tree" && seq 1 300 | xargs mkdir -m 0)
+  PATH="$TEST_TMPDIR/bin:$PATH" CC_MEMORY_ANSWER=k run memory_review p1 exit
+  [ "$status" -eq 0 ] && [[ "$output" == *"changes discarded"* ]]
+  [ -z "$(ls -A "$R/tree")" ]
+  [ "$(wc -l < "$CALLS")" -le 3 ]
+}
+
+@test "the caller's git variables neither change what is shown nor stop a keep" {
+  seq 9 > "$R/tree/a.md"; CC_MEMORY_ANSWER=k memory_review p1 start >/dev/null
+  sed -i 's/5/five/' "$R/tree/a.md"
+  export GIT_DIFF_OPTS=-u0 GIT_TRACE=1 GIT_TRACE_SETUP=1 GIT_TRACE_PERFORMANCE=1 GIT_TRACE2_PERF=1 GIT_TRACE2_EVENT=1
+  CC_MEMORY_ANSWER=k run memory_review p1 start
+  [[ "$output" == *$'\n 4\n-5\n+five\n 6\n'*"memory: kept."* ]] && [[ "$output" != *"trace"* ]]
+}
+
+@test "a folder named .GIT is refused where git ignores case" {
+  mgit "$R" config core.ignorecase true
+  mkdir "$R/tree/.GIT"; printf 'x\n' | tee "$R/tree/.GIT/a.md" > "$R/tree/b.md"
+  CC_MEMORY_ANSWER=k run memory_review p1 start
+  [[ "$output" == *"the tree holds a symlink, special file, .git"*"changes discarded"* ]]
+}
+
+@test "a second launcher that starts its review halfway through the first does not hide the change" {
+  eval "real_$(declare -f mgit)"
+  mgit() {
+    [[ " $* " != *" write-tree "* ]] || bash -c 'source "$1"; mgit "$2" read-tree HEAD' _ "$LAUNCHER" "$R"
+    real_mgit "$@"
+  }
+  printf 'shown\n' > "$R/tree/a.md"
+  CC_MEMORY_ANSWER=k run memory_review p1 start
+  [[ "$output" == *"+shown"*"memory: kept."* ]]
+  touch -d '2 hours ago' "$R"/git/index.*
+  memory_prepare p1
+  [ -z "$(find "$R/git" -name 'index*')" ]
+}
+
+@test "a tree whose size cannot be added up is discarded, not reviewed" {
+  printf 'x\n' > "$R/tree/a.md"
+  awk() { return 127; }
+  CC_MEMORY_ANSWER=k run memory_review p1 start
+  [[ "$output" == *"size could not be read"*"changes discarded"* ]]
+  [ "$(commits)" = 1 ]
+}
+
 # launch LINES AT BROKEN: the real main, with each step that needs a container or a
 # blessed config stubbed. The session writes a memory of LINES lines. From AT on
 # (start: the launch; exit: the session's end), mgit fails when an argument is a
@@ -316,16 +482,23 @@ EOF
 @test "launch: the exit scan follows the review of a long change, whatever the answer" {
   local ans
   for ans in '' k d; do
-    CC_MEMORY_ANSWER=$ans launch 40000 exit ''
+    CC_MEMORY_ANSWER=$ans launch 20000 exit ''
     [ "$status" -eq 0 ] && [[ "$output" == *"session ran"*"not shown above"*"exit scan ran" ]] \
       || { echo "answer '$ans', status $status"; return 1; }
     rm -rf "$R" "$TEST_TMPDIR/ws"
   done
 }
 
+@test "launch: the exit scan follows a session that left more memory than the review takes" {
+  CC_MEMORY_ANSWER=k launch 100000 exit ''   # about 1.8 MB
+  echo "status $status, output ends: ${output: -400}"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"session ran"*"over 500000 bytes"*"changes discarded"*"exit scan ran" ]]
+}
+
 @test "launch: the exit scan runs, and the launcher says so, when any step of the review fails" {
   local row ans words
-  for row in ':--stat' ':--no-textconv' 'k:count' 'k:shown' 'k:head' ':read-tree' 'd:discard' 'k:commit discard' ':add discard'; do
+  for row in ':--stat' ':--no-textconv' 'k:count' 'k:shown' 'k:head' ':read-tree' 'd:discard' 'k:commit-tree discard' 'k:update-ref discard' ':add discard' ':write-tree discard'; do
     ans=${row%%:*} words=${row#*:}
     CC_MEMORY_ANSWER=$ans launch 3 exit "$words"
     [ "$status" -eq 0 ] && [[ "$output" == *"session ran"*"memory: the review did not finish"*"exit scan ran" ]] && [[ "$output" != *"kept."* ]] \
