@@ -3,7 +3,7 @@
 - **Goal**: What the owner keeps in the launcher's memory review is what the launcher showed, or what it plainly said it did not show; no memory file's size can hold up the review or the exit scan; and the usage guide says how the review works.
 - **Problem framing**: The review stages the memory folder with git and trusts that the staged text is the file's text, that a second staging gives the same result, and that git can read any file. Considered and discarded: "the diff shows too little"; the diff is right about what is staged, and the staging is what differs from the disk.
 - **Project state**: This branch closes four gaps the build merged at 9eefdc89 reported · follow-up to that build · not blocked (cite: docs/working/briefs/2026-12-29-memory-review-hidden-text.md)
-- **Task status**: in-progress (built and tested, under review)
+- **Task status**: complete (built, tested, three review passes)
 
 ## Reproduction
 
@@ -94,7 +94,7 @@ Many files are slow in another way: 100,000 kept empty files replaced by others 
 | 1 | Refuse a tree that holds a `.gitattributes` | Out: a store that kept one would be refused for ever, and memory kept with hidden text has to be shown (criterion 2) |
 | 2 | Make git ignore the tree's attributes | Out: found no switch for it in git 2.39, and storing each file by hand takes more lines |
 | 3 | End every git step after 30 seconds | Out: a diff waits for the terminal, so a paused screen would end an honest review of a long change, and an ended restore would block the launch [observed by the performance review] |
-| 4 | End `git add` after 30 seconds | **Survives**: a few words in `mgit`. It is the only step seen to match the tree's patterns, except the restore of a kept tree, which has passed `git add` before |
+| 4 | End `git add` after 30 seconds | **Survives**: a few words in `mgit`. It is the only step seen to match the tree's patterns, except the restore of a kept tree, which has passed `git add` within the limit before, unless an older launcher kept it. Comparing two tree objects does not match them, while the old launcher's `git diff --cached` did and could hang there |
 
 The largest honest tree under the limits took `git add` about 1 s, so 30 s leaves room for a slow host. An ended `git add` is a discard, with nothing lost. The same pass had folders counted in (a million empty ones took 28 s at every review, in silence) and found that the discard ran `chmod` once for each locked folder (20,000 took 32 s). Without the count, 5,000 small files in 85,000 folders took 40 s.
 
@@ -115,6 +115,7 @@ A scratch script ran the old and the new launcher on the same memories in both m
 - FP-221 (a wall-clock limit used to tell fast from slow): the size check, not the time limit, decides for ordinary memory. The test of the time limit uses an input that takes about half an hour, so a busy machine cannot change its result.
 - Failure-pattern skip: both causes are known shapes: use after check is FP-034, and a guard that looks at something other than its subject is the existing cause word guard-misses-subject.
 - A keep made with `commit-tree` never starts git's own cleanup of the store, as `git commit` could. A keep adds about four small objects, so this matters after a thousand or more.
+- A refused tree costs time in proportion to its entries, once: 300,000 files took about 11 s.
 - `git config` in the store is host-only; the attributes test adds a driver there on purpose.
 
 ## Prior art
@@ -124,9 +125,11 @@ A scratch script ran the old and the new launcher on the same memories in both m
 ## For the dev cycle
 
 - **`guides/devcontainer-setup.md` still says that memory lives in the project's named volume** ("Credentials and memory persist in that project's own named volume"). It is a folder on the host. The file is outside this brief's paths; dropping "and memory" fixes it.
-- **A write during or after the review.** A process left in the container, or a second session on the project, can still write after the answer, and a session that starts then loads it before the next review shows it. The guide says so. It can also grow a file, or plant a FIFO, between the checks and `git add`, a window of milliseconds, and so hold the review up for the 30 seconds a git step gets. Pausing the container would narrow this and needs a host to test.
+- **A write during or after the review.** A process left in the container, or a second session on the project, can still write after the answer, and a session that starts then loads it before the next review shows it. The guide says so. It can also grow a file, or plant a FIFO, between the checks and `git add`, a window of milliseconds, and so hold the review up for the 30 seconds `git add` gets. Pausing the container would narrow this and needs a host to test.
 - **A store already over the limit.** A last kept state over 500,000 bytes or 5,000 files and folders is discarded and restored at every launch, with a copy each time. The guide says how to get out. None is known.
 - **Empty folders.** git does not record them, so the name of one is never shown. The guide says so.
+- **A host file read through a swapped folder.** Older than this branch, and found by the third review pass. A process left in the container can swap a folder in the memory for a link while `git add` runs. git then reads a host file of the same name through the link. The diff shows its text, and if the owner keeps it, the next discard writes it into the memory folder, where the container can read it. A slow `.gitattributes` gives it up to 30 seconds to do so; before, there was no end to that. The same cause lets the discard's `chmod` add the owner's own permissions to a host folder or file. The fix for the whole class is to copy the tree to a folder only the host sees, and check and stage the copy. That needs a few more lines than this file may grow by, so it is a build of its own.
+- **`devcontainer-config/devcontainer.json` has a comment with the same old claim** about memory in the project's volume.
 - **Host check, optional.** On the host, after the release: `truncate -s 1T ~/.local/state/claude-devcontainer/memory/<project-id>/tree/big.md`, then `cc-isolated` in that project. It should print "memory: the tree is over 500000 bytes or 5000 files and folders, too big to review, or its size could not be read." and "memory: changes discarded; …" at once, then start Claude. The file takes no disk space; remove it from `discarded/`.
 
 ## Process notes

@@ -2,7 +2,7 @@
 
 - **Goal**: What the owner keeps in the launcher's memory review is what the launcher showed, or what it plainly said it did not show; no memory file's size can hold up the review or the exit scan; and the usage guide says how the review works.
 - **Project state**: This branch closes four gaps the build merged at 9eefdc89 reported · follow-up to that build · not blocked (cite: docs/working/briefs/2026-12-29-memory-review-hidden-text.md)
-- **Task status**: in-progress (built and tested, under review)
+- **Task status**: complete (built, tested, three review passes)
 
 Research: [research-2026-12-29-memory-review-hidden-text.md](research-2026-12-29-memory-review-hidden-text.md)
 
@@ -16,7 +16,7 @@ Research: [research-2026-12-29-memory-review-hidden-text.md](research-2026-12-29
 
 **Estimated context cost**: Research ~100k, Implementation ~30k, Review ~600k.
 
-**Actual context cost (post-implementation)**: __
+**Actual context cost (post-implementation)**: Research and implementation not measured. Review went well past its estimate: about 520k in the first pass's four agents, about 910k in the second's six and about 890k in the third's six.
 
 **Test specification**
 

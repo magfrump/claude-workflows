@@ -28,6 +28,7 @@ How text nobody was shown could be kept, or the exit scan held up.
 | A folder named `.GIT` in a store on a disk that ignores case, which git skips in silence | Yes, found by the same pass: refused whatever its case; test |
 | A size that cannot be added up (`find` fails, no `awk`, a sum past 2^63) | Yes: a failed step refuses, test for `awk`; `awk` adds in floating point, so a sum does not wrap |
 | A file that grows, or a FIFO planted, between the checks and `git add` | Narrowed: needs a live process and a window of milliseconds, and `git add` is ended after 30 s. In the research doc |
+| A folder swapped for a link while `git add` runs, so that git reads a host file and a keep stores it | Not covered, on main already, found by the third review pass: needs a live process, and the diff shows the text. In the research doc, "For the dev cycle" |
 | Very many files or folders | Yes: more than 5,000 are refused; tests |
 | Text in the name of an empty folder | Not covered: git does not record it. In the guide |
 

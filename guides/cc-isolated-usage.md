@@ -154,8 +154,9 @@ those copies; remove them when you like.
   are discarded in the same way.
 - *"could not stage the tree"* or *"commit failed"*: git could not read or save the
   notes, warned about them, or needed over 30 seconds to read them (an unreadable
-  file, a path too long, an odd `.gitattributes`, a full disk). They are discarded in
-  the same way. *"commit failed"* comes after you answered `k`: the notes were not kept.
+  file, a path too long, an odd `.gitattributes`, a full disk), or you pressed Ctrl-C
+  meanwhile after a session. They are discarded in the same way. *"commit failed"*
+  comes after you answered `k`: the notes were not kept.
 - *"review did not finish"*: a step failed. Before a session, Claude is not started:
   launch again first. If the line comes back, the message gives the commands that
   start again with an empty memory. After a session the exit scan still runs, and the
@@ -1272,7 +1273,7 @@ cuts every open HTTPS connection and empties the log, so copy
 | Symptom | Cause / fix |
 |---------|-------------|
 | A line that starts with `memory:`, or `ERROR: the memory review did not finish` | See [The memory review](#the-memory-review). |
-| `ERROR: could not prepare the auto-memory store` | The launcher could not write to the project's memory folder on the host: a full disk, wrong permissions, or `git/` or `tree/` is a symlink. The line above it says which. Fix that and launch again; [The memory review](#the-memory-review) says where the folder is. |
+| `ERROR: could not prepare the auto-memory store` | The launcher could not write to the project's memory folder on the host: a full disk, wrong permissions, or `git/` or `tree/` is a symlink. The line above it says which, and usually names the path. Fix that and launch again. |
 | `devcontainer CLI not found` | `npm install -g @devcontainers/cli` on the host. |
 | `no blessed manifest` / `installed config changed` | Review `~/.config/claude-devcontainer/` by hand, then `cc-isolated --bless`. Re-run `install.sh` after any canonical-config change. |
 | `ERROR: host-tool check failed — refusing to launch, probe, register or acknowledge` | A host tool the launcher runs or sources (`cc-exit-scan.sh`, `cc-gitdir.sh` or `cc-first-open.sh`) changed since the last bless, or `host-tools.sha256` is missing, unreadable or malformed (the indented lines say which); the launcher sources neither the scan nor the first-open check. Review the named files, then run the bless command the message prints (it names the dir). If the boundary config changed too, its diff is shown above: review that as well. `--list` shows which entry points refuse. |
