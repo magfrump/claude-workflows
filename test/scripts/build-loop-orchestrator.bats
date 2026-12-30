@@ -1902,7 +1902,7 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
 @test "SKILL.md logs each run of a build once, whichever session ran it, and sizes a build by the sum of its runs" {
     q=$'\x60'; want() { [[ "$1" == *"$2"* ]] || { echo "missing: $2"; return 1; }; }
     a="$(sect '### 7. Collect')"
-    for f in "gets one ${q}spent:$q line, by the first iteration after it ended, whichever session ran it" \
+    for f in "gets one ${q}spent:$q line, by the first iteration that can tell it ended, whichever session ran it" \
         "A ${q}spent:$q line with no run number is run 1's" \
         "A run has ended when its task notification was read or, if no subagent of this session still runs it, when a later run of its brief started, or its brief is closed or has a marker committed after the run's lock time" \
         "(${q}?$q when that has no ${q}**Size:**$q line); then ${q}, ended DATE$q if it ended on a day before this record's" \
@@ -1920,7 +1920,7 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
     printf '%s\n' '10. dispatch: health check passed; x dispatched 1, task a1, lock UTC T; y dispatched 1, not started (WHY)' '7. collect: x ready. x spent: 1.00M weighted, small. Spent today: 1.00M weighted.' > cycle-2026-12-29.md
     printf '%s\n' '7. collect: x run 2 spent: ? (WHY), small, ended 2026-12-29.' 'Spent today: 0 weighted' > cycle-2027-01-02.md
     cd "$BATS_TEST_TMPDIR" && run bash -c "$cmd"
-    [ "$output" = "docs/working/cycles/cycle-2026-12-29.md:x dispatched 1, task a1
+    [ "$output" = "docs/working/cycles/cycle-2026-12-29.md:x dispatched 1, task a1, lock UTC T
 docs/working/cycles/cycle-2026-12-29.md:x spent: 1.00M weighted, small. Spent today: 1.00M weighted.
 docs/working/cycles/cycle-2027-01-02.md:x run 2 spent: ? (WHY), small, ended 2026-12-29." ] || { echo "$output"; return 1; }
 }

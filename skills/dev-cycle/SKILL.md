@@ -883,11 +883,11 @@ for TIP, `auto@TIP12=redispatch` (TIP12 matched as a prefix of the full TIP) or
 `Q-NNN=redispatch` (its entry asked at TIP, as above), so the gate is not run on it again
 and step 10 takes it; this one rule is also the once-per-tip check.
 
-**Spend.** Each run of a build loop gets one `spent:` line, by the first iteration after it ended, whichever session
+**Spend.** Each run of a build loop gets one `spent:` line, by the first iteration that can tell it ended, whichever session
 ran it. In WT, this prints the runs and the `spent:` lines (none older than 2026-12-29, when these began, so no earlier build is logged now):
 
 ```bash
-rg --sort path -o '\S+ dispatched \d+, task \w+|\S+( run \d+)? spent: .*' docs/working/cycles | awk '$0 >= "docs/working/cycles/cycle-2026-12-29"' | tail -n 80
+rg --sort path -o '\S+ dispatched \d+, task \w+(, lock UTC [^ ;]+)?|\S+( run \d+)? spent: .*' docs/working/cycles | awk '$0 >= "docs/working/cycles/cycle-2026-12-29"' | tail -n 80
 ```
 
 A `spent:` line with no run number is run 1's. A run has ended when its task notification was read or, if no subagent of

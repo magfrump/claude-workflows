@@ -29,8 +29,8 @@ Exit 1, one line `? REASON`: the logs are missing or not in the shape above. The
 format is Claude Code's own and may change, so an unknown file, top-level usage count,
 row type that carries usage, or parent agent ends here and not in a low number; so do
 folders that disagree on who started an agent or do not show which log of it is newest.
-A new count inside a known field may pass unseen (one in `cache_creation`, or a new kind
-of `iterations` step, does not). Exit 2: bad arguments.
+A new count inside a known field or row type may pass unseen (one in `cache_creation`, or
+a new kind of `iterations` step, does not). Exit 2: bad arguments.
 """
 
 import json
@@ -51,6 +51,7 @@ KNOWN = {"input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens
 KNOWN_ROWS = {"user", "system", "attachment", "data-flow-records", "api-request",
               "api-request-shape", "api-request-blob"}
 KNOWN_WRITES = {"ephemeral_5m_input_tokens", "ephemeral_1h_input_tokens"}
+AGENT_FILE = re.compile(r"agent-(.+?)(\.meta\.json|\.jsonl)")
 
 
 class Unknown(Exception):
@@ -220,17 +221,26 @@ def read_metas(folders):
         raise Unknown(f"agent-{children[min(lost)][0]} was started by an agent with no .meta.json")
     for folder in folders:
         for path in folder.iterdir():
-            ident = re.fullmatch(r"agent-(.+?)(\.meta\.json|\.jsonl)", path.name)
-            if not (ident and ident[1] in metas) and path.name != "model-calls":
+            ident = AGENT_FILE.fullmatch(path.name)
+            if not (ident and folder in metas.get(ident[1], ())) and path.name != "model-calls":
                 raise Unknown(f"{path.name[:60]} is not a file of a known agent")
     return metas, children
 
 
 def find_tree(agent, projects):
     """AGENT and all below it, as {agent: {folder: marked finished}}, and their folders."""
-    logged = {}
-    for path in projects.glob("*/*/subagents/agent-*.meta.json"):
-        logged.setdefault(path.name[len("agent-"):-len(".meta.json")], set()).add(path.parent)
+    logged = {}  # agent: the folders with a file of it, or of an agent it started
+    for path in projects.glob("*/*/subagents/agent-*"):
+        ident, parent = AGENT_FILE.fullmatch(path.name), None
+        if not ident:
+            continue
+        if ident[2] == ".meta.json":
+            try:
+                parent = json.loads(path.read_text(encoding="utf-8")).get("parentAgentId")
+            except (OSError, ValueError, AttributeError):
+                pass  # another session may be writing it; read_metas() refuses one of ours
+        for name in {ident[1], parent if isinstance(parent, str) else ident[1]}:
+            logged.setdefault(name, set()).add(path.parent)
     if agent not in logged:
         raise Unknown(f"0 logs for agent {agent}")
     folders, tree = [], {agent}
@@ -251,7 +261,7 @@ def read_agent(ident, copies, messages):
     """Add one agent's requests from all its COPIES; return (finished, {compaction marks})."""
     requests, marks, ends = 0, set(), {}
     for folder, finished in copies.items():
-        log, ends[folder] = folder / f"agent-{ident}.jsonl", ""
+        log, ends[folder] = folder / f"agent-{ident}.jsonl", None
         if finished or log.exists():  # one stopped before its first request has no log
             added, marked, ends[folder] = read_log(log, messages)
             requests += added

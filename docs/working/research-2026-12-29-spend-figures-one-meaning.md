@@ -15,7 +15,7 @@ The brief is the plan: it lists the files, the tests and the criteria, so there 
 
 ## Invariants
 
-- The script never prints a figure that may be low without a `+`, and prints `?` for a shape it does not know [observed: its docstring and tests].
+- The script marks a figure that may be low with a `+`, and prints `?` for a shape it does not know [observed: its docstring and tests]. Its docstring and the comment on compactions name what can still pass unseen.
 - A cycle record's earlier blocks are never edited [observed: step 9].
 - The go, hold and "no" sentences stay as they are: the held brief `2026-12-29-later-no-stops-build` changes them.
 
@@ -25,7 +25,7 @@ Message IDs already made a copied line count once within one folder. The same id
 
 ## What the logs on this machine show [observed]
 
-2,169 agents, 16 of them in two session folders, in three pairs of folders:
+2,171 agents, 16 of them in two session folders, in three pairs of folders:
 
 | Pair | Agents | What it is |
 |---|---|---|
@@ -37,7 +37,7 @@ All 117 compaction marks have a row ID and none repeats within a log. The last r
 
 ## Before and after, agents logged once
 
-The script at 01a51b2e against the changed one, over every agent logged here, comparing both output lines in full:
+The script at 01a51b2e against the changed one, over every agent logged here, comparing both output lines in full. A build is an agent whose first two log rows hold the words "You are the build loop for docs/working/briefs/":
 
 | | Logged once | Same | Different | Logged twice, now a figure |
 |---|---|---|---|---|
@@ -52,7 +52,8 @@ For the three finished builds logged twice, a separate count (a short Python loo
 No choice had three or more viable options that differ on a tradeoff, so divergent design was not run.
 
 - **Which log is newest**: the one with the latest row time. It matters only when the folders disagree on "finished". When a log then has no times at all, the script prints `?`.
-- **Folders found through nested agents**: a nested agent can be logged in a folder that does not hold the build itself. The script follows those too; otherwise a total could be low with no mark. Not seen in real logs.
+- **Folders found through nested agents**: a nested agent can be logged in a folder that does not hold the build itself. The script follows those too, one that no other folder records included; otherwise a total could be low with no mark. Not seen in real logs.
+- **A folder with only the agent's log, or only an unfinished record of an agent finished elsewhere**, prints `?`: nothing shows what it adds.
 - **Two folders that name different starters for one agent** print `?`.
 - **What keeps old builds out**: the search step 7 gives starts at the record of 2026-12-29, the first with a `spent:` line. Every build that ended that day has its line, so the first iteration has nothing old to log.
 
@@ -66,6 +67,10 @@ No choice had three or more viable options that differ on a tradeoff, so diverge
 - **F7 (docstring, cancelling gaps, wrong row)**: all three taken, nearly word for word.
 
 ### Left as it is
+
+A build of another session that is dropped, or whose lock is taken over, while it still runs is logged at that point. Its figure then reads "at least", as the script marks an agent that is not finished.
+
+A dispatch that was never started uses up a run number, so step 8 leaves that build out. It is rare, and leaving out is the safe side.
 
 If a session ends before it lands its `10.` line, the next run gets the same number (a known risk the dev-cycle skill accepts, under step 10). That lost run then has no trace in the records and cannot be named.
 
@@ -82,7 +87,9 @@ The dev cycle runs the script from the installed image, so an agent in two folde
 
 ## Tests
 
-Filled in below as they ran.
+- `scripts/confine-tests.sh --probe` exits 3: "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." So this relies on `scripts/run-tests.sh` and the hermeticity lint, which passes.
+- The new tests fail on the old script and the old text: two of the three new cases in `loop-spend.bats` stop at `2 logs for agent root`, and the third prints a plain low total. Each new sentence pinned in `build-loop-orchestrator.bats` was looked up in the old text one by one: none is there.
+- The final runs are in the last section of the review rubric, `docs/reviews/code-review-rubric-2026-12-29-spend-figures-one-meaning.md`.
 
 ## Files read
 

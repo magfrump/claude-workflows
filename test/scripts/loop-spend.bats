@@ -99,10 +99,10 @@ stamp() { printf '{"type":"user","timestamp":"2026-01-01T0%s:00:00.000Z"}\n' "$2
     rm -r "$one/model-calls" "$D/model-calls"
     run "$LS" root
     [ "${lines[0]}" = "spent 10.25M+ weighted (14.00M+ raw), 3 agents; at least: 1 compaction not counted" ] || fail "a gap: $output"
-    # The folder can also hold an agent's record and no log of it.
-    rm "$D/agent-root.jsonl"
+    # The folder can also hold a stopped agent's record and no log of it.
+    rm "$D/agent-root.jsonl"; cp "$D/agent-root.meta.json" "$one/"
     run "$LS" root
-    [ "${lines[0]}" = "spent 10.25M+ weighted (14.00M+ raw), 3 agents; at least: 1 compaction not counted" ] || fail "no log: $output"
+    [ "${lines[0]}" = "spent 10.25M+ weighted (14.00M+ raw), 3 agents; at least: 1 not marked finished, 1 compaction not counted" ] || fail "no log: $output"
 }
 
 @test "an agent that went on in other sessions gets one total from every folder; unclear folders print ?" {
@@ -127,6 +127,19 @@ stamp() { printf '{"type":"user","timestamp":"2026-01-01T0%s:00:00.000Z"}\n' "$2
     # No times: nothing shows which is newest.
     D="$two"; msg m5 2000000 0 0 0 0 > "$D/agent-root.jsonl"
     unknown "no times to show which log of agent-root is newest"
+    # Nor does a folder that holds the unfinished record and no log.
+    stamp root 4; rm "$one/agent-root.jsonl"
+    unknown "no times to show which log of agent-root is newest"
+}
+
+@test "a folder that holds only the agent's log, or only an agent it started, is not passed over" {
+    D="$CLAUDE_CONFIG_DIR/projects/-work/session-2/subagents"; mkdir -p "$D"
+    meta late '"spawnDepth":2,"parentAgentId":"root","finished":true'; msg m5 2000000 0 0 0 0 > "$D/agent-late.jsonl"
+    echo '{"half' > "$D/../agent-x"; mkdir -p "$D/../../session-3/subagents"; echo '{"half' > "$D/../../session-3/subagents/agent-new.meta.json"
+    run "$LS" root
+    [ "$status" -eq 0 ] && [ "${lines[0]}" = "spent 12.25M weighted (16.00M raw), 4 agents" ] || fail "$output"
+    msg m6 2000000 0 0 0 0 > "$D/agent-root.jsonl"
+    unknown "agent-root.jsonl is not a file of a known agent"
 }
 
 @test "an unknown compaction record prints ?" {
