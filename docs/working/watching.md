@@ -257,6 +257,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-29 (iteration 2026-12-29-2126 UTC):** `scanned d26de44a54a0066ecf2dd978f84ce7ae0d7cb046..690938cee68e9488df7f8d6ef180e163279043eb commits=31 missing=0 next-cursor=690938cee68e9488df7f8d6ef180e163279043eb`. Not met.
 - **2026-12-29 (iteration 2026-12-29-2250 UTC):** `scanned 690938cee68e9488df7f8d6ef180e163279043eb..a1b3ce012393e6ae852186b06e67874a271c9f91 commits=21 missing=0 next-cursor=a1b3ce012393e6ae852186b06e67874a271c9f91`. Not met.
 - **2026-12-29 (iteration 2026-12-30-0011 UTC):** `scanned a1b3ce012393e6ae852186b06e67874a271c9f91..a62909828d1cf2f7d3de60ca9a3f4a773dd62879 commits=16 missing=0 next-cursor=a62909828d1cf2f7d3de60ca9a3f4a773dd62879`. Not met.
+- **2026-12-29 (iteration 2026-12-30-0041 UTC):** `scanned a62909828d1cf2f7d3de60ca9a3f4a773dd62879..9085fabc4d6eb87b9687b2ddce7318a898edac74 commits=9 missing=0 next-cursor=9085fabc4d6eb87b9687b2ddce7318a898edac74`. Not met.
 
 ### Q-413 · approval-carry-build-trigger
 **Needs:** trigger · **Opened:** 2026-12-02 · **Status:** OPEN
@@ -335,6 +336,7 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-29 (iteration 2026-12-29-2126 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=1` (`--since 2026-12-02`). Not met. The window ends 2027-01-01.
 - **2026-12-29 (iteration 2026-12-29-2250 UTC):** same counts as the line above (`would-carry=0`). Not met. The window ends 2027-01-01.
 - **2026-12-29 (iteration 2026-12-30-0011 UTC):** same counts as the line above (`would-carry=0`). Not met. The window ends 2027-01-01.
+- **2026-12-29 (iteration 2026-12-30-0041 UTC):** same counts as the line above (`would-carry=0`). Not met. The window ends 2027-01-01.
 
 ### Q-446 · merge-approval-revisit-3
 **Needs:** trigger · **Opened:** 2026-12-09 · **Status:** OPEN
@@ -363,6 +365,7 @@ After the release that carries the "review by choice" bound (merged at aea56a73 
 - **2026-12-23 (iteration 2026-12-24-0344 UTC):** the release that carries aea56a73 is installed (image `09bb6e06`), so the window is the first ten record files dated after 2026-12-23. The three briefs written today are review because the gate refuses their paths, not by choice.
 - **2026-12-29 (iteration 2026-12-29-1948 UTC):** two of the ten record files are in (2026-12-24 and 2026-12-25), and neither holds a by-choice brief. Not met.
 - **2026-12-29 (iteration 2026-12-29-2017 UTC):** three of the ten record files are in (2026-12-24, 2026-12-25 and 2026-12-29), and none holds a by-choice brief. The brief written now is self-merge. Not met.
+- **2026-12-29 (iteration 2026-12-30-0041 UTC):** the three briefs written now are review because the gate or the never line refuses their paths, not by choice. Not met.
 
 ### Q-492 · claude-code-version-moves-past-2-1-354
 **Needs:** trigger · **Opened:** 2026-12-21 · **Status:** OPEN
@@ -450,6 +453,7 @@ After the release that holds 30f1c08c is installed: are background agents' shell
 - **2026-12-29 (iteration 2026-12-29-2126 UTC):** searched the 12 subagent transcripts newer than the image e14b31f8 (today's review build and its reviewers): none holds the refusal. Second half not met.
 - **2026-12-29 (iteration 2026-12-29-2250 UTC):** searched the 16 subagent transcripts newer than the image e14b31f8 (the re-stamp build and its reviewers added): none holds the refusal. Second half not met.
 - **2026-12-29 (iteration 2026-12-30-0011 UTC):** searched the 26 subagent transcripts newer than the image e14b31f8 (the build for the randomly failing test and its reviewers added): none holds the refusal. Second half not met.
+- **2026-12-29 (iteration 2026-12-30-0041 UTC):** searched the 33 subagent transcripts newer than the image e14b31f8 (the running launcher build and its helpers added): none holds the refusal. Second half not met.
 
 ### Q-530 · dev-cycle-read-back-works
 **Needs:** deferred · **Opened:** 2026-12-24 · **Status:** OPEN
@@ -468,6 +472,7 @@ Did the read-back rule work: after a summary cuts the dev-cycle skill, does the 
 - **2026-12-29 (iteration 2026-12-29-2126 UTC):** the script prints the same `cannot tell`. This session's text of the skill was whole, so no summary was there to count. 0 of 6. Not met.
 - **2026-12-29 (iteration 2026-12-29-2250 UTC):** the script prints the same `cannot tell`.. This session's text of the skill was whole. 0 of 6. Not met.
 - **2026-12-29 (iteration 2026-12-30-0011 UTC):** the script prints the same `cannot tell`. This session's text of the skill was whole. 0 of 6. Not met.
+- **2026-12-29 (iteration 2026-12-30-0041 UTC):** the script prints the same `cannot tell`. This session's text of the skill was whole. 0 of 6. Not met.
 
 ### Q-531 · review-briefs-recount
 **Needs:** deferred · **Opened:** 2026-12-24 · **Status:** OPEN
@@ -543,6 +548,7 @@ After the release that installs the shorter global instructions and the options-
 - **2026-12-29 (iteration 2026-12-29-2126 UTC):** Q-554 and Q-555 (whether to start two builds) have their options tables: 3 of 10, none without. Not met.
 - **2026-12-29 (iteration 2026-12-29-2250 UTC):** Q-556 (whether to start the build for the randomly failing test) has its options table: 4 of 10, none without. Not met.
 - **2026-12-29 (iteration 2026-12-30-0011 UTC):** Q-557 (whether to start the build for the launcher's memory review) has its options table: 5 of 10, none without. Not met.
+- **2026-12-29 (iteration 2026-12-30-0041 UTC):** Q-558, Q-559 and Q-560 (whether to start three builds) have their options tables: 8 of 10, none without. Not met.
 
 ## Closed
 
