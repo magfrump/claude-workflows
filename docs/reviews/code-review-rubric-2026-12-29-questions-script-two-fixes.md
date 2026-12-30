@@ -1,11 +1,11 @@
-Commit: 7c65e7f9
-Fact-check runs: 1
+Commit: d19fe28c
+Fact-check runs: 1, 3
 
 # Code Review Rubric
 
-**Scope:** `main...HEAD` (fix/questions-script-two-fixes) | **Reviewed:** 2026-12-29 | **Status: 🟡 CONDITIONAL PASS** — pass 1 raised no red; its nine ambers are fixed and wait for the confirming pass
+**Scope:** `main...HEAD` (fix/questions-script-two-fixes) | **Reviewed:** 2026-12-29 | **Status: 🟡 CONDITIONAL PASS** — no red in either pass; pass 2's six ambers are fixed and wait for the last pass
 
-Pass 1 (7c65e7f9, a loop pass, full branch) ran one fact-check and the security, performance and API-consistency critics. Every agent read the same context file (delivery: the diff in a shared file, since the enclosing files are over the budget). No contextual critic was triggered.
+Pass 1 (7c65e7f9, a loop pass, full branch) ran one fact-check and the security, performance and API-consistency critics. Every agent read the same context file (delivery: the diff in a shared file, since the enclosing files are over the budget). No contextual critic was triggered. Pass 2 (d19fe28c, full branch, a confirming pass) ran three fact-checks and the same three critics; its three claims routed for a verdict are left for the last pass, which runs that stage on the final text.
 
 ---
 
@@ -31,6 +31,12 @@ None in any pass.
 | A7 | The `Failure-pattern grep:` line names one entry; the grep returns nine | Docs | Mostly accurate | Fact-check 15 | for-author | — | ✅ Fixed e13c114d | — |
 | A8 | `archive` with a backslash in the ID adds a blank line to the archive, not nothing | Docs | Mostly accurate | Fact-check 18 | for-author | — | ✅ Fixed e13c114d | — |
 | A9 | "Past 18 digits bash arithmetic wraps": it can wrap, from 2^63 | Docs | Mostly accurate | Fact-check 22 | for-author | — | ✅ Fixed e13c114d | — |
+| A10 | The sample of 60 past commits is not described closely enough to repeat | Docs | Mostly accurate | Pass 2 fact-check 4b | for-author | — | ✅ Fixed 9c4c62fe | — |
+| A11 | "Every Markdown heading" leaves out quoted, listed and underlined ones; the usage text said "any heading" | Docs | Mostly accurate | Pass 2 fact-check 8 | for-author | — | ✅ Fixed 9c4c62fe | both say `#` heading now |
+| A12 | The table of "every place" had no row for six safe places | Docs | Mostly accurate | Pass 2 fact-check 12 | for-author | — | ✅ Fixed 9c4c62fe | no unsafe place was missing |
+| A13 | The readers table leaves out closed watch Q-262, and an entry answered but not archived | Docs | Mostly accurate | Pass 2 fact-check 14 | for-author | — | ✅ Fixed 9c4c62fe | the drift check asked about both; `scripts/questions.sh:1086` and the closed part of watching.md bear them out |
+| A14 | "About 120 lines" is 138 | Docs | Stale | Pass 2 fact-check 16 | for-author | — | ✅ Fixed 9c4c62fe | — |
+| A15 | The usage text calls the `build go` row a go "before its build starts"; `reapprove-N-STEM` comes before a further run | Docs | Mostly accurate | Pass 2 fact-check 23; API 1 | for-author | — | ✅ Fixed 9c4c62fe | — |
 
 ---
 
@@ -46,6 +52,9 @@ None in any pass.
 | C6 | `counts` reads the whole archive once per answered judgment entry, `scripts/questions.sh` `cmd_counts` | Performance 1 | Informational | for-orchestrator-synthesis | — | Won't-Fix (older than this branch) |
 | C7 | An ID zero-padded to 19 digits or more is refused, though its value is small | Fact-check 22; API 3 | Informational | for-author | — | Won't-Fix |
 | C8 | `next-id` does not see an ID in a heading such as `### **Q-041**`, a quoted, listed or underlined heading, or one after a byte-order mark | Fact-check 23; security's bypass table | Informational | for-author | — | Won't-Fix |
+| C9 | After `migrate`, `next-id` can give the ID of an agent entry moved to `roadmap-from-questions.md` | Pass 2 security 1 | Low | for-orchestrator-synthesis | — | Deferred (item 4 for the dev cycle in the research doc; same on main, and the brief names three files) |
+| C10 | A `QUESTIONS_WATCHING` file in a directory that cannot be searched reads as absent | Pass 2 security 2 | Informational | for-author | — | Won't-Fix |
+| C11 | Two refusals list every file where `counts` names one | Pass 2 API 2 | Informational | for-author | — | Won't-Fix (grep's own line names the file) |
 
 ---
 
