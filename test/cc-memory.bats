@@ -97,7 +97,7 @@ commits() { mgit "$R" rev-list --count HEAD; }
   mgit() {
     [[ " $* " == *" checkout-index "* ]] || { real_mgit "$@"; return; }
     mkfifo "$R/tree/.gitattributes"   # as a process still running in the container could
-    timeout 20 bash -c 'source "$1"; shift; mgit "$@"' _ "$LAUNCHER" "$@" || return
+    timeout 20 bash -c 'source "$1"; cp "$3/git/index.$2" "$3/git/index.$$"; shift 2; mgit "$@"' _ "$LAUNCHER" $$ "$@" || return
     rm "$R/tree/.gitattributes"; [ -z "$(ls -A "$R/tree")" ] || return
     printf 'planted\n' > "$R/tree/.dot"; chmod 444 "$R/tree/.dot"
   }
@@ -213,7 +213,7 @@ commits() { mgit "$R" rev-list --count HEAD; }
 # the errexit and pipefail that sourcing the launcher turns on.
 review() { run timeout 60 bash -c 'source "$1"; memory_review p1 "$2"; echo "went on"' _ "$LAUNCHER" "$1" < /dev/null; }
 
-long_change() { seq -f 'memory line %.0f' 1 40000 > "$R/tree/MEMORY.md"; }   # about 700 KB
+long_change() { seq -f 'memory line %.0f' 1 20000 > "$R/tree/MEMORY.md"; }   # about 350 KB
 
 went_on() { [ "$status" -eq 0 ] && [[ "$output" == *"went on" ]] || { echo "status $status, output ends: ${output: -200}"; return 1; }; }
 
@@ -332,27 +332,51 @@ went_on() { [ "$status" -eq 0 ] && [[ "$output" == *"went on" ]] || { echo "stat
   done
 }
 
-@test "a tree over 1000000 bytes is discarded before git reads it, in either mode" {
+@test "a tree over 500000 bytes or 5000 files is discarded before git reads it, in either mode" {
   local shape mode n
-  for shape in sparse total links; do
+  for shape in sparse total links files; do
     for mode in start exit; do
       mkdir "$R/tree/sub"
       case $shape in
         sparse) truncate -s 1T "$R/tree/sub/a.md" ;;
-        total) for n in 1 2 3; do truncate -s 333334 "$R/tree/sub/$n.md"; done ;;
-        links) truncate -s 500001 "$R/tree/sub/a.md"; ln "$R/tree/sub/a.md" "$R/tree/sub/b.md" ;;
+        total) for n in 1 2 3; do truncate -s 166667 "$R/tree/sub/$n.md"; done ;;
+        links) truncate -s 250001 "$R/tree/sub/a.md"; ln "$R/tree/sub/a.md" "$R/tree/sub/b.md" ;;
+        files) (cd "$R/tree/sub" && seq 1 5001 | xargs touch) ;;
       esac
       CC_MEMORY_ANSWER=k review "$mode"
       went_on
-      [[ "$output" == *"over 1000000 bytes"*"changes discarded"* ]]
+      [[ "$output" == *"over 500000 bytes or 5000 files"*"changes discarded"* ]]
       [ -z "$(ls -A "$R/tree")" ]
       [ "$(commits)" = 1 ]
     done
   done
-  truncate -s 1000000 "$R/tree/a.md"
+  truncate -s 500000 "$R/tree/a.md"
   CC_MEMORY_ANSWER=k review start
   went_on
   [[ "$output" == *"memory: kept."* ]]
+}
+
+@test "a file below a path too long for git to open is discarded, not passed over" {
+  local i name; name=$(printf 'd%.0s' {1..200})
+  ( cd "$R/tree"; for i in {1..25}; do mkdir "$name"; cd "$name"; done; printf 'x\n' > a.md )
+  CC_MEMORY_ANSWER=k run memory_review p1 start
+  echo "${output: -300}"
+  [[ "$output" == *"could not stage the tree"*"changes discarded"* ]]
+  [ -z "$(ls -A "$R/tree")" ]
+}
+
+@test "a second launcher that starts its review halfway through the first does not hide the change" {
+  eval "real_$(declare -f mgit)"
+  mgit() {
+    [[ " $* " != *" write-tree "* ]] || bash -c 'source "$1"; mgit "$2" read-tree HEAD' _ "$LAUNCHER" "$R"
+    real_mgit "$@"
+  }
+  printf 'shown\n' > "$R/tree/a.md"
+  CC_MEMORY_ANSWER=k run memory_review p1 start
+  [[ "$output" == *"+shown"*"memory: kept."* ]]
+  touch -d '2 hours ago' "$R"/git/index.*
+  memory_prepare p1
+  [ -z "$(find "$R/git" -name 'index*')" ]
 }
 
 @test "a tree whose size cannot be added up is discarded, not reviewed" {
@@ -410,7 +434,7 @@ EOF
 @test "launch: the exit scan follows the review of a long change, whatever the answer" {
   local ans
   for ans in '' k d; do
-    CC_MEMORY_ANSWER=$ans launch 40000 exit ''
+    CC_MEMORY_ANSWER=$ans launch 20000 exit ''
     [ "$status" -eq 0 ] && [[ "$output" == *"session ran"*"not shown above"*"exit scan ran" ]] \
       || { echo "answer '$ans', status $status"; return 1; }
     rm -rf "$R" "$TEST_TMPDIR/ws"
@@ -421,7 +445,7 @@ EOF
   CC_MEMORY_ANSWER=k launch 100000 exit ''   # about 1.8 MB
   echo "status $status, output ends: ${output: -400}"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"session ran"*"over 1000000 bytes"*"changes discarded"*"exit scan ran" ]]
+  [[ "$output" == *"session ran"*"over 500000 bytes"*"changes discarded"*"exit scan ran" ]]
 }
 
 @test "launch: the exit scan runs, and the launcher says so, when any step of the review fails" {
