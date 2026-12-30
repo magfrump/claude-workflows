@@ -26,7 +26,8 @@ landed() { list; commit_all list; git checkout -q -b chore/dev-cycle-2026-10-12;
 @test "--check-level gives a brief's place, level 1 in the owner's order, and tells no list from an unlisted brief" {
     level_is "none $BX" "$BX"
     list; level_is "none $BX" "$BX"  # the default branch's copy counts, not the working tree's
-    commit_all list
+    commit_all list; level_is "skip docs/working/briefs/2026-10-01-w.md: $L: it names $BX, which is not there, and not this brief" docs/working/briefs/2026-10-01-w.md
+    brief x; brief y
     level_is "$(printf '%s\n' "go $BX 1" "no $BY 3" "unlisted docs/working/briefs/2026-10-01-w.md" "go docs/working/briefs/closed/2026-10-01-x.md 1" "skip README.md: not a build brief (docs/working/briefs/[closed/]YYYY-MM-DD-<slug>.md)")" \
         "$BX" "$BY" docs/working/briefs/2026-10-01-w.md docs/working/briefs/closed/2026-10-01-x.md README.md
     level_is "$(printf '%s\n' 'ok all 6' "1 1 $BX - **Beta**: fewer reads. Size: small." '1 2 - - **Alpha**: less waiting: a lot. Size: large.' \
@@ -72,10 +73,11 @@ CASES
     try "$r \"eta\" is new under 1; $own" '/Alpha/a - **Eta**: h.'
     try "$r \"gamma\" moved from 2 to 3; $own" -e '/^- gamma/d' -e '/^## 3/a - gamma: typed by hand'
     try "$r \"alpha\" changed its text under 1, which the owner read as a go; move it to New, not sorted, instead" 's/less waiting/more waiting/'
-    try "$r \"beta\" no longer names its brief, 2026-10-01-x.md; move it to New, not sorted, instead" "s/2026-10-01-x/2026-10-01-w/"
-    try "$r \"delta\" no longer names its brief, 2026-10-01-y.md; move it to New, not sorted, instead" 's/ Brief: `.*//'
+    try "$r \"beta\" no longer names its brief, 2026-10-01-x.md; a brief stays on its line" "s/2026-10-01-x/2026-10-01-w/"
+    try "$r \"delta\" no longer names its brief, 2026-10-01-y.md; a brief stays on its line" 's/ Brief: `.*//'
     git checkout -q main; brief y 'Status: open'; git checkout -q -B chore/dev-cycle-2026-10-12
-    try "$r \"delta\" is gone from 3, and names no closed brief; move it to New, not sorted, instead" '/Delta/d'
+    try "$r \"delta\" is gone from 3, and names no closed brief; its line stays, under New at most" '/Delta/d'
+    try "$r \"delta\" no longer names its brief, 2026-10-01-y.md; a brief stays on its line" -e '/Delta/d' -e '$a - **Delta**: d.'
     sed -i 's/^Status: open/Status: done/' "$BY"; try ok '/Delta/d'
     git checkout -q main; sed -i '/Delta/d' "$L"; commit_all gone; git checkout -q -B chore/dev-cycle-2026-10-12
     try "$r \"alpha\" gets a brief that was already there: give that brief its own line under New, not sorted" "s|^- \*\*Alpha.*|& Brief: $BY|"
@@ -114,8 +116,10 @@ CASES
     run --separate-stderr bash "$BL" --start "$BY"; is 2 "refuse $BY: the owner's priority list ($L) does not hold it, and its Applied: line holds no go"
     brief w "Status: open" "Branch: feat/w" "Policy: review" "Applied: Q-7=go, Q-8=merged"
     run --separate-stderr bash "$BL" --start "$B"; [ "$status" -eq 0 ] || { echo "$output$stderr"; return 1; }
-    brief v "Status: open" "Branch: feat/v" "Policy: review" "Applied: Q-7=go, Q-7=hold"
-    run --separate-stderr bash "$BL" --start "$B"; [ "$status" -eq 2 ] && [[ "$output" == *"holds no go" ]] || { echo "$output$stderr"; return 1; }
+    for x in "Applied: Q-7=go, Q-7=hold" $'```\nApplied: Q-7=go\n```' $'Applied: Q-7=hold\n\n```\nApplied: Q-7=go\n```'; do
+        brief v "Status: open" "Branch: feat/v" "Policy: review" "$x"
+        run --separate-stderr bash "$BL" --start "$B"; [ "$status" -eq 2 ] && [[ "$output" == *"holds no go" ]] || { echo "$x: $output$stderr"; return 1; }
+    done
     list; sed -i -e '/Delta/d' -e "/^## 1/a - **Delta**: d. Brief: $BY" "$L"; commit_all go
     run --separate-stderr bash "$BL" --start "$BY"; [ "$status" -eq 0 ] || { echo "$output$stderr"; return 1; }
 }

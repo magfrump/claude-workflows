@@ -2,7 +2,7 @@
 
 - **Goal**: The owner sorts ideas and briefs into priority levels in one file, many at a time, and level 1 is their go for everything in it.
 - **Project state**: This branch delivers the file's reader, its refusals and the dev cycle's switch to it · standalone · not blocked (cite: d5579a6d)
-- **Task status**: in-progress (implementing)
+- **Task status**: complete
 
 Research: docs/working/research-2026-12-29-priority-levels.md
 
@@ -23,7 +23,7 @@ Implementation order: `1 → 2 → 3 → 4`; 5 needs 2 (the reader checks the li
 The three scripts and the skill are already over 500 lines; a new lib file would need an entry in `scripts/d6.sh`'s list, or its own check before use, so the additions stay where the reader is. The whole unit is planned under the 400-line cap, so it does not need the split criterion 12 allows.
 
 - **Estimated context cost**: Research ~120k, Implementation ~60k, Review ~100k
-- **Actual context cost (post-implementation)**: __
+- **Actual context cost (post-implementation)**: Review about 3.3M subagent tokens over three passes (the summed totals the agents reported); research and implementation not measured
 
 ## Test specification
 
@@ -43,7 +43,7 @@ Written by hand, not by the `test-strategy` skill: the brief's criterion 9 lists
 
 | Failure | Guard |
 |---|---|
-| a typo in one line hides an item and the rest still starts | every unread line makes the file malformed (malformation cases) |
+| a typo in one line hides an item and the rest still starts | every unread line under a heading makes the file malformed (malformation cases) |
 | the cycle tidies a level 1 line and builds something else | the text rule (reworded case) |
 | a stale cycle branch puts back an item the owner just moved out | `--land-cycle` judges the merge against main (land case) |
 | level 2 briefs written ahead fill the queue and level 1 waits | the skill counts only level 1 briefs (text pin) |

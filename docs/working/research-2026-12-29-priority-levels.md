@@ -3,7 +3,7 @@
 - **Goal**: The owner sorts ideas and briefs into priority levels in one file, many at a time, and level 1 is their go for everything in it.
 - **Problem framing**: The go question costs the owner one read per brief and never lets them compare one piece of work with another. Considered and discarded: "the go question is too long to read" (shortening it would still ask eleven times for eleven yeses).
 - **Project state**: This branch delivers the file's reader, its refusals and the dev cycle's switch to it · standalone · not blocked, the later-no build it reuses is merged (cite: d5579a6d)
-- **Task status**: in-progress (built, in review)
+- **Task status**: complete
 
 ## What exists
 
@@ -113,13 +113,13 @@ Sizes and levels are estimates from the item texts. "A build's last fixes get a 
 
 How to use this file: move a line to another heading, or up and down under one, and commit. Or say it in session: "move A and B to 1".
 
-- **1, build** is your go. The dev cycle works down it in order and asks nothing more. To take a go back, move the line out: nothing new starts on it, and its unmerged work does not merge.
+- **1, build** is your go. The dev cycle works down it in order and asks nothing more. To take a go back, move the line out: nothing new starts on it, and its unmerged work does not merge (moved to New: you are asked about the merge).
 - **2, next** is wanted, not started. The cycle may write its brief early, so that you can read it before you move the line up.
 - **3, later** is kept as an idea. Nothing is spent on it.
-- **Dropped** is a no. Add the reason to the line if you like, before any `Brief:` part.
+- **Dropped** is a no. Add the reason to the line if you like.
 - **New, not sorted** is where the cycle puts items, with the level it suggests.
 
-Keep one line per item and the five headings as they are. To add an item, type "- a few words" under any heading. If the file cannot be read, nothing starts, and the cycle tells you which line to fix; only your commit can fix it. To hold an item, move its line: a note on it changes nothing. A go is for building only: merges ask you as before. The background of each item is in `docs/roadmap.md`, under the same title.
+Keep one line per item and the five headings as they are. To add an item, type "- a few words" under any heading. If the file cannot be read, nothing starts, and the cycle tells you which line to fix; only your commit can fix it. To hold an item, move its line; a note does not hold it. Type any note before a line's `Brief:` part. The words before the first colon are an item's title, and no two titles may be the same. A go is for building only: merges ask you as before. The background of each item is in `docs/roadmap.md`, under the same title.
 
 ## 1, build
 
@@ -246,7 +246,7 @@ Keep one line per item and the five headings as they are. To add an item, type "
 
 No build may change that file. In its **Slots** bullet, replace the sentence that starts "No loop starts until you answer its brief's `approve-STEM` entry" (it ends "until you answer `[1]`.") with:
 
-> No loop starts without your go, since loops spend your quota (Q-493 [1]). Once `docs/working/priorities.md` exists, that go is a line under its `## 1, build` heading: you sort the lines there, or say so in session, and the cycle works down level 1 in order. Only level 1 briefs fill the queue. A brief that had an `approve-STEM` question before then keeps it: `[1] go` starts it and `[3] hold` sets it aside.
+> No loop starts without your go, since loops spend your quota (Q-493 [1]). Once `docs/working/priorities.md` exists, that go is a line under its `## 1, build` heading: you sort the lines there, or say so in session, and the cycle works down level 1 in order. Only level 1 briefs, and those from before the list, fill the queue. A brief that had an `approve-STEM` question before then keeps it: `[1] go` starts it and `[3] hold` sets it aside.
 
 ## For the dev cycle
 

@@ -1,163 +1,171 @@
-Commit: 69b09af0
+Commit: 1587a2d6
 
-# Tech debt triage: priority levels, pass 1 (advisory)
+# Tech debt triage: priority levels, pass 3, the full branch (advisory)
 
-**Scope:** `git diff main...HEAD` on `feat/priority-levels`, and only debt the diff adds or worsens. I read the changed code, its callers, the skill sections that use the list, the research doc's first list and the git history. I ran one probe of the list reader on a throwaway file. I did not run the test suites.
+**Scope:** `git diff main...HEAD` on `feat/priority-levels`: only debt the diff adds or worsens, and whether the declined rows C5 to C10 and C15 still stand. This replaces pass 1's report. I read the changed code with its callers, the skill steps that use the list, the rubric and the override rows. I ran one throwaway-repo probe of `--start`, one check of the suggested fix, and a comparison of the list's titles with the roadmap on main. I did not run the test suites.
 
-**Verdict:** no debt here blocks the merge. T1 to T4 are each a few lines of text and are cheapest now, while the skill is open for the fact-check fixes. T5 to T7 can be carried.
+**Verdict:** one item is worth fixing before the merge. D1 is a second parser for briefs, and it starts a held brief when a code fence quotes an `Applied:` line. The fix is one line and a test. D2 to D5 do not block. All seven declined rows still stand.
 
 ---
 
-## Tech Debt Triage: T1, the Riders step does not know about the list
+## Tech Debt Triage: D1, dispatch reads a brief's `Applied:` line with its own parser, which ignores code fences
 
-**Severity:** Medium · **Confidence:** High on the mechanism (read, and the reader probed), Medium on how often it will happen · **Legibility-target:** for-author
+**Severity:** Medium · **Confidence:** High (run) on the behaviour, Low on how often it will happen · **Legibility-target:** for-author
 
-**Location:** `skills/dev-cycle/SKILL.md:1382-1396` (Riders, unchanged by the diff), `skills/dev-cycle/SKILL.md:1366-1370` (what the cycle writes), `scripts/build-loop.sh:3069`, `scripts/lib/dev-cycle-read.sh:1167`
-**Nature:** a new source of truth beside an old step that still edits only the old one
-**Cost of Deferral:** `+1 orphaned list line per rider built`
+**Location:** `scripts/build-loop.sh:2288` (`dispatch`); lesser case `scripts/build-loop.sh:3101` (`levels_kept`); the parser they bypass is `scripts/lib/dev-cycle-read.sh:429-466` (`brief_fields`)
+**Nature:** duplicated parser that breaks a stated invariant
+**Cost of Deferral:** `+0 — inert` for the code; the exposure lasts while briefs from before the list are open
+**Failure Cost:** Low × Med: a build the owner put on hold could start and spend quota. The skill's go check runs first and should catch it, and merges still ask.
 
 **Evidence:**
+
+The new reader, on one line of `dispatch`:
 ```
-(`riders: IDEA; IDEA`), and delete it from Ideas in the same edit.
+git cat-file blob "$MAIN_SHA:$a" | awk '/^Applied:/ { w = ""; n = split($0, a, ",");
+```
+The library's contract, and the skill's:
+```
+# (never the working tree), so a brief has one parser: for each key, the first
+# line outside a fence (FENCE_AWK) that starts "Status:", "Branch:", "Policy:",
 ```
 ```
-  there, add ` Brief: PATH` at a line's end, and take out a line whose brief is done or dropped.
+The readers trust only column-0 key lines (`Status:` and the rest) outside column-0 fences,
 ```
-```
-  if (b != "-") { if (b in at) bad("lists the brief " b " again (line " at[b] ")"); else at[b] = NR }
-```
-- A rider is an Idea folded into another item's brief. The step deletes it from the roadmap and says nothing about its line on the list.
-- That line cannot take the host brief's path. My probe of two lines with one brief printed `bad	line 4 lists the brief 2026-10-01-x.md again (line 3)`, and a bad list starts nothing.
-- The gate also refuses to remove a sorted line that names no brief (`is gone from ... and names no brief`), so the line has to pass through New first.
-- The rider tests (a) to (d) do not ask for the Idea's level, so one the owner put under Dropped or 3 can still ride into a level 1 build.
+Probe: a list on main that does not hold the brief, then `--start`:
+
+| Brief's text | Result | Should be |
+|---|---|---|
+| only a fenced `Applied: Q-7=go` | `ok`, started | refused |
+| `Applied: Q-7=go, Q-7=hold`, then a fenced `Applied: Q-7=go` | `ok`, started | refused |
+| `Applied: Q-7=go`, then a fenced `Applied: Q-9=redispatch` | refused, "holds no go" | started |
+
+- The reader resets at each `Applied:` line, so the last line wins. One closed brief, `docs/working/briefs/closed/2026-10-29-convention-migrations-first.md:61-62`, does have two such lines. A go on the first of two is lost, which fails closed.
+- `levels_kept` has the same habit in a safer direction. Its `grep -q '^Status: *open'` reads fenced lines too, so a stray one refuses the removal of a done brief's line. No brief in the repo has one today.
 
 ### Carrying Cost: Medium
-A leftover level 1 line has no brief, so "write the brief of an item that has none" points the cycle at work already built. A leftover line elsewhere is noise the owner reads.
+A later change to the brief grammar must now find a parser that does not say it is one. It already gives a wrong answer in the probe.
 
 ### Fix Cost
-- **Scope:** localized, two sentences in Riders
+- **Scope:** localized: one line in `dispatch` and two test cases
 - **Effort:** under an hour
-- **Risk:** low; text only
-- **Incremental?** yes
+- **Risk:** low: `status_fields` has already refused a brief with a broken fence by this point
+- **Incremental?** yes; the `Status:` grep can wait
 
 ### Urgency Triggers
-- The first brief written after the list exists. At least one line of the first list ("Two sentences still say that memory lives in the project's volume") says it rides with another change.
+- The first open brief with a go or hold that also quotes an `Applied:` line, which is plausible for briefs about this harness.
 
 ### Recommendation
 
 **Recommendation:** Fix now
 
-Add to Riders: with a priority list, an Idea under Dropped or 3 does not ride, and a rider's line goes to New naming the brief it rides in, then comes out once that brief is done.
+Run the awk as `env LC_ALL=C awk "$FENCE_AWK"'fence($0) { next } /^Applied:/ { ... }'` and drop the `w = ""` reset. I ran that program on the three cases above, on a go followed by a second `Applied:` line, and on a plain go and hold: all six gave the right answer. Add the two "started" rows to the dispatch test.
 
 ---
 
-## Tech Debt Triage: T2, list and roadmap are joined by a title that nothing compares
+## Tech Debt Triage: D2, the go rule is still stated in three steps of the skill
 
-**Severity:** Medium · **Confidence:** High that no check exists, Medium on the drift rate · **Legibility-target:** for-author
+**Severity:** Medium · **Confidence:** High · **Legibility-target:** for-author
 
-**Location:** `skills/dev-cycle/SKILL.md:862-864`; `scripts/build-loop.sh:2784-2799` (`ROADMAP_AWK`); `scripts/lib/dev-cycle-read.sh:1181` (`check_level`)
-**Nature:** one item stored in two files, with a free-text key
-**Cost of Deferral:** `+1 broken join per roadmap item retitled, merged or split`
+**Location:** `skills/dev-cycle/SKILL.md:935-941` (step 7), `:1363-1384` (step 8), `:1690-1700` (step 10)
+**Nature:** duplicated rule text; two go routes side by side
+**Cost of Deferral:** `+1 place to keep in step per change to the go rule`
 
 **Evidence:**
 ```
-reorder their stated priorities. With a priority list (step 8), no such entry is filed: the
-list holds the order and the go, the roadmap the motive, signal, holds and history, joined by
-the item's title. Each new Next item or Idea then gets its line under New, not sorted, and Next has no ranks.
+  branch gets a merge entry whose `**Open points:**` line says why the line is there. So too when it is `unlisted`
+  with no go entry. On its `skip`, no run starts, but a merge goes ahead. A `go` is the `keep` of a brief with no
 ```
-- All 109 titles of the first list are found in `docs/roadmap.md` today, so the join starts clean.
-- `ROADMAP_AWK` checks the preamble, the `## ` headings and brief names. It lets a title change pass. `check_level` reads only the list.
-- No rule tells the cycle to keep a listed item's title. Step 6 rewrites Now, Next and Ideas every iteration.
+```
+- a brief's first run (DISPATCHED 0, absent or not), and every run of a brief with an `approve-STEM`
+```
+```
+- With a priority list (step 8), a brief with no such entry, its first run too, needs no `Q-NNN=go`: it starts only while `--check-level BRIEF`, run now,
+```
+- This is what is left of pass 1's T3. The contradiction it named is fixed (R2), but the structure is the same. T3 has no row of its own in the rubric or the override log.
+- Pass 2 then found three more faults in this rule's text: A12, A13 and A14. This pass's known points add two: the queue sentence, and `taken back: STEM` in the wrong step.
+- Step 10's first bullet still says every first run needs an `Applied:` go, and the second bullet takes that back.
+- The skill grew from 152,648 to 157,414 bytes on this branch.
 
 ### Carrying Cost: Medium
-A broken join is silent. The owner's go stays on a line whose motive and holds can no longer be found, or the retitled item is filed under New a second time. Finding it takes a comparison of 109 lines with a 248 KB file.
+Each review pass has found a fault in this rule. The older route must stay, because repos without a list use it.
 
 ### Fix Cost
-- **Scope:** localized: one sentence now; a script comparison later, about 15 lines with a test
-- **Effort:** minutes for the sentence, hours for the script
-- **Risk:** low
+- **Scope:** localized to the skill and the phrases pinned in `test/scripts/priority-levels.bats`
+- **Effort:** one to two hours
+- **Risk:** medium: only text pins guard it, and this is the last review pass, so a rewrite now would land unreviewed
 - **Incremental?** yes
 
 ### Urgency Triggers
-- The planned page with dragging, which would show an item's roadmap text beside its line.
+- The next change to the go rule, such as the roadmap item that adds the merge half (C5).
+- The planned split of the skill.
 
 ### Recommendation
 
 **Recommendation:** Fix opportunistically
 
-Write the sentence now: a listed item keeps its roadmap title, and a retitle sends its line to New. File the script comparison as a roadmap item, and build it if a mismatch is seen.
+Do not restructure it on this branch. File a roadmap item to ride with C5's: one table in step 8 (go entry by level, giving "may start" and "may merge"), which steps 7 and 10 name instead of restating.
 
 ---
 
-## Tech Debt Triage: T3, the list's rules sit in eight places in a 1,791-line skill
+## Tech Debt Triage: D3, a rider that returns to Ideas may not return to the list
 
-**Severity:** Medium · **Confidence:** High · **Legibility-target:** for-author
+**Severity:** Low · **Confidence:** Medium (read, not observed) · **Legibility-target:** for-author
 
-**Location:** `skills/dev-cycle/SKILL.md:862`, `:935`, `:1267`, `:1361-1380`, `:1614`, `:1633`, `:1692`, `:1773`
-**Nature:** duplicated rule text; two go regimes side by side
-**Cost of Deferral:** `+1 more place to keep in step per change to the go rule`
+**Location:** `skills/dev-cycle/SKILL.md:1396-1400` (Riders), `:864` (step 6)
+**Nature:** an undo step that covers one of two files
+**Cost of Deferral:** `+1 item missing from the list per rider returned`
 
 **Evidence:**
 ```
-  entry, no run starts, but a merge goes ahead.
+(`riders: IDEA; IDEA`), and delete it from Ideas in the same edit (and its line under New).
 ```
 ```
-  open one is still asked. If the owner lists it anyway, a no in either place is a no, and with the entry
-  open the list decides.
+Next items). Step 6 returns a rider to Ideas when its brief is dropped, or closes done
+with the rider left out.
 ```
-```
-- With a priority list (step 8), a brief with no such entry starts only while `--check-level BRIEF`, run now,
-```
-- What a brief may do depends on two inputs: its `approve-STEM` state and its level. Steps 7, 8 and 10 each state part of the answer.
-- They already disagree. Fact-check Claim 33 found that steps 7 and 10 contradict "with the entry open the list decides", and Claim 32 found the fix-brief case unstated in step 10.
-- The plan names this risk ("a rule stated far from where it is used is missed") and answers it with pointers, but steps 7 and 10 restate the rule as well as pointing to it.
-- The file changes often (111 commits since 2026-11-29), and this diff adds 3,431 bytes to it.
+- The branch added the deletion of the list line. The return names only Ideas.
+- Step 6 gives a line to "each new Next item or Idea", and it is unclear whether a returned one is new.
 
-### Carrying Cost: Medium
-It has produced one contradiction before merging. The question-per-brief regime cannot be retired, because repos with no list keep it.
+### Carrying Cost: Low
+The item stays on the roadmap, but the owner no longer sees it where they sort.
 
 ### Fix Cost
-- **Scope:** localized to the skill, plus the phrases pinned in `test/scripts/priority-levels.bats:103-111`
-- **Effort:** one to two hours
-- **Risk:** medium: a reworded go rule can start or hold the wrong build, and only text pins guard it
+- **Scope:** localized, one clause
+- **Effort:** minutes
+- **Risk:** low
 - **Incremental?** yes
 
 ### Urgency Triggers
-- The Claim 32 and 33 fixes, which edit these sentences anyway.
-- The planned split of this skill into smaller files.
+- The first rider left out of a build after the list exists.
 
 ### Recommendation
 
-**Recommendation:** Fix now
+**Recommendation:** Fix opportunistically
 
-Fix it as part of Claims 32 and 33. Put one small table in "The priority list" (entry state by level, giving "may start" and "may merge"), and let steps 7 and 10 name that table instead of restating cases.
+Add "and to New, where there is a priority list" to the return sentence, with the other text fixes that follow this pass.
 
 ---
 
-## Tech Debt Triage: T4, the cycle's own files are listed by hand in many places
+## Tech Debt Triage: D4, the cycle's own files are still listed by hand
 
-**Severity:** Medium · **Confidence:** High · **Legibility-target:** for-author
+**Severity:** Low · **Confidence:** High · **Legibility-target:** for-orchestrator-synthesis
 
-**Location:** source: `scripts/lib/dev-cycle-read.sh:257` (`writable`). Copies without the new file: `scripts/build-loop.sh:497-504`, `scripts/build-loop.sh:2512`, `scripts/dev-cycle.sh:28-33`, `skills/dev-cycle/SKILL.md:218-220`
-**Nature:** duplication of an enumerated list (constraint S3, one source of truth per rule)
-**Cost of Deferral:** `+4 stale lists per new cycle file`
+**Location:** source `scripts/lib/dev-cycle-read.sh:256-258` (`writable`); copies `scripts/build-loop.sh:503`, `scripts/build-loop.sh:2522`, `scripts/dev-cycle.sh:29`, `skills/dev-cycle/SKILL.md:218-219`
+**Nature:** duplicated list, older than this branch
+**Cost of Deferral:** `+4 lists to edit per new cycle file`
 
 **Evidence:**
 ```
-  [[ "$1" =~ ^docs/roadmap\.md$|^docs/working/(questions|questions-archive|idea-log|watching|priorities|roadmap-from-questions)\.md$ ]] || isrecord "$1" || isweekly "$1" || anybrief "$1"
+Never write the questions files, docs/working/watching.md, docs/working/priorities.md, the roadmap, docs/dev-cycle.md or any other brief.
 ```
 ```
-Never write the questions files, docs/working/watching.md, the roadmap, docs/dev-cycle.md or any other brief.
+#             (roadmap, questions files, idea log, watching.md, priorities.md, the listing
 ```
-```
-#             (roadmap, questions files, idea log, watching.md, the listing
-```
-- The duplication is older than this branch. The diff worsens it: it updates the source and leaves four copies stale (fact-check Claims 20, 22, 23 and 28).
-- The skill's copy already lacked `watching.md`, so the last new file left the same gap.
-- `build-loop.sh:2512` matters most, because it is the prompt each build loop gets. The gate still refuses the write, so the cost is a wasted round and not a wrong merge.
+- Pass 1's T4 named four stale copies. All four now name the new file (A7), so nothing is wrong today.
+- The fix added a name to each copy and kept the copies.
 
-### Carrying Cost: Medium
-Each new cycle file leaves false comments, and reviews then spend findings on them.
+### Carrying Cost: Low
+New cycle files are rare, and the gate refuses a wrong write whatever the text says.
 
 ### Fix Cost
 - **Scope:** three files, text only
@@ -166,112 +174,38 @@ Each new cycle file leaves false comments, and reviews then spend findings on th
 - **Incremental?** yes
 
 ### Urgency Triggers
-- None beyond the four fact-check fixes, which touch the same lines.
-
-### Recommendation
-
-**Recommendation:** Fix now
-
-Add the file to the loop prompt at `:2512`. In the two script headers and the skill, replace the list with "the files the lib's `writable` names", so the next file needs no edit there.
-
----
-
-## Tech Debt Triage: T5, the final message prints every unsorted line, and the list starts with 109
-
-**Severity:** Low · **Confidence:** High on the size (counted), Medium on how long it lasts · **Legibility-target:** for-orchestrator-synthesis
-
-**Location:** `skills/dev-cycle/SKILL.md:1773`; `docs/working/research-2026-12-29-priority-levels.md` ("The first list")
-**Nature:** output with no upper bound
-**Cost of Deferral:** `+109 lines (about 23 KB) per iteration until the owner sorts`; near zero afterwards
-
-**Evidence:**
-```
-with a priority list (step 8) level 1 in order, each line saying running, waiting or finished, then the lines under New, not sorted, in full, and only a count of the rest
-```
-- All 109 lines of the first list are under New, and they come to 22,820 bytes.
-- Brief criterion 7 asks for "only the items the owner has not sorted, not the whole list". On the first iterations those are the same thing.
-
-### Carrying Cost: Low
-It repeats a long block in each final message and hides the lines that need an answer. It ends once the owner sorts.
-
-### Fix Cost
-- **Scope:** one clause
-- **Effort:** minutes
-- **Risk:** low
-- **Incremental?** yes
-
-### Urgency Triggers
-- The first iteration after the list is created.
-
-### Recommendation
-
-**Recommendation:** Fix opportunistically
-
-Print in full the lines added this iteration and those suggested 1 (5 in the first list), then a count and the file's path. This narrows criterion 7, so the orchestrator should decide it.
-
----
-
-## Tech Debt Triage: T6, the how-to and first list live only in a research doc
-
-**Severity:** Low · **Confidence:** Medium · **Legibility-target:** for-orchestrator-synthesis
-
-**Location:** `docs/working/research-2026-12-29-priority-levels.md` ("The first list", "For the dev cycle"); `skills/dev-cycle/SKILL.md:1361`
-**Nature:** missing bootstrap step
-**Cost of Deferral:** `+1 hand-built list per repo that adopts it`; the snapshot also ages with each roadmap change before the list is created
-
-**Evidence:**
-```
-1. Create `docs/working/priorities.md` from "The first list", in the first iteration that runs a gate holding this change.
-```
-```
-**The priority list.** Once the default branch holds `docs/working/priorities.md`, the owner's sort there is the
-```
-- The skill says what happens once the file exists, not who creates it or what its opening text says. For this repo the research doc covers that.
-- For any other repo nothing does. The brief puts other repos out of scope beyond keeping today's behaviour.
-
-### Carrying Cost: Low
-No other repo uses a list yet, and one without a list works as before.
-
-### Fix Cost
-- **Scope:** localized: a short template and one sentence in the skill
-- **Effort:** under an hour
-- **Risk:** low
-- **Incremental?** yes
-
-### Urgency Triggers
-- A second repo wants a priority list.
-- The research doc is archived before the list is created.
+- The next new cycle file.
 
 ### Recommendation
 
 **Recommendation:** Carry intentionally
 
-Make sure the merge entry or final message names the "For the dev cycle" section, so the creation step is not lost. Add the template when a second repo wants it.
+When the next file is added, have the two headers and the skill refer to `writable`. The loop prompt must keep its names, since a loop reads only the prompt.
 
 ---
 
-## Tech Debt Triage: T7, 121 net lines on three long scripts, and one more handler for unreadable files
+## Tech Debt Triage: D5, more dense code in three long scripts
 
 **Severity:** Low · **Confidence:** High · **Legibility-target:** for-orchestrator-synthesis
 
-**Location:** `scripts/build-loop.sh` (3,315 lines), `scripts/lib/dev-cycle-read.sh` (1,770), `scripts/dev-cycle.sh` (839); `scripts/build-loop.sh:3081`
-**Nature:** file size, minor duplication
+**Location:** `scripts/build-loop.sh` (3,332 lines), `scripts/lib/dev-cycle-read.sh` (1,777), `scripts/dev-cycle.sh` (841)
+**Nature:** file size and line density
 **Cost of Deferral:** `+0 — inert` for this diff
 
 **Evidence:**
 ```
-      odd\ *|unbalanced\ *) echo "refuse $LEVELS: its $s copy has a code fence, comment or character the reader refuses ($w)"; return 1 ;;
+The three scripts and the skill are already over 500 lines; a new lib file would need an entry in `scripts/d6.sh`'s list, or its own check before use, so the additions stay where the reader is.
 ```
-- `levels_kept` prints the reader's raw code in brackets. The other handlers turn it into words with `oddwhy`, as `main_file` does.
-- The plan gives its reason for not adding a file: a new lib file needs its own entry in `scripts/d6.sh` or a check before use. The new code sits in named functions with one caller each per script.
+- The diff adds 168 lines to the scripts and removes 21.
+- D1's parser sits inside an `elif` condition, which is part of why it is easy to miss.
 
 ### Carrying Cost: Low
-The new functions are self-contained. The message names the file and the problem, only less plainly.
+Apart from D1, the new code is in named functions with a comment on each.
 
 ### Fix Cost
-- **Scope:** localized for the message; cross-cutting for a split of the scripts
-- **Effort:** minutes for the message, days for a split
-- **Risk:** low for the message, high for a split of gate code
+- **Scope:** cross-cutting for a split
+- **Effort:** days
+- **Risk:** high: this is gate code
 - **Incremental?** yes
 
 ### Urgency Triggers
@@ -281,32 +215,42 @@ The new functions are self-contained. The message names the file and the problem
 
 **Recommendation:** Carry intentionally
 
-A split of gate code costs more than these lines do. Reuse `oddwhy` if the function is edited for another reason.
+A split costs more than these lines do.
 
 ---
 
 ## Triage Summary
 
-| # | Debt item | Severity | Carrying Cost | Cost of Deferral | Fix Cost | Urgency | Recommendation |
-|---|---|:---:|:---:|---|:---:|---|---|
-| T1 | Riders step ignores the list | Medium | Medium | +1 orphaned line per rider built | Under an hour | First brief after the list exists | Fix now |
-| T2 | Title join is unchecked | Medium | Medium | +1 broken join per retitle | Minutes, then hours | Page with dragging | Fix opportunistically |
-| T3 | List rules in eight places | Medium | Medium | +1 place per go-rule change | 1-2 hours | Claims 32 and 33 | Fix now |
-| T4 | Cycle's own files listed by hand | Medium | Medium | +4 stale lists per new file | Under an hour | Claims 20, 22, 23, 28 | Fix now |
-| T5 | Final message has no bound on New | Low | Low | +109 lines per iteration until sorted | Minutes | First iteration with the list | Fix opportunistically |
-| T6 | How-to only in the research doc | Low | Low | +1 hand-built list per repo | Under an hour | A second repo | Carry intentionally |
-| T7 | Growth of long scripts; raw reader code in one message | Low | Low | +0 (inert) | Minutes, or days for a split | None | Carry intentionally |
-
-Failure cost is left out: the gate refuses the harmful cases, and I have no evidence for an incident rate.
+| # | Debt item | Severity | Carrying Cost | Cost of Deferral | Failure Cost | Fix Cost | Urgency | Recommendation |
+|---|---|:---:|:---:|---|---|:---:|---|---|
+| D1 | A second brief parser ignores code fences | Medium | Medium | +0 (inert) | Low × Med: a held build starts | Under an hour | A brief that quotes `Applied:` | Fix now |
+| D2 | The go rule is stated in three steps | Medium | Medium | +1 place per rule change |  | 1-2 hours | The next go-rule change | Fix opportunistically |
+| D3 | A returned rider may miss the list | Low | Low | +1 missing item per return |  | Minutes | First rider left out | Fix opportunistically |
+| D4 | The cycle's files are listed by hand | Low | Low | +4 lists per new file |  | Under an hour | Next new cycle file | Carry intentionally |
+| D5 | Growth of three long scripts | Low | Low | +0 (inert) |  | Days | None | Carry intentionally |
 
 ### Recommended Order
-1. T3 and T4, in the same edit as the fact-check fixes, since they touch the same lines.
-2. T1 and the one sentence of T2, both in the skill.
-3. T5, once the orchestrator has decided whether criterion 7 allows it.
+1. D1, with its two test cases, before the merge.
+2. D3, in the same edit as the known text fixes.
+3. D2, as a roadmap item beside C5's merge half.
+
+## Declined rows
+
+| Row | What was declined | Still stands? | Checked now |
+|---|---|---|---|
+| C5 | A go taken back stops a merge only in the skill's text | Yes | The merge half is named in the research doc, "For the dev cycle", item 3. |
+| C6 | Owner and cycle both edit the end of New | Yes | The list is not on main yet, so its trigger cannot have fired. |
+| C7 | `levels_kept` prints the reader's raw failure code | Yes | Pass 2 added reasons after `bad`, but no new failure word, so the trigger has not fired. |
+| C8 | No script compares list titles with the roadmap | Yes | All 109 titles are found in `docs/roadmap.md` on the branch and on main. |
+| C9 | The how-to lives only in the research doc | Yes | Nothing in the diff adds a second user. The dev cycle must still create the list from that doc. |
+| C10 | `--check-level` parses the list once per brief | Yes | The call pattern is the same. I did not time it again. |
+| C15 | b83da449's message is wider than its code | Yes | The branch may only add commits. |
+
+Pass 1's T1 (riders) is fixed but for D3, and T5 (the final message's length) is fixed.
 
 ## Goal-Alignment Note
 
-- **Success criterion (verbatim):** "a critique saved to /workspace/.worktrees/wt-2026-12-29-priority-levels/docs/reviews/tech-debt-triage-2026-12-29-priority-levels.md, structured per the tech-debt-triage skill."
-- **Answered:** seven debt items that the diff adds or worsens, each with carrying cost, fix cost, triggers and a recommendation, and a ranking.
-- **Out of scope:** debt that was there before and is not worsened; correctness, security and performance; whether a priority list is the right design; the test suites, which I did not run.
-- **Escalate:** T1 has a behaviour side as well as a debt side: an Idea the owner dropped can still ride into a level 1 build. The orchestrator should weigh that against brief criteria 2 and 3. T5 needs a decision on criterion 7.
+- **Success criterion (verbatim):** "a critique saved to /workspace/.worktrees/wt-2026-12-29-priority-levels/docs/reviews/tech-debt-triage-2026-12-29-priority-levels.md (overwriting pass 1's), structured per the tech-debt-triage skill."
+- **Answered:** five debt items the diff adds, worsens or leaves behind, each with costs, triggers and a recommendation; a ranking; a verdict on each of the seven declined rows.
+- **Out of scope:** debt the diff does not touch, the known points listed for this pass, general correctness, security and performance, and the test suites, which I did not run.
+- **Escalate:** D1 is a behaviour fault as well as debt: `--start` starts a held brief in the probe. The orchestrator should weigh it with the security reviewer's findings. It is not a repeat of C11, which covered a later hold on the same line and not a fenced one.

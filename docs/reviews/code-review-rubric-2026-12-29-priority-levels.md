@@ -1,11 +1,11 @@
-Commit: b83da449
-Fact-check runs: 1, 1
+Commit: 1587a2d6
+Fact-check runs: 1, 1, 3
 
 # Code Review Rubric
 
-**Scope:** `main...feat/priority-levels` (pass 1: full branch; pass 2: `69b09af0..b83da449`) | **Reviewed:** 2026-12-29 | **Status: 🟡 after pass 2; every red and amber fixed, pass 2's fixes not yet re-read**
+**Scope:** `main...feat/priority-levels` (pass 1: full branch; pass 2: `69b09af0..b83da449`; pass 3, confirming: full branch at `1587a2d6`) | **Reviewed:** 2026-12-29 | **Status: ✅ PASSES** — ended on its last allowed pass, iteration 3, with its findings fixed; no pass read the fixes to 0 Must Fix, 5 Must Address and 6 Consider findings (A16-A20, C16-C21)
 
-Delivery: the shared diff as one file each agent read whole. Agents: 1 fact-check, 5 critics (security, performance, API consistency, architecture, tech debt), in parallel. All followed installed skill files.
+Delivery: the shared diff as one file each agent read whole. Agents: pass 1, 1 fact-check and 5 critics (security, performance, API consistency, architecture, tech debt); pass 2, 1 and 4 (no tech debt); pass 3, 3 fact-checks, the same 5 critics and 1 submitted-claims check. All followed installed skill files.
 
 ---
 
@@ -39,6 +39,12 @@ Delivery: the shared diff as one file each agent read whole. Agents: 1 fact-chec
 | A14 | Pass 2: `taken back: STEM` counted the cycle's own moves, which skews the measure | API | Inconsistent | API 2 | for-author | — | ✅ Fixed | — |
 | A15 | Pass 2: loose sentences on riders, the how-to's reason, the usage lines and `all`'s path | Docs | Mostly accurate | fact-check 5b, 6, 12, 14; API 5, 6; security 4 | for-author | — | ✅ Fixed | — |
 
+| A16 | Pass 3: under New the cycle could take a held brief's path off its line, or delete the line, and the brief starts on an old go | Security | Medium | security 1 | for-author | — | ✅ Fixed after the last pass, not re-read: refused under every heading, with tests | — |
+| A17 | Pass 3: a mistyped but well-formed brief path loses the owner's hold silently | Security | Medium | security 2 | for-author | — | ✅ Fixed after the last pass, not re-read: an unlisted brief reads `skip` while the list names a brief that is not there, with a test | — |
+| A18 | Pass 3: `dispatch` read a go from a fenced `Applied:` line, past the lib's one brief reader | Security, architecture | Low / Minor; one tier up for convergence with executed evidence | security 3, architecture 1, tech debt 1 | for-author | — | ✅ Fixed after the last pass, not re-read: `brief_fields` reads `Applied:`, with tests | — |
+| A19 | Pass 3: the skill gave no safe way to pass a title with quotes or backticks to `--sorted` | API | Inconsistent | API 1 | for-author | — | ✅ Fixed after the last pass, not re-read: read from a quoted heredoc | — |
+| A20 | Pass 3: wording: the how-to on notes and New, the queue sentence for the settings file, `closed/` briefs, two reader comments, when a done line comes out, which step writes `taken back`, the plan's status | Docs | Incorrect (doc) / Stale / Mostly accurate | fact-check 1, 2, 8, 9, 12, 17, 24, 25, 29, 34 | for-author | — | ✅ Fixed after the last pass, not re-read | — |
+
 ---
 
 ## 🟢 Consider
@@ -59,13 +65,23 @@ Delivery: the shared diff as one file each agent read whole. Agents: 1 fact-chec
 | C13 | Pass 2: `[ ]` or "NOT YET" on a level 1 line still reads `go` | security 5 | Informational | for-author | — | ✅ Fixed in the how-to: a note does not hold an item |
 | C14 | Pass 2: `--sorted 1:TITLE` lands a new line whose text the owner may not have seen | security 6 | Informational | for-author | — | ✅ Fixed: the final message quotes it whole |
 | C15 | Pass 2: b83da449's message says "in another form" and "can no longer move", both wider than its code; the override row on rubric C10 says 29 ms where 12 was measured | fact-check 3b, 16 | Mostly accurate | for-author | — | Won't-Fix |
+| C16 | Pass 3: `dispatch` listed the answers that refuse, so an unknown one would start | architecture 2 | Minor | for-author | — | ✅ Fixed |
+| C17 | Pass 3: `--sorted '1:**Title**'` never matches | API 2 | Minor | for-author | — | ✅ Fixed in step 9's text |
+| C18 | Pass 3: the end-of-iteration rules did not know the list | API 3 | Minor | for-author | — | ✅ Fixed |
+| C19 | Pass 3: two lines with one title stop every start; the how-to did not say so | API 4 | Informational | for-author | — | ✅ Fixed |
+| C20 | Pass 3: a line reworded under 2 or 3 may be moved to 1 by title, unread | security 4 | Informational | for-author | — | ✅ Fixed: the final message quotes each line put under 1 |
+| C21 | Pass 3: a returned rider did not get its line back | tech debt 3 | Low | for-author | — | ✅ Fixed |
+| C22 | Pass 3: `levels_kept` reads a fenced `Status: open` as open (it refuses, the safe side) | architecture 1 | Minor | for-author | — | Deferred |
+| C23 | Pass 3: the go rule stands in steps 7, 8 and 10, and the cycle's own files are listed in four places | tech debt 2, 4 | Medium / Low | for-orchestrator-synthesis | — | Deferred |
+| C24 | Pass 3: a git read per removed line that names a brief; `--check-level all` prints every level | performance 1, 2 | Informational | for-author | — | Won't-Fix |
+| C25 | Pass 3: 69220125's message says no open brief's line can go (true outside New then, everywhere now), and 1587a2d6's says 381 lines for 382 | fact-check 35, 36 | Mostly accurate | for-author | — | Won't-Fix |
 | C10 | `--check-level` parses the list once per brief (about 29 ms each) | performance 2 | Informational | for-author | — | Won't-Fix |
 
 ---
 
 ## ↩️ Considered Overrides
 
-Scan: pre-filter, 555 of 1227 rows
+Scan: pre-filter, 571 of 1234 rows
 
 | Override (PR ref / Date) | Prior finding | Original → Override | Reason | This run's treatment |
 |---|---|---|---|---|
@@ -77,7 +93,12 @@ Scan: pre-filter, 555 of 1227 rows
 
 ## ✅ Confirmed Good
 
-Left to the confirming pass.
+| Item | Verdict | Evidence | Source | Legibility-target |
+|---|---|---|---|---|
+| `--start` and `--prompt` refuse a brief whose well-formed line stands under 3 | ✅ Confirmed | `scripts/build-loop.sh` dispatch, "holds it under"; fact-check claim 39 (executed at 1587a2d6) | security-reviewer | for-orchestrator-synthesis |
+| `--land-cycle` refuses when the owner moved an item to 3 on main while the cycle put it under 1 | ✅ Confirmed | fact-check claim 41 (executed at 1587a2d6) | security-reviewer | for-orchestrator-synthesis |
+| `--sorted 1:TITLE` does not excuse a changed text on a line already under 1 | ✅ Confirmed | `scripts/build-loop.sh` LEVELS_DIFF_AWK, "changed its text under 1"; fact-check claim 42 (executed) | security-reviewer | for-orchestrator-synthesis |
+| A build branch that changes the list is refused through `writable` alone | ✅ Confirmed | `scripts/lib/dev-cycle-read.sh` writable; fact-check claim 47 (executed) | architecture-review | for-orchestrator-synthesis |
 
 ---
 

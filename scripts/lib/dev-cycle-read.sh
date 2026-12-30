@@ -429,9 +429,9 @@ entry_why() {
 # A brief's machine lines, read in one pass from the default branch's commit
 # (never the working tree), so a brief has one parser: for each key, the first
 # line outside a fence (FENCE_AWK) that starts "Status:", "Branch:", "Policy:",
-# "Paths:", "Asked:" or "Dispatched:", whole, after one trailing CR is dropped.
-# Sets BRIEF[status], BRIEF[branch], BRIEF[policy], BRIEF[paths], BRIEF[asked]
-# and BRIEF[dispatched] (a key with no such line stays unset), each the line as
+# "Paths:", "Asked:", "Applied:" or "Dispatched:", whole, after one trailing CR is dropped.
+# Sets BRIEF[status], BRIEF[branch], BRIEF[policy], BRIEF[paths], BRIEF[asked],
+# BRIEF[applied] and BRIEF[dispatched] (a key with no such line stays unset), each the line as
 # stored but for that CR (FENCE_AWK refuses a NUL byte, which $(...) would
 # drop), and empties BRIEF_ODD. Otherwise it sets no key and returns 1, with
 # BRIEF_ODD "odd N WHY" (FENCE_AWK refused line N; WHY for oddwhy),
@@ -451,7 +451,7 @@ brief_fields() {
   out="$(git cat-file blob "$MAIN_SHA:$1" | env LC_ALL=C awk "$FENCE_AWK"'
     { sub(/\r$/, "") }
     fence($0) { next }
-    match($0, /^(Status|Branch|Policy|Paths|Asked|Dispatched):/) {
+    match($0, /^(Status|Branch|Policy|Paths|Asked|Applied|Dispatched):/) {
       k = tolower(substr($0, 1, RLENGTH - 1)); if (!(k in got)) { got[k] = 1; kv[++nk] = k "\t" $0 }
     }
     END { if (odd) print "odd " odd " " oddwhy; else if (infence) print "unbalanced " fline; else for (i = 1; i <= nk; i++) print kv[i] }')" \
@@ -1131,7 +1131,7 @@ floor_why() {
 # The owner's priority list (brief 2026-12-29-priority-levels): the headings
 # below, each once, and under them one line per item, "- TITLE: WHAT", with
 # "Brief: PATH" at its end once it has a brief. TITLE is the bold text the line
-# opens with, else what stands before its first ": ". Level 1 is the owner's
+# opens with, else what stands before its first ": ", else the whole line. Level 1 is the owner's
 # go. LEVELS_AWK (after FENCE_AWK) prints per item, tab-separated: the level
 # (1, 2, 3, dropped, new), levelkey's title, the brief's file name or "-", and
 # the line without its brief; or one line "bad<TAB>WHY". Any line under a
@@ -1182,11 +1182,12 @@ END {
 # check_level BRIEF|all: the list on the default branch's commit. For a brief:
 # "go BRIEF N" (the Nth line under 1), "no BRIEF LEVEL" (under another
 # heading), "unlisted BRIEF", "none BRIEF" (there is no list) or "skip BRIEF:
-# WHY" (it is malformed or unread, so nothing in it is a go). For all: "ok all
-# COUNT", then "LEVEL N BRIEF LINE" per item, in the file's order (BRIEF its
+# WHY" (it is malformed or unread, so nothing in it is a go; or it lacks BRIEF
+# and names a brief that is not there, which may be BRIEF mistyped). For all: "ok all
+# COUNT" (or "none all", "skip all: WHY"), then "LEVEL N BRIEF LINE" per item, in the file's order (BRIEF its
 # path in docs/working/briefs/, less any closed/, or "-").
 check_level() {
-  local a="$1" l k b x r=""
+  local a="$1" l k b x r="" named=()
   local -A n=()
   if [[ "$a" != all ]] && ! anybrief "$a"; then echo "skip ${a//$'\n'/ }: not a build brief (docs/working/briefs/[closed/]YYYY-MM-DD-<slug>.md)"; return; fi
   if ! main_file "$LEVELS" "$LEVELS_AWK"; then
@@ -1196,11 +1197,16 @@ check_level() {
   [[ "$a" != all ]] || echo "ok all $(grep -c . <<<"$FILE_OUT" || true)"
   while IFS=$'\t' read -r l k b x; do
     [[ -n "$l" ]] || continue
-    n[$l]=$(( ${n[$l]:-0} + 1 ))
+    n[$l]=$(( ${n[$l]:-0} + 1 )); [[ "$b" == - ]] || named+=("$b")
     if [[ "$a" == all ]]; then [[ "$b" == - ]] || b="docs/working/briefs/$b"; echo "$l ${n[$l]} $b $x"
     elif [[ "$b" == "${a##*/}" ]]; then r="no $a $l"; [[ "$l" != 1 ]] || r="go $a ${n[$l]}"; fi
   done <<<"$FILE_OUT"
-  [[ "$a" == all ]] || echo "${r:-unlisted $a}"
+  [[ "$a" != all ]] || return 0
+  [[ -n "$r" ]] || for b in "${named[@]}"; do
+    git cat-file -e "$MAIN_SHA:docs/working/briefs/$b" 2>/dev/null || git cat-file -e "$MAIN_SHA:docs/working/briefs/closed/$b" 2>/dev/null \
+      || { r="skip $a: $LEVELS: it names docs/working/briefs/$b, which is not there, and not this brief"; break; }
+  done
+  echo "${r:-unlisted $a}"
 }
 # The keep-or-drop answer rule, for one entry of a questions file. Prints keep,
 # drop, done, open, unrecognized, dup (the heading appears more than once),

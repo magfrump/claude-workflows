@@ -290,8 +290,9 @@
 #                 text; an unused one is ignored). Under 1 its text stays too,
 #                 its order unless --sorted names it, and a brief is added to
 #                 a line BASE has only if BASE does not have that brief's
-#                 file. Outside New a brief is never changed or taken off, and
-#                 a line is deleted only if it names a brief whose file does
+#                 file, under closed/ or not. A brief is never changed or
+#                 taken off a line. A line under New that names none may be
+#                 deleted; any other only if it names a brief whose file does
 #                 not read "Status: open" after the change (an unreadable one
 #                 refuses). Deleting the file refuses, as does a
 #                 copy the lib's LEVELS_AWK calls bad.
@@ -2285,7 +2286,8 @@ dispatch() {
   elif lv="$(check_level "$a")"; [[ "$lv" == skip\ * ]]; then x="${lv#*: }"
   elif [[ "$lv" == no\ * ]]; then x="the owner's priority list ($LEVELS) holds it under ${lv##* }, not under 1"
   # From before the list: its go is the last answer its Applied: line records.
-  elif [[ "$lv" == unlisted\ * ]] && ! git cat-file blob "$MAIN_SHA:$a" | awk '/^Applied:/ { w = ""; n = split($0, a, ","); for (i = 1; i <= n; i++) if (a[i] ~ / Q-[0-9]+=(go|hold|drop)[ \t\r]*$/) w = a[i] } END { exit w !~ /=go/ }'; then x="the owner's priority list ($LEVELS) does not hold it, and its Applied: line holds no go"
+  elif [[ "$lv" == unlisted\ * ]] && ! [[ "${BRIEF[applied]-}" =~ ^.*\ Q-[0123456789]+=(go|hold|drop)[[:space:]]*(,|$) && "${BASH_REMATCH[1]}" == go ]]; then x="the owner's priority list ($LEVELS) does not hold it, and its Applied: line holds no go"
+  elif [[ "$lv" != go\ * && "$lv" != none\ * && "$lv" != unlisted\ * ]]; then x="the owner's priority list ($LEVELS) gave no answer for it ($lv)"
   elif ! ct="$(git cat-file blob "$MAIN_SHA:docs/constraints.md")"; then x="docs/constraints.md could not be read from the default branch"
   elif ! wt_of "$br"; then x="the worktrees could not be listed"
   # An unborn checkout of the absent branch: --start would relock it and create nothing (final r3, security 2).
@@ -3073,13 +3075,13 @@ FILENAME == ARGV[1] { i = index($0, ":"); said[substr($0, 1, i - 1), levelkey(su
 FILENAME == ARGV[2] { ol[$2] = $1; ob[$2] = $3; ox[$2] = $4; oi[$2] = FNR; next }
 { here[$2] = 1; was = ($2 in ol) ? ol[$2] : "" }
 $1 == "1" && was != "" && ox[$2] != $4 { no("changed its text under 1, which the owner read as a go" back); next }
-$1 != "new" && was != "" && ob[$2] != "-" && ob[$2] != $3 { no("no longer names its brief, " ob[$2] back); next }
+was != "" && ob[$2] != "-" && ob[$2] != $3 { no("no longer names its brief, " ob[$2] "; a brief stays on its line"); next }
 $1 == "1" && was != "" && ob[$2] != $3 { no("gets a brief that was already there: give that brief its own line under New, not sorted\told\t" $3) }
 ($1, $2) in said || $1 == "new" { next }
 was == "" { no("is new under " $1 own); next }
 was != $1 { no("moved from " was " to " $1 own); next }
 $1 == "1" { if (oi[$2] < last) no("is out of the owner" q "s order under 1"); else last = oi[$2] }
-END { for (k in ol) if (!(k in here) && ol[k] != "new") print "\"" k "\" is gone from " ol[k] ", and names no " (ob[k] == "-" ? "brief" back : "closed brief" back "\topen\t" ob[k]) }'
+END { for (k in ol) if (!(k in here) && (ol[k] != "new" || ob[k] != "-")) print "\"" k "\" is gone from " ol[k] ", and names no " (ob[k] == "-" ? "brief" back : "closed brief; its line stays, under New at most\topen\t" ob[k]) }'
 levels_kept() {
   local t="$GATE_TMP/cy" i="$1" s w c b bad=0
   [[ "${RAW_S[i]}" != D ]] || { echo "refuse $LEVELS: it is deleted"; return 1; }
@@ -3097,7 +3099,7 @@ levels_kept() {
   printf '%s\n' "${SORTED[@]}" > "$t.ls"
   { LC_ALL=C awk -F '\t' -v q="'" "$LEVELS_DIFF_AWK" "$t.ls" "$t.lo" "$t.ln" > "$t.w" && LC_ALL=C sort -o "$t.w" "$t.w"; } || { echo "refuse $LEVELS: it could not be compared"; return 1; }
   while IFS=$'\t' read -r w c b; do
-    [[ "$c" != old ]] || gate_git cat-file -e "$3:docs/working/briefs/$b" 2>/dev/null || continue
+    [[ "$c" != old ]] || gate_git cat-file -e "$3:docs/working/briefs/$b" 2>/dev/null || gate_git cat-file -e "$3:docs/working/briefs/closed/$b" 2>/dev/null || continue
     [[ "$c" != open ]] || ! side_blob "$3" "docs/working/briefs/$b" "$t.b" || LC_ALL=C grep -q '^Status: *open' "$t.b" || continue
     echo "refuse $LEVELS: $w"; bad=1
   done < "$t.w"
