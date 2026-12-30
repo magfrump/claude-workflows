@@ -72,12 +72,6 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   describe the review. Found by the build that merged at 9eefdc89. The owner gave the go in
   session on 2026-12-29 (Q-563 [1]).
 
-- **Agent: a hook puts the dev cycle's instructions back in view after a summary** (filed 2026-12-29, step 3; briefed
-  iteration 2026-12-30-0359): `docs/working/briefs/2026-12-29-skill-read-back-hook.md`, self-merge. The build stopped and wrote no code: its
-  motive, that the cycle once worked for eight minutes after a summary before it read the skill back, is false
-  (iteration 2026-12-30-0425 checked this on the session log). Drop it or build it anyway is Q-568. Unit 2 of the split design
-  (two rare blocks to reference files) waits on watch Q-530, which is open again.
-
 ## Next
 
 1. **Agent first-pass playtest before each `you: walkthrough`** (owner request, 2026-11-12;
@@ -131,6 +125,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
    2026-12-03 (iteration 2026-12-04-0731 UTC): (d) merged at bf101977 on Q-420 [1] (Done). What remains of this item is (b)'s carry, which waits on watch Q-413.
 
 ## Ideas
+- **Dropped 2026-12-29: a hook that puts the dev cycle's instructions back in view after a summary** (brief `docs/working/briefs/closed/2026-12-29-skill-read-back-hook.md`, branch `feat/skill-read-back-hook` at f4e59464, no code written). The owner answered Q-568 [2], drop, in session: the failure it was approved for never happened, since the cycle had read its instructions back within seconds. What brings it back: a failed reading of watch Q-530, which counts whether the written rule holds (4 of 6 so far).
 - **A brief that rests on "X failed" quotes the evidence for it.** Signal: Q-567 and Q-568, 2026-12-29: the owner approved a build because the cycle said its reread rule had failed. The build checked the session log and found that it had not. The go and 0.41M weighted tokens were spent on a false fact. Would change: one sentence in step 8 of `skills/dev-cycle/SKILL.md`: a motive that says something failed names the command or log line that shows it, run by the cycle itself before the go question is filed. Gate code, so a review unit; after the build of `docs/working/briefs/2026-12-29-later-no-stops-build.md`, which changes the same file. (brainstorm 2026-12-29)
 - **The go question gives the range of all finished builds, not only of its size.** Signal: of the seven builds that finished on 2026-12-29, the ones called small used 1.82M to 10.18M weighted tokens, the medium one 7.36M and the large ones 6.44M and 9.83M, so the size word told the owner little about the cost. Would change: the `**Size:**` line in step 8 of `skills/dev-cycle/SKILL.md`; a few words. Rides with the next unit that changes that step. Look again at about 15 finished builds, when the sizes may separate. (brainstorm 2026-12-29)
 - **A build's last fixes get a read before it says it is ready.** Signal: in 8 of the first 10 merge entries with an "Open points" line, the owner was told that no review pass had read the last fix (watch Q-519). Would change: how a review loop ends. More than three ways exist (a small check of the last fix only, one more pass, no fix after the last pass unless it is serious, or leave it), and each trades tokens against what is missed, so this one starts with `divergent-design`. After the fact-check count, which says what a pass is worth. (brainstorm 2026-12-29)
