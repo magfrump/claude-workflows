@@ -36,6 +36,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-546](#q-546--push-back-line-in-use) | deferred | A month after a release carries it, does any agent prompt use the new line that lets an agent say "this bri... | 2026-12-25 |
 | [Q-549](#q-549--wrong-brief-stop-after-release) | deferred | After a release carries it, does a build ever stop because its brief is wrong, and does the cycle settle th... | 2026-12-25 |
 | [Q-552](#q-552--options-table-warning-after-release) | deferred | After the release that installs the shorter global instructions and the options-table warning (Q-548), do q... | 2026-12-25 |
+| [Q-564](#q-564--memory-discard-in-running-container) | deferred | After the release that installs 9eefdc89, does a discard in the launcher's memory review really clear what ... | 2026-12-29 |
 | [Q-161](#q-161--revive-hermeticity-layer2-after-q125) | trigger | When Q-125's sandbox merges (bwrap in the cc-isolated image), decision 017's T2 fires: revive hermeticity l... | 2026-10-14 |
 | [Q-262](#q-262--merge-approval-revisit) | trigger | Q-262: met — merge entries exceeded 11 a week in 3 of the 4 weekly digests after 2026-11-06: 8 (2026-11-1... | 2026-11-06 |
 | [Q-264](#q-264--gloss-rule-falsifier) | trigger | Q-264: met — counted on 2026-11-11 at five entries opened since the install (Q-269 to Q-273): the falsifi... | 2026-11-06 |
@@ -549,6 +550,16 @@ After the release that installs the shorter global instructions and the options-
 - **2026-12-29 (iteration 2026-12-29-2250 UTC):** Q-556 (whether to start the build for the randomly failing test) has its options table: 4 of 10, none without. Not met.
 - **2026-12-29 (iteration 2026-12-30-0011 UTC):** Q-557 (whether to start the build for the launcher's memory review) has its options table: 5 of 10, none without. Not met.
 - **2026-12-29 (iteration 2026-12-30-0041 UTC):** Q-558, Q-559 and Q-560 (whether to start three builds) have their options tables: 8 of 10, none without. Not met.
+
+### Q-564 · memory-discard-in-running-container
+**Needs:** deferred · **Opened:** 2026-12-29 · **Status:** OPEN
+
+After the release that installs 9eefdc89, does a discard in the launcher's memory review really clear what the running container sees?
+
+- **Read:** `docs/working/research-2026-12-29-memory-review-large-diff.md`, "For the dev cycle". The security review of that build found that a discard moved the mounted folder away, so a running container kept the discarded memory; the fix empties the folder in place. It was tested with a process that held the folder, never in a container.
+- **At the next release:** after the install, in a repository whose saved memory you do not mind testing on: start `cc-isolated`, type `! echo test > /claude-memory/zz-test.md` in the session, exit, and answer `d` (discard) when the launcher shows the change. Start `cc-isolated` again and type `! ls /claude-memory; echo test > /claude-memory/zz-two.md`, then exit. Say whether `zz-test.md` was gone from the list with your other memory files still there, and whether the launcher then showed `zz-two.md` as a change (answer `d` again).
+- **Condition:** the image is built from a commit that holds 9eefdc89 and the owner's reply is on record. Met: the first file was gone, the others were there, and the second file was shown. Anything else: the fix does not hold in a container; file agent work that names what was seen.
+- **Interim:** the merged fix stands; the image installed today still has the old discard.
 
 ## Closed
 

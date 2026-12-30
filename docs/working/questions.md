@@ -28,9 +28,40 @@ The index below is generated — edit entries, not the table.
 |---|---|---|---|
 | [Q-561](#q-561--merge-2026-12-29-text-only-review-edge-cases-90b75a209c7e) | you: judgment | Merge the build that closes three gaps in the smaller review for text-only changes? | 2026-12-29 |
 | [Q-562](#q-562--merge-gate-2026-12-29-spend-figures-one-meaning-f6f8471d991c) | you: judgment | Merge the build that makes the token figures in these questions cover whole builds? | 2026-12-29 |
+| [Q-563](#q-563--approve-2026-12-29-memory-review-hidden-text) | you: judgment | Start a build that stops saved-memory text from slipping past the launcher's review? | 2026-12-29 |
 <!-- index:end -->
 
 ## Open
+
+### Q-563 · approve-2026-12-29-memory-review-hidden-text
+**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** OPEN
+
+Start a build that stops saved-memory text from slipping past the launcher's review?
+
+**If you say no:** nothing starts, and the gaps below stay. A [2] or a [3] frees one of the four build slots for other work. With no answer this keeps its slot.
+
+`cc-isolated`, the launcher you start sandbox sessions with, shows you what changed in Claude's saved memory and asks whether to keep it, so that no session loads text you have not seen. The build that merged today (Q-557, the review of long changes) found ways around that:
+
+- **Text can be hidden.** If a memory folder holds a git settings file with one certain word in it, text between two marks is not shown. The cycle ran this: the first change showed the line without its hidden part, and a second change was let through with no question at all.
+- **What you keep can differ from what you saw.** The launcher reads the files again after your answer, and the container is still running.
+- **A huge file holds everything up.** The review reads it in full before the exit scan, the check for git settings a session may have planted.
+- **How likely it is:** no such case is on record. It takes a session that was misled by something it read, or that means harm, and you would have kept the odd settings file once.
+- **What it changes for you:** what you keep is what you were shown, and the usage guide explains the review, which it does not mention today.
+- **How it lands:** on its own, without a second question. You get it with your next image install.
+
+**Size:** medium: three small changes in one part of the launcher, their tests and a guide section. The one finished build of this size used 7.36M weighted tokens. The last build on this same function was called small and used 10.18M, so expect the upper end (figures for comparing builds, not your plan's usage).
+
+- **Read:** the brief, `docs/working/briefs/2026-12-29-memory-review-hidden-text.md`.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] go** | The build starts in the next cycle, or at once if you answer in session, and merges by itself when it is done | The tokens of one medium build | Tokens go on a case you may never hit; the change can be reverted in one step |
+| **[2] drop** | The launcher stays as it is, and the guide still says nothing about the review | None | A misled session could leave text in memory that later sessions follow and you never saw |
+| **[3] hold** | Worth doing, but not now. The next piece of work is offered instead, and a later [1] in session starts this one | None now | As [2], until you say go |
+
+- **Blocks:** the roadmap's In flight item "saved memory can slip past the launcher's review".
+- **Interim:** nothing is started. If a memory review ever shows a file named `.gitattributes`, answer discard.
+- **If the answer differs:** nothing has to be redone.
 
 ### Q-562 · merge-gate-2026-12-29-spend-figures-one-meaning-f6f8471d991c
 **Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** OPEN
