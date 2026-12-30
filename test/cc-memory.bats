@@ -15,8 +15,9 @@ setup() {
   unset CC_MEMORY_ANSWER
   memory_prepare p1
   R="$CC_MEMORY_ROOT/p1"
+  LAUNCHER="$BATS_TEST_DIRNAME/../devcontainer-config/cc-isolated.sh"
 }
-teardown() { [ -n "$TEST_TMPDIR" ] && rm -rf -- "$TEST_TMPDIR"; }
+teardown() { [ -n "$TEST_TMPDIR" ] || return 0; chmod -R u+rwX "$TEST_TMPDIR"; rm -rf -- "$TEST_TMPDIR"; }
 
 commits() { mgit "$R" rev-list --count HEAD; }
 
@@ -108,4 +109,128 @@ commits() { mgit "$R" rev-list --count HEAD; }
   mkdir "$TEST_TMPDIR/elsewhere" && mkdir -p "$CC_MEMORY_ROOT/p2" && ln -s "$TEST_TMPDIR/elsewhere" "$CC_MEMORY_ROOT/p2/git"
   run memory_prepare p2
   [ "$status" -ne 0 ]
+}
+
+# --- A long change, and a review that fails ------------------------------------
+# bats' `run` turns errexit off, so a call in the test's own shell cannot show the
+# launcher ending early. These run it as a launch does: a shell of its own, with
+# the errexit and pipefail that sourcing the launcher turns on.
+review() { run timeout 60 bash -c 'source "$1"; memory_review p1 "$2"; echo "went on"' _ "$LAUNCHER" "$1" < /dev/null; }
+
+long_change() { seq -f 'memory line %.0f' 1 40000 > "$R/tree/MEMORY.md"; }   # about 800 KB
+
+went_on() { [ "$status" -eq 0 ] && [[ "$output" == *"went on" ]] || { echo "status $status, output ends: ${output: -200}"; return 1; }; }
+
+@test "a long change: keep, discard and no terminal end as for a short one, in both modes" {
+  local mode n=1
+  for mode in start exit; do
+    long_change; echo "$mode" >> "$R/tree/MEMORY.md"
+    CC_MEMORY_ANSWER=d review "$mode"
+    went_on
+    [[ "$output" == *"changes discarded"* ]] && [ "$(commits)" = "$n" ]
+
+    long_change; echo "$mode" >> "$R/tree/MEMORY.md"
+    review "$mode"
+    went_on
+    [ "$(commits)" = "$n" ]
+    if [ "$mode" = start ]; then [[ "$output" == *"changes discarded"* ]]
+    else [[ "$output" == *"next launch"* ]] && [ -f "$R/tree/MEMORY.md" ]; fi
+
+    long_change; echo "$mode" >> "$R/tree/MEMORY.md"
+    CC_MEMORY_ANSWER=k review "$mode"
+    went_on
+    n=$((n + 1))
+    [[ "$output" == *"memory: kept."* ]] && [ "$(commits)" = "$n" ]
+    [ "$(mgit "$R" show HEAD:MEMORY.md | tail -n 1)" = "$mode" ]
+    rm "$R/tree/MEMORY.md"; CC_MEMORY_ANSWER=k memory_review p1 start >/dev/null; n=$((n + 1))
+  done
+}
+
+@test "a change is cut only past 200000 bytes, and the review says how much it left out" {
+  local size
+  printf 'x\n' > "$R/tree/MEMORY.md"; mgit "$R" add -A
+  size=$(mgit "$R" diff --cached HEAD --text -- | wc -c)
+  { printf 'x%.0s' $(seq $((200000 - size - 2))); printf 'END\n'; } > "$R/tree/MEMORY.md"
+  review exit
+  went_on
+  [[ "$output" == *"xEND"* ]] && [[ "$output" != *"not shown"* ]]
+  sed -i 's/^/y/' "$R/tree/MEMORY.md"
+  review exit
+  went_on
+  [[ "$output" == *"the last 1 of its 200001 bytes are not shown"*"next launch"* ]]
+}
+
+@test "a folder the review cannot list makes keep impossible and does not end the launcher" {
+  [ "$(id -u)" -ne 0 ] || skip "root lists every folder"
+  mkdir "$R/tree/sub"; printf 'x\n' > "$R/tree/sub/a.md"; chmod 000 "$R/tree/sub"
+  CC_MEMORY_ANSWER=k review exit
+  went_on
+  [[ "$output" == *"cannot vouch"*"changes discarded"* ]] && [ ! -e "$R/tree/sub" ] && [ "$(commits)" = 1 ]
+}
+
+# launch LINES AT BROKEN: the real main, with each step that needs a container or a
+# blessed config stubbed. The session writes a memory of LINES lines. From AT on
+# (start: the launch; exit: the session's end), mgit fails when an argument is a
+# word of BROKEN, and memory_discard fails when BROKEN has the word discard.
+launch() {
+  local ws="$TEST_TMPDIR/ws"
+  mkdir -p "$TEST_TMPDIR/home/.ssh" && git init -q "$ws"
+  cat > "$TEST_TMPDIR/launch.sh" <<'EOF'
+launcher=$1 ws=$2 lines=$3 at=$4 words=$5 broken=''; shift 5
+source "$launcher"
+for f in check_manifest is_verified_live container_config_matches probe_boundary finish_probe fo_launch git_exec_snapshot; do
+  eval "$f() { :; }"
+done
+blessed_hash() { echo hash; }
+project_id() { echo p1; }
+git_exit_scan() { echo "exit scan ran"; }
+eval "real_$(declare -f mgit)"
+eval "real_$(declare -f memory_discard)"
+mgit() {
+  local w a
+  for w in $broken; do for a in "$@"; do [ "$a" != "$w" ] || return 128; done; done
+  real_mgit "$@"
+}
+memory_discard() { [[ " $broken " != *" discard "* ]] || return 1; real_memory_discard "$@"; }
+devcontainer() {
+  [[ " $* " == *" claude "* ]] || return 0
+  echo "session ran"
+  seq -f 'memory line %.0f' 1 "$lines" > "$CC_MEMORY_DIR/MEMORY.md"
+  broken=$words
+}
+[ "$at" != start ] || broken=$words
+main "$ws"
+EOF
+  HOME="$TEST_TMPDIR/home" CLAUDE_DEVC_CONFIG_DIR="$TEST_TMPDIR/config" \
+    run timeout 60 bash "$TEST_TMPDIR/launch.sh" "$LAUNCHER" "$ws" "$1" "$2" "$3" < /dev/null
+}
+
+@test "main: the exit scan follows the review of a long change, whatever the answer" {
+  local ans
+  for ans in '' k d; do
+    CC_MEMORY_ANSWER=$ans launch 40000 exit ''
+    [ "$status" -eq 0 ] && [[ "$output" == *"session ran"*"not shown above"*"exit scan ran" ]] \
+      || { echo "answer '$ans', status $status"; return 1; }
+    rm -rf "$R" "$TEST_TMPDIR/ws"
+  done
+}
+
+@test "main: the exit scan runs, and the launcher says so, when any step of the review fails" {
+  local row ans words
+  for row in ':--stat' ':--no-textconv' ':read-tree' 'd:discard' 'k:commit discard' ':add discard'; do
+    ans=${row%%:*} words=${row#*:}
+    CC_MEMORY_ANSWER=$ans launch 3 exit "$words"
+    [ "$status" -eq 0 ] && [[ "$output" == *"session ran"*"memory: the review did not finish"*"exit scan ran" ]] \
+      || { echo "broken: $words, status $status, output: $output"; return 1; }
+    [ -f "$R/tree/MEMORY.md" ]
+    rm -rf "$R" "$TEST_TMPDIR/ws"
+  done
+}
+
+@test "main: a review that fails before the session refuses the launch and says what to do" {
+  printf 'x\n' > "$R/tree/MEMORY.md"
+  launch 3 start --no-textconv
+  [ "$status" -eq 1 ] && [[ "$output" != *"session ran"* ]]
+  [[ "$output" == *"ERROR: the memory review did not finish"*"$R"* ]]
+  [ -f "$R/tree/MEMORY.md" ]
 }
