@@ -30,7 +30,7 @@ Research: [research-2026-12-29-memory-review-large-diff.md](research-2026-12-29-
 | A FIFO, also as `.gitattributes` | discarded, no hang | unit, under `timeout` | status and output |
 | `main`, failure before the session | no session, an ERROR line with the store's path | integration | the failing match |
 
-**Failure modes considered**: `/pre-mortem` fired because the plan changes an enforcement file: [pre-mortem-2026-12-29-memory-review-large-diff.md](pre-mortem-2026-12-29-memory-review-large-diff.md). `/architecture-review`: not triggered; one module.
+**Failure modes considered**: `/pre-mortem` fired because the plan changes an enforcement file: [pre-mortem-2026-12-29-memory-review-large-diff.md](../reviews/pre-mortem-2026-12-29-memory-review-large-diff.md). `/architecture-review`: not triggered; one module.
 
 **Risks**: errexit is off inside the review from now on, so a step added later without its own return would be ignored. A single file over about 1 GB is past what git can diff, so its review still does not finish.
 
