@@ -246,7 +246,7 @@ add_heading() {
         add_heading "$QUESTIONS_LIVE" "$h"
         run --separate-stderr bash "$QS" next-id
         [ ! -e M ] || { echo "ran the command in: $h"; return 1; }
-        [ "$status" -eq 0 ] && [ "$output" = "Q-042" ] || { echo "$h: $status $output $stderr"; return 1; }
+        [ "$status" -eq 0 ] && [ "$output" = "Q-042" ] || { echo "$h: $status $output ${stderr:-}"; return 1; }
         # check still names each of them as malformed.
         run --separate-stderr bash "$QS" check
         [[ "$status" -eq 1 && "$stderr" == *"malformed entry heading: $h"* ]] || { echo "$h: $stderr"; return 1; }
