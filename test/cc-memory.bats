@@ -53,6 +53,23 @@ commits() { mgit "$R" rev-list --count HEAD; }
   [ "$(commits)" = 2 ]
 }
 
+@test "discard: the mounted folder is emptied, not replaced, so a running container loses the memory too" {
+  local before; before=$(stat -c %i "$R/tree")
+  mkdir "$R/tree/sub"; printf 'x\n' > "$R/tree/sub/a.md"; printf 'x\n' > "$R/tree/.dot"; ln -s a "$R/tree/link"
+  chmod 555 "$R/tree/sub" "$R/tree"
+  CC_MEMORY_ANSWER=d run memory_review p1 start
+  [ "$status" -eq 0 ] && [ "$(stat -c %i "$R/tree")" = "$before" ] && [ -z "$(ls -A "$R/tree")" ]
+  [ -f "$R"/discarded/*/sub/a.md ] && [ -f "$R"/discarded/*/.dot ] && [ -L "$R"/discarded/*/link ]
+}
+
+@test "discard: a failure says where the moved memory is" {
+  printf 'x\n' > "$R/tree/MEMORY.md"
+  eval "real_$(declare -f mgit)"
+  mgit() { [[ " $* " != *" checkout-index "* ]] || return 1; real_mgit "$@"; }
+  CC_MEMORY_ANSWER=d run memory_review p1 start
+  [ "$status" -ne 0 ] && [[ "$output" == *"did not finish; what it moved is in $R/discarded/"* ]]
+}
+
 @test "start with no terminal and no answer: discarded" {
   printf 'x\n' > "$R/tree/MEMORY.md"
   run memory_review p1 start < /dev/null
@@ -117,7 +134,7 @@ commits() { mgit "$R" rev-list --count HEAD; }
 # the errexit and pipefail that sourcing the launcher turns on.
 review() { run timeout 60 bash -c 'source "$1"; memory_review p1 "$2"; echo "went on"' _ "$LAUNCHER" "$1" < /dev/null; }
 
-long_change() { seq -f 'memory line %.0f' 1 40000 > "$R/tree/MEMORY.md"; }   # about 800 KB
+long_change() { seq -f 'memory line %.0f' 1 40000 > "$R/tree/MEMORY.md"; }   # about 700 KB
 
 went_on() { [ "$status" -eq 0 ] && [[ "$output" == *"went on" ]] || { echo "status $status, output ends: ${output: -200}"; return 1; }; }
 
@@ -171,7 +188,7 @@ went_on() { [ "$status" -eq 0 ] && [[ "$output" == *"went on" ]] || { echo "stat
 # launch LINES AT BROKEN: the real main, with each step that needs a container or a
 # blessed config stubbed. The session writes a memory of LINES lines. From AT on
 # (start: the launch; exit: the session's end), mgit fails when an argument is a
-# word of BROKEN, and memory_discard fails when BROKEN has the word discard.
+# word of BROKEN (count, shown: see mgit below), and memory_discard fails on the word discard.
 launch() {
   local ws="$TEST_TMPDIR/ws"
   mkdir -p "$TEST_TMPDIR/home/.ssh" && git init -q "$ws"
@@ -189,6 +206,11 @@ eval "real_$(declare -f memory_discard)"
 mgit() {
   local w a
   for w in $broken; do for a in "$@"; do [ "$a" != "$w" ] || return 128; done; done
+  # The full diff runs twice. The word count fails the first run only, shown the second only.
+  if [[ " $* " == *" --no-textconv "* ]]; then
+    if [ -e "$ws/counted" ]; then w=shown; else w=count; : > "$ws/counted"; fi
+    [[ " $broken " != *" $w "* ]] || return 128
+  fi
   real_mgit "$@"
 }
 memory_discard() { [[ " $broken " != *" discard "* ]] || return 1; real_memory_discard "$@"; }
@@ -205,7 +227,7 @@ EOF
     run timeout 60 bash "$TEST_TMPDIR/launch.sh" "$LAUNCHER" "$ws" "$1" "$2" "$3" < /dev/null
 }
 
-@test "main: the exit scan follows the review of a long change, whatever the answer" {
+@test "launch: the exit scan follows the review of a long change, whatever the answer" {
   local ans
   for ans in '' k d; do
     CC_MEMORY_ANSWER=$ans launch 40000 exit ''
@@ -215,22 +237,22 @@ EOF
   done
 }
 
-@test "main: the exit scan runs, and the launcher says so, when any step of the review fails" {
+@test "launch: the exit scan runs, and the launcher says so, when any step of the review fails" {
   local row ans words
-  for row in ':--stat' ':--no-textconv' ':read-tree' 'd:discard' 'k:commit discard' ':add discard'; do
+  for row in ':--stat' ':--no-textconv' 'k:count' 'k:shown' ':read-tree' 'd:discard' 'k:commit discard' ':add discard'; do
     ans=${row%%:*} words=${row#*:}
     CC_MEMORY_ANSWER=$ans launch 3 exit "$words"
-    [ "$status" -eq 0 ] && [[ "$output" == *"session ran"*"memory: the review did not finish"*"exit scan ran" ]] \
+    [ "$status" -eq 0 ] && [[ "$output" == *"session ran"*"memory: the review did not finish"*"exit scan ran" ]] && [[ "$output" != *"kept."* ]] \
       || { echo "broken: $words, status $status, output: $output"; return 1; }
     [ -f "$R/tree/MEMORY.md" ]
     rm -rf "$R" "$TEST_TMPDIR/ws"
   done
 }
 
-@test "main: a review that fails before the session refuses the launch and says what to do" {
+@test "launch: a review that fails before the session refuses the launch and says what to do (exit 1)" {
   printf 'x\n' > "$R/tree/MEMORY.md"
   launch 3 start --no-textconv
   [ "$status" -eq 1 ] && [[ "$output" != *"session ran"* ]]
-  [[ "$output" == *"ERROR: the memory review did not finish"*"$R"* ]]
+  [[ "$output" == *"ERROR: the memory review did not finish"*"$R"*"--probe-only"* ]]
   [ -f "$R/tree/MEMORY.md" ]
 }

@@ -10,12 +10,12 @@ Research: [research-2026-12-29-memory-review-large-diff.md](research-2026-12-29-
 
 **Steps** (order: `1 → 2`)
 
-1. Tests in `test/cc-memory.bats` that fail on the old code. ~125 lines.
-2. The fix in `devcontainer-config/cc-isolated.sh`: about 14 lines changed, 3 lines of growth. The file is over 500 lines already; constraint S8 (no growth of the largest files, `docs/constraints.md`) is why the growth is capped.
+1. Tests in `test/cc-memory.bats` that fail on the old code. ~150 lines.
+2. The fix in `devcontainer-config/cc-isolated.sh`: about 20 lines changed, 3 lines of growth. The first review pass added the change to `memory_discard`. The file is over 500 lines already; constraint S8 (no growth of the largest files, `docs/constraints.md`) is why the growth is capped.
 
 **Estimated context cost**: Research ~60k, Implementation ~20k, Review ~100k.
 
-**Actual context cost (post-implementation)**: not measured; no phase went past its estimate by the agent's own reading.
+**Actual context cost (post-implementation)**: Research and implementation not measured. Review went past its estimate: about 450k in the first pass's four agents.
 
 **Test specification**
 
@@ -26,11 +26,12 @@ Research: [research-2026-12-29-memory-review-large-diff.md](research-2026-12-29-
 | Folder that cannot be listed | discarded even on keep, status 0 | unit | status and the end of the output |
 | `main`, long change, three answers | the scan runs last | integration, container steps stubbed | the answer and status |
 | `main`, each failing step | the launcher says so, the scan runs, the memory stays | integration | the broken step, status, output |
+| Discard | the mounted folder stays the same folder and is emptied; a failure names where the files went | unit | status and folder contents |
 | `main`, failure before the session | no session, an ERROR line with the store's path | integration | the failing match |
 
 **Failure modes considered**: `/pre-mortem` fired because the plan changes an enforcement file: [pre-mortem-2026-12-29-memory-review-large-diff.md](pre-mortem-2026-12-29-memory-review-large-diff.md). `/architecture-review`: not triggered; one module.
 
-**Risks**: errexit is off inside the review from now on, so a step added later without its own return would be ignored.
+**Risks**: errexit is off inside the review from now on, so a step added later without its own return would be ignored. A single file over about 1 GB is past what git can diff, so its review still does not finish.
 
 ## Rollback
 

@@ -882,18 +882,18 @@ memory_prepare() {
   CC_MEMORY_DIR="$r/tree"; export CC_MEMORY_DIR
 }
 
-# Rebuild ROOT/tree from HEAD after moving the old one aside.
+# Move ROOT/tree's contents aside and refill it from HEAD; a running container has the folder itself mounted.
 memory_discard() {
-  local r=$1 dest
-  dest="$r/discarded/$(date -u +%Y%m%dT%H%M%SZ).$$"
-  mkdir -p "$r/discarded" && mv -- "$r/tree" "$dest" || return 1
-  mkdir "$r/tree" && mgit "$r" read-tree HEAD && mgit "$r" checkout-index -a -f || return 1
+  local r=$1 dest="$1/discarded/$(date -u +%Y%m%dT%H%M%SZ).$$"
+  chmod -R u+rwX "$r/tree" 2>/dev/null || :   # moving a folder needs write access to it
+  mkdir -p "$dest" && find "$r/tree" -mindepth 1 -maxdepth 1 -exec mv -t "$dest" -- {} + && mgit "$r" read-tree HEAD &&
+    mgit "$r" checkout-index -a -f || { echo "memory: the discard did not finish; what it moved is in $dest" >&2; return 1; }
   echo "memory: changes discarded; the old tree is kept at $dest"
 }
 
 # memory_review PID MODE. MODE start: no terminal means discard. MODE exit: no
-# terminal means leave the changes for the next launch's review. main calls it with
-# `||`, which turns errexit off in here: a step that fails must return non-zero.
+# terminal means leave the changes for the next launch's review. Non-zero: not finished.
+# main calls it with `||`, which turns errexit off in here, so a failed step must return.
 memory_review() {
   local pid=$1 mode=$2 r ans odd total max=200000 d=(diff --cached HEAD --text --no-textconv --no-ext-diff --)
   r="$(memory_root "$pid")"
@@ -1163,13 +1163,13 @@ main() {
   # before the scan (a trapped signal, unlike an ignored one, is reset to its
   # default in the child, so claude still gets its own Ctrl-C).
   # Review what the last session left in auto memory before this one loads it.
-  memory_review "$pid" start || { echo "ERROR: the memory review did not finish, so nothing was started. To launch with an empty memory, move $(memory_root "$pid") aside." >&2; exit 1; }
+  memory_review "$pid" start || { echo "ERROR: the memory review did not finish; not starting Claude Code. To start with an empty memory, move $(memory_root "$pid") aside, then recreate the container, which still has it mounted: cc-isolated --probe-only $(printf %q "$ws")" >&2; exit 1; }
   local rc=0
   trap ':' INT
   devcontainer exec "${dc[@]}" claude ${FO_CLAUDE[@]+"${FO_CLAUDE[@]}"} || rc=$?
   # A Ctrl-C during the scan (it can take a while on a large or hostile checkout)
   # ends it; an unfinished scan is no scan, so say so and exit 4, never 0.
-  memory_review "$pid" exit || echo "memory: the review did not finish; the next launch reviews again." >&2
+  memory_review "$pid" exit || echo "memory: the review did not finish; the next launch reviews again." >&2 || :
   trap scan_interrupted INT
   local scan=0
   git_exit_scan "$ws" "$git_before" "$lws" || scan=$?
