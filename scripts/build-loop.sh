@@ -9,8 +9,8 @@
 #        scripts/build-loop.sh --marker BRIEF
 #        scripts/build-loop.sh --state
 #        scripts/build-loop.sh --main-log SINCE
-#        scripts/build-loop.sh --cycle-diff [--answered Q-NNN]... [--file-answered Q-NNN]... [--migrated ID]...
-#        scripts/build-loop.sh --land-cycle --main SHA [--answered Q-NNN]... [--file-answered Q-NNN]... [--migrated ID]...
+#        scripts/build-loop.sh --cycle-diff [--answered Q-NNN]... [--file-answered Q-NNN]... [--migrated ID]... [--sorted TITLE]...
+#        scripts/build-loop.sh --land-cycle --main SHA [--answered Q-NNN]... [--file-answered Q-NNN]... [--migrated ID]... [--sorted TITLE]...
 #        scripts/build-loop.sh --check BRIEF... [--expect SHA]
 #        scripts/build-loop.sh --merge BRIEF --expect SHA [--approved Q-NNN]
 #        scripts/build-loop.sh --start BRIEF [--dir DIR]
@@ -282,6 +282,14 @@
 #                 roadmap or idea log, a side not a regular 100644 file, or a
 #                 failed read refuses (a questions file is judged by its entries); a
 #                 new roadmap or idea log is not judged.
+#                 docs/working/priorities.md (the owner's priority list): a
+#                 line stands under a heading other than New, not sorted, only
+#                 where BASE has it, unless --sorted names its title
+#                 (repeatable; the owner's words in session, never repo text;
+#                 an unused one is ignored); under 1 its order, text and brief
+#                 stay too (a brief may be added, and --sorted frees only the
+#                 order); one gone from those headings must have named a brief;
+#                 a copy the lib's LEVELS_AWK calls bad refuses.
 #                 docs/working/watching.md (the cycle's watches, decision
 #                 040): free, a close under "## Closed" included, but an
 #                 entry heading line (not fence-aware) ("### Q-NNN ...") on BASE that is no line
@@ -887,7 +895,7 @@ constraints_line() {
     *) echo "constraints unreadable: line $c looks like a constraint but is not exactly \"H<n>: text\" or \"S<n>: text\" (optionally after \"- \", n without a leading 0)" ;;
   esac
 }
-usage() { echo "$1 (usage: build-loop.sh --settings | --check-constraints FILE | --status BRIEF... | --marker BRIEF | --state | --main-log SINCE | --cycle-diff [--answered Q-NNN]... [--file-answered Q-NNN]... [--migrated ID]... | --land-cycle --main SHA [--answered Q-NNN]... [--file-answered Q-NNN]... [--migrated ID]... | --check BRIEF... [--expect SHA] | --merge BRIEF --expect SHA [--approved Q-NNN] | --start BRIEF [--dir DIR] | --prompt BRIEF [--dir DIR] [--steal [--ended LOCKTIME ENDTIME]] | --free-worktrees | --worktree-base | --health-prep HC)" >&2; exit 1; }
+usage() { echo "$1 (usage: build-loop.sh --settings | --check-constraints FILE | --status BRIEF... | --marker BRIEF | --state | --main-log SINCE | --cycle-diff [--answered Q-NNN]... [--file-answered Q-NNN]... [--migrated ID]... [--sorted TITLE]... | --land-cycle --main SHA [--answered Q-NNN]... [--file-answered Q-NNN]... [--migrated ID]... [--sorted TITLE]... | --check BRIEF... [--expect SHA] | --merge BRIEF --expect SHA [--approved Q-NNN] | --start BRIEF [--dir DIR] | --prompt BRIEF [--dir DIR] [--steal [--ended LOCKTIME ENDTIME]] | --free-worktrees | --worktree-base | --health-prep HC)" >&2; exit 1; }
 # utc_epoch TIME: prints TIME's epoch seconds when TIME is exactly YYYY-MM-DDTHH:MM:SSZ
 # and a real UTC time (the round trip refuses one date would normalise, such as 02-30).
 utc_epoch() {
@@ -895,7 +903,7 @@ utc_epoch() {
   [[ "$1" =~ ^$DIGIT{4}-$DIGIT{2}-$DIGIT{2}T$DIGIT{2}:$DIGIT{2}:$DIGIT{2}Z$ ]] && e="$(date -u -d "$1" +%s 2>/dev/null)" \
     && [[ "$e" =~ ^$DIGIT+$ && "$(date -u -d "@$e" +%Y-%m-%dT%H:%M:%SZ)" == "$1" ]] && echo "$e"
 }
-MODE=""; ARGS=(); EXPECT=""; APPROVED=""; DIR=""; STEAL=""; ENDED_LOCK=""; ENDED_LOCK_AT=""; ENDED_AT=""; ENDED_END=""; ANSWERED=(); FILE_ANSWERED=(); MIGRATED=(); LAND_MAIN=""
+MODE=""; ARGS=(); EXPECT=""; APPROVED=""; DIR=""; STEAL=""; ENDED_LOCK=""; ENDED_LOCK_AT=""; ENDED_AT=""; ENDED_END=""; ANSWERED=(); FILE_ANSWERED=(); MIGRATED=(); SORTED=(); LAND_MAIN=""
 case "${1:-}" in
   --settings) MODE=settings; [[ $# -eq 1 ]] || usage "--settings takes no arguments" ;;
   --check-constraints)
@@ -913,10 +921,11 @@ case "${1:-}" in
     while [[ $# -gt 0 ]]; do
       if [[ "$1" == --main && "$MODE" == land-cycle && $# -ge 2 && -z "$LAND_MAIN" && "$2" =~ ^([0123456789abcdef]{40}|[0123456789abcdef]{64})$ ]]; then LAND_MAIN="$2"
       elif [[ "$1" == --answered && $# -ge 2 && "$2" =~ ^Q-[0123456789]+$ ]]; then ANSWERED+=("$2")
+      elif [[ "$1" == --sorted && $# -ge 2 && -n "$2" ]]; then SORTED+=("$2")
       elif [[ "$1" == --file-answered && $# -ge 2 && "$2" =~ ^Q-[0123456789]+$ ]]; then FILE_ANSWERED+=("$2")
       elif [[ "$1" == --migrated && $# -ge 2 && "$2" =~ ^[abcdefghijklmnopqrstuvwxyz0123456789][abcdefghijklmnopqrstuvwxyz0123456789-]*$ ]]; then MIGRATED+=("$2")
-      elif [[ "$MODE" == cycle-diff ]]; then usage "--cycle-diff takes only --answered Q-NNN, --file-answered Q-NNN and --migrated ID, one ID each"
-      else usage "--land-cycle takes --main SHA (the default branch's full commit id), once, and --answered Q-NNN, --file-answered Q-NNN and --migrated ID, one ID each"; fi
+      elif [[ "$MODE" == cycle-diff ]]; then usage "--cycle-diff takes only --answered Q-NNN, --file-answered Q-NNN, --migrated ID and --sorted TITLE, one each"
+      else usage "--land-cycle takes --main SHA (the default branch's full commit id), once, and --answered Q-NNN, --file-answered Q-NNN, --migrated ID and --sorted TITLE, one each"; fi
       shift 2
     done
     [[ "$MODE" == cycle-diff || -n "$LAND_MAIN" ]] || usage "--land-cycle needs --main SHA, the default branch's commit --cycle-diff checked" ;;
@@ -2254,7 +2263,7 @@ lock_behind() {
 # 1, leaving no branch or worktree it made (unless removing the branch fails;
 # the line says so).
 dispatch() {
-  local a="$1" br stem x="" ct reason n tip now
+  local a="$1" br stem x="" ct lv reason n tip now
   status_fields "$a"
   [[ "${STATUS[line]}" == "ok "* ]] || { echo "${STATUS[line]}"; return 1; }
   br="${STATUS[branch]}"; stem="${a##*/}"; stem="${stem%.md}"; n=$(( ${STATUS[dispatched]} + 1 )); tip="${STATUS[sha]}"
@@ -2265,6 +2274,8 @@ dispatch() {
   elif [[ "${STATUS[dispatched]}" -ge "$DISPATCH_CAP" ]]; then x="it was dispatched ${STATUS[dispatched]} times, and the cap is $DISPATCH_CAP"
   elif [[ "$MODE" == start && "${STATUS[loop]}" != absent ]]; then x="its branch $br exists; --prompt re-dispatches it"
   elif [[ "$MODE" == prompt && "${STATUS[loop]}" == absent ]]; then x="its branch $br does not exist; --start creates it"
+  elif lv="$(check_level "$a")"; [[ "$lv" == skip\ * ]]; then x="${lv#*: }"
+  elif [[ "$lv" == no\ * ]]; then lv="${lv#no }"; x="the owner's priority list ($LEVELS) holds it under ${lv%% *}, not under 1"
   elif ! ct="$(git cat-file blob "$MAIN_SHA:docs/constraints.md")"; then x="docs/constraints.md could not be read from the default branch"
   elif ! wt_of "$br"; then x="the worktrees could not be listed"
   # An unborn checkout of the absent branch: --start would relock it and create nothing (final r3, security 2).
@@ -2976,6 +2987,7 @@ cycle_rules() {
     fi
     case "$p" in
       docs/working/questions.md|docs/working/questions-archive.md) qi+=("$i"); continue ;;
+      "$LEVELS") levels_kept "$i" "$side" || bad=1; continue ;;
       docs/roadmap.md|docs/working/idea-log.md|docs/working/watching.md) ;;
       *) isrecord "$p" || continue ;;
     esac
@@ -3036,6 +3048,42 @@ cycle_rules() {
       else used[$id]=1; fi
     done
   done
+  return "$bad"
+}
+# levels_kept I SIDE: cycle_rules' rule for the owner's priority list, over the
+# RAW_* record I (--cycle-diff's header states it). A list the base lacks is
+# judged as if every line were new. Prints refuse lines; returns 1 on any.
+# shellcheck disable=SC2016  # awk code, not shell: $0 must stay literal
+LEVELS_DIFF_AWK="$LEVELKEY_AWK"'
+function no(w) { print "\"" $2 "\" " w }
+BEGIN { own = "; the owner alone puts an item there (--sorted TITLE for one they named in session)"; back = "; move it to New, not sorted, instead" }
+FILENAME == ARGV[1] { said[levelkey($0)] = 1; next }
+FILENAME == ARGV[2] { ol[$2] = $1; ob[$2] = $3; ox[$2] = $4; oi[$2] = FNR; next }
+{ here[$2] = 1; was = ($2 in ol) ? ol[$2] : "" }
+$1 == "1" && was != "" && ox[$2] != $4 { no("changed its text under 1, which the owner read as a go" back); next }
+$1 == "1" && was != "" && ob[$2] != "-" && ob[$2] != $3 { no("names another brief under 1 than the owner" q "s go covers" back); next }
+$2 in said || $1 == "new" { next }
+was == "" { no("is new under " $1 own); next }
+was != $1 { no("moved from " was " to " $1 own); next }
+$1 == "1" { if (oi[$2] < last) no("is out of the owner" q "s order under 1"); else last = oi[$2] }
+END { for (k in ol) if (!(k in here) && !(k in said) && ol[k] != "new" && ob[k] == "-") print "\"" k "\" is gone from " ol[k] ", and names no brief" back }'
+levels_kept() {
+  local t="$GATE_TMP/cy" i="$1" s w bad=0
+  [[ "${RAW_S[i]}" != D ]] || { echo "refuse $LEVELS: it is deleted"; return 1; }
+  cyc_blob "${RAW_OM[i]}" "${RAW_OO[i]}" "$t.o" && cyc_blob "${RAW_NM[i]}" "${RAW_NO[i]}" "$t.n" \
+    || { echo "refuse $LEVELS: a side is not a regular file (mode 100644), or could not be read"; return 1; }
+  for s in o n; do
+    : > "$t.l$s"; [[ "$s${RAW_OM[i]}" != o000000 ]] || continue
+    LC_ALL=C awk "$FENCE_AWK$LEVELS_AWK" "$t.$s" > "$t.l$s" || { echo "refuse $LEVELS: it could not be read"; return 1; }
+    w="$(head -n 1 "$t.l$s")"; [[ "$s" == o ]] && s=base || s="$2"
+    case "$w" in
+      bad$'\t'*) echo "refuse $LEVELS: its $s copy: ${w#*$'\t'}"; return 1 ;;
+      odd\ *|unbalanced\ *) echo "refuse $LEVELS: its $s copy has a code fence, comment or character the reader refuses ($w)"; return 1 ;;
+    esac
+  done
+  printf '%s\n' "${SORTED[@]}" > "$t.ls"
+  { LC_ALL=C awk -F '\t' -v q="'" "$LEVELS_DIFF_AWK" "$t.ls" "$t.lo" "$t.ln" > "$t.w" && LC_ALL=C sort -o "$t.w" "$t.w"; } || { echo "refuse $LEVELS: it could not be compared"; return 1; }
+  while IFS= read -r w; do echo "refuse $LEVELS: $w"; bad=1; done < "$t.w"
   return "$bad"
 }
 # image_cleared ID F C M: step 0.1's close of ID is what its line says: C and M

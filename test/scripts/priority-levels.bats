@@ -92,7 +92,7 @@ CASES
     constraints '# Constraints' '' 'H1: Keep it.' 'success: kept'; list; commit_all list
     brief x "Status: open" "Branch: feat/x" "Policy: review"; brief y "Status: open" "Branch: feat/y" "Policy: review"
     git branch -q feat/x; git checkout -q feat/x; echo '- **Eta**: h.' >> "$L"; commit_all sneak; tip feat/x 'handoff: ready'; git checkout -q main
-    run --separate-stderr bash "$BL" --check "$BX"; [ "$status" -eq 2 ] && [[ "$output" == *"deny $L: one of the dev cycle's own files"* ]] || { echo "$output"; return 1; }
+    run --separate-stderr bash "$BL" --check "$BX"; [ "$status" -eq 2 ] && [[ "$output" == *"deny $BX M $L: one of the dev cycle's own files"* ]] || { echo "$output"; return 1; }
     run --separate-stderr bash "$BL" --start "$BY"; is 2 "refuse $BY: the owner's priority list ($L) holds it under 3, not under 1"
     sed -i 's/^## 3.*/## three/' "$L"; commit_all bad
     run --separate-stderr bash "$BL" --start "$BY"; is 2 "refuse $BY: $L: line 10 is a heading this list does not have, so nothing in it is a go"
