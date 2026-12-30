@@ -142,23 +142,26 @@ those copies; remove them when you like.
   printed, and the line says how many were not. A keep takes the unseen part too.
   Read the files in `tree/` in an editor before you answer (not with `cat`: a
   note can hold terminal codes), or discard.
-- *"the tree is over 500000 bytes or 5000 files"*: the notes together are too big to
-  review, or, if they are plainly small, `find` or `awk` failed on the host.
+- *"the tree is over 500000 bytes or 5000 files and folders"*: the notes together are too
+  big to review, or, if they are plainly small, `find` or `awk` failed on the host.
   They are discarded without a question and moved aside. To save some of them, copy
   those from `discarded/` into `tree/` between sessions; the next launch shows them
   as a change. If the last *kept* state is itself too big, this line comes back at
-  every launch: delete files in `tree/` until it is under the limit, launch, and
-  answer `k`.
+  every launch: delete files and folders in `tree/` until it is under the limit,
+  launch, and answer `k`.
 - *"the tree holds a symlink, special file, .git or unlistable folder"*: the review
-  cannot show what is behind these, so the notes are discarded in the same way.
+  cannot show what is behind these (`.git` counts in any letter case), so the notes
+  are discarded in the same way.
 - *"could not stage the tree"* or *"commit failed"*: git could not read or save the
-  notes (an unreadable file, a path too long, a full disk), so they are discarded in
-  the same way, even if you answered `k`.
-- *"review did not finish"*: before a session, Claude is not started,
-  and the message gives the commands that start again with an empty memory. After a
-  session the exit scan still runs, and the next launch reviews what is then in the
-  folder. If *"the discard did not finish"* stands above it, what was already moved
-  is at the path that line prints.
+  notes, warned about them, or needed over 30 seconds to read them (an unreadable
+  file, a path too long, an odd `.gitattributes`, a full disk). They are discarded in
+  the same way. *"commit failed"* comes after you answered `k`: the notes were not kept.
+- *"review did not finish"*: a step failed. Before a session, Claude is not started:
+  launch again first. If the line comes back, the message gives the commands that
+  start again with an empty memory. After a session the exit scan still runs, and the
+  next launch reviews what is then in the folder. If *"the discard did not finish"*
+  stands above it, what was already moved is at the path that line prints, and the
+  next review can show kept notes as deleted: answer `d` to get them back.
 
 **What it cannot promise.** The container is running during the review. A process
 left in it, or a second session on the same project, can write to `tree/` after you
@@ -1269,6 +1272,7 @@ cuts every open HTTPS connection and empties the log, so copy
 | Symptom | Cause / fix |
 |---------|-------------|
 | A line that starts with `memory:`, or `ERROR: the memory review did not finish` | See [The memory review](#the-memory-review). |
+| `ERROR: could not prepare the auto-memory store` | The launcher could not write to the project's memory folder on the host: a full disk, wrong permissions, or `git/` or `tree/` is a symlink. The line above it says which. Fix that and launch again; [The memory review](#the-memory-review) says where the folder is. |
 | `devcontainer CLI not found` | `npm install -g @devcontainers/cli` on the host. |
 | `no blessed manifest` / `installed config changed` | Review `~/.config/claude-devcontainer/` by hand, then `cc-isolated --bless`. Re-run `install.sh` after any canonical-config change. |
 | `ERROR: host-tool check failed — refusing to launch, probe, register or acknowledge` | A host tool the launcher runs or sources (`cc-exit-scan.sh`, `cc-gitdir.sh` or `cc-first-open.sh`) changed since the last bless, or `host-tools.sha256` is missing, unreadable or malformed (the indented lines say which); the launcher sources neither the scan nor the first-open check. Review the named files, then run the bless command the message prints (it names the dir). If the boundary config changed too, its diff is shown above: review that as well. `--list` shows which entry points refuse. |

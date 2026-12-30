@@ -17,15 +17,18 @@ How text nobody was shown could be kept, or the exit scan held up.
 | A macro in the tree's `.gitattributes` that sets one of these | Yes: a macro sets the same attributes, which the store's file has set first |
 | An attribute that changes how the diff is drawn (`-diff`, `diff=x`) | Yes, from before: `--text`, `--no-textconv`, `--no-ext-diff`; test for `-diff` |
 | A file changed between the question and the keep | Yes: the keep commits the tree object that was shown; test |
-| A second launcher on the project that stages, or keeps, while the first waits for its answer | Yes: the tree object does not depend on the shared index; test for the staging |
+| A second launcher on the project that stages, or keeps, while the first waits for its answer | Yes: the keep uses the tree object that was shown, not an index; test for the staging |
 | A second launcher that resets the index between the first one's `git add` and `git write-tree` | Yes, found by the first review pass: each launcher has its own index; test |
 | A file git cannot open and only warns about, such as one below a very long path | Yes, found by the same pass: anything `git add` prints is a refusal; test |
 | A file changed after the keep, before Claude loads it | Not covered: the next review shows it. In the guide and the research doc |
 | A sparse or large file, many files with a large total, one file under many names | Yes: apparent sizes are added up before git runs; tests |
 | Text under the limit that git compares slowly | Narrowed: at the limit, the slowest text found took about 7 s |
+| A `.gitattributes` whose patterns git matches slowly (one line of 49 bytes: about half an hour, and ten times more for each five bytes) | Yes, found by the second review pass: `git add` is ended after 30 s, which is a refusal; test |
+| Very many locked folders, which the discard has to open | Yes, found by the same pass: opened in batches, not one process each; test |
+| A folder named `.GIT` in a store on a disk that ignores case, which git skips in silence | Yes, found by the same pass: refused whatever its case; test |
 | A size that cannot be added up (`find` fails, no `awk`, a sum past 2^63) | Yes: a failed step refuses, test for `awk`; `awk` adds in floating point, so a sum does not wrap |
-| A file that grows, or a FIFO planted, between the checks and `git add` | Not covered: needs a live process and a window of milliseconds. In the research doc |
-| Very many files | Yes: more than 5,000 are refused; test |
+| A file that grows, or a FIFO planted, between the checks and `git add` | Narrowed: needs a live process and a window of milliseconds, and `git add` is ended after 30 s. In the research doc |
+| Very many files or folders | Yes: more than 5,000 are refused; tests |
 | Text in the name of an empty folder | Not covered: git does not record it. In the guide |
 
 ## Failure narratives
