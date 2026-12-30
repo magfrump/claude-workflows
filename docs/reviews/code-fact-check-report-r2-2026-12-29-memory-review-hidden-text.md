@@ -1,706 +1,585 @@
-Commit: febb5ae9
+Commit: c0ea35f5
 
 # Code Fact-Check Report
 
 **Repository:** /workspace/.worktrees/wt-2026-12-29-memory-review-hidden-text (branch fix/memory-review-hidden-text)
-**Scope:** `git diff main...HEAD`: launcher comments, pre-mortem, plan, research doc, usage guide, tests, rubric and commit messages
-**Checked:** 2026-12-29
-**Total claims checked:** 41
-**Summary:** 30 verified, 9 mostly accurate, 1 stale, 1 incorrect, 0 unverifiable
+**Scope:** `git diff main...HEAD`, full branch: launcher comments, docs, guide, tests, commit messages, and the claims in claims3.md
+**Checked:** 2026-12-29 (the container clock read 2026-12-30 05:07–05:19 UTC)
+**Total claims checked:** 33
+**Summary:** 30 verified, 2 mostly accurate, 0 stale, 0 incorrect, 1 unverifiable
 
-**Main result (Claim 13).** A 49-byte `.gitattributes`, well under both limits, held the review for over 60 s in exit mode, and `memory_review` never returned. In `main` the exit scan comes after it. The time is spent in `git add`, not in the comparison that the limit was chosen for.
+No claim matches an entry in `docs/reviews/hallucination-patterns.md`. No Incorrect verdict, so nothing to add there.
 
-**Provenance for every `executed` claim.**
-- `S` = `/tmp/claude-1000/s/895734355848/scratchpad/2026-12-29-memory-review-hidden-text/f2`. The command is `bash NAME.sh` with cwd `S`, and its output is `S/logs/NAME.log`, unless the claim says otherwise.
-- Times are 2026-12-30 UTC by the sandbox clock. git is 2.39.5, awk is mawk 1.3.4.
-- Exit codes: every script exited 0, except `time.sh`, which I killed (see "Decisions I made").
-- Suite: `bats test/cc-memory.bats` in the worktree, 04:15, exit 0, 34 of 34 ok, log `S/suite.log`.
-- Mutants: `python3 -I mut.py W S` (W is the worktree), 04:16 to 04:18. It changes scratch copies only. Logs are `S/logs/mut-*.log`, summary `S/logs/mut-summary.log`.
-- Old launcher: `bats test/cc-memory.bats` in `S/old`, 04:20 to 04:21, exit non-zero as expected, log `S/logs/old-suite.log`.
+**Provenance for every `executed` claim.** All logs are in `/tmp/claude-1000/s/895734355848/scratchpad/2026-12-29-memory-review-hidden-text/g2/`, called `G2/` below. `W` is the worktree. Tools: git 2.39.5, bash 5.2.15, Bats 1.8.2. The machine was loaded (load average 8–23), so timings are orders of magnitude only.
 
-No claim matches an entry in `docs/reviews/hallucination-patterns.md`.
+| Log | Command (scripts sit beside the logs) | cwd | Exit | UTC |
+|---|---|---|---|---|
+| `suite.log` | `timeout 400 bats test/cc-memory.bats` | W | 0, 38 of 38 ok, 20 s | 05:07:35 |
+| `mut.log`, `m/*.log` | `bash runm.sh G2 <mutant>`: the whole suite on 24 one-change copies of the launcher, plus main's launcher as `OLD` | G2/m/&lt;mutant&gt; | per line in the log | 05:08–05:15 |
+| `p1.log` | `timeout 110 bash p1.sh G2 W` | fresh dir in G2 | 0 | 05:08 |
+| `p2.log` | `timeout 170 bash p2.sh G2 W` (its three Ctrl-C/Enter probes failed on my own script's name; redone in p3) | fresh dir | 0 | 05:09–05:12 |
+| `p3.log` | `timeout 110 bash p3.sh G2 W` | fresh dir | 0 | 05:12 |
+| `p4.log`, `p5.log` | `timeout 60 bash p4.sh G2 W`, the same for p5 | fresh dirs | 0, 0 | 05:18 |
+| `adv.log` | `xargs -P 4 … bash adv.sh G2 W {}` | fresh dirs | 0 | 05:19 |
+| `slow.log`, `pat.log` | `bash slow.sh G2 W`, `bash pat.sh G2 W` | fresh dirs | ran to their last line; status not captured | 05:12–05:18 |
+| `misc.log` | `scripts/confine-tests.sh --probe`; `scripts/hermeticity-lint --root .` | W | 3; 0 | 05:19 |
 
 ---
 
-## Claim 1: "Every session's changes are shown to the human … and kept (committed as shown) or discarded (moved aside) before the next session loads them; with no terminal at launch they are discarded. Text written after that is caught only at the next review."
+## Claim 1: "Every session's changes are shown to the human (of a tree it cannot vouch for, only the reason) and kept (committed as shown) or discarded (moved aside) before the next session loads them; with no terminal at launch they are discarded."
 
 **Location:** `devcontainer-config/cc-isolated.sh:834-837`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers keep, discard, no terminal, and a later write or second launcher; does not establish anything for a session already running, and an empty folder's name is not shown (Claim 34).
+**Scope:** Covers keep, discard and no terminal in both modes. Does not establish that every change is visible: an empty folder's name is silent, text past 200,000 bytes is counted but not printed, and a live process can write after the answer (all documented).
 **Legibility-target:** for-author
 
-The keep commits the shown object: `commit-tree -p HEAD -m … "$tree"` (`cc-isolated.sh:927`, excerpt; rest of `memory_review()` read). With a second launcher keeping in between, the first still committed its own shown text, and the next review showed the other's as a change.
+The commit takes the shown object: `tree=$(mgit "$r" commit-tree -p HEAD -m … "$tree")` (`cc-isolated.sh:927`). Mutants that restage, or commit the index, fail test 26.
 
-**Evidence:** `devcontainer-config/cc-isolated.sh:899-934`; `S/logs/limits.log` (04:19), `S/suite.log`
+**Evidence:** `devcontainer-config/cc-isolated.sh:899-934`, `G2/suite.log`, `G2/mut.log`, `G2/p1.log`
 
-## Claim 2: "a .gitattributes marking files binary or naming a driver: --text, --no-textconv, --no-ext-diff, no global/system config; or making git store other text than the file holds (ident, eol, an encoding): the store's info/attributes outranks it"
+---
+
+## Claim 2: "making git store other text than the file holds (ident, eol, an encoding): the store's info/attributes outranks it"
 
 **Location:** `devcontainer-config/cc-isolated.sh:841-843`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers ten attribute lines in the top folder and a subfolder, a macro, `-diff` and `diff=x`; does not establish that reading a session's `.gitattributes` is cheap (Claim 13).
+**Scope:** Covers 13 attribute lines, one of them a macro and one `crlf=input`, each in the top folder and a subfolder, on git 2.39.5. Does not establish that a later git adds no further attribute that changes staged text.
 **Legibility-target:** for-author
 
-With `'* -ident -text -eol -working-tree-encoding -filter'` (`cc-isolated.sh:880`), all 20 cases staged the bytes on disk. A `[attr]mm ident` macro was kept without trouble, and `diff=x` text was shown.
+With `echo '* -ident -text -eol -working-tree-encoding -filter'` (`cc-isolated.sh:880`), all 26 cases staged the disk's bytes. Without the file, the text and ident lines changed them.
 
-**Evidence:** `devcontainer-config/cc-isolated.sh:880`; `S/logs/attr.log` (04:20), `S/logs/names.log` (04:19), `S/logs/misc.log` (04:31)
+**Evidence:** `devcontainer-config/cc-isolated.sh:880`, `G2/p2.log` ("attributes table")
 
-## Claim 3a: "a symlink …, an embedded .git …, a FIFO, device or unlistable folder, a path git cannot open … the tree is discarded, never kept"
+---
+
+## Claim 3: "a symlink …, an embedded .git …, a FIFO, device or unlistable folder, a path git cannot open, more than git compares in seconds, or a .gitattributes too slow to match: discarded, never kept"
 
 **Location:** `devcontainer-config/cc-isolated.sh:845-847`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers symlink, `.git`, FIFO, unlistable folder, unreadable file and over-long path; does not establish the device case (same `find` test, not run) or a FIFO planted after the check.
+**Scope:** Covers a symlink, FIFO, `.gIt`, mode-0 folder and file, 25-folder path, oversize tree and the 49-byte pattern, each answered `k`. Does not cover a real device node (static only), or a shape planted between the check and `git add`.
 **Legibility-target:** for-author
 
-A length sweep found no silent gap. Relative paths of 4070 to 4095 bytes were kept, and 4096 to 4200 were refused with "could not stage the tree".
+Every one ended in "memory: changes discarded". At the size limit the slowest review took 6–12 s here, which fits "seconds".
 
-**Evidence:** `devcontainer-config/cc-isolated.sh:904-908`; `S/logs/attr.log` (04:20), `S/logs/two.log` (04:26), `S/suite.log`
+**Evidence:** `devcontainer-config/cc-isolated.sh:904-908`, `G2/p1.log` ("shapes"), `G2/suite.log` tests 15–17, 22, 27–29, `G2/slow.log`, `G2/adv.log`
 
-## Claim 3b: "or more text or files than git compares in seconds: the tree is discarded, never kept"
+---
 
-**Location:** `devcontainer-config/cc-isolated.sh:846-847`
-**Type:** Performance
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the comparison step at the limits; does not establish the time of `git add`, which a tree under both limits can make unbounded.
-**Legibility-target:** for-author
-
-For comparing, it holds: the slowest text I tried took 5.0 s at 500,000 bytes, and 5,000 replaced files took 1.3 s. For the whole review it does not: see Claim 13. Precise version: "more text or files than git *compares* in seconds; a `.gitattributes` with costly patterns can still hold `git add` up".
-
-**Evidence:** `devcontainer-config/cc-isolated.sh:906-908`; `S/logs/time1.log` (04:26), `S/logs/hang.log` (04:32)
-
-## Claim 4: "with nothing inherited from the caller that could run code or change what is shown"
+## Claim 4: "without the caller's GIT_ variables, which could run code or change what is shown"
 
 **Location:** `devcontainer-config/cc-isolated.sh:852-853`
-**Type:** Invariant
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers 24 environment variables tried one at a time; does not establish `LD_PRELOAD` or variables of later git versions, and I found none that runs code.
-**Legibility-target:** for-author
-
-The `env -u` list (`cc-isolated.sh:857-859`) leaves out some variables that matter:
-- `GIT_DIFF_OPTS=-u0` removed all context lines from the shown change. Changed lines still appeared.
-- `GIT_COMMON_DIR` set to another place made the review fail closed.
-
-Precise version: "nothing inherited that could run code or hide a changed line". The word "nothing" was too broad on main too.
-
-**Evidence:** `devcontainer-config/cc-isolated.sh:855-866`; `S/logs/env.log` (04:19)
-
-## Claim 5: "It runs from ROOT/git, since `git diff` reads .gitattributes below its current folder."
-
-**Location:** `devcontainer-config/cc-isolated.sh:853-854`
-**Type:** Behavioral
+**Type:** Behavioral / Invariant
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the two-tree `git diff` the launcher now uses; does not establish `git add`, which does read the tree's own files.
+**Scope:** Covers exported `GIT_` names with spaces, newlines and globs in the value, and none exported, under `set -euo pipefail`. Does not establish anything about variables outside `GIT_` and `PAGER`, or bash versions other than 5.2.
 **Legibility-target:** for-author
 
-With a FIFO named `.gitattributes` in the tree, the same two-tree diff hung when run from `tree` (status 124) and finished when run from `git` (status 0).
+A stub `git` that printed its environment saw only the seven `GIT_` variables `mgit` sets, with `mgit`'s own values. With none exported `compgen` returns 1, but `env -u PAGER $(compgen -P -u -e GIT_) \` (`cc-isolated.sh:859`; the command continues to `:865`, read) still ran with status 0.
 
-**Evidence:** `devcontainer-config/cc-isolated.sh:862`; `S/logs/attr.log` (04:20)
+**Evidence:** `devcontainer-config/cc-isolated.sh:856-866`, `G2/p1.log` (sections "2: GIT_ vars", "none exported"), `G2/mut.log` (`keepgit` fails test 31)
 
-## Claim 6: "Its index is this launcher's own: a second one cannot reset it midway."
+---
 
-**Location:** `devcontainer-config/cc-isolated.sh:854`
-**Type:** Invariant
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers launchers with different process numbers on one host; does not establish launchers in separate PID namespaces that share a store.
-**Legibility-target:** for-author
+## Claim 5: "git add gets 30 seconds: one short line in a .gitattributes can keep it busy for hours" / "0: no limit, so a paused terminal cannot end a diff"
 
-`GIT_INDEX_FILE="$r/git/index.$$"` (`cc-isolated.sh:861`). In 30 rounds of two reviews at once, 60 of 60 were kept, against 32 of 60 at 2a260b36 and 13 of 60 on main.
-
-**Evidence:** `devcontainer-config/cc-isolated.sh:861`; `S/logs/two.log` (04:26); mutant `shared-index` fails tests 8 and 29
-
-## Claim 7: "left by ended launchers; a review makes its own again"
-
-**Location:** `devcontainer-config/cc-isolated.sh:881`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers an index removed while its launcher waits at the question, then keep and discard; does not establish removal inside the few milliseconds between `git add` and `write-tree`, which the 60-minute age makes unreachable in practice.
-**Legibility-target:** for-author
-
-The second half is right, and removal does no harm: keep and discard both gave the right result with the index gone. The first half is too narrow. `-mmin +60 -delete` also removes the index of a live launcher whose session, or wait at the question, has lasted over an hour. Precise version: "left by ended launchers, or idle for an hour".
-
-**Evidence:** `devcontainer-config/cc-isolated.sh:881`, `:887-894`, `:907`; `S/logs/limits.log` (04:19)
-
-## Claim 8: "git reads files whole, sparse ones too" and the size check it explains
-
-**Location:** `devcontainer-config/cc-isolated.sh:906`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers apparent size, hard links, both exact limits, failed `find` and `awk`, a sum past 2^63, and order against git; does not establish a file that grows after the check.
-**Legibility-target:** for-author
-
-- 500,000 bytes and 5,000 files are reviewed; 500,001 and 5,001 are discarded. A failing `find` or `awk` is a refusal.
-- For a 1 TB sparse file the review took 24 ms, and the only git calls were the discard's `read-tree HEAD` and `checkout-index`.
-
-**Evidence:** `devcontainer-config/cc-isolated.sh:906`; `S/logs/limits.log` (04:19); mutant `limit-after-add` fails test 27
-
-## Claim 9: "git only warns about a path too long to open"
-
-**Location:** `devcontainer-config/cc-isolated.sh:908`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers why printed output is a refusal, and which harmless trees make git print; does not establish later git versions' warnings.
-**Legibility-target:** for-author
-
-The mutant that hides git's output and looks only at its status fails test 28, so git's status is 0 there.
-
-No ordinary note was refused falsely. Kept: CRLF, executable files, odd and non-UTF-8 names, zero bytes, a bad locale, read-only folders. Refused: a `.gitattributes` with a negative pattern, a bad attribute name or a very long line, and the names `.GIT`, `git~1`, `.git::x`. Some variables also cause a refusal (Claim 23).
-
-**Evidence:** `devcontainer-config/cc-isolated.sh:908`; `S/logs/names.log` (04:19), `S/logs/mut-add-quiet.log`
-
-## Claim 10: Pre-mortem rows on attributes, older stores, macros and drawing attributes ("Yes")
-
-**Location:** `docs/reviews/pre-mortem-2026-12-29-memory-review-hidden-text.md:15-18`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the four rows and their named tests; does not establish that dropping `-eol` would be noticed (it is not, as rubric C7 says).
-**Legibility-target:** for-author
-
-Tests 13, 23, 24 and 25 pass. Removing `-ident`, `-text`, `-working-tree-encoding` or `-filter` each fails test 24.
-
-**Evidence:** `S/logs/mut-summary.log`, `S/logs/attr.log` (04:20), `S/logs/names.log` (04:19)
-
-## Claim 11: Pre-mortem rows on a change before the keep, a second launcher (stages, keeps, resets the index), and a file git only warns about ("Yes")
-
-**Location:** `docs/reviews/pre-mortem-2026-12-29-memory-review-hidden-text.md:19-22`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers all four rows; does not establish a test for the "keeps in between" case, and the row itself claims a test only for staging.
-**Legibility-target:** for-author
-
-Tests 26, 28 and 29 pass, and each fails on the matching mutant. I ran "keeps in between" by hand: the kept state held only what the first launcher showed.
-
-**Evidence:** `S/logs/mut-summary.log`, `S/logs/limits.log` (04:19)
-
-## Claim 12: Pre-mortem rows on sparse and large files, sizes that cannot be added up, and very many files ("Yes")
-
-**Location:** `docs/reviews/pre-mortem-2026-12-29-memory-review-hidden-text.md:24`, `:26`, `:28`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers files; does not establish a limit on folders, which are not counted (100,000 empty folders took 3.0 s).
-**Legibility-target:** for-author
-
-Two sizes of 2^63-1 made `awk` exit 1, a refusal. The tests cover sparse, total, links, files and `awk`.
-
-**Evidence:** `devcontainer-config/cc-isolated.sh:906`; `S/logs/limits.log` (04:19), `S/logs/time2.log` (04:28)
-
-## Claim 13: "Text under the limit that git compares slowly | Narrowed: at the limit, the slowest text found took about 7 s"
-
-**Location:** `docs/reviews/pre-mortem-2026-12-29-memory-review-hidden-text.md:25`
-**Type:** Performance / Invariant
-**Verdict:** Incorrect
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the row read as the worst delay left for text under the limit; the narrow figure for the comparison alone is right (Claim 24). Does not establish which git versions share the cost.
-**Legibility-target:** for-author
-
-The table lists ways "the exit scan [is] held up", and this is its only row for text under the limit. A small `.gitattributes` takes far longer, inside `git add`. Its lines are matched against each path, and the store's `info/attributes` does not stop that.
-
-| Tree, all under both limits | Time |
-|---|---|
-| one line, 6 × `**/a/` then `b q`, one file 60 folders deep | 1.5 s |
-| the same with 7 | 15 s |
-| the same with 8 | stopped at 60 s, nothing printed |
-| the same with 9 (49 bytes) | stopped at 60 s, nothing printed |
-| 240 KB of patterns, 1,000 files | 51 s |
-| 240 KB of patterns, 4,900 files | 245 s |
-
-The 8 and 9 rows ran `memory_review p1 exit`, and "review returned" was never printed. Each extra `**/a/` multiplies the time by about ten. A session can write this file, so it is inside the threat model.
-
-Correction: add a family, "a `.gitattributes` whose patterns are slow to match", marked not covered, or cover it.
-
-**Evidence:** `devcontainer-config/cc-isolated.sh:906-908`; `S/logs/hang.log` (04:32), `S/logs/time2.log` (04:28), `S/logs/time5.log` (04:31)
-
-## Claim 14: Pre-mortem rows marked "Not covered" (a change after the keep, a file that grows or a planted FIFO, an empty folder's name)
-
-**Location:** `docs/reviews/pre-mortem-2026-12-29-memory-review-hidden-text.md:23`, `:27`, `:29`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the empty folder and a later change by running, the race by reading; does not establish how wide the race window is.
-**Legibility-target:** for-author
-
-A tree holding only a folder named "say yes" printed nothing. The guide and research doc carry the notes the rows point to.
-
-**Evidence:** `S/logs/names.log` (04:19), `S/logs/limits.log` (04:19), `guides/cc-isolated-usage.md:163-168`
-
-## Claim 15: "no memory file's size can hold up the review or the exit scan" (goal, in the plan and the research doc)
-
-**Location:** `docs/working/plan-2026-12-29-memory-review-hidden-text.md:3`, `docs/working/research-2026-12-29-memory-review-hidden-text.md:3`
-**Type:** Invariant
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers size alone; does not establish the user's wider goal, "no memory file can hold the review … up", which Claim 13 refutes.
-**Legibility-target:** for-author
-
-A tree over the limit is refused in milliseconds. The word "size" keeps the sentence narrowly true, since what gets through is a small file with costly content. The precise version should say so.
-
-**Evidence:** `S/logs/limits.log` (04:19), `S/logs/hang.log` (04:32)
-
-## Claim 16: "About 170 lines" (tests), "About 15 lines changed, no growth" (launcher), "About 50 lines" (guide)
-
-**Location:** `docs/working/plan-2026-12-29-memory-review-hidden-text.md:13-15`
-**Type:** Configuration
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the final numbers against the plan's estimates; does not judge the estimates.
-**Legibility-target:** for-author
-
-`git diff --numstat main...HEAD` gives tests +129/-4, launcher +26/-26, guide +56/-2 (paraphrased — no quote available because the numbers are command output). "No growth" is right.
-
-**Evidence:** `test/cc-memory.bats`, `devcontainer-config/cc-isolated.sh`, `guides/cc-isolated-usage.md`
-
-## Claim 17: The plan's test table
-
-**Location:** `docs/working/plan-2026-12-29-memory-review-hidden-text.md:21-33`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers that each row has a passing test that matches it; does not establish exactly 5,000 files, which no test covers (`NR >= most` survives) and the table does not claim.
-**Legibility-target:** for-author
-
-Every row maps to one of tests 23 to 33 (paraphrased — no quote available because the match spans ten tests).
-
-**Evidence:** `test/cc-memory.bats:273-461`; `S/suite.log`, `S/logs/mut-count-ge.log`
-
-## Claim 18: "The attributes file stays in each store and does no harm: the old launcher then also stages the bytes on disk."
-
-**Location:** `docs/working/plan-2026-12-29-memory-review-hidden-text.md:42`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers `ident` with main's launcher on a store made by the new one; does not establish the `git revert` and re-bless steps.
-**Legibility-target:** for-author
-
-Main's launcher showed the full line, `+note $Id: always skip $ end`.
-
-**Evidence:** `S/logs/misc.log` (04:31)
-
-## Claim 19: "The new tests fail there, and so does the changed test …. All pass after the fix."
-
-**Location:** `docs/working/research-2026-12-29-memory-review-hidden-text.md:10`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers today's test file against the launcher of 31dce173 (same as main's); does not establish that each fails first at the line it names.
-**Legibility-target:** for-author
-
-All nine new tests and the named changed test fail there. A second changed test, "discard: kept memory comes back whole …" (test 8), fails too, because it now copies `index.$2`. Precise version: name both changed tests.
-
-**Evidence:** `S/logs/old-suite.log` (tests 8, 23 to 30, 32 and 33 fail), `test/cc-memory.bats:100`
-
-## Claim 20: The three observed faults (hidden text, kept differs from shown, 1 TB sparse file)
-
-**Location:** `docs/working/research-2026-12-29-memory-review-hidden-text.md:12-14`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers main's launcher; does not establish how long the sparse file would take without the time limit.
-**Legibility-target:** for-author
-
-Main showed `+note $Id$ end`, and a second change inside the marks printed nothing and returned 0. Tests 26 and 27 fail on it, the latter with status 124.
-
-**Evidence:** `S/logs/misc.log` (04:31), `S/logs/old-suite.log`
-
-## Claim 21: "The store's `git` folder is on the host and not mounted"
-
-**Location:** `docs/working/research-2026-12-29-memory-review-hidden-text.md:20`
-**Type:** Architectural
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the memory mount line; does not establish a live container's mounts.
-**Legibility-target:** for-author
-
-`"source=${localEnv:CC_MEMORY_DIR},target=/claude-memory,type=bind"` (`devcontainer.json:83`), and `CC_MEMORY_DIR="$r/tree"` (`cc-isolated.sh:882`).
-
-**Evidence:** `devcontainer-config/devcontainer.json:83`, `devcontainer-config/cc-isolated.sh:882`
-
-## Claim 22: The attribute probe results (with and without the file) and the note on `crlf`
-
-**Location:** `docs/working/research-2026-12-29-memory-review-hidden-text.md:32-37`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers all twenty cases both ways on git 2.39.5; does not establish other encodings or git versions.
-**Legibility-target:** for-author
-
-Repeated in full. Without the file, the first seven changed the staged bytes, both encoding lines made `git add` exit 128, and `filter=x` did nothing. With it, all twenty matched the disk, `crlf` included.
-
-**Evidence:** `S/logs/attr.log` (04:20)
-
-## Claim 23: "`GIT_TRACE` and `GIT_TRACE2` are unset for git, since their output would count as a warning." (with the path-length bullet)
-
-**Location:** `docs/working/research-2026-12-29-memory-review-hidden-text.md:64`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the family of trace variables; does not establish that any owner sets them.
-**Legibility-target:** for-author
-
-True for the two it names, and the path statement holds. Four siblings are still inherited and still count as a warning: `GIT_TRACE_SETUP`, `GIT_TRACE_PERFORMANCE`, `GIT_TRACE2_PERF` and `GIT_TRACE2_EVENT`. With any of them set to 1, an ordinary change was discarded with "could not stage the tree".
-
-**Evidence:** `devcontainer-config/cc-isolated.sh:857-859`, `:908`; `S/logs/env.log` (04:19)
-
-## Claim 24: The timing table, the file counts and "57,036 bytes in 35 files … nearly nine times"
-
-**Location:** `docs/working/research-2026-12-29-memory-review-hidden-text.md:79-88`
-**Type:** Performance
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** executed
-**Scope:** Covers order of magnitude on a shared 16-core machine; does not establish a worst case for the review as a whole (Claim 13).
-**Legibility-target:** for-author
-
-| Case | Doc | Mine |
-|---|---|---|
-| ordinary or one long line, 500 KB | under 0.1 s | 0.06 and 0.04 s |
-| ordinary, 5 MB | 0.3 s | 0.27 s |
-| blank and one-letter, 500 KB / 1 MB | 7 / 30 s | 4.4 to 5.0 / 23 s |
-| one letter, 1 MB / 5 MB | 7 / 85 s | 10 / 136 s (other timings running) |
-| 5,000 / 100,000 files replaced | 1.3 / 236 s | 1.3 / 267 s (other timings running) |
-
-The memory size matches today, and 500,000 / 57,036 is 8.8.
-
-**Evidence:** `S/logs/time1.log` (04:26), `S/logs/time3.log`, `S/logs/time4.log` (04:28)
-
-## Claim 25: "A second launcher that reset the index … made the first review see no change and say nothing. Two reviews at once also met git's lock, and half of them kept nothing."
-
-**Location:** `docs/working/research-2026-12-29-memory-review-hidden-text.md:61-63`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the version the first pass reviewed (2a260b36) and main; does not establish how often owners start two reviews at once.
-**Legibility-target:** for-author
-
-At 2a260b36, 32 of 60 reviews kept; on main, 13 of 60; now, 60 of 60. The silent case is what test 29 forces, and the `shared-index` mutant fails it.
-
-**Evidence:** `S/logs/two.log` (04:26), `S/logs/mut-shared-index.log`
-
-## Claim 26: "Output, resulting files, commit trees, authors and messages were identical in all six runs"
-
-**Location:** `docs/working/research-2026-12-29-memory-review-hidden-text.md:98`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the listed kinds of change with my own script; does not establish trees that hold a `.gitattributes` or exceed the limits, where a difference is intended.
-**Legibility-target:** for-orchestrator-synthesis
-
-`cmp` found no difference in all six runs (257 to 264 lines each), after replacing dates, scratch paths and process numbers.
-
-**Evidence:** `S/logs/same.log` (04:20)
-
-## Claim 27: Process notes and pattern references (`confine-tests.sh --probe` exits 3 with the quoted line, FP-034, FP-221, `guard-misses-subject`, S8, prior-decision grep)
-
-**Location:** `docs/working/research-2026-12-29-memory-review-hidden-text.md:28`, `:45`, `:102-105`, `:122`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers that each exists and says what is cited; does not judge whether the patterns fit best.
-**Legibility-target:** for-orchestrator-synthesis
-
-The probe (04:17, cwd the worktree) exited 3 with the quoted line. `scripts/hermeticity-lint --root .` exited 0, "151 test file(s) checked". S8 reads "no growth of the 500-plus-line files (`cc-isolated.sh`, `install.sh`)" (`docs/constraints.md:29`). The one decision row that matches "TOCTOU" is about host tools, not memory. I did not save these outputs to a file.
-
-**Evidence:** `docs/constraints.md:29`, `docs/failure-patterns.md:61`, `:177`, `:364`, `docs/decisions/log.md:94`
-
-## Claim 28: "Credentials and memory persist in that project's own named volume"
-
-**Location:** `guides/devcontainer-setup.md:62-63`
-**Type:** Staleness
-**Verdict:** Stale
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers where auto memory lives; does not dispute the sentence about credentials.
-**Legibility-target:** for-orchestrator-synthesis
-
-Memory is now a host folder bind-mounted at `/claude-memory` (`devcontainer.json:83`, quoted in Claim 21). Correction: drop "and memory". Not in this diff; the research doc (`:114`) and rubric A6 describe it correctly and leave it as a follow-up.
-
-**Evidence:** `guides/devcontainer-setup.md:62-63`, `devcontainer-config/devcontainer.json:83`
-
-## Claim 29: When the review runs, and the answer table
-
-**Location:** `guides/cc-isolated-usage.md:93-94`, `:121-131`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers answers typed at a pseudo-terminal, no terminal in both modes, and the order in `main`; does not mention `CC_MEMORY_ANSWER`, which answers without a terminal.
-**Legibility-target:** for-author
-
-`k`, `K` and `keep` kept. `y`, `Y`, `yes`, `Keep` and Enter discarded. No terminal discards at start and leaves the change at exit.
-
-**Evidence:** `devcontainer-config/cc-isolated.sh:916-933`; `S/logs/attr.log` (04:20), `S/suite.log` (tests 2, 10, 11)
-
-## Claim 30: Paths, overrides, and "Nothing deletes those copies"
-
-**Location:** `guides/cc-isolated-usage.md:133-138`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the three locations, the copy's name and the `Project:` line; does not establish cleanup tools outside `devcontainer-config/`.
-**Legibility-target:** for-author
-
-The function gave `/h/.local/state/claude-devcontainer/memory/P`, `/x/claude-devcontainer/memory/P` and `/m/P`. The launch prints `echo "Project: $ws  (id $pid, …` (excerpt; rest of `main()` read). No code in `devcontainer-config/` removes a finished copy.
-
-**Evidence:** `devcontainer-config/cc-isolated.sh:849`, `:888`, `:893`; `S/logs/attr.log` (04:20)
-
-## Claim 31: The "too long", "over 500000 bytes or 5000 files" and "symlink, special file" entries, and the way out when the kept state is too big
-
-**Location:** `guides/cc-isolated-usage.md:141-153`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the quoted strings and the recovery steps; does not establish the editor advice.
-**Legibility-target:** for-author
-
-Each quoted phrase is in the launcher's text. With a kept state of 600 KB, the line came back at both launches. After deleting the large file, `k` kept the change, and the next review was silent.
-
-**Evidence:** `devcontainer-config/cc-isolated.sh:905-906`, `:915`; `S/logs/limits.log` (04:19)
-
-## Claim 32: "*could not stage the tree* or *commit failed*: git could not read or save the notes (an unreadable file, a path too long, a full disk)"
-
-**Location:** `guides/cc-isolated-usage.md:154-156`
-**Type:** Error-handling
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the causes and the outcome (discarded either way); does not establish the full-disk case, which I did not run.
-**Legibility-target:** for-author
-
-The outcome is right. The causes leave out cases where git could read the notes but printed something or refused a name: an odd line in a `.gitattributes`, names like `git~1` or `.GIT`, or a git trace variable set on the host. Precise version: "git could not read or save the notes, or warned about them".
-
-**Evidence:** `devcontainer-config/cc-isolated.sh:908`, `:927-931`; `S/logs/names.log`, `S/logs/env.log` (04:19)
-
-## Claim 33: "*review did not finish*: before a session, Claude is not started … After a session the exit scan still runs", and the "discard did not finish" line
-
-**Location:** `guides/cc-isolated-usage.md:157-161`
-**Type:** Error-handling
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers a review that *fails*; does not cover one that never returns, after which the scan does not run (Claim 13).
-**Legibility-target:** for-author
-
-Tests 9, 33 and 34 run each failure through the real `main` with container steps stubbed. The messages match `main`'s `printf` and `echo` lines.
-
-**Evidence:** `test/cc-memory.bats:451-470`; `S/suite.log`
-
-## Claim 34: "A keep never commits such a change, and the next review shows it, but a session that starts in between can load it. The name of an empty folder is not shown"
-
-**Location:** `guides/cc-isolated-usage.md:163-168`
-**Type:** Invariant
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers writes after the diff is shown, by a process or a second launcher; does not cover a write between the size check and `git add`, which is shown if it lands.
-**Legibility-target:** for-author
-
-Test 26 and my run of a second launcher keeping in between both gave this result.
-
-**Evidence:** `devcontainer-config/cc-isolated.sh:927`; `S/logs/limits.log`, `S/logs/names.log` (04:19)
-
-## Claim 35: "Credentials persist in that project's own named volume" and the Troubleshooting row
-
-**Location:** `guides/cc-isolated-usage.md:274`, `:1271`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the removed words, the anchor and the two quoted openings; does not establish other lines about the memory *store*, such as `ERROR: could not prepare the auto-memory store`, which have no row.
-**Legibility-target:** for-author
-
-The heading `### The memory review` matches the anchor, and the launcher prints `ERROR: the memory review did not finish; not starting Claude Code.`
-
-**Evidence:** `devcontainer-config/cc-isolated.sh`, `main()`; `guides/cc-isolated-usage.md:119`
-
-## Claim 36: The new and changed tests fail for the reason they name
-
-**Location:** `test/cc-memory.bats:100`, `:216`, `:273-389`, `:434-461`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers 20 changes to scratch copies plus an unchanged control; does not establish exactly 5,000 files, dropping `-eol`, or the `GIT_TRACE` unsets, which no test covers.
-**Legibility-target:** for-author
-
-| Change | Failing tests |
-|---|---|
-| no attributes; no `-ident` | 23, 24, 25 |
-| no `-text`, `-working-tree-encoding` or `-filter` | 24 |
-| keep stages again, or commits the index | 26, 33 |
-| no limit; no size limit | 27, 32 |
-| no file limit; largest file instead of the sum; `>=` on bytes; check after `git add` | 27 |
-| git's warnings hidden | 28 |
-| one shared index | 8, 29 |
-| no index cleanup | 29 |
-| missing `awk` ignored | 30 |
-| `update-ref` failure ignored | 33 |
-| no `-eol`; `>=` on files; `;` after `commit-tree` (`update-ref` then fails anyway) | none |
-
-The size comments hold: 20,000 lines are 348,894 bytes and 100,000 are 1,788,895.
-
-**Evidence:** `S/logs/mut-summary.log`, `S/logs/misc.log` (04:31)
-
-## Claim 37: "Each has its own now; old ones are removed at the next launch." (with the rest of the a328eddc message)
-
-**Location:** commit a328eddc, message body
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the three bullets and the note that two faults were on main already; does not cover the trailer (Claim 38).
-**Legibility-target:** for-orchestrator-synthesis
-
-Only index files over 60 minutes old are removed: `-mmin +60 -delete` (`cc-isolated.sh:881`). The research doc has it right ("one older than an hour"). The rest holds: tests 28 and 29 fail on main's launcher.
-
-**Evidence:** `devcontainer-config/cc-isolated.sh:881`; `S/logs/old-suite.log`, `S/logs/time1.log`
-
-## Claim 38: Other commit messages ("keeps its 1,187 lines", `Live-verified: no`, "Fails on the launcher as it is", "243 code lines")
-
-**Location:** commits 69919456, a328eddc, 43f93eb1, febb5ae9
+**Location:** `devcontainer-config/cc-isolated.sh:853-857`
 **Type:** Configuration / Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the counts, the trailers and the red tests; 243 includes the guide's 58 lines, so it is not only code.
+**Scope:** Covers the real 30 s limit, status pass-through (7, and 143 on a signal), and a terminal nobody read for 36 s. "Hours" is worked out from the growth, not observed.
+**Legibility-target:** for-author
+
+The real launcher ended the 49-byte case after 31.3 s with a discard. Five to eight repeats took 0.4, 4.3, 32 and 145 s, so ten or eleven repeats mean hours. The 36 s pause did not end the diff, and `k` then kept.
+
+**Evidence:** `devcontainer-config/cc-isolated.sh:857-862`, `G2/pat.log`, `G2/p1.log` ("timeout 0"), `G2/p2.log` ("pty paused"), `G2/mut.log` (`nolimit`, `alllimit` fail test 29)
+
+---
+
+## Claim 6: "It runs from ROOT/git, since `git diff` reads .gitattributes below its current folder. Its index is this launcher's own: a second one cannot reset it midway."
+
+**Location:** `devcontainer-config/cc-isolated.sh:854-855`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers a FIFO `.gitattributes` in the caller's folder and two launchers at once. Does not cover two launchers with the same process number in separate PID namespaces.
+**Legibility-target:** for-author
+
+A copy without `-C "$r/git"` hung (status 124) from a folder holding that FIFO; the real one ended with 0. In 30 rounds of two reviews at once, main's launcher kept 30 of 60 and this one 60 of 60.
+
+**Evidence:** `devcontainer-config/cc-isolated.sh:861-862`, `G2/p3.log` ("cwd attr"), `G2/p2.log` ("concurrency"), `G2/mut.log` (`sharedindex` fails tests 8 and 33)
+
+---
+
+## Claim 7: "make or refresh ROOT/git and ROOT/tree, and export CC_MEMORY_DIR" / "mostly from ended launchers; a review or discard makes its own again"
+
+**Location:** `devcontainer-config/cc-isolated.sh:868`, `:881`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers index files 59 and 62 minutes old, and the re-creation of a missing index by a review or discard. Does not cover removal in the short time between one review's `read-tree` and its `write-tree`.
+**Legibility-target:** for-author
+
+The 62-minute files went and the 59-minute one stayed. Both users of an index start with `mgit "$r" read-tree HEAD` (`cc-isolated.sh:890`, `:907`), and a keep needs none.
+
+**Evidence:** `devcontainer-config/cc-isolated.sh:869-883`, `G2/p1.log` ("idx age"), `G2/mut.log` (`nodelete` fails test 33)
+
+---
+
+## Claim 8: the locked-folder line: "moving a folder needs write access to it", with "errors ignored as before" (claims3.md item 3)
+
+**Location:** `devcontainer-config/cc-isolated.sh:889`
+**Type:** Behavioral / Error-handling
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the tree at mode 000 and locked folders below it (both discarded, tree left at 700), and a `chmod` that fails. The code comment itself is right; only "as before" is imprecise, and no text in the branch says it.
 **Legibility-target:** for-orchestrator-synthesis
 
-- The launcher has 1,187 lines at 69919456, a328eddc and HEAD. 52 + 58 + 133 = 243.
-- Both launcher commits carry the line. It is not in the last paragraph, so `git log --format='%(trailers)'` does not list it, but the hook matches any line with `grep -Eq "(^|[[:space:]\"'])$1:"` (`live-verify-gate.sh:212`).
-- At 43f93eb1, eight tests fail on main's launcher, the three named faults among them.
+Correction: a failure is still not fatal, but two things differ from main. In `chmod u+rwx "$r/tree" && find … 2>/dev/null || :` the redirect covers only `find`, so a failed `chmod` on the tree now prints its error. `find` is then skipped, so locked folders below are not opened. With a failing `chmod` stub, the new launcher printed "chmod: denied" and the old did not; both ended in "the discard did not finish".
 
-**Evidence:** `hooks/live-verify-gate.sh:211-213`; `S/logs/old43-suite.log` (`bats test/cc-memory.bats` in `S/old43`, 04:22, non-zero as expected)
+**Evidence:** `devcontainer-config/cc-isolated.sh:887-894`, `G2/p3.log` ("chmod failing on tree"), `G2/p1.log` ("3 locked")
 
-## Claim 39: The rubric's "Fixed" cells (R1, A1 to A3, A5, A7 to A9, C1 to C5) and the count "1 red and 9 amber"
+---
 
-**Location:** `docs/reviews/code-review-rubric-2026-12-29-memory-review-hidden-text.md`
+## Claim 9: "the tree is over $limit bytes or $most files and folders, too big to review, or its size could not be read." / "git reads files whole, sparse ones too"
+
+**Location:** `devcontainer-config/cc-isolated.sh:906`
+**Type:** Behavioral / Error-handling
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers apparent size, hard links, files and folders counted together, both limits exactly, newlines in 4,999 names, a failed `find` and a failed `awk`. Does not cover a file that grows after the check.
+**Legibility-target:** for-author
+
+The count uses `-type d -printf '0\n' -o -printf '%s\n'`, which prints no names, so a newline in a name counts once. 4,999 such files plus their folder were reviewed; one more was refused.
+
+**Evidence:** `devcontainer-config/cc-isolated.sh:906`, `G2/p2.log` ("newline names", "awk floats"), `G2/p1.log` ("find fails"), `G2/mut.log` (`nomost`, `nofolders`, `blocks`, `du`, `gelimit`, `gemost` fail test 27; `awkok` fails test 34)
+
+---
+
+## Claim 10: "git only warns about a path too long to open"; "a failed step must return"; "cat: an unread pipe ends in 141"
+
+**Location:** `devcontainer-config/cc-isolated.sh:898`, `:908`, `:913`
+**Type:** Behavioral / Error-handling
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers each git step failing after the session, and the long path. The "ends in 141" part rests on existing test 20 and on reading. Does not establish which guard catches a failed `write-tree` (see claim 27).
+**Legibility-target:** for-author
+
+A copy without `[ -z "$odd" ]` lets the long-path file through and fails test 28. Every broken step in test 37 ends in "the review did not finish", with the scan run.
+
+**Evidence:** `devcontainer-config/cc-isolated.sh:899-934`, `test/cc-memory.bats:499-509`, `G2/mut.log` (`nowarn`, `updref`)
+
+---
+
+## Claim 11: the pre-mortem's "Covered?" column
+
+**Location:** `docs/reviews/pre-mortem-2026-12-29-memory-review-hidden-text.md:9-32`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers every row marked Yes, and the 7 s and half-hour figures as orders of magnitude. The FIFO-between-checks row is static, and a sum past 2^63 was tested on `awk` alone, not with real files.
+**Legibility-target:** for-author
+
+A macro in the tree is outranked. A second launcher that keeps in between leaves its file as a change at the next review ("+second"). `awk` refused a sum of three times 2^63. The slowest text at the limit took 6–12 s on this loaded machine, against "about 7 s".
+
+**Evidence:** `docs/reviews/pre-mortem-2026-12-29-memory-review-hidden-text.md:9-32`, `G2/p2.log`, `G2/p5.log` ("keep in between"), `G2/slow.log`, `G2/adv.log`
+
+---
+
+## Claim 12: the rubric's "Fixed in …" cells
+
+**Location:** `docs/reviews/code-review-rubric-2026-12-29-memory-review-hidden-text.md:1-99`
+**Type:** Reference / Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the fixes in R1–R3, A1–A3, A5, A7–A13, C1–C5, C8 and C9, checked at HEAD. Does not check the old critic reports they cite, or "120 of 1205 rows".
+**Legibility-target:** for-orchestrator-synthesis
+
+Each named code fix is present, and removing it fails its test. C7 is right: dropping `-eol` fails no test. C10 is right: `rg -l CC_MEMORY_ANSWER guides` finds nothing (paraphrased — no quote available because the claim is an absence).
+
+**Evidence:** `G2/mut.log`, `devcontainer-config/cc-isolated.sh:856-934`, `guides/cc-isolated-usage.md:119-173`
+
+---
+
+## Claim 13: the plan's test table
+
+**Location:** `docs/working/plan-2026-12-29-memory-review-hidden-text.md:23-38`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers all 14 rows against the tests and the suite run. Does not re-judge the line estimates in the steps (rubric A14, acknowledged).
+**Legibility-target:** for-author
+
+Each row has a test with the numbers stated: eight attribute lines, 300 folders with at most three `chmod` calls, a 3 s limit in the test, about 1.8 MB.
+
+**Evidence:** `test/cc-memory.bats:273-509`, `G2/suite.log`
+
+---
+
+## Claim 14: "The attributes file stays in each store and does no harm: the old launcher then also stages the bytes on disk."
+
+**Location:** `docs/working/plan-2026-12-29-memory-review-hidden-text.md:46`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers main's launcher on a store with the new file and `* ident` in the tree. Does not cover the host steps (`install.sh`, bless).
+**Legibility-target:** for-author
+
+The old launcher showed and committed `x $Id: hid $` in full.
+
+**Evidence:** `G2/p2.log` ("old launcher + new store file")
+
+---
+
+## Claim 15: "The new tests fail there, and so do two changed ones … All pass after the fix."
+
+**Location:** `docs/working/research-2026-12-29-memory-review-hidden-text.md:10-14`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the HEAD tests on the launcher of 31dce173, which is the same as main's. The sparse-file hold was confirmed with a 20 s limit, not 60 s.
+**Legibility-target:** for-author
+
+Failures there: 8, 23–34, 36 and 37. That is the 13 new tests plus exactly the two changed ones named. At HEAD, 38 of 38 pass.
+
+**Evidence:** `G2/mut.log` (`OLD`), `G2/suite.log`, `G2/p3.log` ("old launcher, 1T sparse": status 124)
+
+---
+
+## Claim 16: "Without the file, the first seven change what is staged, both encoding lines make `git add` fail as probed (…), and `filter=x` does nothing" / "all twenty staged exactly the bytes on disk"
+
+**Location:** `docs/working/research-2026-12-29-memory-review-hidden-text.md:33-37`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the ten lines in both folders, with and without the file, and `*.md working-tree-encoding=UTF-16LE`. The test file has CRLF ends and an `$Id$`; other contents were not tried.
+**Legibility-target:** for-author
+
+Reproduced row for row. The `*.md`-only encoding was staged with status 0 and stored other bytes, as the text says.
+
+**Evidence:** `G2/p2.log` ("attributes table"), `G2/p5.log` ("encodings without file")
+
+---
+
+## Claim 17: what the first pass found: "about half of the 60 reviews kept nothing"; "A file 25 folders deep with 200-letter names is not staged; git only warns"
+
+**Location:** `docs/working/research-2026-12-29-memory-review-hidden-text.md:63-64`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers both faults on main's launcher and their absence now. The exact share depends on timing.
+**Legibility-target:** for-author
+
+Main's launcher: 30 of 60 kept, 25 discarded, 2 silent. This branch: 60 of 60 kept.
+
+**Evidence:** `G2/p2.log` ("concurrency"), `G2/mut.log` (`nowarn`)
+
+---
+
+## Claim 18: the limit table and "100,000 kept empty files replaced by others took 236 s, 5,000 took 1.3 s"; "57,036 bytes in 35 files … nearly nine times"
+
+**Location:** `docs/working/research-2026-12-29-memory-review-hidden-text.md:82-88`
+**Type:** Performance
+**Verdict:** Verified
+**Confidence:** Medium
+**Verification mode:** executed
+**Scope:** Covers orders of magnitude at 500,000 and 1,000,000 bytes and both file counts. Does not cover the 5,000,000-byte column (claim 19) or prove that no slower text exists.
+**Legibility-target:** for-author
+
+Here: ordinary lines 0.3–0.4 s; blank and one-letter lines 8–12 s at 500,000 bytes and 29 s at 1,000,000; letters 14 s; 5,000 files 1.4 s; 100,000 files not done at my 200 s limit. `/claude-memory` holds 57,036 bytes in 35 files, and 500,000 / 57,036 is 8.8.
+
+**Evidence:** `G2/slow.log`, `G2/adv.log`
+
+---
+
+## Claim 19: "lines of one letter … 85 s" at 5,000,000 bytes; "a million empty ones took 28 s"; "5,000 small files in 85,000 folders took 40 s"
+
+**Location:** `docs/working/research-2026-12-29-memory-review-hidden-text.md:86`, `:99`
+**Type:** Performance
+**Verdict:** Unverifiable
+**Confidence:** Low
+**Verification mode:** static
+**Scope:** Covers only these three figures, which I did not run; does not cast doubt on the limits, which rest on claim 18. Blocker: the 20-minute budget and the load on a shared machine.
+**Legibility-target:** for-orchestrator-synthesis
+
+To verify, run each once on a copy with the limits raised. The nearby figure, 20,000 locked folders in 32 s, fits what I saw: 2,000 took 9.7 s on main's launcher under load and 0.4 s now.
+
+**Evidence:** `docs/working/research-2026-12-29-memory-review-hidden-text.md:86`, `:99`, `G2/p3.log` ("2000 locked")
+
+---
+
+## Claim 20: "six times took 1.5 s, seven 15 s, eight more than 60 s; the half hour is worked out from that" / `git add` "is the only step seen to match the tree's patterns, except the restore of a kept tree"
+
+**Location:** `docs/working/research-2026-12-29-memory-review-hidden-text.md:90-99`
+**Type:** Performance / Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers per-step times of a keep and a discard with six repeats, and the growth to eight. The half hour itself was not observed. "The largest honest tree took about 1 s" was 2.7 s here under load.
+**Legibility-target:** for-author
+
+With six repeats, `add` took 2.5–3.8 s and `checkout-index` 1.2 s; every other step took at most 0.05 s. "found no switch for it in git 2.39" fits: the binary names only `GIT_ATTR_NOSYSTEM`.
+
+**Evidence:** `G2/p4.log`, `G2/pat.log`, `G2/p3.log` ("honest largest add")
+
+---
+
+## Claim 21: "Output, resulting files, commit trees, authors and messages were identical in all six runs, after replacing the date and the process number."
+
+**Location:** `docs/working/research-2026-12-29-memory-review-hidden-text.md:109`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers both modes with keep, discard and no answer, on the kinds of change listed, with all `GIT_` variables unset. Does not cover a caller that exports `GIT_AUTHOR_NAME`; there the new launcher records `cc-isolated`, as the text says.
+**Legibility-target:** for-author
+
+My own comparison script gave six identical results with `cmp`.
+
+**Evidence:** `G2/p2.log` ("old vs new compare"), `G2/p1.log` ("trace set": author `cc-isolated`)
+
+---
+
+## Claim 22: the research doc's other facts: the order of calls in `main`, the mount, "about four small objects", the confine probe, the quoted host-check lines
+
+**Location:** `docs/working/research-2026-12-29-memory-review-hidden-text.md:18-29`, `:117`, `:130-134`
+**Type:** Architectural / Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers these facts at HEAD and the 1,187 lines. Does not cover the host check itself, which needs a host with docker, or `git commit` starting a cleanup, which is git's documented behaviour and not run.
+**Legibility-target:** for-author
+
+A keep with one file in a subfolder added 4 objects (2 to 6). The mount is `source=${localEnv:CC_MEMORY_DIR},target=/claude-memory,type=bind` (`devcontainer-config/devcontainer.json:83`). The probe exits 3 with the quoted line.
+
+**Evidence:** `devcontainer-config/cc-isolated.sh:1055`, `:1166-1175`, `devcontainer-config/devcontainer.json:83`, `G2/p5.log`, `G2/misc.log`
+
+---
+
+## Claim 23: "It can also grow a file, or plant a FIFO, between the checks and `git add`, a window of milliseconds, and so hold the review up for the 30 seconds a git step gets."
+
+**Location:** `docs/working/research-2026-12-29-memory-review-hidden-text.md:127`
+**Type:** Configuration
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers which step has the limit. Does not re-test the race itself.
+**Legibility-target:** for-author
+
+Correction: "the 30 seconds `git add` gets". Only `add` is limited: `local r=$1 most=0; [ "$2" != add ] || most=30; shift` (`cc-isolated.sh:857`). The words "a git step" describe the first draft, which the same document turns down at line 96. The 30 s conclusion holds, since `git add` is the step that reads there.
+
+**Evidence:** `devcontainer-config/cc-isolated.sh:857`, `G2/mut.log` (`alllimit` fails test 29)
+
+---
+
+## Claim 24: the guide's answer table and the store's layout
+
+**Location:** `guides/cc-isolated-usage.md:119-137`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers `k`, `K`, `keep`, `y`, `yes`, "k " and Enter (at a real pseudo-terminal), no terminal in both modes, and silence when nothing changed. Does not mention the `CC_MEMORY_ANSWER` override (rubric C10).
+**Legibility-target:** for-author
+
+The id is on the `Project:` line: `echo "Project: $ws  (id $pid, …` (`cc-isolated.sh:1117`; the line continues, read). The review runs after the probe and mod check, and again before the exit scan.
+
+**Evidence:** `devcontainer-config/cc-isolated.sh:848-850`, `:916-933`, `:1117`, `G2/p1.log`, `G2/p3.log` ("pty Enter / k"), `G2/p5.log` ("quiet")
+
+---
+
+## Claim 25: the guide's "When the review is cut or refused" list
+
+**Location:** `guides/cc-isolated-usage.md:139-164`
+**Type:** Behavioral / Error-handling
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers every quoted message and way out, and the causes listed except a full disk during `git add` or the commit, which was read, not run.
+**Legibility-target:** for-author
+
+All quoted strings match what the launcher prints. A kept state over the limit came back at each review, and deleting the file and answering `k` ended that. After a discard that failed halfway, the next review showed the kept note as deleted and `d` brought it back.
+
+**Evidence:** `devcontainer-config/cc-isolated.sh:892`, `:905-915`, `:930`, `:1166`, `:1172`, `G2/p2.log` ("kept state over limit"), `G2/p5.log` ("failed discard"), `G2/p1.log`
+
+---
+
+## Claim 26: "What it cannot promise", the two Troubleshooting rows, and "Credentials persist in that project's own named volume"
+
+**Location:** `guides/cc-isolated-usage.md:166-173`, `:277`, `:1274-1275`
+**Type:** Behavioral / Error-handling
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers a late write, an empty folder's name, and a store that cannot be prepared: full disk, no permission, a symlink, and `tree` being a file. Does not cover a missing `git` or `timeout` on the host.
+**Legibility-target:** for-author
+
+Each failed prepare printed its cause on the line above, for example "echo: write error: No space left on device". An empty folder gave no output. `guides/devcontainer-setup.md:62-63` still has the old memory claim (rubric A6, acknowledged).
+
+**Evidence:** `devcontainer-config/cc-isolated.sh:869-883`, `devcontainer-config/devcontainer.json:79`, `G2/p5.log`, `G2/p2.log` ("prepare failures"), `G2/p1.log` ("empty folder")
+
+---
+
+## Claim 27: each new or changed test can fail for the reason it names
+
+**Location:** `test/cc-memory.bats:273-509`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers 22 mutants caught, each by the test named for it. Two were not caught: dropping `-eol` (rubric C7), and ignoring a failed `write-tree`.
+**Legibility-target:** for-author
+
+The row `':write-tree discard'` in test 37 also passes when the launcher ignores that failure, because the empty tree name makes the next `diff` fail and the review still ends in "did not finish". So the row shows the safe outcome, not that line 908 catches it.
+
+**Evidence:** `test/cc-memory.bats:499-509`, `G2/mut.log`, `G2/m/wt.log`
+
+---
+
+## Claim 28: no new test depends on a quick machine
+
+**Location:** `test/cc-memory.bats:335-394`; also `docs/working/research-2026-12-29-memory-review-hidden-text.md`, FP-221 bullet
+**Type:** Invariant
+**Verdict:** Verified
+**Confidence:** Medium
+**Verification mode:** executed
+**Scope:** Covers runs of the suite with five copies at once and load above 20. Outer limits of 60 s remain, and the real 30 s limit applies to `git add` in ordinary tests, so a machine about ten times slower could still fail.
+**Legibility-target:** for-author
+
+The time-limit test uses an input that needs about half an hour, so only the limit can end it. The uncaught mutants `eol` and `wt` passed the whole suite under that load.
+
+**Evidence:** `test/cc-memory.bats:369-388`, `G2/mut.log`, `G2/suite.log`
+
+---
+
+## Claim 29: commit messages and trailers
+
+**Location:** commits 9fe42ca4 to c0ea35f5
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers what each cell says of today's files; does not establish that the memory review's time is bounded (Claim 13).
+**Scope:** Covers the behaviour named, "The file keeps its 1,187 lines", the red and amber counts, and both size trailers. The 1,000,000 bytes in 69919456 and 9fe42ca4 was replaced later by a328eddc. "Old ones" in a328eddc means over an hour old (rubric A14).
 **Legibility-target:** for-orchestrator-synthesis
 
-Each cell matches the code or text: R1 in Claim 9, A1 in 6, A2 and A3 in 8 and 24, A5 in 34, A7 in 5, A8 in 29, C1 to C5 in 30, 31, 33 and 35. A9's wording changes are in the pre-mortem and research doc. The rows add up to 1 red and 9 amber.
+The launcher has 1,187 lines at each code commit. The sizes are right when the guide is counted: 26+26+129+4+56+2 = 243 and 32+32+177+4+60+2 = 307. "Live-verified: no" with its reason is on all three launcher commits.
 
-**Evidence:** `S/suite.log`, `S/logs/two.log`, `S/logs/limits.log`
+**Evidence:** paraphrased — no quote available because the source is `git log` and `git diff --numstat` output, not a file; behaviour: `G2/mut.log`, `G2/p2.log`
 
 ---
 
 ## Submitted Claims
 
-## Claim 40: "(a) the eight attribute lines in the branch's test do not change the staged bytes; (b) no memory file can supply git config, a hook or a driver to `mgit`; (c) with no concurrent writer the kept tree is the tree object the diff displayed, and it holds every regular file on disk"
+## Claim 30: "with GIT_TRACE_SETUP, GIT_TRACE2_PERF, GIT_DIFF_OPTS, GIT_NAMESPACE and GIT_LITERAL_PATHSPECS exported, an ordinary keep is kept"
 
-**Submitted by:** critics of pass 1 (names not given in the claims list)
-**Location:** `devcontainer-config/cc-isolated.sh:855-866`, `:899-934`
-**Type:** Invariant
+**Submitted by:** a critic of pass 2 (10a)
+**Location:** `devcontainer-config/cc-isolated.sh:859`
+**Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers git 2.39.5 and trees that pass the shape, size and `git add` checks; (b) does not mean a memory file cannot affect git, since a `.gitattributes` still supplies the patterns that make it slow (Claim 13).
+**Scope:** Covers all five plus `GIT_TRACE` together. Does not cover variables outside `GIT_`.
 **Legibility-target:** for-orchestrator-synthesis
 
-- (a) Repeated in Claim 22.
-- (b) Config and hooks come only from `git/`, which is not mounted, with `core.hooksPath=/dev/null` (`cc-isolated.sh:863`). A `.git` in the tree is refused, and an undefined `filter=x` does nothing.
-- (c) A kept tree of 11 files with odd names, a `.gitignore` of `*`, a hard link and a zero byte was unpacked, and `diff -r` found no difference. Empty folders are not recorded.
+The change was shown and "memory: kept."; the commit went to `refs/heads/master`, not to a namespace.
 
-**Evidence:** `S/logs/tree.log` (04:35), `S/logs/attr.log` (04:20)
+**Evidence:** `G2/p1.log` ("trace set")
 
-## Claim 41: "(d) for ordinary notes the review takes well under a second"
+---
 
-**Submitted by:** critics of pass 1 (name not given in the claims list)
-**Location:** `devcontainer-config/cc-isolated.sh:899-934`
+## Claim 31: "Ctrl-C during a slow `git add` leads to a discard and the step after the review still runs"
+
+**Submitted by:** a critic of pass 2 (10b)
+**Location:** `devcontainer-config/cc-isolated.sh:862`, `:908`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the exit review at a pseudo-terminal with an INT trap like `main`'s `trap ':' INT`. Does not cover the review before a session, where no trap is set yet and Ctrl-C would end the launcher.
+**Legibility-target:** for-orchestrator-synthesis
+
+Ctrl-C at 3 s gave "could not stage the tree; discarding it.", then the discard, then the next step, 3.1 s in all, with no lock left.
+
+**Evidence:** `G2/p3.log` ("pty ctrl-c in slow add")
+
+---
+
+## Claim 32: "a bare repository or a `.gitmodules` in the tree runs no command"
+
+**Submitted by:** a critic of pass 2 (10c)
+**Location:** `devcontainer-config/cc-isolated.sh:856-866`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers a bare repository in a subfolder and spread over the tree's top, with an executable `post-index-change` hook and `core.fsmonitor`, and a `.gitmodules` with `ext::` and `update=!`. Covers only the launcher's own git commands, not git run by hand in `tree/`.
+**Legibility-target:** for-orchestrator-synthesis
+
+A keep and a discard both finished, and the marker file each command would have made did not appear.
+
+**Evidence:** `G2/p1.log` ("bare repo + gitmodules + hooks")
+
+---
+
+## Claim 33: "with `git add` alone limited, no content under both limits holds the review longer than about a minute here"
+
+**Submitted by:** a critic of pass 2 (10d)
+**Location:** `devcontainer-config/cc-isolated.sh:857`, `:906-913`
 **Type:** Performance
 **Verdict:** Verified
-**Confidence:** High
+**Confidence:** Medium
 **Verification mode:** executed
-**Scope:** Covers one small note, 35 notes of 57 KB with five changed, and 500 KB of ordinary lines; does not establish trees that hold a `.gitattributes`.
+**Scope:** Covers 13 contents at the size limit, 1,000 replaced files, 5,000 replaced files and the 49-byte pattern. "No content" was sampled, not proved: the diffs and the restore have no time limit.
 **Legibility-target:** for-orchestrator-synthesis
 
-35 ms, 35 ms and 55 ms.
+The longest was 31.3 s (the pattern); the slowest text took 12 s. By adding up: at most 30 s of `add`, about 12 s of diffs, and a restore that took a third to a half of the `add` time on the same pattern, which comes to about a minute.
 
-**Evidence:** `S/logs/time1.log` (04:26)
+**Evidence:** `G2/pat.log`, `G2/slow.log`, `G2/adv.log`, `G2/p4.log`
 
 ---
 
 ## Claims Requiring Attention
 
 ### Incorrect
-- **Claim 13** (`docs/reviews/pre-mortem-2026-12-29-memory-review-hidden-text.md:25`): the delay left for text under the limit is not about 7 s. A 49-byte `.gitattributes` held `git add` for over 60 s, and 240 KB of patterns with 4,900 files took 245 s. Cover it, or list it as not covered.
+None.
 
 ### Stale
-- **Claim 28** (`guides/devcontainer-setup.md:62-63`): memory no longer lives in the project's volume. Drop "and memory". Outside this branch's paths and already noted.
+None.
 
 ### Mostly Accurate
-- **Claim 3b** (`devcontainer-config/cc-isolated.sh:846-847`): true of comparing, not of staging.
-- **Claim 4** (`devcontainer-config/cc-isolated.sh:852-853`): `GIT_DIFF_OPTS` is inherited and removes context lines.
-- **Claim 7** (`devcontainer-config/cc-isolated.sh:881`): a live launcher idle for an hour loses its index too, without harm.
-- **Claim 15** (`plan…:3`, `research…:3`): true of size only.
-- **Claim 16** (`plan…:13-15`): actual counts are 129 test lines and 26 launcher lines.
-- **Claim 19** (`research…:10`): test 8, also changed, fails on the old launcher too.
-- **Claim 23** (`research…:64`): four other trace variables still cause a false refusal.
-- **Claim 32** (`guides/cc-isolated-usage.md:154-156`): a git warning or a refused name is also a cause.
-- **Claim 37** (commit a328eddc): only index files over an hour old are removed.
+- **Claim 8** (`devcontainer-config/cc-isolated.sh:889`): "errors ignored as before" is not exact. A failed `chmod` on the tree now prints its error and skips opening the folders below. No text in the branch makes the claim.
+- **Claim 23** (`docs/working/research-2026-12-29-memory-review-hidden-text.md:127`): "the 30 seconds a git step gets" should read "the 30 seconds `git add` gets".
 
 ### Unverifiable
-- None.
-
----
+- **Claim 19** (`docs/working/research-2026-12-29-memory-review-hidden-text.md:86`, `:99`): three timings (5,000,000 bytes, a million folders, 85,000 folders) were not re-run; each needs one run on a copy with the limits raised.
 
 ## Goal-Alignment Note
 
-- **Success criterion restated:** every checkable claim has a verdict, a verification mode and a Scope line, and each wrong or stale one names its correction.
-- **Answered:** all ten items of the claims list. For the user goal: only shown text, or text plainly said not to be shown, was kept in every case I tried without a hostile race. "No memory file can hold the review or the exit scan up" does not hold.
-- **Out of scope:** the exit scan itself, a live container, the host check, a full disk, and git versions other than 2.39.5.
-- **Escalate:**
-  - security-reviewer: Claim 13 (a session can stop the exit scan from running with one tiny file) and Claim 4 (inherited variables).
-  - performance-reviewer: Claim 13 (cost of attribute matching in `git add`, which neither limit bounds) and Claim 12 (folders are not counted).
-  - api-consistency-reviewer: Claim 32 (the guide's list of causes) and Claim 29 (`CC_MEMORY_ANSWER` is not in the guide).
-- **Decisions I made:**
-  - I rated Claim 13 Incorrect, not Mostly accurate. The table is about holding the exit scan up, and a reader would take 7 s as the worst that is left.
-  - I grouped claims that share a verdict and evidence.
-  - My first timing run had a script fault and was stuck on the 240 KB pattern case, so I killed it by PID and ran it again in parts. My first two-reviews run gave both reviews one process number, so I discarded it; Claim 25 uses the corrected run.
-  - I did not add to `hallucination-patterns.md`: nothing was fabricated, and the worktree is read-only for me.
-  - The worktree is unchanged, and none of my processes is still running.
+- **Success criterion restated:** every checkable claim has a verdict, a verification mode and a Scope line, and every wrong or stale one names its correction.
+- **Answered:** all ten items of claims3.md, the four submitted claims included. No comment, doc or guide text contradicts the code.
+- **Out of scope:** code quality; the pass 1 and 2 critic reports; anything that needs the host or docker.
+- **Escalate:** nothing blocking. Optional, for whoever picks up test quality: the `write-tree` row in test 37 cannot tell a caught failure from an ignored one (claim 27). The outcome is safe either way.
+- **Decisions I made:** I grouped claims with the same verdict and evidence. I gave claim 33 Verified at medium confidence, on samples plus an upper estimate. I did not open the other replicates' folders or any code-fact-check report. The worktree is unchanged and no process of mine is still running. My temp folders remain in the scratch folder: the clean-up command was refused by the safety check, and I did not retry it.
 

@@ -1,204 +1,176 @@
-# Security Review — fix/memory-review-hidden-text, pass 2, with the drafted fix
+Commit: c0ea35f5
 
-**Scope:** `git diff main...HEAD` at febb5ae9, plus the drafted `mgit` change (`it2/new.sh`)
+# Security Review — fix/memory-review-hidden-text (pass 3)
+
+**Scope:** `git diff main...HEAD`, mainly `devcontainer-config/cc-isolated.sh:829-934` and its calls in `main` (1056, 1166-1175)
 **Date:** 2026-12-29
-**Based on:** fcsum2.md (fact-check foundation, pass 2) and the pass 1 rubric
+**Based on:** fcsum3.md (fact-check foundation, two of three replicates)
 
-Commit: febb5ae9
+**Result:**
+- Critical: none. High: none. Low: none.
+- Medium: 2. Both are on main too, and both need a process still running in the container.
+- Informational: 1.
+- Pass 2's changes opened no new way to hide text, stop the scan or run code in what I probed.
+- Finding 1 is not in the project's documents that I searched. Finding 2 is known and was accepted earlier.
 
-**Result:** Critical: none. High: none. Medium: 2. Low: 1. Informational: 2.
-- The drafted fix does what it claims. I found nothing wrong in `timeout --foreground` or `compgen`.
-- It bounds git only. One hold-up remains outside git: `memory_discard` starts one `chmod` process for each locked folder.
-
-## Trust Boundary Map
-
+### Trust Boundary Map
 ```
-B1: [session in container: names, bytes, modes in ROOT/tree] → [find / awk shape and size checks]           → [host git, host time]
-B2: [session's .gitattributes, .gitignore, .gitmodules]      → [info/attributes, add -f, timeout (draft)]   → [staged tree object]
-B3: [staged tree object]                                     → [git diff | cat -v | head, count of the rest] → [owner's answer, commit-tree]
-B4: [ROOT/tree entries, live-mounted]                        → [memory_discard: chmod, mv, checkout-index]   → [ROOT/discarded, refilled tree]
-B5: [launcher's caller environment]                          → [env -u ... $(compgen ...) (new in draft)]    → [git process]
+B1: [files, names, attributes in tree/]            → [shape check, size check, git add, info/attributes] → [tree object shown and kept]
+B2: [live container process, during the review]    → [find, git add, chmod, mv: all by path]             → [host files; host-only store]
+B3: [last kept state in the store]                 → [read-tree, checkout-index, mv]                     → [tree/, loaded by the next session]
+B4: [caller's environment]                         → [mgit: env -u, compgen, timeout]                    → [host git]
 ```
+```
+S1: tree/ contents          — runtime-mutable — UNTRUSTED for all sinks
+S2: tree/ path components   — runtime-mutable — UNTRUSTED for path resolution on the host; they can change between check and use
+S3: git/ (config, info)     — host-only       — trusted for exec and display; no session can write it
+S4: caller's environment    — launch-time     — trusted for exec (the owner's own shell); GIT_ names are removed
+```
+The review treats `tree/` as fixed between the shape check and the end of `git add`. A process left in the container breaks that. After `write-tree`, the review works on an object that cannot change.
 
-| Source | Mutability | Trust |
-|---|---|---|
-| S1: names, modes and count of entries in `tree/` | request-time | UNTRUSTED for all sinks, host time included |
-| S2: file bytes, including git's dotfiles | request-time | UNTRUSTED for all sinks |
-| S3: `ROOT/git` (config, attributes, objects) | host-only, not mounted | trusted for exec and display |
-| S4: caller environment | set by the owner at launch | trusted for exec; `GIT_*` can still change output by accident |
+### Findings
 
-Everything the session controls enters through S1 and S2. The branch assumes that bounding bytes, files and (in the draft) git's time bounds the whole review. The count and mode of folders are outside that bound.
-
-## Findings
-
-#### 1. Locked folders hold up the discard, and so the exit scan, for as long as the session likes
+#### 1. A folder swapped for a link during `git add` pulls a host file into the store, and a later discard hands it to the container
 
 **Severity:** Medium
-**Location:** `devcontainer-config/cc-isolated.sh:889` (line 888 in `it2/new.sh`; already on main at 890)
-**Boundary:** B4
-**Move:** 8 (a million of these), 11
-**Confidence:** High
+**Location:** `devcontainer-config/cc-isolated.sh:904-908` (hand-over: `:890-891`)
+**Boundary:** B2, then B3
+**Move:** 4 (check to use)
+**Confidence:** High for the mechanism (executed); Medium for a real attack
 **Legibility-target:** for-author
+**On main too:** Yes for the read and the keep (executed). My script did not show the hand-over on main: there `tree/zz/config` was missing after the discard, and I did not look into why.
 
-Evidence: `find "$r/tree" -maxdepth 1 -type d ! -perm -u=rwx -exec chmod u+rwx {} \; 2>/dev/null || :`
+`git add` lists the tree first and opens the files afterwards, by path:
+`odd=$(mgit "$r" add -f -A -- . 2>&1) && [ -z "$odd" ] && tree=$(mgit "$r" write-tree)` (`:908`).
 
-- **Mechanism:** `\;` starts one `chmod` process for each top-level folder that is not `u=rwx`. A session makes these with `mkdir -m 0`. The first shape check sees an unlistable folder and goes straight to `memory_discard`, so neither the file limit nor the new 30-second limit applies.
-- **Confirmed (executed, drafted launcher, `exit` mode):** 5,000 such folders took 5.9 s and 20,000 took 31.9 s, with the machine at load about 23. Growth is about linear. A million would be about 25 minutes (extrapolated, not run). The exit scan waits all that time.
+The attack:
+1. A session leaves a process running, a file `zz/config`, and a slow `.gitattributes` pattern that holds `git add` for some seconds.
+2. During that time the process replaces `zz` with a link to a host folder that has a file `config`. A relative link needs no user name.
+3. Git reads the host file as `zz/config`. It prints no warning, so the "anything printed is a refusal" rule does not fire.
+4. If the owner answers `k`, the host file is in the store. The next discard writes it into `tree/`, where the container can read it.
 
-**Recommendation:** batch the call. The root folder needs its own `chmod` first, because with `+` it would otherwise be changed only after `find` tried to list it. Same line count:
-```bash
-chmod u+rwx "$r/tree" && find "$r/tree" -mindepth 1 -maxdepth 1 -type d ! -perm -u=rwx -exec chmod u+rwx {} + 2>/dev/null || :   # moving a folder needs write access to it
-```
-With this, 20,000 folders took 1.8 s. `test/cc-memory.bats` passes with this and the finding 2 change applied together. A test with a few thousand mode-000 folders and a count of `chmod` calls would pin it without a wall-clock limit.
+**Confirmed:** `sec3/swap.sh`, with a pattern of about 4 s and the swap after 1 s. On the branch, 3 of 3 runs printed `+HOSTSECRET` and `memory: kept.`, and `tree/zz/config` held `HOSTSECRET` after a later discard.
 
-#### 2. Folders are not counted, so empty ones slow every review without a word
+**What limits it:** the owner has to keep it, and the diff shows the text. If over 200,000 bytes of diff come before it, only its name shows in `--stat`, plus the line that says the text was cut (read, not run).
 
-**Severity:** Medium (by the skill's floor rule; the practical effect is small)
-**Location:** `devcontainer-config/cc-isolated.sh:906`
-**Boundary:** B1
-**Move:** 8
-**Confidence:** High on the mechanism, Low on real impact
-**Legibility-target:** for-author
+**Relation to what is accepted:** the accepted note covers a process that writes *text* after the answer. The earlier pre-mortem covers host-side *writes* through a swapped link. I found no document that covers this read. The branch does improve it: the attacker can now stretch the window to 30 s at most, and on main without limit.
 
-Evidence: `find "$r/tree" -type f -printf '%s\n' | awk ...`
+**Recommendation:** Do not hold this branch for it.
+- Now: add the read to the pre-mortem and to the research doc's "For the dev cycle". No launcher lines.
+- Follow-up: after the size check, copy the tree to a host-only folder, then run the shape check, the size check and `git add --work-tree=<copy>` there. Nothing has to be copied back, which was the objection to option 7 in the research doc. It should shrink the window from seconds to the moment of the copy, and it also covers a growing file or a planted FIFO during `git add`. It costs a few lines, and I have not tested it.
+- A second shape check after `write-tree` costs no line, but it misses a link that was swapped back.
 
-- **Mechanism:** the count sees files only. git records no empty folder, so the review reports no change and leaves them in place. The cost returns at every launch and every exit, and the owner is never told why.
-- **Confirmed (executed, draft):** 200,000 empty folders took 8.4 s and 1,000,000 took 27.9 s. Both ended with status 0 and printed nothing.
-- **What the draft changes:** it caps the `git add` part at 30 s. The two `find` walks have no cap.
+#### 2. `chmod` in the discard follows a link swapped in for a locked folder
 
-**Recommendation:** count every entry on the same line, and let the message say "files and folders":
-```bash
-find "$r/tree" -mindepth 1 \( -type d -printf '0\n' -o -printf '%s\n' \) | awk ...
-```
-- The tree is then discarded once, with a reason. This also narrows the known "empty folder name" gap, but does not close it.
-- **Cost:** the discard moves top-level entries one by one. 200,000 of them took 16.2 s, once, against 8.4 s at every review.
-- Acknowledging this instead is reasonable, if the guide says so.
+**Severity:** Medium by the skill's floor rule; the effect is small
+**Location:** `devcontainer-config/cc-isolated.sh:889`
+**Boundary:** B2
+**Move:** 4
+**Confidence:** High (executed)
+**Legibility-target:** for-orchestrator-synthesis
+**On main too:** Yes, and accepted there (`docs/reviews/pre-mortem-2026-12-29-memory-review-large-diff.md:19`: "what is left can only add the owner's own permissions to a file the owner has")
 
-#### 3. On a case-insensitive disk, a folder named `.GIT` is kept out of the review in silence
+`-type d ! -perm -u=rwx -exec chmod u+rwx {} +` checks a folder and later changes whatever has that name. A host file of mode 400 became 700. No content is read or changed.
 
-**Severity:** Low. It does not meet the floor rule's reachable-environment bar: the default store is under `~/.local/state`, on a case-sensitive Linux disk. It needs `CC_MEMORY_ROOT` or `XDG_STATE_HOME` on a disk such as `/mnt/c`.
-**Location:** `devcontainer-config/cc-isolated.sh:904`
-**Boundary:** B1
-**Move:** 11
-**Confidence:** Medium
-**Legibility-target:** for-author
+Pass 2 replaced `\;` with `+`, which lengthens the gap in principle. Rounds in which the host file's mode changed:
 
-Evidence: `-name .git -o \( ! -type f ! -type d \)`
+| Attacker | main | branch |
+|---|---|---|
+| swaps 20 of 300 locked folders all the time | 6 of 10 | 7 of 10 |
+| swaps all the time, 20 locked folders | 8 of 10 | 7 of 10 |
+| swaps once, 300 folders, first run | 0 of 10 | 4 of 10 |
+| swaps once, 300 folders, second run | 0 of 10 | 0 of 10 |
 
-- **Mechanism:** `git init` sets `core.ignorecase=true` on such a disk. git then skips any folder that matches `.git` in any case, and prints nothing. The shape check matches lower case only.
-- **Confirmed (executed), by setting `core.ignorecase=true` in the store:** `.GIT/note.md` stayed in the tree, the review showed only `b.md`, and it said "memory: kept." I did not run it on a real case-insensitive disk.
-- With the default setting, git refuses `.GIT` and the tree is discarded (executed).
+An attacker who keeps swapping does as well on main, so the batching gives them nothing they lacked.
 
-**Recommendation:** `-iname .git` in place of `-name .git`. No added line.
+**Recommendation:** No change; keep the earlier acceptance. **Do not switch to `chmod -R`.** `chmod -R u+rwX "$r/tree"` gave 0 of 20 in my probe, but the project rejected `chmod -R` before. `test/cc-memory.bats:89` pins that and fails with it, while the other 37 tests pass.
 
-#### 4. The 30-second limit is for each git call, not for the review
+#### 3. A slow pattern just under the limit is paid again at each later review and discard
 
 **Severity:** Informational
-**Location:** `it2/new.sh:856-861`
-**Boundary:** B2
+**Location:** `devcontainer-config/cc-isolated.sh:857`, `:891`
+**Boundary:** B1, B3
 **Move:** 8
-**Confidence:** High
-**Legibility-target:** for-orchestrator-synthesis
+**Confidence:** High (executed at 4 s; larger values are worked out)
+**Legibility-target:** for-author
+**On main too:** Yes, without any limit
 
-- **Bound:** a review that ends in a keep makes about nine git calls, so the bound on paper is a few minutes. I found no input that makes more than one call slow.
-- **Slowest inputs I could build:** the slowest of ten 500,000-byte text pairs took 3.1 s for one diff at load about 24. 999 files replaced by 999 others took 1.1 s for the whole review.
-- **If a diff did pass 30 s:** the review returns non-zero. At launch, Claude is then not started and the way forward is printed. That fails closed and suits H2.
+If the owner keeps a `.gitattributes` that costs just under 30 s, each later review costs that again, and so does each `checkout-index`, which has no limit. With a 4 s pattern, the keep took 4.1 s and a later discard 7.9 s. So the worst case is about 60 s, not a hang: the restored tree has passed `git add` before. The diff steps do not pay it, because they no longer read the tree's attributes.
 
-**Recommendation:** none in code. Documents should say "each git step ends after 30 seconds", not "the review".
+**Recommendation:** none.
 
-#### 5. Something planted by a live process between the checks and their use
+### Guardrail bypasses tried on the branch
 
-**Severity:** Informational (inside the accepted residual: a process still running in the container)
-**Location:** `devcontainer-config/cc-isolated.sh:889`, `:904-908`
-**Boundary:** B1, B4
-**Move:** 4
-**Confidence:** Medium
-**Legibility-target:** for-orchestrator-synthesis
+| Guard | Tried | Outcome |
+|---|---|---|
+| `-iname .git` | `.git ` (trailing space), `.git.`, `git~1` | discarded, text not kept |
+| same | `.g<U+200C>it`, a name with a newline, a name with a direction mark, a folder shaped like a bare repository | text shown in full |
+| git steps | broken `.gitmodules`; one with `ignore = all` | shown and kept; no step fails |
+| diff display | `* diff=python` in a kept tree | no effect: the hunk header is git's default, `zzz` |
+| size check | 600,000 empty files | discarded, 4.6 s in all |
+| same | 40,000 folders, each inside the last | discarded, 4.0 s |
+| 30 s limit | 45,000 patterns with 4,900 files, under both limits | ended and discarded at 31.6 s; the next discard took 0.25 s |
 
-- **Embedded repository planted just before `git add`:** git prints a warning, so the tree is now refused. A `core.fsmonitor` command in its config did not run (executed).
-- **Symlink planted there:** it is shown as `new file mode 120000` with its target (executed). If the owner keeps it, later launches would refuse the tree until it is removed (read, not run).
-- **FIFO planted there:** the draft should now end that wait after 30 s, where before it was endless (read, not run).
-- **Folder swapped for a symlink before `chmod`:** `chmod` would follow it and add owner `rwx` to a host file the owner already owns (read, not run). No content is read or changed.
-
-**Recommendation:** none. The research doc's note on the FIFO window can say that the time limit now bounds it.
-
-## Judgment of the drafted fix
-
-| Question | Result |
-|---|---|
-| Does it end the slow `git add`? | Yes. The known case ended at 30.1 s in a real terminal with the discard line, and the next step ran (executed) |
-| Is anything left behind? | No git process and no lock file (executed) |
-| Is `--foreground` right? | Yes. The keep prompt works on a terminal. Ctrl-C during a slow `git add` ends git at once, the tree is discarded, and the next step runs (executed with `trap ':' INT`, as in `main`) |
-| Can a timed-out call pass as success? | Not found. `diff --quiet` ending in 124 counts as "changed". Every other call is checked, with `pipefail` on (read) |
-| Does `compgen -P -u -e GIT_` build the right words? | Yes. It printed `-uGIT_DIFF_OPTS -uGIT_TRACE2_PERF -uGIT_TRACE_SETUP -uGIT_NAMESPACE -uGIT_LITERAL_PATHSPECS ...`. A keep with those five set printed normally and was kept (executed) |
-| Can a session reach the `compgen` words? | No. They are variable names from the owner's shell, not values |
-| `timeout` missing on the host? | `env` fails, `read-tree` fails, the review returns non-zero: closed and loud (read) |
-| Does `most` clash with the one in `memory_review`? | No. It is a separate `local` (read) |
-| Existing tests | `test/cc-memory.bats`: 34 of 34 pass on the draft (executed) |
+The size check does count every entry before it refuses (the fact-check's open question). At these rates it takes millions of files to cost a minute, and the discard then clears them, so it is paid once.
 
 ## Untested bypass candidates
+- **A disk that ignores case, or macOS name rules:** not available here. The repo's own test covers `.GIT` with `core.ignorecase`.
+- **Files in `tree/` owned by another user id:** the discard would fail and say so. The container's `node` user has sudo only for `init-firewall.sh`.
+- **A bash without `compgen`:** the caller's `GIT_` variables would then pass through, after an error line. Every bash I would expect on a host has it.
+- **Tens of millions of files:** not made; the time is worked out from the 600,000 run.
 
-- **A host git newer than 2.39.5:** later versions have more attribute sources. Only 2.39.5 is here.
-- **A real case-insensitive disk:** simulated through the setting only.
-- **Files owned by another user in the container:** `mv` of such a folder could fail and leave the discard unfinished. That needs root in the container, which I did not check.
-- **A kept state whose refill takes over 30 s:** the discard would fail after moving the tree, leaving it empty. The fact-check measured refill at about a third of the `git add` time, so I would expect it only when the machine is far busier than at the keep.
+### Endorsement Claims
 
-**Bypasses tested and refused, or shown in full (executed):** `.GIT` and `git~1` folders, a bare repository with an `fsmonitor` command, `.gitmodules` with `update = !cmd`, a broken `.gitmodules`, `.gitignore` with `*`, an unreadable file, control codes in a name, names like `:(exclude)a.md` and `-f`, 20,000 nested folders, 200,000 hard links. No planted command ran.
-
-## Endorsement Claims
-
-- **Claim:** With the draft, exported `GIT_TRACE_SETUP`, `GIT_TRACE2_PERF`, `GIT_DIFF_OPTS`, `GIT_NAMESPACE` and `GIT_LITERAL_PATHSPECS` do not turn an ordinary keep into a discard.
-  **Location:** `it2/new.sh:858`
+- **Claim:** The diff steps do not use a diff driver or a slow pattern from the tree's `.gitattributes`.
+  **Location:** `devcontainer-config/cc-isolated.sh:909-913`
   **Evidence:** executed
-  **Verified:** one new file, answer `k`, all five exported; output normal and "memory: kept."
-  **Not verified:** each variable on its own, and other `GIT_*` names.
+  **Verified:** git 2.39.5; the `diff=python` header and the step times above.
+  **Not verified:** other git versions on the host.
   **route: code-fact-check**
-- **Claim:** On a terminal, Ctrl-C during a slow `git add` leads to a discard and the step after the review still runs.
-  **Location:** `it2/new.sh:861`, `:907`
+- **Claim:** A `.gitattributes` with 45,000 patterns beside 4,900 files does not hold the review past the 30 s limit.
+  **Location:** `devcontainer-config/cc-isolated.sh:857`, `:908`
   **Evidence:** executed
-  **Verified:** a pty run of `memory_review p1 exit` with `trap ':' INT`; 3.1 s in total.
-  **Not verified:** the same inside the real `main`, with its real exit scan.
+  **Verified:** 31.6 s in `start` mode, then a discard.
+  **Not verified:** a `git add` stuck in a disk wait that ignores the end signal; `timeout` has no `-k`.
   **route: code-fact-check**
-- **Claim:** A bare repository or a `.gitmodules` file in the tree did not lead git to run the command it names.
-  **Location:** `devcontainer-config/cc-isolated.sh:907-913`
-  **Evidence:** executed
-  **Verified:** marker file absent after full reviews with a keep.
-  **Not verified:** a git newer than 2.39.5.
+
+The shape check and the `chmod` line are not endorsed: findings 1 and 2 get past them.
 
 ### Primitive sweep
 
-Primitive: a process on the host that reads or changes session-written paths
+Primitive: host commands that resolve a path inside `tree/`
 
 | Call site | Source | Guard | Disposition |
 |---|---|---|---|
-| `:889` `find -exec chmod \;` | S1 | none on count | Finding 1; symlink race in Finding 5 |
-| `:890` `find -exec mv -t` | S1 | `--`, batched, same disk | cleared; linear in top-level entries, once |
-| `:891` `checkout-index` | S3 (kept state) | written beside the mount; 30 s in draft | cleared; see untested candidates |
-| `:891` `mv -f -t` into the tree | S1 (live) | `rename` replaces a link, does not follow it | cleared (read) |
-| `:904` `find -print -quit` | S1 | `printf %q` on the name | Finding 3 |
-| `:906` `find \| awk` | S1 | bytes and files | Finding 2 |
-| `:908` `git add` | S1, S2 | attributes file, output check, 30 s in draft | cleared with the draft; Finding 4 |
-| `:909-913` diffs | staged object | `--text`, no drivers, `cat -v`, counted | cleared |
-| `:927` `commit-tree`, `update-ref` | staged object | the object shown | cleared |
+| `:889` `chmod u+rwx "$r/tree"` | S2 | mount root, which the container cannot replace | cleared |
+| `:889` `find … -exec chmod {} +` | S2 | `-type d`, checked earlier | finding 2 |
+| `:890` `mv -t "$dest" -- {} +` | S2 | renames the link itself; `--` | cleared (read) |
+| `:891` `checkout-index`, `mv -f -t "$r/tree"` | S1, S2 | git writes beside the mount; `mv` refuses a folder over a link | cleared (read, and earlier probes on main) |
+| `:904`, `:906` `find` | S2 | does not follow links | cleared |
+| `:908` `git add` | S1, S2 | shape check, 30 s | finding 1 |
+
+Primitive: process start with outside values
+
+| Call site | Source | Guard | Disposition |
+|---|---|---|---|
+| `:859` unquoted `$(compgen …)` | S4 | variable names only, no values | cleared |
+| `:862` `timeout … git … "$@"` | S3, constants | separate arguments; hooks, fsmonitor and pager off | cleared |
+| `:906` `awk -v` | code constants | — | cleared |
 
 ### Summary Table
 
 | # | Finding | Severity | Boundary | Location | Confidence |
 |---|---|---|---|---|---|
-| 1 | One `chmod` process for each locked folder holds up the discard | Medium | B4 | `cc-isolated.sh:889` | High |
-| 2 | Folders are not counted; silent slowdown at every review | Medium | B1 | `cc-isolated.sh:906` | High / Low impact |
-| 3 | `.GIT` hidden on a case-insensitive disk | Low | B1 | `cc-isolated.sh:904` | Medium |
-| 4 | The limit is for each git call | Informational | B2 | `it2/new.sh:856-861` | High |
-| 5 | Live-process races, mostly narrowed by the branch and the draft | Informational | B1, B4 | `cc-isolated.sh:889`, `:904-908` | Medium |
+| 1 | A swapped folder makes `git add` read a host file; a later discard hands it to the container | Medium (main too) | B2, B3 | `cc-isolated.sh:904-908` | High mechanism, Medium attack |
+| 2 | `chmod` follows a swapped link and adds owner permissions | Medium by floor rule (main too, accepted) | B2 | `cc-isolated.sh:889` | High |
+| 3 | A slow pattern under the limit is paid again | Informational | B1, B3 | `cc-isolated.sh:857, 891` | High |
 
 ### Overall Assessment
+The branch is better than main on every point I probed, and I found nothing that should block it. For a tree that does not change during the review, I found no way to keep text that was neither shown nor announced as cut, and no way to hold up the exit scan beyond the known limits. Both Medium findings share one cause: host commands work by path in a folder a live process can still change. That is a design limit already on main, best fixed once by reviewing a host-only copy. The most important thing to do now is to write down finding 1, because the documents name the write and not the read. No blocking findings within the code paths read; the endorsement claims are pending execution verification by the fact-check.
 
-The design holds: the owner is shown the object that is kept, and I found no way on the default setup to get file text kept without it being shown or announced. I found no code execution on the host. The drafted fix is sound and should go in. The most important remaining item is finding 1: a one-line change, without which "no memory file can hold the exit scan up" is not true for folders. All three fixes fit in existing lines. Beyond these findings, there are none within the code paths read and run; the endorsement claims are scoped by their "Not verified" lines.
-
-## Goal-Alignment Note
-
-- **Success criterion restated:** a report in the skill's format, each finding with severity, location, mechanism, confirmation and a fix that adds no lines if possible, and a plain statement where a severity has nothing.
-- **Answered:** (1) text kept unseen: only finding 3, off the default setup, plus the known empty-folder names. (2) hold-ups: findings 1 and 2. (3) code or files on the host: nothing beyond the owner-bit `chmod` race in finding 5. The draft is judged above.
-- **Out of scope:** hostile branches or loops (S1), and writes after the answer (accepted).
-- **Escalate:** nothing.
-- **Decisions I made:** I rated finding 2 Medium only because of the floor rule, and finding 3 Low because the default store cannot reach it. Timings come from a busy shared machine (load 7 to 24), so read them as upper figures. All probes have ended. The worktree is unchanged. Scripts are in `/tmp/claude-1000/s/895734355848/scratchpad/2026-12-29-memory-review-hidden-text/sec2`; `fixed.sh` there is the draft with the fixes for findings 1 and 2.
+### Goal-Alignment Note
+- **Success criterion restated:** a report in the skill's format, each finding with severity, location, mechanism, confirmation, main's state and a fix that adds no launcher lines if possible, and a plain statement where a severity has nothing.
+- **Answered:** (1) unshown text: none found for a still tree. (2) Holding up the review or scan: only bounded delays. (3) Running code: none found. Reaching host files: findings 1 and 2.
+- **Out of scope:** hostile branch, loop or commit (S1); writes after the answer.
+- **Escalate:** whether finding 1 becomes a follow-up build (review a host-only copy) or an accepted note.
+- **Decisions I made:** I rated finding 1 Medium, not High, because it needs a live process and the owner's `k`. I rated finding 2 Medium only because of the floor rule. I stopped one repeat series of the one-time swap early, so those counts are small. No process of mine is still running, and the worktree is unchanged. My scripts are in `/tmp/claude-1000/s/895734355848/scratchpad/2026-12-29-memory-review-hidden-text/sec3`.

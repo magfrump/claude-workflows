@@ -1,9 +1,9 @@
-Commit: febb5ae9
-Fact-check runs: 1, 3
+Commit: c0ea35f5
+Fact-check runs: 1, 3, 3
 
 # Code Review Rubric
 
-**Scope:** `main...fix/memory-review-hidden-text`, full branch (two passes: 2a260b36, febb5ae9) | **Reviewed:** 2026-12-29 | **Status: 🟡 fixes of pass 2 made, last pass next**
+**Scope:** `main...fix/memory-review-hidden-text`, full branch (three passes: 2a260b36, febb5ae9, c0ea35f5) | **Reviewed:** 2026-12-29 | **Status: 🟡 CONDITIONAL PASS** — the loop ended after iteration 3 of 3 (exit 2: A15, A16 and A18 ship with a note). The last pass led to no change in the code or tests; its wording fixes, in the guide and documents, were not read by a further pass
 
 ---
 
@@ -35,6 +35,10 @@ Fact-check runs: 1, 3
 | A12 | The first draft of the R2 fix limited every git step, so a paused terminal would have ended an honest review. Never committed | Performance | Medium | performance 1 (pass 2) | for-author | — | Fixed in a024ab71: only `git add` is limited; the same test checks that | — |
 | A13 | Wording: "ended launchers", the second changed test, "the shared index", the causes of "could not stage", status lines, "half of them" | Accuracy | Mostly accurate / Stale | fact-check r1 12, 14, 16, 18; r2 7, 19, 32; r3 8, 17, 32 (pass 2) | for-author | — | Fixed in a024ab71 and 96fb026b | — |
 | A14 | The plan's line estimates differ from the result; the message of a328eddc says "old ones" for index files over an hour old | Accuracy | Mostly accurate | fact-check r2 16, 37 (pass 2) | for-orchestrator-synthesis | — | Acknowledged | An estimate stays as it was made, and a commit is not rewritten here. The research doc has the hour. Reopen if either is quoted elsewhere |
+| A15 | A folder swapped for a link while `git add` runs makes git read a host file; after a keep, a discard hands it to the container. On main already | Security | Medium | security 1 (pass 3, executed) | for-orchestrator-synthesis | — | Acknowledged | Needs a process left in the container and an owner who keeps the text shown. Follow-up in the research doc, "For the dev cycle", with the fix (review a host-only copy), and in the ready marker. Revisit when that build is planned |
+| A16 | The discard's `chmod` follows a link swapped in for a locked folder and adds the owner's own permissions. On main already | Security | Medium by the floor rule | security 2 (pass 3) | for-orchestrator-synthesis | — | Acknowledged | Accepted in the earlier build's pre-mortem; same cause and follow-up as A15 |
+| A17 | Research doc: "a git step gets" for `git add`; a tree an older launcher kept has not passed the limited `git add` | Accuracy | Mostly accurate | fact-check r1 22, r2 23, r3 21 and 24 (pass 3) | for-author | — | Fixed after the pass | — |
+| A18 | Commit a024ab71 says "past any wait" of a line that takes about half an hour | Accuracy | Mostly accurate | fact-check r3 32b (pass 3) | for-orchestrator-synthesis | — | Acknowledged | A commit is not rewritten here; the documents have the figure. Reopen if it is quoted elsewhere |
 
 ---
 
@@ -54,6 +58,10 @@ Fact-check runs: 1, 3
 | C10 | `CC_MEMORY_ANSWER` is in no guide | api 5 (pass 2) | Informational | for-orchestrator-synthesis | — | Acknowledged: it serves the tests; a guide entry would invite an exported `k` that keeps everything unasked |
 | C11 | A keep no longer starts git's own cleanup | performance 5 (pass 2) | Informational | for-author | — | Acknowledged: about four small objects a keep; in the research doc |
 | C12 | What a live process can plant between the checks and `git add` | security 5 (pass 2) | Informational | for-orchestrator-synthesis | — | Acknowledged: accepted in the brief; a FIFO now holds the review 30 s at most |
+| C13 | The new Troubleshooting row sent the owner to a line this failure never prints; Ctrl-C was not listed as a cause | api 1, 2 (pass 3) | Minor | for-author | — | Fixed after the pass |
+| C14 | The size check counts every entry before it refuses: 3.4 s for 300,000 folders, once | performance 1 (pass 3) | Low | for-author | — | Acknowledged: stopping early needs `find` to end on a closed pipe, for a gain only on trees of that size |
+| C15 | A discard moves top-level entries one by one: 300,000 took 11 s, once; main is slower | performance 2 (pass 3) | Low | for-orchestrator-synthesis | — | Acknowledged: in the research doc |
+| C16 | A kept slow `.gitattributes` costs its time again at each review and discard, about a minute at worst | security 3, performance 4 (pass 3) | Informational | for-orchestrator-synthesis | — | Acknowledged: bounded, and the owner kept it |
 
 ---
 
