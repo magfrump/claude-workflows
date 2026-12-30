@@ -1930,15 +1930,18 @@ docs/working/cycles/cycle-2027-01-02.md:x run 2 spent: ? (WHY), small, ended 202
     q=$'\x60'; miss=0; want() { [[ "$1" == *"$2"* ]] || { echo "missing: $2"; miss=1; }; }
     a="$(sect '### 7. Collect')"
     for f in "**The go check.**" \
-        "A **no** is a ${q}drop$q, a ${q}skip$q that names a ${q}drop$q, or a [2] or words that say to stop, not to start or not to merge, in any of those lines or in session, landed or not" \
+        "A **no** is a ${q}drop$q, a ${q}skip$q that names a ${q}drop$q, or a [2] or words that say to stop, not to start or not to merge, in any of those lines or last said in session, landed or not" \
+        "wherever it is written on main or said in session" "(not one last changed before the entry was on main: it is about another question)" \
         "before each merge or merge entry, and again before each run (step 10)" "read on main each entry's own answer lines and the answers files' lines that name or span its ID" \
         "- **ready**, review: the go check (above), then ${q}--check BRIEF --expect TIP$q" \
-        "On a no, no run starts and nothing merges" \
+        "On a no, no run starts and nothing merges" "no merge entry is filed either, and one filed after any other no names it on its ${q}**Open points:**$q line" \
         "On anything else but a ${q}keep$q (a ${q}done$q, a [3] in session, any other ${q}skip$q), no run starts, but a merge goes ahead" \
         "An older entry's no, ${q}done$q or ${q}skip$q (never its go) counts as the newest's, unless the owner gave the newest a [1] after it" \
-        "An approved merge is held only by a no given after its merge entry was filed" \
+        "A ${q}drop$q closes the brief (below), unless an approved merge answers it" "An approved merge is stopped only by a no given after its merge entry was filed, a ${q}drop$q included" \
+        "if none does, the no stands and the final message asks" "words that say to stop are quoted on a ${q}> $q line under the entry's answer line until a later [1] in session takes them out" \
+        "as soon as you read the [2], or words in session that say to stop it" "one read from an older entry keeps that entry's ID" \
         "make the go check first (above), which a no fails, then ${q}--merge BRIEF --expect TIP$q" \
-        "${q}keep$q makes the go check (above), then runs ${q}--merge BRIEF --expect TIP --approved Q-NNN$q" \
+        "${q}keep$q makes the go check (above), this entry's own lines read for a no too, then runs ${q}--merge BRIEF --expect TIP --approved Q-NNN$q" \
         "no later run starts and its branch does not merge" \
         "To change a recorded answer, the owner gives the new one in session" \
         "A new number, or a no in words, in a file alone does not stop a running loop"; do want "$a" "$f"; done
@@ -1947,7 +1950,7 @@ docs/working/cycles/cycle-2027-01-02.md:x run 2 spent: ? (WHY), small, ended 202
         "(N one more than the highest for that brief in either questions file; none for a surprise one of them already asks about)"; do want "$a" "$f"; done
     a="$(sect '### 10. Dispatch')"
     for f in "and the rest of the go check (step 7), made again now, finds no reason against it" \
-        "${q}held: STEM (no)$q on a no, ${q}answer not read: STEM (WHY)$q on any other ${q}skip$q" \
+        "${q}held: STEM (no)$q on a no, ${q}answer not read: STEM (WHY)$q on any other ${q}skip$q, WHY that line's reason, ${q}held: STEM$q on a hold, else ${q}awaiting go: STEM$q" \
         "each brief the go check held (step 7), its finished branch named and the answers quoted" \
         "\"[1], in session, starts it\""; do want "$a" "$f"; done
     [ "$miss" -eq 0 ]
