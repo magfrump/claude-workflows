@@ -1926,6 +1926,31 @@ docs/working/cycles/cycle-2026-12-29.md:x spent: 1.00M weighted, small. Spent to
 docs/working/cycles/cycle-2027-01-02.md:x run 2 spent: ? (WHY), small, ended 2026-12-29." ] || { echo "$output"; return 1; }
 }
 
+@test "SKILL.md: the owner's later no stops the next run and the merge, wherever it is written, and one unreadable answers file stops no merge (brief 2026-12-29-later-no-stops-build)" {
+    q=$'\x60'; miss=0; want() { [[ "$1" == *"$2"* ]] || { echo "missing: $2"; miss=1; }; }
+    a="$(sect '### 7. Collect')"
+    for f in "**The go check.**" \
+        "A **no** is a ${q}drop$q, a ${q}skip$q that names a ${q}drop$q, a [2] given in session, landed or not, or a line that reads [2] or says to stop, not to start or not to merge" \
+        "On a no, no run starts and nothing merges" \
+        "On a ${q}done$q (a [3] given in session too) or any other ${q}skip$q, no run starts, but a merge goes ahead" \
+        "An older entry's answer counts as the newest's, unless the owner gave the newest a [1] after it" \
+        "An approved merge is held only by a no given after its merge entry was filed" \
+        "make the go check first (above), which a no fails, then ${q}--merge BRIEF --expect TIP$q" \
+        "${q}keep$q makes the go check (above), then runs ${q}--merge BRIEF --expect TIP --approved Q-NNN$q" \
+        "no later run starts and its branch does not merge" \
+        "To change a recorded answer, the owner gives the new one in session" \
+        "A new number in a file alone does not stop a running loop"; do want "$a" "$f"; done
+    a="$(sect '### 8. Build briefs')"
+    for f in "a later [1], given in session, starts it" \
+        "(N one more than the highest for that brief in either questions file; none for a surprise one of them already asks about)"; do want "$a" "$f"; done
+    a="$(sect '### 10. Dispatch')"
+    for f in "and the rest of the go check (step 7), made again now, finds no reason against it" \
+        "or, on a ${q}skip$q, ${q}answer not read: STEM (WHY)$q" \
+        "each brief the go check held (step 7), its finished branch named and the answers quoted" \
+        "\"[1], in session, starts it\""; do want "$a" "$f"; done
+    [ "$miss" -eq 0 ]
+}
+
 @test "SKILL.md starts no build loop before the owner's go on its brief, logs what each loop spent, runs loops on opus and brainstorms only when asked; the gate reads the entry's options as keep, drop and done and takes the edits, a hold included (Q-493 [1])" {
     K="$REPO_ROOT/skills/dev-cycle/SKILL.md"; q=$'\x60'
     want() { [[ "$1" == *"$2"* ]] || { echo "missing: $2"; return 1; }; }
@@ -1938,10 +1963,10 @@ docs/working/cycles/cycle-2027-01-02.md:x run 2 spent: ? (WHY), small, ended 202
         "One go covers the brief end to end: every run up to the cap" "read as absent (one waiting on its go included) or working, plus those it sends back to a loop, less those the owner holds"; do want "$a" "$f" || return 1; done
     a="$(sect '### 7. Collect')"
     for f in "${q}Asked:$q items, merge entries and ${q}approve-STEM$q entry, less those on its ${q}Applied:$q line" \
-        "${q}keep$q is the go, item ${q}Q-NNN=go$q" "read every iteration until its brief closes, its ID on ${q}Applied:$q or not" "text after the option, and in an answers file the lines under it before the next ${q}Q-$q line, are a note that changes the brief" "${q}drop$q closes the brief as step 6's check does, replacing a ${q}go$q item, even after a run started: stop the loop's task, if this session runs it, as soon as you read the [2]" "take the ${q}go$q item off for text that withholds the go" "Any other answer, or a note you cannot apply, starts nothing and gets no ${q}Applied:$q item" "name its PATH:LINE and ask the owner for the same option in both places" "An ${q}approve-STEM$q answer that is none of [1] to [3] gets no item (above)." "of a brief's several, only the newest, a ${q}reapprove-$q one included" "${q}done$q is **[3] hold**, item ${q}Q-NNN=hold$q, written and closed like any answer" "The brief's line carries one of ${q}go$q, ${q}hold$q and ${q}drop$q at a time" "is not merged but falls through, below, to a merge entry" "A rewrite that is a substantial surprise asks the owner again" "note and item together, so step 9 lands them and step 10 can start the brief in the same iteration" \
+        "${q}keep$q is the go, item ${q}Q-NNN=go$q" "read every iteration until its brief closes, its ID on ${q}Applied:$q or not" "text after the option, and in an answers file the lines under it before the next ${q}Q-$q line, are a note that changes the brief" "${q}drop$q closes the brief as step 6's check does, replacing a ${q}go$q item, even after a run started: stop the loop's task, if this session runs it, as soon as you read the [2]" "take the ${q}go$q item off for text that withholds the go" "Any other answer, or a note you cannot apply, starts nothing and gets no ${q}Applied:$q item" "name its PATH:LINE and ask the owner for the same option in both places" "An ${q}approve-STEM$q answer that is none of [1] to [3] gets no item (above)." "of a brief's several, only the newest, a ${q}reapprove-$q one included" "${q}done$q is **[3] hold**, item ${q}Q-NNN=hold$q, written and closed like any answer" "The brief's line carries one of ${q}go$q, ${q}hold$q and ${q}drop$q at a time" "is not merged but falls through, below, to a merge entry" "A rewrite that is a substantial surprise asks the owner again" "A go or a hold given in session is applied as its answer is written, note and item together, so step 9 lands them; after a go, step 10 can start the brief in the same iteration" \
         "run ${q}/opt/claude-workflows/scripts/loop-spend.py TASKID$q" "${q}STEM run N spent: W weighted (R raw), AGENTS agents, TOOLS tools, MINUTES min, SIZE$q" "is never added to a total" "${q}Spent today: N weighted$q" "it compares loops and is not a bill" "once it has the owner's go"; do want "$a" "$f" || return 1; done
     a="$(sect '### 10. Dispatch')"
-    for f in "- a brief's first run (DISPATCHED 0, absent or not), and any run of a brief with a ${q}reapprove-$q entry or a ${q}hold$q item, starts only when, on the default branch, its ${q}Applied:$q line holds its newest ${q}approve-STEM$q or ${q}reapprove-$q entry's ${q}Q-NNN=go$q and ${q}--check-answer Q-NNN$q prints ${q}keep$q" "otherwise it is not started" \
+    for f in "- a brief's first run (DISPATCHED 0, absent or not), and every run of a brief with an ${q}approve-STEM$q or ${q}reapprove-$q entry, starts only when, on the default branch, its ${q}Applied:$q line holds its newest such entry's ${q}Q-NNN=go$q, ${q}--check-answer Q-NNN$q prints ${q}keep$q" "otherwise it is not started" \
         "${q}awaiting go: STEM$q" "${q}model: opus$q whatever this session runs on" "with its ${q}approve-STEM$q entry, whose question opens by saying that the health check failed" \
         "${q}Spent today$q (step 7)" "a range only when it spans no entry outside the block" "saying whether step 10 started the loop or why not" "the held briefs in roadmap order" "or an ${q}approve-STEM$q entry's [2] this iteration landed"; do want "$a" "$f" || return 1; done
     want "$(sect '### 5. Brainstorm (conditional)')" "it runs only when the user asks, in session." || return 1
