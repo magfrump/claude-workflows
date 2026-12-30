@@ -517,6 +517,7 @@ full. IDs are stable forever: `Q-014` means the same thing here as it did there.
 | [Q-562](#q-562--merge-gate-2026-12-29-spend-figures-one-meaning-f6f8471d991c) | Q-562: [1] | 2026-12-29 |
 | [Q-563](#q-563--approve-2026-12-29-memory-review-hidden-text) | Q-563: [1] | 2026-12-29 |
 | [Q-565](#q-565--merge-gate-2026-12-29-questions-script-two-fixes-02d90600c8e2) | Q-565: [1] | 2026-12-29 |
+| [Q-567](#q-567--approve-2026-12-29-skill-read-back-hook) | Q-567: [1] | 2026-12-29 |
 <!-- index:end -->
 
 ## Answered
@@ -20438,5 +20439,35 @@ What the build said when it finished, in its own words. "Red" and "amber" are fi
 >
 > Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 > Claude-Session: https://claude.ai/code/session_01LnnDaHz1eGvE5rabdvjbce
+
+
+### Q-567 · approve-2026-12-29-skill-read-back-hook
+**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** ANSWERED
+Q-567: [1]
+
+Start a build that adds a hook to remind the dev cycle to reread its instructions after its conversation is summarized?
+
+**If you say no:** nothing starts, and the cycle keeps relying on itself to notice. A [2] or a [3] frees one of the four build slots for other work. With no answer this keeps its slot.
+
+When a long session fills up, Claude Code replaces it with a summary, and most of the dev cycle's instructions drop out. A rule from 2026-12-24 tells the cycle to read them back first. Today it failed once: after a summary, I landed two passes, started the build you had approved and made your three approved merges, and only then read them, about eight minutes in. I see nothing that went wrong, but those are the steps where a forgotten rule matters most.
+
+- **What it changes for you:** nothing you see. Right after a summary, a small script tells the session which file to read. It prints nothing in sessions that do not run the dev cycle, and it cannot block one.
+- **Why a hook:** the test for the rule was six clean read-backs in a row, with a hook as the next step if it failed (watch Q-530, now closed). One of the first four was not clean.
+- **What is not known:** how much text a hook may add after a summary. The build measures that first, and may end with a one-line pointer.
+- **How it lands:** on its own, without a second question. You get it with a later image install.
+
+**Size:** medium: one short script, its wiring and tests, after a measurement. The one finished build called medium used 7.36M weighted tokens; the seven builds of 2026-12-29 ran from 1.82M to 10.18M (figures for comparing builds, not your plan's usage).
+
+- **Read:** the brief, `docs/working/briefs/2026-12-29-skill-read-back-hook.md`.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] go** | The build starts in the next cycle, or at once if you answer in session, and merges by itself when it is done | The tokens of one medium build | Tokens go on a slip that cost nothing so far; the change can be reverted in one step |
+| **[2] drop** | The written rule stays the only safeguard | None | A later cycle merges or files something against a rule it no longer has in view |
+| **[3] hold** | Worth doing, but not now. The next piece of work is offered instead, and a later [1] in session starts this one | None now | As [2], until you say go |
+
+- **Blocks:** the roadmap's In flight item "a hook puts the dev cycle's instructions back in view after a summary".
+- **Interim:** nothing is started; the cycle rereads its instructions by the written rule.
+- **If the answer differs:** nothing has to be redone.
 
 

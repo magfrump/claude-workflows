@@ -29,7 +29,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-511](#q-511--mod-check-at-launch-host-run) | deferred | Q-511: met — the owner's lines, sent back in session 2026-12-25 after the Q-528 install, show the pass: t... | 2026-12-23 |
 | [Q-520](#q-520--subagent-refusal-after-release) | deferred | After the release that holds 30f1c08c is installed: are background agents' shell commands refused instead o... | 2026-12-23 |
 | [Q-529](#q-529--guard-no-space-after-release) | deferred | Q-529: met — in the image 8e4c1ed1, with the session marked as having fetched a page, the guard asks abou... | 2026-12-24 |
-| [Q-530](#q-530--dev-cycle-read-back-works) | deferred | Q-530: met — ended as its "Wrong" case on 2026-12-29: one of the first four summaries was read back only ... | 2026-12-24 |
+| [Q-530](#q-530--dev-cycle-read-back-works) | deferred | Did the read-back rule work: after a summary cuts the dev-cycle skill, does the session read the missing pa... | 2026-12-24 |
 | [Q-531](#q-531--review-briefs-recount) | deferred | A month after the release, do review agents still get pointed at the reviewed branch's own skill files? | 2026-12-24 |
 | [Q-535](#q-535--scratch-pass-and-hook-removal-after-release) | deferred | Q-535: met — both halves, in the image 8e4c1ed1: (1) in a session marked as having fetched a page, the gu... | 2026-12-24 |
 | [Q-540](#q-540--installed-review-rules-after-release) | deferred | A month after the release, do build loops judge their work by the installed review rules, not by their own ... | 2026-12-24 |
@@ -525,6 +525,7 @@ After a release carries it, does a build ever stop because its brief is wrong, a
 - **2026-12-29 (iteration 2026-12-29-2250 UTC):** two builds have ended on the image e14b31f8 (the review of four merges, the re-stamp of the test reports), and neither stopped over its brief: 0 of 3 stops read. Not met.
 - **2026-12-29 (iteration 2026-12-30-0011 UTC):** a third build has ended on the image e14b31f8 (the one for the randomly failing test), and it did not stop over its brief: 0 of 3 stops read. Not met.
 - **2026-12-29 (iteration 2026-12-30-0359 UTC):** three more builds have ended on the image e14b31f8 since the line above (the questions script, the spend figures, the smaller text-only review), and the launcher build before them; none stopped over its brief: 0 of 3 stops read. Not met.
+- **2026-12-29 (iteration 2026-12-30-0425 UTC):** the first such stop: `2026-12-29-skill-read-back-hook`, which said that the failure its brief rests on never happened. The cycle checked the claim on the session log and it holds. The owner's go (Q-567) had been given on that false fact, so an owner decision is in doubt and the stop went to them as Q-568. The stop cost 0.41M weighted tokens and no code. 1 of 3 stops read. Not met.
 
 ### Q-564 · memory-discard-in-running-container
 **Needs:** deferred · **Opened:** 2026-12-29 · **Status:** OPEN
@@ -536,11 +537,8 @@ After the release that installs 9eefdc89, does a discard in the launcher's memor
 - **Condition:** the image is built from a commit that holds 9eefdc89 and the owner's reply is on record. Met: the first file was gone, the others were there, and the second file was shown. Anything else: the fix does not hold in a container; file agent work that names what was seen.
 - **Interim:** the merged fix stands; the image installed today still has the old discard.
 
-## Closed
-
 ### Q-530 · dev-cycle-read-back-works
-**Needs:** deferred · **Opened:** 2026-12-24 · **Status:** ANSWERED
-Q-530: met — ended as its "Wrong" case on 2026-12-29: one of the first four summaries was read back only after about eight minutes of work. The next step it names, a hook, is the brief `docs/working/briefs/2026-12-29-skill-read-back-hook.md`; unit 2 of the split design is not built.
+**Needs:** deferred · **Opened:** 2026-12-24 · **Status:** OPEN
 
 Did the read-back rule work: after a summary cuts the dev-cycle skill, does the session read the missing part back?
 
@@ -559,6 +557,10 @@ Did the read-back rule work: after a summary cuts the dev-cycle skill, does the 
 - **2026-12-29 (iteration 2026-12-30-0041 UTC):** the script prints the same `cannot tell`. This session's text of the skill was whole. 0 of 6. Not met.
 - **2026-12-29 (iteration 2026-12-30-0301 UTC):** the script now gives figures. Two summaries cut the skill to 60,000 characters in this session (first use of the copy at 01:45 and 02:10 UTC), and each time the next step read lines 687 to 1725, the whole missing part, at once. 2 of 6. Not met.
 - **2026-12-29 (iteration 2026-12-30-0359 UTC):** two more summaries. The one of 03:27 UTC cut the skill to 60,000 characters, and lines 687 to 1725, the whole missing part, were read at once. Before it, the session had gone on from another summary at about 03:19, with none of the skill in view, and read it only at 03:27: two landed passes, a build start and three approved merges came first, though the summary said to read it. The log has no summary mark for that one, so the script does not list it; the orchestrator saw it. All six can no longer be clean, so this is the watch's "Wrong" case.
+- **How to time a summary:** by its `compact_boundary` line in the session log, or by the drop in the tokens a response reports. Never by the summary's own time stamp, which can be minutes earlier, nor by the order of messages in view: a summary can be written early, and the messages kept from before it took effect then stand below its text.
+- **2026-12-29 (iteration 2026-12-30-0425 UTC), correction:** the line of iteration 2026-12-30-0359 is wrong, and this watch is open again. Only one summary fell in that time: written at 03:20:20, in effect at 03:27:10. The two landed passes, the build start and the three merges came before it took effect, with the skill whole in view (the conversation rose from 322,581 to 357,903 tokens and fell to 127,185 only at 03:27:16), and lines 687 to 1725 were read at 03:27:16. The build of the hook found this (`docs/working/research-2026-12-29-skill-read-back-hook.md` on its branch, f4e59464), and the cycle checked it on the log. A fourth summary, in effect at 04:21:03, was read back within seconds too. 4 of 6 clean; appendix B's script lists all four but counts an iteration after only three, since it knows the start of iteration 0421 only to the minute. Not met. Unit 2 of the split design waits on this watch again.
+
+## Closed
 
 ### Q-552 · options-table-warning-after-release
 **Needs:** deferred · **Opened:** 2026-12-25 · **Status:** ANSWERED

@@ -61,10 +61,10 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   session on 2026-12-29 (Q-563 [1]).
 
 - **Agent: a hook puts the dev cycle's instructions back in view after a summary** (filed 2026-12-29, step 3; briefed
-  iteration 2026-12-30-0359): `docs/working/briefs/2026-12-29-skill-read-back-hook.md`, self-merge. Motive: watch Q-530 closed as
-  failed: once on 2026-12-29 the cycle went on for about eight minutes after a summary, three merges included,
-  before it read the skill back. Unit 2 of the split design (two rare blocks to reference files) is not built.
-  The owner said to start it (Q-567 [1]).
+  iteration 2026-12-30-0359): `docs/working/briefs/2026-12-29-skill-read-back-hook.md`, self-merge. The build stopped and wrote no code: its
+  motive, that the cycle once worked for eight minutes after a summary before it read the skill back, is false
+  (iteration 2026-12-30-0425 checked this on the session log). Drop it or build it anyway is Q-568. Unit 2 of the split design
+  (two rare blocks to reference files) waits on watch Q-530, which is open again.
 
 ## Next
 
