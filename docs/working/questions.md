@@ -67,10 +67,10 @@ Install the release that carries the launcher's fixed memory review and the thre
 
 **If you say no:** nothing breaks. The image keeps the old launcher and the old copies of the three changes, so a large change to saved memory can still pass the launcher's review without you seeing all of it.
 
-**A good moment to install.** Not yet: a build is running in this sandbox (`2026-12-29-memory-review-hidden-text`, the next fix to that same review), and the full check has not run on today's three merges. Once both are done, the cycle rewrites this entry, and one install can carry everything.
+**A good moment to install.** Not yet: a build is running in this sandbox (`2026-12-29-memory-review-hidden-text`, the next fix to that same review). Once it has merged and been checked, the cycle rewrites this entry, and one install can carry everything. Installing now is safe too; it only means a second install later.
 
 - C (the image): `e14b31f89d6d2b4da56ea9ae1efcf8e0cf2a06b2`; M (main): `27ca0bf5f7eed3a430f7933d2feb44226cff5537`
-- **Checked so far:** the full check (every test and lint in the repo) last passed on `67b5d795`, with 3,090 tests and no failure. That covers the launcher's change. The three merges you approved came after it. The check of `27ca0bf5`, which holds them, is running; the record of 2026-12-29 (`docs/working/cycles/cycle-2026-12-29.md`) will give its result.
+- **Fully checked:** the full check (every test and lint in the repo) passed on `27ca0bf5`, the state this entry installs: 3,099 tests, no failure. It cannot build the image, so the install is the first test of that.
 - **Merged without your review:**
   - `9eefdc89 Merge branch 'fix/memory-review-large-diff' (build-loop self-merge)`: when a session ends, the launcher shows what changed in its saved memory and asks whether to keep it. A large change is now shown whole, and a discard empties the folder in place, so a container that is still running loses the text too. The only change here to a program that runs on your host.
   - `92a5c462 Merge branch 'test/no-early-exit-pipes' (build-loop self-merge)`: a test that failed at random no longer does. Tests and records only.
