@@ -26,7 +26,7 @@ Fact-check runs: 1, 3, 3
 | A3 | At 1,000,000 bytes the slowest text took 20 to 30 s, not the 7 s the limit was chosen on. Convergence: fact-check + performance + security | Performance | Medium / Mostly accurate | fact-check 4 and 11, performance 2, security 5 | for-author | — | Fixed in a328eddc: 500,000 bytes, about 7 s; the documents say so | — |
 | A4 | The full diff is made twice, once only to count it | Performance | Medium | performance 1 | for-author | — | Acknowledged | The one-pass form trusts `head` to read no further than it prints; the earlier build turned that down, because a cut could then go unreported. Research doc, "Design: a tree too large". Reopen if a review of ordinary memory takes over a second |
 | A5 | The name of an empty folder is not shown, since git records only files. On main already | Security | Medium | security 4 | for-author | — | Fixed in d23f16e2: the guide's "What it cannot promise" says so | — |
-| A6 | `guides/devcontainer-setup.md` still says memory lives in the project's volume | Accuracy | Stale / Minor | fact-check 38, api 6 | for-orchestrator-synthesis | — | Acknowledged | Outside the brief's paths. Follow-up in the research doc, "For the dev cycle", and in the ready marker |
+| A6 | `guides/devcontainer-setup.md` still says memory lives in the project's volume | Accuracy | Stale / Minor | fact-check 38, api 6 | for-orchestrator-synthesis | — | Acknowledged | Outside the brief's paths. Follow-up in the research doc, "For the dev cycle", and in the ready marker. Revisit when that guide is next edited |
 | A7 | The comment above `mgit` named a command the launcher no longer runs; "only a process left in the container" left out a second launcher | Accuracy | Mostly accurate | fact-check 2, 5 | for-author | — | Fixed in a328eddc | — |
 | A8 | Guide: `K` also keeps; the after-session line was not quoted | Accuracy | Mostly accurate / Minor | fact-check 30, 35, api 1, 2 | for-author | — | Fixed in d23f16e2 | — |
 | A9 | Pre-mortem and research wording: `diff=x` has no test, encodings fail only as probed, the prior-decision grep, what the 200,000 bytes limit | Accuracy | Mostly accurate | fact-check 8, 18b, 21, 25b | for-author | — | Fixed in d23f16e2 | — |
@@ -36,7 +36,7 @@ Fact-check runs: 1, 3, 3
 | A13 | Wording: "ended launchers", the second changed test, "the shared index", the causes of "could not stage", status lines, "half of them" | Accuracy | Mostly accurate / Stale | fact-check r1 12, 14, 16, 18; r2 7, 19, 32; r3 8, 17, 32 (pass 2) | for-author | — | Fixed in a024ab71 and 96fb026b | — |
 | A14 | The plan's line estimates differ from the result; the message of a328eddc says "old ones" for index files over an hour old | Accuracy | Mostly accurate | fact-check r2 16, 37 (pass 2) | for-orchestrator-synthesis | — | Acknowledged | An estimate stays as it was made, and a commit is not rewritten here. The research doc has the hour. Reopen if either is quoted elsewhere |
 | A15 | A folder swapped for a link while `git add` runs makes git read a host file; after a keep, a discard hands it to the container. On main already | Security | Medium | security 1 (pass 3, executed) | for-orchestrator-synthesis | — | Acknowledged | Needs a process left in the container and an owner who keeps the text shown. Follow-up in the research doc, "For the dev cycle", with the fix (review a host-only copy), and in the ready marker. Revisit when that build is planned |
-| A16 | The discard's `chmod` follows a link swapped in for a locked folder and adds the owner's own permissions. On main already | Security | Medium by the floor rule | security 2 (pass 3) | for-orchestrator-synthesis | — | Acknowledged | Accepted in the earlier build's pre-mortem; same cause and follow-up as A15 |
+| A16 | The discard's `chmod` follows a link swapped in for a locked folder and adds the owner's own permissions. On main already | Security | Medium by the floor rule | security 2 (pass 3) | for-orchestrator-synthesis | — | Acknowledged | Accepted in the earlier build's pre-mortem; same cause and follow-up as A15. Revisit when that build is planned |
 | A17 | Research doc: "a git step gets" for `git add`; a tree an older launcher kept has not passed the limited `git add` | Accuracy | Mostly accurate | fact-check r1 22, r2 23, r3 21 and 24 (pass 3) | for-author | — | Fixed after the pass | — |
 | A18 | Commit a024ab71 says "past any wait" of a line that takes about half an hour | Accuracy | Mostly accurate | fact-check r3 32b (pass 3) | for-orchestrator-synthesis | — | Acknowledged | A commit is not rewritten here; the documents have the figure. Reopen if it is quoted elsewhere |
 
@@ -70,6 +70,8 @@ Fact-check runs: 1, 3, 3
 Scan: pre-filter, 120 of 1205 rows
 
 No prior overrides matched this diff.
+
+Fix-commit drift checks: `2a260b36..d23f16e2` 0 findings; `febb5ae9..96fb026b` 1 (the new row's causes; the API and fact-check reviews had confirmed them by running each); `c0ea35f5` to the wording fixes 2 (Ctrl-C, "usually names the path"; both executed in pass 3's reports). No change needed.
 
 ---
 
