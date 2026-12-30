@@ -30,7 +30,7 @@ Just past the limit the old result varied: a file of about 200 to 220 KB ended i
 
 ## What exists
 
-- `memory_review PID MODE` in `devcontainer-config/cc-isolated.sh` stages the memory tree into a host-only git store, shows the change, puts the index back, and keeps, discards or leaves the change. `memory_discard` moves the changed files aside and restores the last kept state. `mgit` runs git on the store.
+- `memory_review PID MODE` in `devcontainer-config/cc-isolated.sh` stages the memory tree into a host-only git store, shows the change, puts the index back, and keeps, discards or leaves the change. `memory_discard` moves the folder's contents aside and restores the last kept state. `mgit` runs git on the store.
 - `main` calls the review before the session (`start`) and after it (`exit`). `git_exit_scan` comes after the second call. [observed]
 - `test/cc-memory.bats` called the review only with short changes, which is why no test caught this. Most calls also went through bats' `run`, which turns errexit off. [observed]
 
@@ -134,10 +134,10 @@ The sibling calls in `main` (`git_exit_scan … || scan=$?`, `fo_launch … || t
 
 ## For the dev cycle
 
-Four of these come from the first review pass (`docs/reviews/security-review-2026-12-29-memory-review-large-diff.md` and its siblings). None is new on this branch.
+Most of these come from the first review pass (`docs/reviews/security-review-2026-12-29-memory-review-large-diff.md` and its siblings). None is a fault this branch added.
 
 - **A host check is owed.** The mounted-folder fault above follows from how bind mounts work and was shown with a process that held the folder, not in a container. On the host, after the release: change a memory, launch, answer discard, and list `/claude-memory` in the container. It should show the last kept state. The install probe does not reach this code: it exits before the review.
-- **A container that is running now may already have a discarded folder mounted.** The release changes the config hash, so the next launch recreates it.
+- **A container that is running now may already have a discarded folder mounted.** The config hash covers the launcher itself, so the first launch after this release recreates it.
 - **A `.gitattributes` file with `ident` can hide text from the review.** git replaces the text inside `$Id: ... $` when it stages the file. The owner first has to keep a visible `.gitattributes` line. A likely fix: a host-only `info/attributes` file in the store that turns such attributes off.
 - **Memory can change after it was shown.** A keep stages the tree again, and the container is running, so a process left in it can write after the review. A likely fix: commit what was shown.
 - **git cannot diff a single file over about 1 GB.** The review then does not finish: the launch refuses and says what to do. It did not finish before either.
