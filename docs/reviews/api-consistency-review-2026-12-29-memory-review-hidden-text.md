@@ -1,18 +1,18 @@
-Commit: 2a260b36
+Commit: febb5ae9 (reviewed together with the complete draft at the end of `fcsum2b.md`)
 
-# API Consistency Review: fix/memory-review-hidden-text
+# API Consistency Review: fix/memory-review-hidden-text, confirming pass 2
 
-**Scope:** `git diff main...HEAD`. Surface: the launcher's memory lines, exit statuses, accepted answers, the store's layout, and the guide section "The memory review".
+**Scope:** `git diff main...HEAD` plus the draft. Surface: the launcher's memory lines, environment variables, the store's layout, the guide section "The memory review" and its Troubleshooting row.
 **Date:** 2026-12-29
-**Based on:** the fact-check at the end of `shared1c.md` (43 claims). Claims 30 and 35 are judged below.
-**Result:** 0 Breaking, 0 Inconsistent, 6 Minor, 2 Informational. Every fix is in a guide. No launcher change is needed, so it stays at 1,187 lines.
+**Based on:** `fcsum2b.md` (fact-check foundation) and pass 1's rubric in `shared2.md`
+**Result:** 0 Breaking, 0 Inconsistent, 4 Minor, 2 Informational. All six fixes are guide wording. The launcher needs no change and stays at 1,187 lines.
 
 ### Baseline Conventions
 
-- **Launcher lines.** Memory events start with `memory: `, and launch refusals start with `ERROR: `. An unvouchable tree gets a reason line, then `memory: changes discarded; the old tree is kept at …`. That reason line goes to stdout (`cc-isolated.sh:905`); failed steps go to stderr (`:892`, `:908`, `:930`).
-- **Exit statuses.** 0 success, 1 error or refused launch, 2 usage, 3 scan finding, 4 scan incomplete.
-- **Answers.** The sibling tools ask `[y/N]`. `cc-push.sh:574-577` and `install.sh:447-450` take `[yY]|[yY][eE][sS]`, and `cc-verify.sh:300` takes `^[yY]$`. Only the memory review asks `[k]eep / [d]iscard`. In all four, an unrecognised answer is the safe one.
-- **Guide.** On-screen messages are looked up in the `## Troubleshooting` table (`guides/cc-isolated-usage.md:1260`), with the literal text in backticks. Host paths are given with their XDG or env override (`:389-391`).
+- **Launcher lines.** Memory events start with `memory: `, and refusals to launch start with `ERROR: `. A refused tree gets a reason line, then `memory: changes discarded; the old tree is kept at …`.
+- **Guide.** It quotes a searchable part of each line, says what happened, then what to do. The Troubleshooting table leads from the line on screen to the section.
+- **Environment.** `CC_*` variables override defaults. `CC_MEMORY_ROOT` is documented; `CC_MEMORY_ANSWER` is not.
+- **Exit statuses.** 1 is an error or a refused launch. This branch and the draft leave them unchanged.
 
 ### Name-Pattern Audit
 
@@ -20,153 +20,147 @@ There are no new flags, exit codes, environment variables or prompt answers.
 
 | New name | Category | Closest existing | Precedent path | Verdict |
 |---|---|---|---|---|
-| `memory: the tree is over $limit bytes, too big to review, or its size could not be read.` | message | `memory: the tree holds a symlink…`, `memory: this change is too long to show in full…`, `%s is too large to read (%s bytes, over %s)…` | `devcontainer-config/cc-isolated.sh:905,915`, `cc-exit-scan.sh:268` | Consistent: same prefix, "the tree" as subject, stdout, same follow-up line |
-| `### The memory review` (`#the-memory-review`) | guide heading | `### The exit scan is a tripwire (Q-069 [3], Q-076)`, `## Project settings: the first-open check` | `guides/cc-isolated-usage.md:277,494` | Consistent; the link at `:94` resolves |
-| `git/info/attributes` | store file | git's own layout | none (git fixes the name; searched `devcontainer-config/`) | Not a free choice; host-only and rightly not in the guide |
+| `memory: the tree is over $limit bytes or $most files and folders, too big to review, or its size could not be read.` | message | `memory: the tree holds a symlink…`, `memory: this change is too long to show in full…` | `devcontainer-config/cc-isolated.sh:905,915` | Consistent. The guide, test and research doc in the draft quote the same words |
+| `git/index.<pid>` | store file | `git/index` (main), `discarded/<time>.<pid>` | `devcontainer-config/cc-isolated.sh:889` | Consistent: same process-number suffix. The owner never handles it |
+| `git/info/attributes` | store file | git's own layout | none — searched `devcontainer-config/` | git fixes the name |
+| `### The memory review` | heading | `### The exit scan is a tripwire…` | `guides/cc-isolated-usage.md` | Consistent; the links at `:94` and `:1271` match the heading |
 
 ### Findings
 
-#### 1. The quoted "did not finish" message matches only one of its two forms (Claim 35)
+#### 1. "review did not finish" does not name the new 30-second cause, or what to do next
 
 **Severity:** Minor
-**Location:** `guides/cc-isolated-usage.md:152-155`
+**Location:** `guides/cc-isolated-usage.md`, bullet *"review did not finish"* (lines 157-161 at febb5ae9; the draft leaves it unchanged)
 **Move:** 4, error consistency
 **Confidence:** High
 **Legibility-target:** for-author
 
-Claim 35 is confirmed. The guide quotes `*"the memory review did not finish"*` and then explains both cases. The launcher prints:
-- Before a session, `cc-isolated.sh:1166`: `ERROR: the memory review did not finish; not starting Claude Code.`
-- After a session, `:1172`: `memory: the review did not finish; the next launch reviews what is then in the folder.`
+The draft gives every git step 30 seconds, but the guide mentions that only for *"could not stage the tree"* and *"commit failed"*. A slow diff, `read-tree` or `checkout-index` ends in *"review did not finish"* instead. The draft's research doc says so: "any other step that is ended counts as a review that did not finish".
 
-An owner who searches the guide for the second line finds nothing, although the bullet covers it. Both launcher lines follow their own prefix convention, so the guide is what should change.
+I ran the draft with a stand-in `mgit` that returned 124:
+- **At the `--stat` step:** the review printed its heading, then returned 1.
+- **At `checkout-index`:** it printed `memory: the discard did not finish; anything it moved is in …`. The next review then showed the kept note as deleted (`a.md | 1 -`). Answering `d` brought it back; `k` would have made the deletion the kept state.
 
-**Recommendation:** Quote the part both share: `*"review did not finish"*: before a session, …`. Leave the launcher as it is.
+The guide offers only the "empty memory" commands, although a second launch is often enough. It also does not warn about that deletion.
 
-#### 2. The answers table leaves out `K` and does not warn about `y` (Claim 30)
+**Recommendation:** Replace the bullet with:
+
+```
+- *"review did not finish"*: a step failed or needed over 30 seconds. Before a
+  session, Claude is not started: launch again first. If the line comes back, the
+  message gives the commands that start again with an empty memory. After a
+  session the exit scan still runs, and the next launch reviews what is then in the
+  folder. If *"the discard did not finish"* stands above it, what was already moved
+  is at the path that line prints, and the next review can show kept notes as
+  deleted: answer `d` to get them back.
+```
+
+#### 2. The way out of an oversized kept state says "files", but folders now count
 
 **Severity:** Minor
-**Location:** `guides/cc-isolated-usage.md:129-130`
+**Location:** `guides/cc-isolated-usage.md`, bullet *"the tree is over 500000 bytes or 5000 files and folders"*, last sentence (lines 149-151 at febb5ae9)
 **Move:** 3, consumer contract
 **Confidence:** High
 **Legibility-target:** for-author
 
-Claim 30 is confirmed. The table says `` | `k` or `keep` | `` and `| anything else, Enter included | discard`, while the code has `k|K|keep)` (`cc-isolated.sh:926`). So the table wrongly says `K` discards. I ran nine answers:
-- Kept: `k`, `K`, `keep`.
-- Discarded: `Keep`, `KEEP`, `y`, `yes`, and `k` with a space before or after it.
+The draft changes the quoted line but keeps "delete files in `tree/` until it is under the limit". Folders now count, empty ones included. An owner with many small folders who deletes only the files leaves the folders counted, and the line comes back. With the draft, 2,600 folders holding one empty file each were refused.
 
-`y` is the one likely to catch the owner, because it means "go ahead" in all three sibling tools. The harm is small, since the discarded copy is moved aside.
+**Recommendation:** Replace "delete files in `tree/` until it is under the limit, launch, and answer `k`." with:
 
-**Recommendation:** Write the rows as `` `k`, `K` or `keep` `` and `` anything else, `y` and Enter included ``. Do not widen the accepted answers in this branch: the brief holds small-change behaviour fixed.
+"delete files and folders in `tree/` until it is under the limit, launch, and answer `k`."
 
-#### 3. The guide explains only half of the new message
+#### 3. The draft no longer says plainly that a keep can end in a discard
 
 **Severity:** Minor
-**Location:** `guides/cc-isolated-usage.md:144-149`; message at `cc-isolated.sh:906`
+**Location:** `guides/cc-isolated-usage.md`, bullet *"could not stage the tree"* or *"commit failed"* (draft text)
 **Move:** 4, error consistency
 **Confidence:** High
 **Legibility-target:** for-author
 
-The line ends `too big to review, or its size could not be read.` The guide says only `the notes together are too big to review`. If `find` or `awk` failed, the owner is told to trim a small folder. If the cause persists, that advice never helps.
+The draft ends: "They are discarded in the same way; the second line can come after you answered `k`." This has two problems:
+- "The second line" can be read as the second line on screen, which is `memory: changes discarded; …`.
+- "Can come" is too weak. `commit failed` is printed only in the `k|K|keep)` branch (`cc-isolated.sh:926-931`), and *"could not stage"* always comes before the question.
 
-**Recommendation:** Add after the first sentence: "The same line appears when the size could not be read (`find` or `awk` failed on the host); if the notes are small, that is the cause, and trimming will not help."
+**Recommendation:** Replace the bullet with:
 
-#### 4. Other discard and failure lines have no entry
+```
+- *"could not stage the tree"* or *"commit failed"*: git could not read or save the
+  notes, warned about them, or needed over 30 seconds (an unreadable file, a path too
+  long, an odd `.gitattributes`, a full disk). They are discarded in the same way.
+  *"commit failed"* comes after you answered `k`: the notes were not kept.
+```
+
+#### 4. The store's own launch refusal is not in the Troubleshooting row
 
 **Severity:** Minor
-**Location:** `guides/cc-isolated-usage.md:138-155`
+**Location:** `guides/cc-isolated-usage.md:1271`; messages at `devcontainer-config/cc-isolated.sh:873` and `:1056`
 **Move:** 3, documentation coverage
 **Confidence:** High
 **Legibility-target:** for-author
 
-The list is headed `**When the review is cut or refused:**`, but these lines are missing:
-- `memory: could not stage the tree; discarding it.` (`cc-isolated.sh:908`). One file with mode 000 triggers it; I ran this.
-- `memory: commit failed; discarding instead.` (`:930`). The owner answered `k` and still lost the notes from `tree/`.
-- `memory: the discard did not finish; anything it moved is in …` (`:892`). It comes just before "did not finish".
+The row covers `memory:` lines and `ERROR: the memory review did not finish`. It does not cover `ERROR: could not prepare the auto-memory store for …`, which also stops the launch, and no guide mentions it.
 
-The first two discard without honouring a keep, so the owner is likely to look them up.
+The line is on main already, but this branch makes it reachable for an existing store. `memory_prepare` now writes `git/info/attributes` at every launch and returns 1 if it cannot. I made `git/info` unwritable in a store that had worked, and `memory_prepare` returned 1. A full disk would do the same.
 
-**Recommendation:** Add one bullet: `*"could not stage the tree"* or *"commit failed"*: git could not read or save the notes (an unreadable file, a full disk), so they are discarded in the same way, even if you answered k. *"the discard did not finish"*: what it had moved is at the path it prints.`
+**Recommendation:** Replace the row with:
 
-#### 5. The Troubleshooting table does not lead to the new section
+```
+| A line that starts with `memory:`, or `ERROR: the memory review did not finish` | See [The memory review](#the-memory-review). |
+| `ERROR: could not prepare the auto-memory store` | The launcher could not write to the project's memory folder on the host (a full disk, wrong permissions, or `git/` or `tree/` is a symlink); the line above it says which. Fix that and launch again. [The memory review](#the-memory-review) says where the folder is. |
+```
 
-**Severity:** Minor
-**Location:** `guides/cc-isolated-usage.md:1260-1281`
-**Move:** 1, baseline conventions
-**Confidence:** Medium
+#### 5. `CC_MEMORY_ANSWER` answers the question but is documented nowhere
+
+**Severity:** Informational
+**Location:** `devcontainer-config/cc-isolated.sh:916`; `guides/cc-isolated-usage.md`, answers table
+**Move:** 3, consumer contract
+**Confidence:** High
 **Legibility-target:** for-author
 
-The guide's place for "I have this message on screen" is the Troubleshooting table, for example `` | `PROBE FAIL (mods)` | … See [When the mod check fails](…) ``. That row shows the pattern of a short entry linking to a full section. No memory message has a row.
+The variable is on main already. When set, it is used before the terminal check, so "nothing, because there is no terminal" is not the whole rule for a script. If it is left exported as `k`, it also keeps every change without asking. I found no mention in `guides/`, `docs/decisions/`, `README.md` or the launcher's help header. If it is meant only for tests, leaving it out is a fair choice.
 
-**Recommendation:** Add one row: `` | A line starting `memory:`, or `ERROR: the memory review did not finish` | See [The memory review](#the-memory-review). | ``
+**Recommendation:** Optional. Add below the table: "A script can answer with `CC_MEMORY_ANSWER=k` or `=d`. Do not leave it exported: `k` keeps every change unasked."
 
-#### 6. The setup guide still says memory lives in the project's volume (Claim 38)
+#### 6. The refusal of `.GIT` in any letter case is not in the guide
 
-**Severity:** Minor
-**Location:** `guides/devcontainer-setup.md:62-63` (outside the diff)
+**Severity:** Informational
+**Location:** `guides/cc-isolated-usage.md`, bullet *"the tree holds a symlink, special file, .git or unlistable folder"*
 **Move:** 3, documentation drift
 **Confidence:** High
 **Legibility-target:** for-author
 
-It says `Credentials` / `and memory persist in that project's own named volume`. This branch removed the same claim from the usage guide (`:267`), so the two guides now disagree. An owner following the setup guide would look for notes, or try to clear them, in the wrong place.
+The draft changes `-name .git` to `-iname .git`, so a note folder called `.GIT` or `.Git` is now refused on every host. The message prints the path in brackets, so the owner can see the cause. The launcher line needs no change.
 
-**Recommendation:** Change it to "Credentials persist in that project's own named volume" and add "saved memory is on the host, see [The memory review](cc-isolated-usage.md#the-memory-review)".
-
-#### 7. The store path is given without its override
-
-**Severity:** Informational
-**Location:** `guides/cc-isolated-usage.md:133`
-**Move:** 2, naming against the grain
-**Confidence:** High
-**Legibility-target:** for-author
-
-Precedent: default path stated with its XDG variable and override, used in `guides/cc-isolated-usage.md:389-391`
-
-The guide says `` Everything is in `~/.local/state/claude-devcontainer/memory/<project-id>/` ``. The code uses `${CC_MEMORY_ROOT:-${XDG_STATE_HOME:-$HOME/.local/state}/claude-devcontainer/memory}` (`cc-isolated.sh:849`). The cc-push section states both for its clone folder. It also does not say where to find `<project-id>`: `--list` shows registered projects only, but every launch prints `Project: … (id …`. The impact is low because the discard line prints the full path.
-
-**Recommendation:** Add "(under `$XDG_STATE_HOME` if you set it, or `CC_MEMORY_ROOT`); the id is on the launch's `Project:` line".
-
-#### 8. The keep row uses different words from the rest of the section
-
-**Severity:** Informational
-**Location:** `guides/cc-isolated-usage.md:129`
-**Move:** 7, asymmetry
-**Confidence:** Medium
-**Legibility-target:** for-author
-
-Keep is described as `what was staged for the review is committed to a git store on the host`. Discard goes back to `the last kept state`, a term the keep row never introduces. "Staged" is git vocabulary the owner does not need here.
-
-**Recommendation:** "what the review covered becomes the last kept state (a commit in a git store on the host)". "Covered" stays true when the display was cut.
+**Recommendation:** Optional. Replace "the review cannot show what is behind these, so the notes are discarded in the same way." with "the review cannot show what is behind these (`.git` counts in any letter case; the line names the path), so the notes are discarded in the same way."
 
 ### What Looks Good
 
-- The new refusal reuses the existing pattern: a reason line, then the discard line with the path.
-- Exit statuses are unchanged. An oversized tree returns 0 from the review in both modes, so the launch or the exit scan goes on. An unfinished review before a session exits 1, which the guide's "a refused launch included" covers.
-- The guide's way out of an oversized kept state works as written. I ran it: the line repeats on each review, deleting a file and answering `k` keeps, and the next review prints nothing.
-- The guide quotes `1000000` without separators, as printed, so a search finds it.
-- The layout described (`tree/`, `git/`, `discarded/<time>.<number>/`) matches the code.
+- **Matching words.** "files and folders" is the same in the launcher, guide, test and research doc of the draft. The guide quotes `500000` as printed, so a search finds it.
+- **Existing stores keep working.** A store without `git/info` and with the old `git/index` was prepared without error by the draft, and its next review and keep worked. The old index file is ignored and removed once it is an hour old.
+- **Existing scripts keep working.** `CC_MEMORY_ROOT`, `XDG_STATE_HOME`, `CC_MEMORY_DIR`, `CC_MEMORY_ANSWER`, the accepted answers and the exit statuses are unchanged. Two rare exceptions follow from the tighter rules: a kept state over the limit, or one holding a `.GIT` entry, is refused at each launch until trimmed. The guide covers the first.
+- **A host without `timeout`** fails loudly. The review printed `env: ‘timeout’: No such file or directory` and returned 1, which stops a launch with the existing `ERROR:` line. `timeout` comes with the GNU coreutils the launcher already relies on (`mv -t`).
+- **Pass 1's API findings** 1 to 5, 7 and 8 are fixed at febb5ae9. Finding 6 (`guides/devcontainer-setup.md`) is acknowledged as outside the brief's paths; I do not raise it again.
 
 ### Summary Table
 
 | # | Finding | Severity | Location | Confidence |
 |---|---|---|---|---|
-| 1 | "did not finish" quote matches one form of two (Claim 35) | Minor | `guides/cc-isolated-usage.md:152` | High |
-| 2 | `K` left out, `y` not warned about (Claim 30) | Minor | `guides/cc-isolated-usage.md:129-130` | High |
-| 3 | "or its size could not be read" not explained | Minor | `guides/cc-isolated-usage.md:144` | High |
-| 4 | Three discard and failure lines have no entry | Minor | `guides/cc-isolated-usage.md:138-155` | High |
-| 5 | No Troubleshooting row | Minor | `guides/cc-isolated-usage.md:1260` | Medium |
-| 6 | Setup guide contradicts the usage guide (Claim 38) | Minor | `guides/devcontainer-setup.md:62-63` | High |
-| 7 | Store path without its override | Informational | `guides/cc-isolated-usage.md:133` | High |
-| 8 | Keep row wording | Informational | `guides/cc-isolated-usage.md:129` | Medium |
+| 1 | "did not finish" lacks the 30-second cause and the next step | Minor | guide, *"review did not finish"* | High |
+| 2 | "delete files" should be "files and folders" | Minor | guide, *"the tree is over…"* | High |
+| 3 | "the second line can come after…" is unclear and too weak | Minor | guide, *"could not stage…"* (draft) | High |
+| 4 | `could not prepare the auto-memory store` has no row | Minor | `guides/cc-isolated-usage.md:1271` | High |
+| 5 | `CC_MEMORY_ANSWER` is undocumented | Informational | `cc-isolated.sh:916`, guide table | High |
+| 6 | `.git` in any letter case is not mentioned | Informational | guide, *"the tree holds…"* | High |
 
 ### Overall Assessment
 
-The launcher side is consistent with its neighbours and breaks nothing the owner relies on. The gaps are in the guide as a lookup aid: one quote misses a printed form, one message is half explained, and three messages are absent. All can be fixed in place with small text edits. None of them leads to unreviewed memory being kept.
+The launcher's lines agree with each other and with their neighbours, and nothing an existing store or script relies on breaks, apart from the two rare refusals above. The remaining mismatches are in the guide, mostly where the draft's two new rules (30 seconds a step, folders counted) reached one bullet but not the next. Findings 1 to 4 are worth taking with the draft; 5 and 6 are optional. None of them lets unreviewed memory be kept.
 
 ### Goal-Alignment Note
 
-- **Success criterion:** a report in the skill's format in which each finding has a severity, a location, verbatim evidence and a concrete fix, with no launcher fix that adds lines.
-- **Answered:** the new message and guide section were checked against the launcher's other messages, the rest of the guide, and `cc-push`, `cc-verify`, `install.sh` and `cc-exit-scan`. Claims 30 and 35 are both confirmed, both Minor, both fixed in the guide.
-- **Out of scope:** whether the limit is right (Claim 11, performance) and the shared-index window (Claim 2, security). The full launcher was not run, because it needs docker; I sourced its functions and ran the review on a scratch store.
+- **Success criterion:** a report in the skill's format; each finding with a severity, a location, the mismatch and exact replacement wording; a plain statement where a severity has nothing.
+- **Answered:** nothing at Breaking or Inconsistent, four Minor, two Informational, each with wording to paste. I checked the messages, variables, store layout, guide section and Troubleshooting row against the code, and ran the draft's functions on a scratch store.
+- **Out of scope:** whether 30 seconds, 500,000 bytes and 5,000 entries are the right limits, and what else git does with session-written input. The real launch was not run, because it needs docker.
 - **Escalate:** nothing.
-- **Decisions I made:** I included Finding 6 although its file is outside the diff, because this branch corrected the same sentence in the sibling guide. I did not propose accepting `y` or `Keep`, because that would change behaviour the brief holds fixed. The worktree is unchanged; scratch files are only in my `api` folder.
+- **Decisions I made:** I included finding 4 although its message is older, because this branch adds a new way for an existing store to reach it. I rated finding 5 Informational because the variable is on main and may be for tests only. The worktree is unchanged; my scratch files are only in the `api2` folder, and no process is left running.
 
