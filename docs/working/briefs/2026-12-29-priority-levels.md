@@ -52,3 +52,5 @@ Policy: review
 - Other repos' files, beyond keeping today's behaviour there.
 - Editing `docs/roadmap.md`, `docs/working/questions.md`, `docs/working/watching.md` or `docs/working/idea-log.md`: the first list goes in as a proposal in the research doc if the gate refuses the file from a build's branch.
 - Fetching web pages: none is needed.
+
+Applied: Q-570=go

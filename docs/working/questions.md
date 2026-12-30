@@ -26,15 +26,16 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
-| [Q-570](#q-570--approve-2026-12-29-priority-levels) | you: judgment | Start a build that replaces the "start this build?" questions with a list you sort into priority levels? | 2026-12-29 |
-| [Q-571](#q-571--merge-gate-2026-12-29-later-no-stops-build-7e5e4475a226) | you: judgment | Merge the build that makes a later "no" from you stop a build and its merge? | 2026-12-29 |
+| [Q-570](#q-570--approve-2026-12-29-priority-levels) | you: judgment | Q-570: [1] | 2026-12-29 |
+| [Q-571](#q-571--merge-gate-2026-12-29-later-no-stops-build-7e5e4475a226) | you: judgment | Q-571: [1] | 2026-12-29 |
 | [Q-566](#q-566--image-lag) | you: terminal | Install the release that carries the launcher's fixed memory review and the three builds you approved today? | 2026-12-29 |
 <!-- index:end -->
 
 ## Open
 
 ### Q-571 · merge-gate-2026-12-29-later-no-stops-build-7e5e4475a226
-**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** ANSWERED
+Q-571: [1]
 
 Merge the build that makes a later "no" from you stop a build and its merge?
 
@@ -118,7 +119,8 @@ What the build said when it finished, in its own words. "Acceptance criterion 8"
 > CONFINEMENT PRIMITIVE AVAILABLE"), so the plain runner and the network lint were used.
 
 ### Q-570 · approve-2026-12-29-priority-levels
-**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-29 · **Status:** ANSWERED
+Q-570: [1]
 
 Start a build that replaces the "start this build?" questions with a list you sort into priority levels?
 
@@ -156,10 +158,10 @@ Install the release that carries the launcher's fixed memory review and the thre
 
 **If you say no:** nothing breaks. The image keeps the old launcher and the old copies of the three changes, so a large change to saved memory can still pass the launcher's review without you seeing all of it.
 
-**A good moment to install.** Almost: no build is running, and the second fix to the launcher's memory review has merged. The full check has not run on it yet; the next cycle runs it and writes the result here, so wait for that. The build that makes a later "no" stop a build waits for your answer in Q-571: if you approve it first, one install carries that too.
+**A good moment to install.** Wait a little longer: everything here has passed the full check, but you have just approved one more change to the cycle's own instructions (Q-571 [1], a later "no" stops a build). The next cycle merges it, checks it and rewrites this entry, so that one install carries it too.
 
 - C (the image): `e14b31f89d6d2b4da56ea9ae1efcf8e0cf2a06b2`; M (main): `74f722d0fbf3ff5442d497e9d7b5bc3c9194bc7d`
-- **Not fully checked yet:** the full check (every test and lint in the repo) last passed on `27ca0bf5`: 3,099 tests, no failure. The first two merges below came after it. It is running now on `74f722d0`, the state this entry installs, and today's cycle record will give the result. It cannot build the image, so the install is the first test of that.
+- **Fully checked:** the full check (every test and lint in the repo) passed on `74f722d0`, the state this entry installs: 3,112 tests, no failure. It cannot build the image, so the install is the first test of that.
 - **Merged without your review:**
   - `133abcee Merge branch 'fix/memory-review-hidden-text' (build-loop self-merge)`: the launcher's memory review shows text that a session tried to hide, keeps exactly what it showed, and moves notes over 500,000 bytes, or over 5,000 files and folders, aside unread. It changes the same program on your host as `9eefdc89` below. It has not been run live. What it does not stop: a program left running in the sandbox could swap a folder for a link while the notes are read, so that a file of yours from the host shows up in the review. If a review ever shows text you know from your own files, answer `d`.
   - `1e21e012 Merge branch 'research/fact-check-replicates-yield' (build-loop self-merge)`: a count of what repeated fact-checks find. Documents only.
