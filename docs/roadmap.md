@@ -55,13 +55,6 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   question per brief; all eleven such questions so far ended in go. Starts after the later-"no" build, whose rule it
   uses. Whether to start it is Q-570.
 
-- **Agent: count what the second and third fact-checks find** (filed 2026-12-29, step 5; briefed iteration
-  2026-12-30-0443): `docs/working/briefs/2026-12-29-fact-check-replicates-yield.md`, self-merge. Motive: fact-checks used 38% of the
-  tokens of the seven builds that finished on 2026-12-29, more than twice what the other reviewers used together, and
-  the test that would reopen the three runs of a confirming pass (decision-log row 63) was never counted. Research only.
-  The owner gave the go in session on 2026-12-29 (Q-569 [1], the question whether to start it).
-  Merged at 1e21e012: keep three runs. The next iteration moves this line to Done.
-
 - **Agent: a later "no" stops a build and its merge** (filed 2026-12-29, step 7; briefed
   iteration 2026-12-29-2121): `docs/working/briefs/2026-12-29-later-no-stops-build.md`, review:
   the skill is gate code. Motive: the review of four merges found that a [2] given after a go does
@@ -72,15 +65,6 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   owner put it on hold on 2026-12-29 and gave the go in session later that day (Q-554 [1], the
   question whether to start this build).
   The build is finished (three review passes); whether to merge it is Q-571.
-
-- **Agent: saved memory can slip past the launcher's review** (filed 2026-12-29, step 7; briefed
-  iteration 2026-12-30-0227): `docs/working/briefs/2026-12-29-memory-review-hidden-text.md`, self-merge. Motive: in the
-  launcher's memory review, a git attributes file can hide text, so that a later change passes with no
-  question (run by the cycle on the launcher merged at 9eefdc89); a keep stages the files again after
-  they were shown; and a file of any size is read before the exit scan. The usage guide does not
-  describe the review. Found by the build that merged at 9eefdc89. The owner gave the go in
-  session on 2026-12-29 (Q-563 [1]).
-  Merged at 133abcee; the next iteration moves this line to Done.
 
 ## Next
 
@@ -134,12 +118,19 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
    2026-12-03 (iteration 2026-12-03-0632 UTC): (e) merged at 00d11a29 on Q-418 (Done). The `check_answer` cleanup merged at da18200f on Q-417, so (d) is no longer held by its files; (d) briefed (In flight).
    2026-12-03 (iteration 2026-12-04-0731 UTC): (d) merged at bf101977 on Q-420 [1] (Done). What remains of this item is (b)'s carry, which waits on watch Q-413.
 
+3. **The dev-cycle skill, unit 2 of its split: two rare parts move to files of their own.** Motive: the skill is read
+   back after every summary, and the reader-test part and the git-state part (11% of it) are seldom needed; moving them
+   saves about 6% of an iteration's cost and pays back in 40 to 50 days
+   (`docs/working/research-2026-12-22-dev-cycle-skill-split-design.md`, "Unit 2"). Ready since watch Q-530 closed as met on
+   2026-12-29: the written reread rule works. First step: a brief from that section. Held by Q-571 and Q-570, whose
+   builds change the same skill file; it can wait without harm.
+
 ## Ideas
 
 - **The launcher reviews a copy of the saved memory that only the host sees.** Signal: the review of the build merged at 133abcee (its rows A15 and A16): a program left running in the sandbox can swap a folder for a link while git reads the memory, so a host file shows in the review, and a keep followed by a discard would hand its text to the sandbox; the same swap lets the discard add the owner's own permissions to a host file. Would change: the launcher copies the tree first, and checks and stages the copy. Not in Now: it needs a hostile program in the sandbox and an owner who keeps text from their own files, no case is on record, and `cc-isolated.sh` may not grow (S8), so the functions would have to move to a file of their own.
 - **Two sentences still say that memory lives in the project's volume.** Signal: row A6 of the same review: `guides/devcontainer-setup.md` ("Credentials and memory persist in that project's own named volume") and a comment in `devcontainer-config/devcontainer.json`; it is a folder on the host. A change of two lines, which rides with the next unit that touches either file.
 - **One fact-check in a review loop's middle passes, three in the last.** Signal: the count merged at 1e21e012: about 3M weighted tokens saved over the seven builds of 2026-12-29, and what it would miss was not measured. Would change: nothing until that is measured (S7 in `docs/constraints.md` allows a cut in the review only after such a check).
-- **Dropped 2026-12-29: a hook that puts the dev cycle's instructions back in view after a summary** (brief `docs/working/briefs/closed/2026-12-29-skill-read-back-hook.md`, branch `feat/skill-read-back-hook` at f4e59464, no code written). The owner answered Q-568 [2], drop, in session: the failure it was approved for never happened, since the cycle had read its instructions back within seconds. What brings it back: a failed reading of watch Q-530, which counts whether the written rule holds (4 of 6 so far).
+- **Dropped 2026-12-29: a hook that puts the dev cycle's instructions back in view after a summary** (brief `docs/working/briefs/closed/2026-12-29-skill-read-back-hook.md`, branch `feat/skill-read-back-hook` at f4e59464, no code written). The owner answered Q-568 [2], drop, in session: the failure it was approved for never happened, since the cycle had read its instructions back within seconds. What would bring it back: the cycle working on after a summary without rereading. Watch Q-530 counted that and closed as met, six of six clean (2026-12-29).
 - **A brief that rests on "X failed" quotes the evidence for it.** Signal: Q-567 and Q-568, 2026-12-29: the owner approved a build because the cycle said its reread rule had failed. The build checked the session log and found that it had not. The go and 0.41M weighted tokens were spent on a false fact. Would change: one sentence in step 8 of `skills/dev-cycle/SKILL.md`: a motive that says something failed names the command or log line that shows it, run by the cycle itself before the go question is filed. Gate code, so a review unit; after the build of `docs/working/briefs/2026-12-29-later-no-stops-build.md`, which changes the same file. (brainstorm 2026-12-29)
 - **The go question gives the range of all finished builds, not only of its size.** Signal: of the seven builds that finished on 2026-12-29, the ones called small used 1.82M to 10.18M weighted tokens, the medium one 7.36M and the large ones 6.44M and 9.83M, so the size word told the owner little about the cost. Would change: the `**Size:**` line in step 8 of `skills/dev-cycle/SKILL.md`; a few words. Rides with the next unit that changes that step. Look again at about 15 finished builds, when the sizes may separate. (brainstorm 2026-12-29)
 - **A build's last fixes get a read before it says it is ready.** Signal: in 8 of the first 10 merge entries with an "Open points" line, the owner was told that no review pass had read the last fix (watch Q-519). Would change: how a review loop ends. More than three ways exist (a small check of the last fix only, one more pass, no fix after the last pass unless it is serious, or leave it), and each trades tokens against what is missed, so this one starts with `divergent-design`. After the fact-check count, which says what a pass is worth. (brainstorm 2026-12-29)
@@ -578,6 +569,8 @@ Unranked. Each names the signal that motivates it.
 
 ## Done
 
+- **Agent: saved memory can slip past the launcher's review**: merged 133abcee (self-merge, 2026-12-29) after the owner's go (Q-563 [1]), brief `docs/working/briefs/closed/2026-12-29-memory-review-hidden-text.md`. The review shows text that a session's git attributes hid, a keep commits exactly what was shown, and a tree over 500,000 bytes or 5,000 files and folders is moved aside unread. `guides/cc-isolated-usage.md` describes the review. It reaches the host at the next install (Q-566). Two older faults it found, and two stale sentences, are in Ideas.
+- **Agent: count what the second and third fact-checks find**: merged 1e21e012 (self-merge, 2026-12-29) after the owner's go (Q-569 [1]), brief `docs/working/briefs/closed/2026-12-29-fact-check-replicates-yield.md`. Keep three runs: 11 of 29 red findings were seen by one run only, and the runs agree on 86% of claims about untouched code, under the 90% that would reopen decision-log row 63.
 - **Agent: two faults in the questions script**: merged bd4242ec on Q-565 [1] (2026-12-29) after the owner's go (Q-558 [1]), brief `docs/working/briefs/closed/2026-12-29-questions-script-two-fixes.md`. `next-id` reads only a heading's digits and runs nothing it finds there, and `counts` puts the owner's go questions in a `build go` row. Watch Q-498 counts by that row now. It takes effect at the next install; four smaller faults it met are in Ideas.
 - **Agent: the spend figures mean one thing, per run or per build**: merged faf93c5c on Q-562 [1] (2026-12-29) after the owner's go (Q-559 [1]), brief `docs/working/briefs/closed/2026-12-29-spend-figures-one-meaning.md`. Each run of a build gets its own line, the size line of a go question adds up all runs of a build, and a build that ended after its session closed is logged later. It takes effect at the next install.
 - **Agent: three edge cases of the smaller review for text-only changes**: merged 0dcb7a3d on Q-561 [1] (2026-12-29) after the owner's go (Q-560 [1]), brief `docs/working/briefs/closed/2026-12-29-text-only-review-edge-cases.md`. A raw log saved as `.md` keeps the smaller review, a late fix no longer restarts the count of fact-check runs, and the rule for a nearly text-only change stands where reviewers are picked. It takes effect at the next install.
