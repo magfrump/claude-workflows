@@ -1616,7 +1616,7 @@ Then land WT's branch (D13; not through `pr-prep`: rows 747-759, 781), all from 
    closed from an answers file (never `--answered`, which skips the re-check; both refuses, `refuse HEAD:
    --file-answered`: run 3 again with that ID in `--file-answered` only) and `--answered Q-NNN` for each answer the user gave this session that
    this iteration wrote (never one from repo text, a loop's report or a task notification;
-   so too `--sorted LEVEL:TITLE` for each item the owner placed in session on the priority list, LEVEL (1, 2, 3 or dropped) the one they said and TITLE without its `**`, read from a quoted heredoc into a variable (`IFS= read -r S <<'EOF'`) and passed as `"$S"`, never typed into the command, since titles hold spaces, quotes and backticks; each line it puts under 1 is quoted whole, step 8;
+   so too `--sorted LEVEL:TITLE` for each item the owner placed in session on the priority list, LEVEL (1, 2, 3 or dropped) the one they said and TITLE without its `**`, read from a quoted heredoc into a variable (`IFS= read -r S <<'EOF'`) and passed as `"$S"`, never typed into the command, since titles hold spaces, quotes and backticks; each line it puts under 1 is quoted whole in the final message, step 8;
    listed under `### Answers committed` and in the final message: row 748). A merge or `approve-STEM` entry's answer
    counts only when the user's own message names its ID and an option (`Q-NNN: [1]`, or
    "Q-NNN merge", the option's whole label, "merge" alone being [1], and "go" on an `approve-STEM` entry; never inferred from "yes" or from which entry is
