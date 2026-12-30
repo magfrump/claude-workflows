@@ -35,7 +35,7 @@
 #   ~/.claude/scripts/questions.sh index      regenerate the index tables in place
 #   ~/.claude/scripts/questions.sh archive    move ANSWERED entries to the archive, reindex
 #   ~/.claude/scripts/questions.sh next-id    print the next free Q-NNN, one past the highest in any
-#                                             heading that starts with an ID, malformed or fenced ones
+#                                             `#` heading that starts with an ID, malformed or fenced ones
 #                                             included (and, on stderr, the path of the rules for entries);
 #                                             refused, with no ID, when a file cannot be read or that
 #                                             number has more than 18 digits
@@ -52,9 +52,9 @@
 #                                             answered before its Opened date is counted as opened and
 #                                             answered, adds no wait, and is named on stderr and on
 #                                             the "No wait" line. The `build go` row is the owner's go
-#                                             on a brief before its build starts (a judgment entry,
-#                                             slug approve-STEM or reapprove-N-STEM); `real choice` is
-#                                             every judgment entry no other row holds
+#                                             on a brief before its build starts, or runs again (a
+#                                             judgment entry, slug approve-STEM or reapprove-N-STEM);
+#                                             `real choice` is every judgment entry no other row holds
 #   (In claude-workflows, scripts/questions.sh is the same file.)
 #
 # Which files: the docs/working/ of the git repo you run it FROM (the toplevel
