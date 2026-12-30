@@ -1,7 +1,7 @@
 # The owner's later "no" stops the build and its merge
 
 - **Goal**: When the owner changes a go to a "no", the dev cycle starts no later run of that build and does not merge its finished branch, wherever the answer was written.
-- **Problem framing**: The cycle looks at the go question at the wrong moments: after a self-merge, and only before some runs. Considered and discarded: "the answer check misreads a later answer", because it prints `drop` or a `skip` that names both answers; the steps just do not ask it.
+- **Problem framing**: The cycle looks at the go question at the wrong moments: after a self-merge, and only before some runs. Considered and discarded: "the answer check misreads a later answer", because in most cases it prints a `drop` or a `skip`; the steps just do not ask it.
 - **Project state**: branch fix/later-no-stops-build · first of three units from the four-merge review · not blocked (cite: docs/working/research-2026-12-29-post-hoc-review-four-merges.md)
 - **Task status**: in-progress (implemented, review next)
 
@@ -15,18 +15,18 @@ All in `skills/dev-cycle/SKILL.md` as it was at c0fcfd8e. [observed]
 - Step 7's `approve-STEM` bullet had the rules for go, drop and hold, and read an answers file's own lines only until the first run started.
 - Step 8's **The owner's go** files the question and the second ask, `reapprove-N-STEM`, with N the count of runs.
 - Step 10 reread the answer for a first run, or when the brief had a `reapprove-` entry or a hold.
-- `check_answer` in `scripts/lib/dev-cycle-read.sh` prints `keep`, `drop`, `done`, `open`, `unrecognized` or `skip`. When an entry and a file disagree it prints `skip ... reads X but ... reads Y`, so a `drop` on either side is named in the line. Prose in a file beside a recorded go prints a bare `keep`.
+- `check_answer` in `scripts/lib/dev-cycle-read.sh` prints `keep`, `drop`, `done`, `open`, `unrecognized` or `skip`. When an entry and a file both read as an option and disagree, it prints `skip ... reads X but ... reads Y`, which names both. A `skip` for a file it cannot read names no option, even when the entry reads [2]. Words that say stop, in a file or in the entry under a [1], print a bare `keep`; as the entry's own answer they print `unrecognized`.
 
 ## What changed, and where it departs from the report
 
 | Point of the brief | Report's proposal | Done | Why |
 |---|---|---|---|
 | 1, 2, 3, and half of 7 | Separate wording in the self-merge bullet, the merge-entry bullet and the older-entries sentence | One paragraph in step 7, **The go check**, ahead of the branch states; the two merge bullets and step 10 point to it | Point 10: one place for the rule. It stands before the first merge, so the reading order is right too |
-| 1 | A [2] "recorded in an entry" is a no | Not listed apart | A recorded [2] reads as `drop`, or as a `skip` that names a `drop` when a file disagrees |
-| 1 | - | On a `drop` or a [2] in session, no merge entry is filed either | Else a finished review branch would get a merge question in the same iteration that closes its brief |
+| 1 | A [2] "recorded in an entry" is a no | Wider: a [2] or words that say stop count in the entry's own answer lines, in an answers file and in session | The first review pass ran the cases: a recorded [2] beside a malformed file, and words in the entry, print nothing that names a `drop` |
+| 1 | - | The check also comes before a merge entry is filed: none after a `drop` or a [2] in session, and one filed after another no names it | Else a finished review branch would get a merge question in the same iteration that closes its brief, or a [1] could override a no the entry does not mention |
 | 3 | Only a no after the merge entry was filed holds | As proposed. Order is read from the commits on main; if they do not show it, the no stands and the owner is asked | Two answers landed in one commit have no order |
 | 4 | "any run of a brief with an `approve-STEM` or `reapprove-` entry or a `hold` item" | The `hold` item is dropped from the list | A hold is only ever recorded for a brief that has such an entry |
-| 4 | A third label | `answer not read: STEM (WHY)`; and `held:` is said to cover a no | A no in words prints `keep`, so neither other label fitted it |
+| 4 | A third label | `answer not read: STEM (WHY)` for a `skip` with no no in it, and a fourth, `held: STEM (no)` | A no in a file prints a `skip` too, but it was read; `held:` alone means the owner's [3] |
 | 5 | A new sentence after "A later [1] is the go." | Merged into the sentence at the end of the same bullet that already asked for the answer in both places | It said half of this already |
 | 6 | As the brief | As proposed | - |
 | 7 | `reapprove-` number one above the highest; none for a surprise already described | As proposed, and the newest question covers each surprise not answered yet | Only the newest entry's go counts, so an unanswered older surprise would otherwise be passed over by it |
@@ -34,9 +34,11 @@ All in `skills/dev-cycle/SKILL.md` as it was at c0fcfd8e. [observed]
 
 **Design choice.** Where the rule stands: step 7 ahead of the states, or inside the `approve-STEM` bullet. Two options, so divergent design was not run. The bullet is read after the merges, which is the fault being fixed.
 
+**Self-eval.** Not run on the skill: the unit changes one rule, and the code review below read it.
+
 **Not enforced by a script.** `--merge` and `--prompt` still accept a brief whose go was taken back, as long as it reads `Status: open`. The gate scripts are out of this brief's scope, so the rule rests on the cycle following the text. [observed]
 
-**Growth.** The skill goes from 149,426 to 151,581 bytes, 1.4% more.
+**Growth.** The skill goes from 149,426 to 151,942 bytes, 1.7% more.
 
 ## The go rules, case by case, through the new text
 
@@ -47,10 +49,10 @@ All in `skills/dev-cycle/SKILL.md` as it was at c0fcfd8e. [observed]
 | Go in session | Recorded at once with `go`; step 10 checks again and starts the build in the same iteration | Agree |
 | Go in an answers file | Step 7 records it from the file and line; step 10 checks again and starts it | Agree |
 | Hold, then go, both in session | The hold is applied in its own iteration and frees the slot; the go replaces it and step 10 starts the build | Agree |
-| Hold in session, then go in a file | `skip`: nothing starts, the `10.` line says `answer not read`, and the final message asks for the answer in session | Agree: step 8 says "a later [1], given in session" |
+| Hold in session, then go in a file | `skip`: nothing starts, the `10.` line says `answer not read` (a `skip` comes before a hold there), and the final message asks for the answer in session | Agree: step 8 says "a later [1], given in session" |
 | Go, then a "no" in words in a file | A no: the `go` item comes off, no run starts, nothing merges, the final message quotes the line. A running loop goes on, and the final message says so | Agree |
 | Hold in a file, then go in session | `skip`, which names a `done` and no `drop`: nothing starts until the file line changes too; a finished branch still merges | Agree |
-| [2] in session after the build started | The loop is stopped at once, no merge and no run in this iteration; the brief closes in the next | Agree. If a file still says [1], the `skip` names a `drop`, so it stays held until that line changes |
+| [2] in session after the build started | The loop is stopped at once, no merge and no run in this iteration; the brief closes in the next | Agree. If a file still says [1], the `skip` names a `drop`: the brief stays held, and the final message asks for that line to be changed |
 | [2] in a file after the build started | `skip` that names a `drop`: no run, no merge; a running loop goes on; the final message asks for the answer in session | Agree |
 | Brief sent back | The first go covers the next run; step 10 rereads it first | Agree |
 | Brief rewritten, no big surprise | The same go covers it, reread before the run | Agree |
@@ -64,6 +66,10 @@ Cases the table does not have:
 |---|---|
 | One malformed answers file, every go recorded | Each go question reads `skip` with no "no": no run starts, merges go ahead, the final message quotes it |
 | The same file holds a readable line that says stop | A no for that brief alone |
+| A malformed file, and one entry whose own answer reads [2] or says stop | A no for that brief alone: the check reads the entry's lines too |
+| Words that say stop, given in session | A no for as long as a session knows of it: they are not written down, and the final message asks for a plain [2], which is |
+| A go line deleted from its answers file | `skip`: no run starts, a merge goes ahead, the final message quotes the `skip` |
+| The go question still open, or its answer unclear | No run starts; a merge goes ahead unless the words say stop |
 | An approved merge, with a no older than its merge entry | Merges: the entry's [1] answers it |
 | An approved merge, with a no given after its merge entry was filed | Held, with its ID left off `Applied:`, and looked at again next iteration |
 | An older entry reads `drop`, the newest got a [1] afterwards | The [1] stands |
@@ -71,9 +77,9 @@ Cases the table does not have:
 
 ## Tests
 
-- `test/scripts/build-loop-orchestrator.bats`: one new test pins the sentences in steps 7, 8 and 10. Two quotes in the older go test follow their reworded text.
-- On the skill as it was, 16 of the new test's 17 assertions and both reworded quotes fail. The seventeenth is "no later run starts and its branch does not merge": the sentence already stood there, untested, so it passes on the old text. [observed]
-- In a scratch copy, 19 pinned phrases were taken out one at a time, that sentence among them. Each removal failed the tests. [observed]
+- `test/scripts/build-loop-orchestrator.bats`: one new test pins the sentences in steps 7, 8 and 10. Four quotes in the older go test follow their reworded text.
+- On the skill as it was, 19 of the new test's 20 assertions and all four reworded quotes fail. The twentieth is "no later run starts and its branch does not merge": the sentence already stood there, untested, so it passes on the old text. [observed]
+- In a scratch copy, 24 pinned phrases were taken out one at a time, that sentence among them. Each removal failed the tests. [observed]
 - `scripts/confine-tests.sh --probe` exits 3: "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." So this rests on `scripts/run-tests.sh` and the hermeticity lint.
 
 ## Invariants

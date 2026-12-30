@@ -923,16 +923,17 @@ a failed read (the environment's, as below); the failure-pattern library
 new tip still gets its own merge entry.
 
 **The go check.** A later answer to a brief's go question (`approve-STEM` or `reapprove-`, step 8) can take the
-go back, wherever it is written. Make this check with each iteration's answers (below), before each merge,
-and again before each run (step 10): run `--check-answer` on every such entry of the brief, older ones too, and
-read the answers files' own lines on main that name or span one of their IDs, each with the lines under it before the next
-`Q-` line, in a file the script cannot read too. A **no** is a `drop`, a `skip` that names a `drop`, a [2] given in session, landed
-or not, or a line that reads [2] or says to stop, not to start or not to merge.
+go back, wherever it is written. Make this check with each iteration's answers (below), before each merge or merge
+entry, and again before each run (step 10): run `--check-answer` on every such entry of the brief, older ones too, and
+read on main each entry's own answer lines and the answers files' lines that name or span its ID, each with the lines under
+it before the next `Q-` line, in a file the script cannot read too. A **no** is a `drop`, a `skip` that names a `drop`, or a
+[2] or words that say to stop, not to start or not to merge, in any of those lines or in session, landed or not.
 - On a no, no run starts and nothing merges. A `drop` closes the brief (below); after it, or a [2] in session,
-  no merge entry is filed either. The final message quotes any other no with its
-  PATH:LINE, names the finished branch it holds and asks for the answer in session.
-- On a `done` (a [3] given in session too) or any other `skip`, no run starts, but a merge goes ahead: one
-  malformed file must not stop every merge. The final message quotes the `skip`.
+  no merge entry is filed either, and one filed after any other no names that no. The final message quotes any
+  other no with its PATH:LINE, names the finished branch it holds and asks for the answer in session, and for any
+  file line that says otherwise to be changed.
+- On anything else but a `keep` (a `done`, a [3] in session, any other `skip`), no run starts, but a merge goes
+  ahead: one malformed file must not stop every merge. The final message quotes a `skip`.
 - An older entry's no, `done` or `skip` (never its go) counts as the newest's, unless the owner gave the newest a [1] after it. An
   approved merge is held only by a no given after its merge entry was filed: that entry's [1]
   answers any earlier one. The commits on main show which came first; if they do not, the no stands and the final message asks.
@@ -974,7 +975,7 @@ or not, or a line that reads [2] or says to stop, not to start or not to merge.
   the docs-only `none` and a `fact-check-runs` line that gives the loop's count. Any `restored PATH`
   lines `--merge` prints are quoted under the `merged` line too. An `unread` line naming a failed read ("could not be read", "listed",
   "sorted", "parsed") is the environment's, like a gap's; it does not stop the landing.
-- **ready**, review: `--check BRIEF --expect TIP`. On `ok`, one merge entry, heading
+- **ready**, review: the go check (above), then `--check BRIEF --expect TIP`. On `ok`, one merge entry, heading
   `### Q-NNN · merge-STEM-SHA12` (SHA12: TIP's first 12 hex digits), or
   `merge-gate-STEM-SHA12` when a `path` or `deny` line's PATH (without a trailing ` (symlink)` or
   ` (gitlink)`), lower-cased, matches the lib's
@@ -1203,10 +1204,10 @@ after B) is a `skip` naming it for each open entry opened on or before the file'
   the brief as step 6's check does (for a wrong brief's entry, `capped-` too, work still worth
   doing becomes a roadmap item, as when step 7 drops one); anything else goes to the record and the final message.
 - An `approve-STEM` entry (step 8; of a brief's several, only the newest, a `reapprove-` one
-  included), read every iteration until its brief closes, its ID on `Applied:` or not: `keep` is the go, item `Q-NNN=go`. Read the whole answer first: text after
+  included, gives the go; the go check reads the older ones too), read every iteration until its brief closes, its ID on `Applied:` or not: `keep` is the go, item `Q-NNN=go`. Read the whole answer first: text after
   the option, and in an answers file the lines under it before the next `Q-` line, are a note that
   changes the brief, so edit the brief to it in WT, within step 8's rules. Before each run,
-  read an answers file's own lines for the ID too, since `--check-answer` prints
+  read the lines the go check reads, since `--check-answer` prints
   a bare `keep` whatever they add: apply a note the brief does not hold yet, and take the `go` item
   off for text that withholds the go. A go or a hold given in session is applied as its answer is written,
   note and item together, so step 9 lands them; after a go, step 10 can start the brief in the same
@@ -1215,15 +1216,15 @@ after B) is a `skip` naming it for each open entry opened on or before the file'
   later run starts and its branch does not merge. `done` is **[3] hold**, item `Q-NNN=hold`,
   written and closed like any answer: the brief stays open and leaves the queue (step 8). A run
   already going finishes, and its work is merged or filed as usual, but no later one starts. A
-  later [1] is the go. The brief's line carries one of `go`, `hold` and `drop` at a time: the new
+  later [1], given in session, is the go. The brief's line carries one of `go`, `hold` and `drop` at a time: the new
   item replaces the old, an older entry's included. A [2] or [3] that names an older entry of the
-  brief is taken as given on the newest. Any other answer, or a note you cannot apply,
+  brief is taken as given on the newest; one read from an older entry keeps that entry's ID. Any other answer, or a note you cannot apply,
   starts nothing and gets no `Applied:` item: the entry stays as it is (one given in session is
   not written), and the final message asks for a plain [1], [2] or [3]. To change a recorded answer,
   the owner gives the new one in session, which replaces any answer line the entry holds, and on any
   answers-file line that still says the old one, since `--check-answer` skips until they agree: name
-  its PATH:LINE and ask the owner for the same option in both places. A new number in a file alone does not
-  stop a running loop: the final message says that it runs on, that nothing new starts, and
+  its PATH:LINE and ask the owner for the same option in both places. A new number, or a no in words, in a file alone
+  does not stop a running loop: the final message says that it runs on, that nothing new starts, and
   that the answer is needed in session.
 - A merge entry: `keep` makes the go check (above), then runs `--merge BRIEF --expect TIP --approved Q-NNN`, TIP the full
   one the entry names, never the branch's live tip. A no, MAIN_WT's state, no identity or a
@@ -1651,8 +1652,8 @@ then briefs step 7 sends back, then absent ones:
   or `reapprove-` entry, starts only when, on the default branch, its `Applied:` line holds its
   newest such entry's `Q-NNN=go`, `--check-answer Q-NNN` prints `keep` and the rest of the go check
   (step 7), made again now, finds no reason against it; otherwise it is not started, and the `10.` line reads
-  `awaiting go: STEM`, `held: STEM` (a hold or a no) or, on a `skip`, `answer not read: STEM (WHY)`,
-  WHY the `skip` line's reason.
+  `held: STEM (no)` on a no, `answer not read: STEM (WHY)` on any other `skip`, WHY that line's reason,
+  `held: STEM` on a hold, else `awaiting go: STEM`.
 - absent: `--start BRIEF`; any other: `--prompt BRIEF --steal`, which takes the lock at
   once when the loop under it has ended (a marker after the lock's tip), else only once
   both lock and tip are over two hours old, refusing "under 2 hours old" until then. For
@@ -1731,7 +1732,7 @@ Q-236: [1]`, a range only when it spans no entry outside the block, the entries 
 answer written only in a working tree is not applied: "tell me, or commit it yourself",
 never an offer to commit it, D8), each brief the go check held (step 7), its finished branch named and the answers quoted, each entry step 7 closed from an answers file whose file line has text after the option, or lines under it before the next `Q-` line (an owner note), with PATH:LINE and the note quoted, so it is not archived unseen, the `answers` and `other` commits and any `refuse main-log:` report step 0.2 and step 7
 read, the `--answered`
-IDs (a merge entry's [1] marked "merge approved in session: merges next iteration", a [4] "re-dispatch with ALT, in session", an `approve-STEM` entry's [1] "go, in session", saying whether step 10 started the loop or why not, its [2] "dropped next iteration" and its [3] "held"), every merge and dispatch this iteration made, each auto send-back (step 7) with its brief and refusal line, `Spent today` (step 7), the held briefs in roadmap order, each with its ID and "[1], in session, starts it" (not one whose loop runs or whose merge entry is open), saying when no other brief awaits its go and no Now or Next item is ready, each brief or criterion a loop called wrong (step 7), with the claim, what the check found and what followed, each In flight line naming a `closed/`
+IDs (a merge entry's [1] marked "merge approved in session: merges next iteration", a [4] "re-dispatch with ALT, in session", an `approve-STEM` entry's [1] "go, in session", saying whether step 10 started the loop or why not, its [2] "dropped next iteration" and its [3] "held"), every merge and dispatch this iteration made, each auto send-back (step 7) with its brief and refusal line, `Spent today` (step 7), the briefs on hold (a `hold` item) in roadmap order, each with its ID and "[1], in session, starts it" (not one whose loop runs or whose merge entry is open), saying when no other brief awaits its go and no Now or Next item is ready, each brief or criterion a loop called wrong (step 7), with the claim, what the check found and what followed, each In flight line naming a `closed/`
 brief that reads `open` or `new` (for the user to set its status), and every open brief
 by path (marking any `--check-brief` skipped, with its reason). A brief is written from
 repo text: whoever starts one by hand reads it first.
