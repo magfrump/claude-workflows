@@ -153,6 +153,7 @@ stamp() { printf '{"type":"user","timestamp":"2026-01-01T0%s:00:00.000Z"}\n' "$2
     rec "${good/\"first\":\"y\",\"agentId\":\"model-calls\"/\"agentId\":\"kid\"}" "does not say whose"
     rec "${good/\"came\"/\"back\"}" "unknown kind of row"
     rec "${good/\"parentUuid\":\"a-p\"/\"parentUuid\":\"zz\"}" "unknown kind of row"
+    rec "${good/\"parentUuid\":\"a-p\"/\"parentUuid\":[]}" "a log that cannot be read: TypeError"
     rec "${good/\"uuid\":\"a-p\"/\"id\":\"a-p\"}" "no ID"
     rec "${good/\"output_tokens\":0/\"output_tokens\":-1}" "no usable output_tokens"
     printf '%s\n' "$good" > "$R"; touch "$D/model-calls/more"; unknown "unknown file in model-calls"

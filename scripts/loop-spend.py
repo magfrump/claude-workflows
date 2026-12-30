@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """loop-spend: add up the tokens one agent, and every agent below it, really used.
 
-Step 7 of skills/dev-cycle/SKILL.md runs this for a finished build loop. A task
+Step 7 of skills/dev-cycle/SKILL.md runs this for each ended run of a build. A task
 notification's own figure is the size of the agent's last context and leaves out
 the agents it started. Read-only; prints counts, never message text.
 
@@ -248,7 +248,7 @@ def find_tree(agent, projects):
         raise Unknown(f"0 logs for agent {agent}")
     folders, tree = [], {agent}
     # A folder can show more agents of the tree, and those more folders.
-    while more := set().union(*(logged[ident] for ident in tree)) - set(folders):
+    while more := set().union(*(logged.get(ident, ()) for ident in tree)) - set(folders):
         folders = sorted(more.union(folders))
         metas, children = read_metas(folders)
         tree, todo = set(), [agent]
@@ -291,7 +291,8 @@ def spend(agent, projects):
     counted, unlogged = read_compactions(folders, tree, messages)
     # An agent's log marks each compaction it went through, and a request may lack its mark
     # (the summary was made and not used), so each side can show one the other misses; one
-    # of each in the same agent cancels out and is not seen.
+    # of each in the same agent cancels out and is not seen, and so does a request
+    # answered twice beside one never answered.
     uncounted = sum(max(0, unlogged.get(ident, 0), len(marks) - counted.get(ident, 0))
                     for ident, marks in compactions.items())
     totals = dict(zip(WEIGHTS, map(sum, zip(*messages.values()))))
@@ -326,7 +327,7 @@ def main(argv):
     except OSError as exc:  # its own text would put the full path in the cycle's record
         print(f"? {Path(exc.filename or '').name}: {exc.strerror}")
         return 1
-    except (ValueError, RecursionError, OverflowError) as exc:
+    except (ValueError, TypeError, RecursionError, OverflowError) as exc:
         print(f"? a log that cannot be read: {type(exc).__name__}")
         return 1
     return 0

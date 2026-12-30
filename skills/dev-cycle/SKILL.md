@@ -890,7 +890,7 @@ ran it. In WT, this prints the runs and the `spent:` lines (none older than 2026
 rg --sort path -o '\S+ dispatched \d+, task \w+(, lock UTC [^ ;]+)?|\S+( run \d+)? spent: .*' docs/working/cycles | awk '$0 >= "docs/working/cycles/cycle-2026-12-29"' | tail -n 80
 ```
 
-A brief's `spent:` lines with no run number are its runs' in order, from run 1. A run has ended when its task notification was read or, if no subagent of
+A `spent:` line with no run number is for its brief's newest run printed above it. A run has ended when its task notification was read or, if no subagent of
 this session still runs it, when a later run of its brief started, or its brief is closed or has a marker committed after the run's lock time. For each
 ended run with no line, run `/opt/claude-workflows/scripts/loop-spend.py TASKID` (once more when it prints `?`: another session may have been writing a log); it
 adds up, from Claude Code's own logs, every token logged for the loop and the agents below it (a headless `claude -p` they run is left out). The `7.` line adds `STEM run N spent: W weighted (R raw), AGENTS agents, TOOLS tools, MINUTES min, SIZE`:

@@ -1903,7 +1903,7 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
     q=$'\x60'; want() { [[ "$1" == *"$2"* ]] || { echo "missing: $2"; return 1; }; }
     a="$(sect '### 7. Collect')"
     for f in "gets one ${q}spent:$q line, by the first iteration that can tell it ended, whichever session ran it" \
-        "A brief's ${q}spent:$q lines with no run number are its runs' in order, from run 1" \
+        "A ${q}spent:$q line with no run number is for its brief's newest run printed above it" \
         "A run has ended when its task notification was read or, if no subagent of this session still runs it, when a later run of its brief started, or its brief is closed or has a marker committed after the run's lock time" \
         "SIZE from its newest go question, step 8 (${q}?$q when that has no ${q}**Size:**$q line); then ${q}, ended DATE$q if it ended on a local day before this record's" \
         "(once more when it prints ${q}?$q: another session may have been writing a log)" "still prints ${q}?$q or exits with anything but 0" \

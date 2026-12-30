@@ -1,98 +1,70 @@
-Commit: a6310a79
+Commit: 956dae67
 
-# Performance Review — fix/spend-figures-one-meaning (confirming pass)
+# Performance Review — fix/spend-figures-one-meaning (final confirming pass)
 
-**Scope:** `git diff main...HEAD`, all of `scripts/loop-spend.py`, and the step 7 **Spend** search in `skills/dev-cycle/SKILL.md`
+**Scope:** `git diff main...HEAD`; all of `scripts/loop-spend.py`, old and new; the step 7 search in `skills/dev-cycle/SKILL.md`
 **Date:** 2026-12-29
-**Based on:** merged fact-check at a6310a79 (its findings are not repeated here)
+**Based on:** fact-check summary at 956dae67 (replicates 1 and 2)
 
-### Data Flow and Hot Paths
+## Data Flow and Hot Paths
 
-`loop-spend.py` runs once per finished build, a few times a day: a cold path. The old script globbed for one file name and read one folder. The new one reads every `agent-*.meta.json` of every session, then reads the logs of the agent's own tree. The step 7 search runs in every dev-cycle iteration, and its output goes into the agent's context.
+Cold path: a command-line script that runs once or twice per ended build, a few times a day. It now reads the `.meta.json` of every session's agents to find the folders that hold the build, then the build's own logs and those folders' compaction records.
 
-I measured old (`main`) against new on this machine's real logs: 2,188 agents, 2,204 meta files (0.73 MB) in 47 folders, and 3.0 GB of agent logs. Each figure is the median of 5 wall-clock runs. The page cache was warm and the machine was busy (load average about 13), so differences of a few hundredths of a second are noise.
+Real sizes today:
+- 2,215 `.meta.json` files and 2,199 agents in 47 folders.
+- No agent tree spans more than 2 folders.
+- 19 compaction records, 1.3 MB in all.
 
-| Agent | Tree | Old | New |
-|---|---|---|---|
-| Smallest root | 1 agent, ~0 MB | 0.031 s (`?`) | 0.137 s (`?`) |
-| Median root | 1 agent, 2.0 MB | 0.041 s | 0.098 s |
-| Largest logged once | 59 agents, 78 MB | 0.455 s | 0.519 s |
-| Largest in two folders | 21 agents, 38 MB | 0.031 s (`?`, exits early) | 0.303 s (a figure) |
+Median wall time of 5 runs each. The machine was busy (load about 15 on 16 cores), so small differences are noisy.
 
-Cold-cache time was not measured.
+| Case | Old | New |
+|---|---|---|
+| Large, one folder (59 agents, 78 MB of logs) | 0.599 s | 0.820 s (minimums 0.539 / 0.651); same first line of output |
+| Two folders (21 agents, 38 MB counting both copies) | 0.059 s, but only printed `? 2 logs` | 0.631 s, gives a figure |
+| Unknown agent (lookup only) | 0.062 s | 0.200 s |
 
-### Findings
+- Peak memory over all these runs was 14 MB.
+- The step 7 search took 0.03 s over 3.0 MB of cycle records.
+- The lookup is the one cost that grows with all kept sessions and not with the build. It is the `.meta.json` read already accepted in the override log. It measured about 0.14 s here against the logged 0.06 s, on a loaded machine. I do not raise it again.
 
-#### 1. Every run reads the meta file of every agent of every session
+## Findings
 
-**Severity:** Informational
-**Location:** `scripts/loop-spend.py`, `find_tree`
-**Evidence:** `for path in projects.glob("*/*/subagents/agent-*"):` … `parent = json.loads(path.read_text(encoding="utf-8")).get("parentAgentId")`
-**Move:** What's the size of N?
-**Classification:** Macro (linear in all agents ever logged, not in this build's) / Cold path (once per finished build)
-**Confidence:** High
-**Legibility-target:** maintainer of `scripts/loop-spend.py`
-**Baseline:** `find_tree` takes 0.058 s for the largest build (one in-process timing, 2,204 meta files, warm cache)
-
-The cost moved from one folder to all of them. It grows linearly with the agents kept on disk: ten times as many would cost about 0.6 s per run by extrapolation. The scan opens only the small meta files; full logs are read only for the tree. It is what lets a nested agent in another folder be found, so the cost buys correctness.
-
-**Recommendation:** None needed at this frequency.
-
-#### 2. The step 7 search adds up to about 14 KB to each iteration's context
+#### Each newly found folder makes the script re-read every folder found so far
 
 **Severity:** Informational
-**Location:** `skills/dev-cycle/SKILL.md:890`
-**Evidence:** `… | awk '$0 >= "docs/working/cycles/cycle-2026-12-29"' | tail -n 80`
+**Location:** `scripts/loop-spend.py:251-253` (`find_tree`)
+**Evidence:**
+```
+    while more := set().union(*(logged[ident] for ident in tree)) - set(folders):
+        folders = sorted(more.union(folders))
+        metas, children = read_metas(folders)
+```
 **Move:** Count the hidden multiplications
-**Classification:** Micro (capped output) / Cold path (once per iteration)
-**Confidence:** Medium. The line cap is certain; the full-size figure is extrapolated.
-**Legibility-target:** agent running step 7
-**Baseline:** 1,187 bytes printed today (7 lines, about 170 bytes each)
+**Classification:** Macro (quadratic in chained folders) / Cold path (a few runs a day)
+**Confidence:** High
+**Legibility-target:** for-orchestrator-synthesis
+**Baseline:** 1.108 s median wall time for a made-up chain of 20 folders, about 200 agents each (my benchmark, 3 runs, this machine)
 
-At the 80-line cap, that average gives about 13.6 KB, very roughly 4,000 to 5,000 tokens. It stops growing there, except that `spent: .*` prints the rest of a `7.` line, so one long line can add more. The path prefix, about 40 bytes a line, is about a quarter of the output.
+`read_metas` runs again over the whole folder list on each pass. If each folder reveals only one more, the work grows with the square of the chain length. The made-up chains took 0.205 s for 5 folders, 0.379 s for 10 and 1.108 s for 20. The largest real case is 2 folders, so this has no practical effect today.
 
-**Recommendation:** Optional: strip the path in the existing `awk` after the date test. Not worth another review round alone.
+**Recommendation:** No change. Reading only the new folders would add state to a function whose cross-folder checks are easier to trust when they run over the full set.
 
-#### 3. The 80-line cap is under two days of records at the busiest rate seen
+## Endorsements
 
-**Severity:** Low
-**Location:** `skills/dev-cycle/SKILL.md:890` and step 8's **The owner's go**
-**Evidence:** `tail -n 80`; step 8: "the newest builds of that size, up to three, whose brief reads `done`, each the sum of its runs' W"
-**Move:** What's the size of N?
-**Classification:** Macro (fixed window over growing data) / Cold path
-**Confidence:** Medium. The arithmetic is certain; how often it bites is not known.
-**Legibility-target:** agent running steps 7 and 8
-**Baseline:** 22 lines with a dispatch in the busiest record, `cycle-2026-12-23.md` (counted with `rg -c`)
+- A real build that sits in one folder is read once per log file, so the time added for it over the old script is the folder lookup and small per-row work. `[unverified — submitted as claim]`
 
-Each run gives about two lines, one dispatch and one `spent:`, so 80 lines hold about 40 runs. At 22 a day that is under two days; at the three or four a day of the last two records it is over a week. Two effects follow:
-- Step 8 can find fewer than three `large` builds, or say none is logged when older ones are.
-- A run still unlogged after about 40 later runs drops out of view and never gets its line.
-
-A build whose run 1 has scrolled off is left out by step 8's own "from 1 to its last" rule, so the cap shrinks the sample rather than giving a low total.
-
-**Recommendation:** Accept as is, or let step 8 rerun the search without `tail`, filtered to `spent:` lines of the wanted size. Raising the cap for both steps would raise finding 2's cost.
-
-### Endorsements
-
-- For a build logged once, the added time does not depend on the size of that build's logs. `[unverified — submitted as claim]`
-
-### Summary Table
+## Summary Table
 
 | # | Finding | Severity | Location | Confidence |
 |---|---------|----------|----------|------------|
-| 3 | 80-line cap is a short window on busy days | Low | `skills/dev-cycle/SKILL.md:890` | Medium |
-| 1 | All sessions' meta files read on each run | Informational | `scripts/loop-spend.py`, `find_tree` | High |
-| 2 | Search adds up to about 14 KB per iteration | Informational | `skills/dev-cycle/SKILL.md:890` | Medium |
+| 1 | Folders re-read on each discovery pass | Informational | `scripts/loop-spend.py:251-253` | High |
 
-### Overall Assessment
+## Overall Assessment
 
-Nothing here should hold the change. The new script costs roughly 0.05 to 0.1 s more per run for agents logged once, and 0.3 s for a two-folder build that used to give no figure. That is negligible a few times a day. The search's context cost is capped. The one point worth a decision is finding 3, a trade-off between coverage and context size, and it can be left as it is.
+Nothing here should hold the change on performance grounds. The largest real build takes under a second, and a two-folder build takes about 0.6 s. The only growth beyond the build's own folders is the accepted `.meta.json` lookup. No further profiling is needed.
 
-### Goal-Alignment Note
-
-- **Success criterion:** "a critique structured per the performance-reviewer skill, each finding with severity, location, verbatim evidence, confidence and a Legibility-target tag."
-- **Answered:** old against new timed on four real agents; the search's output measured today and projected to its cap; the cap's reach in days.
-- **Out of scope:** correctness of totals, and the unlinked-folder cases (fact-check). Not measured: cold-cache time.
-- **Escalate:** none.
-
-No repo file was edited. The benchmark and a copy of the old script are in `/tmp/claude-1000/s/895734355848/scratchpad/2026-12-29-spend-figures-one-meaning/perf/` (`bench.py`, `old.py`); both have finished running.
+## Goal-Alignment Note
+- Success criterion (restated verbatim): a critique structured per the performance-reviewer skill, each finding with severity, location, verbatim evidence, confidence and a Legibility-target tag.
+- Answered: yes — old and new timed on a large one-folder agent and a two-folder agent, and growth beyond the build's own logs checked
+- Out of scope: the three performance points already decided in the override log (80-line cap, `.meta.json` read, search output size)
+- Escalate: nothing

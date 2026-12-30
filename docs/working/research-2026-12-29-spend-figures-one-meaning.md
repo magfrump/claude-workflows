@@ -3,7 +3,7 @@
 - **Goal**: What the owner reads about a build's tokens covers the whole build, and a build that could not be counted is named.
 - **Problem framing**: The line step 7 writes is per run, the line step 8 reads is per build, and nothing joins them. Considered and discarded: "the script counts wrong" (the review's second count matched it on every build it gives a figure for).
 - **Project state**: the dev-cycle skill's spend rules and `scripts/loop-spend.py` · unit 2 of the review of four merges · not blocked (cite: docs/working/research-2026-12-29-post-hoc-review-four-merges.md)
-- **Task status**: in-progress (built, in review)
+- **Task status**: complete
 
 The brief is the plan: it lists the files, the tests and the criteria, so there is no separate plan or checkpoint document.
 
@@ -56,7 +56,7 @@ No choice had three or more viable options that differ on a tradeoff, so diverge
 - **A folder with only the agent's log, or only an unfinished record of an agent finished elsewhere**, prints `?`: nothing shows what it adds.
 - **Two folders that name different starters for one agent** print `?`.
 - **An unreadable record in a folder not tied to the build** is skipped, not refused: any session may be writing one at that moment, and a `?` for each would cost real figures. The docstring says that such a folder passes unseen.
-- **What keeps old builds out**: the search step 7 gives starts at the record of 2026-12-29, the first with a `spent:` line. Every build that had ended when this was written has its line, so the first iteration has only newer ones to log.
+- **What keeps old builds out**: the search step 7 gives starts at the record of 2026-12-29, the first with a `spent:` line. Every build in that record that had ended when this was written has its line, so the first iteration has only newer ones to log.
 
 ### Departures from the report's wording
 
