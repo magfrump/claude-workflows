@@ -3,7 +3,7 @@
 - **Goal**: When the owner changes a go to a "no", the dev cycle starts no later run of that build and does not merge its finished branch, wherever the answer was written.
 - **Problem framing**: The cycle looks at the go question at the wrong moments: after a self-merge, and only before some runs. Considered and discarded: "the answer check misreads a later answer", because in most cases it prints a `drop` or a `skip`; the steps just do not ask it.
 - **Project state**: branch fix/later-no-stops-build · first of three units from the four-merge review · not blocked (cite: docs/working/research-2026-12-29-post-hoc-review-four-merges.md)
-- **Task status**: in-progress (implemented, review next)
+- **Task status**: complete
 
 The brief is the plan (`docs/working/briefs/2026-12-29-later-no-stops-build.md`): it names the file, the points and the tests, so there is no plan document, checkpoint or separate test-strategy run.
 
