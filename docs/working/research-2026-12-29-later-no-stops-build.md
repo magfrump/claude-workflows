@@ -34,7 +34,7 @@ All in `skills/dev-cycle/SKILL.md` as it was at c0fcfd8e. [observed]
 
 **Design choice.** Where the rule stands: step 7 ahead of the states, or inside the `approve-STEM` bullet. Two options, so divergent design was not run. The bullet is read after the merges, which is the fault being fixed.
 
-**Self-eval.** Not run on the skill: the unit changes one rule, and the code review below read it.
+**Self-eval.** Not run on the skill: the unit changes one rule, and the code review read it (`docs/reviews/code-review-rubric-2026-12-29-later-no-stops-build.md`).
 
 **Not enforced by a script.** `--merge` and `--prompt` still accept a brief whose go was taken back, as long as it reads `Status: open`. The gate scripts are out of this brief's scope, so the rule rests on the cycle following the text. [observed]
 
@@ -101,7 +101,7 @@ Cases the table does not have:
 
 ## For the dev cycle
 
-Two edits to `docs/dev-cycle.md`, under **Slots**, once this branch has landed. No build loop can land them.
+Items 1 and 2 are edits to `docs/dev-cycle.md`, under **Slots**, once this branch has landed. No build loop can land them.
 
 1. Replace
 
@@ -116,6 +116,8 @@ Two edits to `docs/dev-cycle.md`, under **Slots**, once this branch has landed. 
    > If a loop turns up a substantial surprise, you are asked again (`reapprove-N-STEM`), or get a merge entry when the work is finished.
 
 In the file, the text of edit 1 is broken over two lines, after "work".
+
+3. A follow-up to file on the roadmap: have `--merge` and `--prompt` in `scripts/build-loop.sh` refuse a brief when one of its go questions reads `drop` or prints a `skip` that names one, and let any other `skip` pass, so that one malformed file still stops no merge. Today only the skill's text stops them. The motive: a cycle that skips the check by a slip still merges.
 
 ## Files read
 
