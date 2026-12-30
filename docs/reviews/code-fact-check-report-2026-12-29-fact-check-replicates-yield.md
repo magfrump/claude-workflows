@@ -1,603 +1,531 @@
 # Code Fact-Check Report
 
-**Repository:** /workspace/.worktrees/wt-2026-12-29-fact-check-replicates-yield (branch research/fact-check-replicates-yield)
-**Scope:** `git diff main...HEAD`: one new file, `docs/working/research-2026-12-29-fact-check-replicates-yield.md` (485 lines, "DOC" below), plus the two commit messages
-**Checked:** 2026-12-29
-**Total claims checked:** 29
-**Summary:** 22 verified, 3 mostly accurate, 0 stale, 2 incorrect, 2 unverifiable
-**Commit:** bfcc9d97
+**Commit:** 27b8024c
 **Replication:** k=1 (text-only scope, decision log 100)
+**Repository:** /workspace/.worktrees/wt-2026-12-29-fact-check-replicates-yield (research/fact-check-replicates-yield)
+**Scope:** `git diff main...HEAD -- docs/working/` (one new file) and the messages of `git log main..HEAD`
+**Checked:** 2026-12-29 (runs stamped 2026-12-30 UTC)
+**Total claims checked:** 26
+**Summary:** 19 verified, 5 mostly accurate, 0 stale, 1 incorrect, 1 unverifiable
 
-**No headline figure moves.** 11 of 29 reds, 86% over 154 claims, 33% and 12% of ambers, and 9% and 18% of tokens all reproduce. The two Incorrect claims share one cause: the count of 228 three-run passes counts about 10 passes twice, because rubrics copy their run list forward. That also inflates "78" and "about 109M".
+DOC = `docs/working/research-2026-12-29-fact-check-replicates-yield.md`. No claim matches an entry in the first 40 lines of `docs/reviews/hallucination-patterns.md` (the part I read).
 
-**Execution provenance.** All commands ran in the worktree with exit 0, on 2026-12-29 (-0800). `S` is `/tmp/claude-1000/s/895734355848/scratchpad/2026-12-29-fact-check-replicates-yield/fc1/`. The brief allowed scratch files only there, so the logs are not under `docs/reviews/`.
+**Main result:** the headline figures hold: 11 of 29 reds, 86% of 154 claims, the savings, and the owner question. One new error: the script misses three passes that made three runs, so the table of what was counted is wrong (153 passes, not 150). With the three added, no red figure and no agreement figure on full reports moves.
 
-| Log | Command | Time |
+**Provenance for `executed` claims.** cwd: the worktree. S = `/tmp/claude-1000/s/895734355848/scratchpad/2026-12-29-fact-check-replicates-yield/fc2`. All runs exited 0 between 05:28 and 05:33 UTC on 2026-12-30, except where a row says otherwise. All probes load the DOC's own script (`S/lib.py`, the block without its last line) at 5f88b7d8.
+
+| ID | Command | Output |
 |---|---|---|
-| E1: `S/out.txt`, compared with `S/expected.txt` | `timeout 300 python3 -I S/count.py 5f88b7d8a732d8b8c99242f1f1a477951e63eae7` (the DOC's own fence, extracted) | 21:15:21 |
-| E2: `S/p1.out`, `S/p2.out` | `python3 -I S/p1.py`, `S/p2.py` (the script's own functions; prints reds, sources, linked claims) | 21:16 |
-| E3: `S/p3.out` | `python3 -I S/p3.py` (rubric run lists per build) | 21:16:50 |
-| E4: `S/p4.out` | `python3 -I S/p4.py` (unfixed ambers, averages, last-pass check, stated agreement) | 21:17:27 |
-| E5: `S/p5.out` | `python3 -I - < script` (stated agreement in detail, run-list dedupe, middle passes) | 21:18 |
-| E6: `S/sp.out` | `python3 -I -B S/sp.py` (imports `scripts/loop-spend.py`, splits the seven builds by agent) | 21:20:25 |
-
-Three more probes, `S/p6.py`, `S/p7.py` and `S/p8.py`, and the variant `S/nogap.py`, printed to the terminal only. Rerun the saved scripts to see their output. The same holds for the plain `git show` and `rg` reads cited below.
-
-The hallucination log was read. Claim 9 resembles its family "a tally taken from a combined count", but nothing is fabricated, so no new entry is due.
+| E1 | `python3 -I S/count.py 5f88b7d8a732d8b8c99242f1f1a477951e63eae7`, diffed against the printed block | `S/out.txt`, `S/printed.txt` |
+| E2 | `python3 -I S/fixed.py 5f88b7d8`: the script with a stricter file filter, and with a report that names no replication but has three run reports counted as three-run | `S/fixed.out` |
+| E3 | `python3 -I S/p1.py`, `S/p2.py`: run lists per build, reports per build, unreadable cells | `S/p1.out`, `S/p2.out` |
+| E4 | `python3 -I S/p9.py`: stated against computed agreement, 75 reports | `S/p9.out` |
+| E5 | `python3 -I S/p5.py`, `S/p6.py`, `S/p7.py`, `S/p8.py`: reds, sources, stated counts, status notes | `S/p5.out` to `S/p8.out` |
+| E6 | `timeout 300 python3 -I S/tok.py`: per-agent tokens with `loop-spend.py`'s own functions | shown in my session only, not saved |
+| E7 | `python3 -I S/p10.py`, and a sorted diff of DOC at 1e7e90ca and bfcc9d97 | shown in my session only, not saved |
 
 ---
 
-## Claim 1: "Save the block as `count.py` and run …"; "It reads git only"; "The script takes about 15 seconds"; "Its output, without the list of the 29 reds"
+## Claim 1: "(A change to instructions or documents alone gets one run a pass, and is not in this count.)"
 
-**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:143`, `:172`, `:431-470`
-**Type:** Behavioral / Performance
+**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:3`
+**Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers that the printed script reproduces the printed output at the named commit; does not establish that each figure means what the prose says (later claims do).
+**Verification mode:** static
+**Scope:** Covers today's rule; does not establish that no text-only branch made three runs before 2026-12-28, when the rule was new.
 **Legibility-target:** for-orchestrator-synthesis
 
-A `diff` of the run against the ```` ```text ```` block shows only the 29 `RED k=` lines, which the DOC says it leaves out. The run took 8.7 s here. The imports are `subprocess, re, collections, sys` and `concurrent.futures` (DOC:176-177), and every read goes through `subprocess.run(['git', *a], …)` (DOC:181; excerpt ends :181; `git()` continues to :183, read).
+Row 100 says "one fact-check run, the security critic and the API-consistency critic on each pass" (`docs/decisions/log.md:123`). The workflow says "It makes one fact-check run" (`/home/node/.claude/workflows/review-fix-loop.md:81`).
 
-**Evidence:** E1; DOC:174-429
+**Evidence:** `docs/decisions/log.md:123`, `/home/node/.claude/workflows/review-fix-loop.md:79-85`
 
 ---
 
-## Claim 2: "11 of the 29 were found by one run only, 4 by two, 14 by all three. With one run, about 9 … with two runs, about 4"; "about three reds in ten, two runs about one in eight"; "seven of the eleven … had no other reviewer"
+## Claim 2: "11 of the 29 were found by one run only, 4 by two, 14 by all three … about 9 … about 4"; "three reds in ten … one in eight"; "seven of the eleven single-run reds had no other reviewer"
 
 **Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:9`, `:72-74`, `:123`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the counts, the averaging and the per-red run counts against rubrics and merged reports; does not establish that a missed red would have reached `main`.
+**Scope:** Covers the counts, the averages and each red's Source cell; does not establish what a run would find on a repeat, or defects that all three missed.
 **Legibility-target:** for-orchestrator-synthesis
 
-- **Output:** `29 rows: 1 run 11, 2 runs 4, 3 runs 14; missed by one run 8.7 (30%), by two 3.7 (13%)`.
-- **Averaging:** `one = sum(3 - k for k in ks) / 3; two = sum(k == 1 for k in ks) / 3` (DOC:376; excerpt ends :376; `miss()` continues to :377, read). That is the mean over the three single runs and over the three pairs. 26/3 = 8.67 (29.9%) and 11/3 = 3.67 (12.6%, one in 7.9).
-- **No other reviewer:** `15 rows: 1 run 7`.
+The output reads `29 rows: 1 run 11, 2 runs 4, 3 runs 14; missed by one run 8.7 (30%), by two 3.7 (13%)` (DOC `:459`). I read the Source cells of all 29 (E5). None of the 15 marked "no other reviewer" names one, and all 14 others do. The figures are the same with the three missing passes added (E2).
 
-**Evidence:** E1, E2; DOC:375-377, DOC:456-458
+**Evidence:** E1, E2, E5; `S/p5.out`
 
 ---
 
-## Claim 3: "Other reviewers also named 4 of those 11. If they would have found them unaided, the averages fall to about 5 and about 2."
+## Claim 3: "Other reviewers … also named 4 of those 11, and 2 of the 4 that two runs found. If they would have found every red they named unaided, the averages fall to about 5 and about 2."
 
 **Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:10`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the counts and the conditional averages; does not establish that the reviewers would have found those reds alone (the DOC says so at `:79`).
+**Legibility-target:** for-orchestrator-synthesis
+
+The output has `critic too 14 rows: 1 run 4, 2 runs 2, 3 runs 8` and `no critic 15 rows … 5.3 (36%), by two 2.3 (16%)` (DOC `:460-461`).
+
+**Evidence:** E1; `S/out.txt`
+
+---
+
+## Claim 4: The amber figures: "Among 721 amber findings … 33% … 12%", the amber table rows, and "568 from one-run passes"
+
+**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:11`, `:75-77`, `:82`
 **Type:** Behavioral
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the arithmetic of the sentence; does not establish whether the reviewers would have found anything unaided.
+**Scope:** Covers two sources of miscounted ambers; does not re-read all 721 rows (I sampled 60 of the 397 that state their runs).
 **Legibility-target:** for-author
 
-"Them" reads as those 4. Removing only those 4 gives 8.67 − 4 × 2/3 = **6.0** and 3.67 − 4 × 1/3 = 2.33. The 5.3 comes from the row "no other reviewer named it" (DOC:73), which also drops the two two-run reds that a reviewer named.
+The printed figures match the output. Two small errors sit under them:
 
-Precise version: "If they would have found every red they named (these 4 and two that two runs found), the averages fall to about 5 and about 2."
+- **Four rows count a severity, not who reported.** The DOC counts a run as reporting when its verdict "was anything but Verified" (`:68`). `stated()` takes the first "1 of 3" it meets: `m = re.search(r'\b(1|2|one|two) ?(?:of|/) ?(?:3|three)\b', s, re.I)` (`:339`; excerpt ends `:339`, `stated()` continues to `:348`, read). Three rows say all three runs reported but count as one run:
+  - A16 of `2026-12-15-feat-answers-file-range-line`: "Incorrect in 1 of 3 runs, Mostly Accurate in 2"
+  - A22 of the same rubric
+  - A9 of `2026-12-25-push-rule-in-workflows`
 
-**Evidence:** E1; DOC:73-74
+  A21 of the first rubric ("2 of 3 Incorrect") counts as two. In all four, the matched claim gives three runs.
+- **Three missed passes** (claim 6): 12 of the 568 "one-run" ambers came from three-run passes, and four more rows get a number.
 
----
+With the four rows corrected, the split is 258, 181 and 282, and one run misses 32% where the DOC says 33%. Two runs still miss 12%. The precise version is "about a third". "Misses are, if anything, undercounted" (`:84`) does not hold for these four rows, which overcount.
 
-## Claim 4: "Among 721 amber findings … one run would have missed 33% and two runs 12%", and the Findings table
-
-**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:11`, `:68-77`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** executed
-**Scope:** Covers every cell of the table, and "reported = anything but Verified" for rows matched to a claim; does not establish that each of the 721 numbers is right, since 397 rest on a pattern read of the row's own words.
-**Legibility-target:** for-orchestrator-synthesis
-
-- All six rows match the output.
-- For matched rows the code takes `if v not in (None, 0, 'odd')` (DOC:330), where 0 is Verified. For rows that name their runs, the count is what the row says.
-- I read 30 random "stated" rows and 14 random matched rows. All 30 counts fit their source cell, and all 14 matches are about the same text.
-
-**Evidence:** E1; DOC:309-333, DOC:335-354; `S/p6.py`
+**Evidence:** E2, E5; `S/p7.out`, `S/p8.out`, `S/fixed.out`
 
 ---
 
-## Claim 5: "The reopening condition of decision-log row 63 is not met. It asks for 90% agreement between the runs on code that no fix touched. The figure is 86% over 154 claims."
+## Claim 5: "The reopening condition of decision-log row 63 is not met … 90% … 86% over 154 claims", with every figure under "Row 63's figure" and "For the dev cycle" item 1
 
-**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:12`, `:64`
-**Type:** Reference / Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers row 63's wording and the figure by all three ways of counting; does not establish which way row 63 intends (it does not say).
-**Legibility-target:** for-orchestrator-synthesis
-
-Row 63: `Revisit, lowering this pass's k, if final-pass replicate agreement on untouched code stays ≥90% over ≥20 claims` (`docs/decisions/log.md:86`, an excerpt of the row).
-
-- The three rates are 132/154 (85.7%), 127/172 (73.8%) and 118/132 (89.4%), all under 90%.
-- "Last pass" means the last *full* report. In 50 of 51 builds it is also the build's last reported pass. Without the other build it is 123/145 (85%), with 73% and 89% by the other two ways.
-- "The nearest figure, 90% (305 of 338)" is right for untouched text. The DOC states its condition: documents counted as code, skipped and compound claims left out.
-
-**Evidence:** E1, E4; `docs/decisions/log.md:86`
-
----
-
-## Claim 6: "about 3.8M of the 43.8M weighted tokens … (9%) … about 7.7M (18%)"; "eight passes made three runs … 24 agents at 11.52M … 0.39M to 0.67M each"; the savings table
-
-**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:13`, `:125-131`
+**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:12`, `:54-64`, `:477`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the token figures, re-derived from this machine's transcripts, and the arithmetic; does not cover passes a missed finding would have added or saved (the DOC says so).
+**Scope:** Covers row 63's text, the blame rule, "last pass", the spread and all three ways of counting; does not establish which way of counting row 63 meant.
 **Legibility-target:** for-orchestrator-synthesis
 
-I split the seven build trees by agent with `loop-spend.py`'s own functions. The task IDs come from `docs/working/cycles/cycle-2026-12-29.md`.
+- **The condition:** row 63 says "if final-pass replicate agreement on untouched code stays ≥90% over ≥20 claims" (`docs/decisions/log.md:86`).
+- **The figures:** 132/154, 127/172 and 118/132, all under 90%. The six 100% builds and the six from 67% to 82% are in the SPREAD line (DOC `:450`).
+- **Blame rule:** I read `state()` whole (`:253-275`). A claim in a file that no commit of the build changed counts as untouched before its line is looked at (`if q not in changed: st.append('untouched'); continue`, `:267`). That could let a claim with no line number in. It lets in none: all 154 have a line.
+- **Last pass:** in 50 of 51 builds the last full report is also the build's last report. In `feat/answers-file-range-line` a later part report exists, which "the last full report" allows.
+- **The three missing passes** have no full report, so none of these figures moves (E2).
 
-- **Total:** 43.776M over the seven trees. The cycle record says `Spent today: 43.78M weighted` (`:1031`, an excerpt of the line).
-- **The 24 agents:** restamp 3, pipes 3, memory 6, questions 6, spend-figures 6. They sum to 11.522M, from 0.394M to 0.674M, mean 0.480M.
-- **Savings:** one third is 3.84M (8.8%) and two thirds is 7.68M (17.5%).
-- The script prints one total per tree, so the per-agent split needs its functions and not its command line.
-
-**Evidence:** E6; `scripts/loop-spend.py:291-323`
+**Evidence:** E1, E2, E5; `S/p5.out`, `S/p7.out`
 
 ---
 
-## Claim 7: The table of counted reports (102; 278; 150 in 96 builds; 75 full in 51 builds with 2,418 claims; 63 part with 568; 12 with none)
+## Claim 6: "passes with three runs | 150, in 96 builds"; "part … 63: 568 claims"; "no verdict line per claim … 12"; "33 older versions of a report on the same commit"
 
-**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:19-28`
+**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:25-30`
 **Type:** Behavioral
-**Verdict:** Verified
+**Verdict:** Incorrect
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the script's counts and its walk of first-parent merges since 2026-12-02; does not establish that no report exists outside `docs/reviews/` or on unmerged branches.
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers which merged reports the script takes as three-run fact-check reports; does not change the full reports (75, 51 builds, 2,418 claims), the 102 builds or the 278 commits, which hold.
+**Legibility-target:** for-author
 
-The output's first two lines give every figure, and 75 + 63 + 12 = 150. The walk is `git('log', '--first-parent', '--merges', '--since=2026-12-02T00:00:00Z', …)` (DOC:216), then each added or changed review file on the merged side (DOC:221).
+These are the script's own numbers, but three merged three-run reports are not in them:
 
-**Evidence:** E1; DOC:215-250
+- **8f66744 (`fix/fact-check-report-names`).** The filter is `if 'fact-check-report' not in f or 'submitted' in f: continue` (`:232`). That branch's name contains the words, so `security-review-2026-12-14-fix-fact-check-report-names.md` passes as a report. It then replaces the real `k=3` one for the same commit. The real one is a part report with 20 claims.
+- **3dd981f (`feat/guard-pass-scratch-files`) and 2299e1f (`feat/guard-refuse-by-mode`).** Their headers have no `Replication:` line, so `r['k3'] = r['rep'].startswith('k=3')` (`:243`) is false. They read "**Runs:** three independent runs on one commit" and "# Code Fact-Check Report (merged, 3 replicates)". Neither has per-claim verdict lines.
+
+| | DOC | With the three |
+|---|---|---|
+| Passes with three runs | 150 in 96 builds | 153 in 99 |
+| Part reports | 63, 568 claims | 64, 588 claims |
+| No verdict line per claim | 12 | 14 |
+| Older versions of a report | 33 | 27 (six of the 33 are other reviewers' files) |
+| Agreement in part reports (`:31`) | 58% | 59% |
+
+The by-claim table (`:88-93`) moves too: Incorrect 157 to 160, Mostly accurate 717 to 721. Its percentages stay the same. Fix the filter and the `k3` test and reprint, or name the three reports as missed.
+
+**Evidence:** E2; `S/fixed.out` against `S/out.txt`; `S/p3.out` ("empty replication")
 
 ---
 
-## Claim 8: "33 older versions … and one stale copy … were left out"; "Agreement uses the full reports only … (58%)"; "Full or part is decided by size: at least 75% …"
+## Claim 7: "Full or part is decided by size: at least 75% …"; "Agreement uses the full reports only"; "one stale copy of another build's report"
 
 **Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:30-32`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers that the code applies the stated rule; does not establish that 75% is the best cut.
+**Scope:** Covers the rule as coded and its use; does not establish that 75% is the right cut.
 **Legibility-target:** for-orchestrator-synthesis
 
-The rule is `'full' if n >= .75 * (mid or T or 999) and n >= .75 * T else 'part'` (DOC:250), with `mid` the middle run report's claim count and `T` the header total. No report was called "part" only because both numbers were missing. The part rate is 290/497 = 58%.
+The code is `'full' if n >= .75 * (mid or T or 999) and n >= .75 * T else 'part'` (`:250`), where `mid` is the middle run report's claim count and `T` the header's total. The three AGREE sets for Row 63 loop over `full` only (`:396`).
 
-**Evidence:** E1; DOC:246-250; `S/p6.py`
+**Evidence:** E1
 
 ---
 
-## Claim 9: "The rubrics (the findings tables) record 228 passes of three runs. For 78 no merged report was found in the merged history."
+## Claim 8: "The rubrics … record 217 passes of three runs, with a list that a later day's rubric repeats counted once. For about 70 of them no merged report was found"
 
 **Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:33`
 **Type:** Behavioral
-**Verdict:** Incorrect
+**Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the pass count and the difference taken from it; does not affect any agreement or finding figure, since none uses 228.
+**Scope:** Covers every build with two or more run lists, and every list with a number other than 1 or 3; does not establish the runs of a pass whose rubric is wrong.
 **Legibility-target:** for-author
 
-The script adds up the `Fact-check runs:` line of every rubric *file*. That line is cumulative, and a new day's file copies it: `creates it copies any marker line, and the [`Fact-check runs:` line](…), from the previous dated file, so both carry forward` (`skills/code-review/SKILL.md:839`, an excerpt of the sentence). So passes are counted twice in these builds:
+- **The drop rule drops only repeats.** It fires 13 times: 12 on a rubric of the same unit under a new date or name, one on `feat-cc-mod-check` against `cc-mod-check-build`. Both of those describe the same passes, at c819b753 and 27c2635a. No repeat is left in, across builds or within one.
+- **It misses two passes.** `code-review-rubric-2026-12-22-fix-refused-range-line-conflict.md` reads `Fact-check runs: 7`. That is a running total (earlier versions read 1, then 4), so it stands for 1, 3, 3. `v.count(3)` (`:417`) finds none. Both passes have a merged `k=3` report, dc0a1cb and 9e19b98.
+- **The precise figure is 219.** Without a report: 219 less 153 is 66, so "about 70" holds.
 
-| Build | Run lists in its rubrics | Counted twice |
-|---|---|---|
-| fix/gate-pin-filter-drivers | `1,3,3`, then `1,3,3,3` (its merged history holds 3 three-run reports; the lines sum to 5) | 2 |
-| fix/auto-send-back-skips-cap-gate | `1,1,3`, then `1,1,3,3` | 1 |
-| feat/override-log-prefilter | `1,1,3,3`, then `1,1,3,3,3` | 2 |
-| research/probe-rerun-2-1-348 | `1,3` twice, same commit e55f1399 | 1 |
-| feat/git-exec-state-answer-filter | c2: `1,3,3` (12-08), then `1,3,3,3,3`; accept-rule: `1,3,3`, then `1,3,3,3` | 4 |
-
-That is about **218** distinct passes in the set the script sums, not 228.
-
-"78" is 228 − 150, which also assumes that all 150 reports are among the 228. They are not:
-- `restamp-reports-no-workflow-arm` has a three-run report, but its rubric has no red or amber row, so it is never summed.
-- `fix/refused-range-line-conflict` has two such reports, and its line reads `7`.
-
-Counting those three gives about 221 passes and about 70 without a report. The 218 rests on reading matching lists as carried forward. The Scope lines or commits of these rubrics bear that out for the first four builds and for accept-rule; for c2 it is inferred from the lists.
-
-**Evidence:** E3, E5; `S/p8.py`; DOC:412-414; `skills/code-review/SKILL.md:839`
+**Evidence:** E3; `S/p1.out`, `S/p2.out`, `S/p3.out`
 
 ---
 
-## Claim 10: The agreement tables (1,751 / 320 / 18; 147 / 25; 157; and 84%, 72%, 88% with 86%, 74%, 89%)
+## Claim 9: The two agreement tables; "445 claims have such a mark"; "A cell that holds no readable verdict counts as skipped"
 
 **Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:38-52`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers that `agree()` computes ways a, b and c as described, and every cell; does not establish that the merging agents clustered claims correctly.
+**Scope:** Covers the parsing of every verdict cell in full and part reports and the sums; does not establish that each merged report copied its runs' verdicts rightly.
 **Legibility-target:** for-orchestrator-synthesis
 
-- The six cells sum to 2,418.
-- Way a keeps claims with `sum(x is not None …) > 1`. Way b asks for one value and `len(c['v']) == 3`. Way c drops `compound` claims and any with an absent run (DOC:378-383).
-- A cell that cannot be read as a verdict is turned into "did not judge" (DOC:389). The DOC does not say this.
+- Every figure matches the output.
+- `main()` turns an unreadable cell into a skipped one: `c['v'] = {i: None if v == 'odd' else v …}` (`:389`).
+- Every claim's line gave all three runs, and only three cells could not be read (claim 22).
 
-**Evidence:** E1; DOC:378-383, DOC:387-394
+**Evidence:** E1, E3; `S/p2.out` ("odd cells")
 
 ---
 
-## Claim 11: "Untouched", "code", "unknown" and "last pass" as defined, and the five figures under Row 63
+## Claim 10: "The rubrics hold 71 reds and 1,991 ambers, after 78 copies …", the reds left out (27, 10, 3, 1, 1), 481 and 221 ambers left out, and "397 … The other 324"
 
-**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:56-62`
+**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:81-83`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the blame rule, the code/docs rule and all figures and the spread; does not cover edits that arrive by merging `main`, which count as untouched.
+**Scope:** Covers the sums and the reason for each of the 42 reds left out; the 568 one-run ambers, and the small shifts of 221 and 397 (to 229 and 401) once the missing passes are added, are in claims 4 and 6.
 **Legibility-target:** for-orchestrator-synthesis
 
-- **Blame:** `fixes = set(git('rev-list', k, '^' + r['first'], '^' + base …))`, and a claim is touched `if any(x in fixes for x in memo[q][a - 1:z])` (DOC:258, :272; excerpts inside `state()`, :253-275, read).
-- **First reviewed commit:** `first` is the first commit *with a report*. Where the rubric lists more passes than reports, an untouched claim becomes `unknown` (DOC:257, :274), as the DOC says.
-- **Code:** `not c['path'].startswith('docs/')` (DOC:275).
-- **Spread:** of the 12 builds, six are at 100% and six at 67, 71, 71, 80, 80 and 82%.
+26 + 1 + 10 + 3 + 1 + 1 = 42, and 71 less 42 is 29. The Source cells of the 42 fit their reasons. The `merge-entry-open-points` rubric says "two of three fact-check runs reported, one hung".
 
-**Evidence:** E1; DOC:252-276, DOC:395-405
+**Evidence:** E1, E2, E5; `S/p5.out` ("excluded reds")
 
 ---
 
-## Claim 12: "The true loss for reds lies between the "no other reviewer" row and the total."
+## Claim 11: "All 29 reds were read by hand; the script's output names the hand only where the reading set the number"; the values in `HAND`
+
+**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:83`, `:357-362`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** Medium
+**Verification mode:** executed
+**Scope:** Covers the hand values against rubrics and run reports; does not establish that a person or agent read the other reds, which no record shows.
+**Legibility-target:** for-orchestrator-synthesis
+
+- **`loop-spend-approval` R1 = 3:** the merged report says "r1=Mostly accurate (its 19b) · r2=Mostly accurate (its 13b) · r3=Incorrect".
+- **`loop-spend-count` R1 = 2:** claim 2 is `r1=— · r2=Incorrect · r3=Incorrect`; claim 9 is `r1=Verified`, then two non-Verified. Claim 12, which made the match say three, is about unknown log shapes.
+- **`spend-figures-one-meaning` R2 = 2:** r3's layout L2 and r1's layout G are the same case, and both runs report it.
+- **`questions-feedback-guard` R6 = 3:** "replicates 1 and 2 Incorrect, 3 Mostly accurate".
+- **`reader-test-high-stakes` R4 to R7 = 3:** each Source names three claim numbers at k=3, and R7 gives one per run ("fc1 … fc2 … fc3").
+- **`auto-approve-narrowing` R4 = 1** is not hand-set. In the run reports at 0a88f681, only r3 found that a silent git makes the hook trust the folder's own key. r1 judged the same sentence Mostly accurate for another reason.
+
+**Evidence:** E5; `S/p6.out`, `S/p8.out`; `git show 0a88f681:docs/reviews/code-fact-check-report-r{1,2,3}-2026-12-22-auto-approve-narrowing.md`
+
+---
+
+## Claim 12: "What the pass would have missed lies between the "no other reviewer" row and the total. A later pass or a test might still have caught some of it."
 
 **Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:79`
 **Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** Covers what the two rows can bound; does not establish the loss itself.
-**Legibility-target:** for-author
-
-The range (5.3 to 8.7) bounds what the *reviewed pass* would have missed. It does not bound the "true loss", because the DOC itself lists as unknown `whether a later pass, a critic or a test would have caught what one run missed` (DOC:138). A later catch puts the loss below the lower end.
-
-Precise version: "What that pass would have missed lies between …". The same applies to "for each red let through" (DOC:133).
-
-**Evidence:** DOC:79, DOC:133, DOC:135-139
-
----
-
-## Claim 13: "The rubrics hold 71 reds and 1,991 ambers, after 78 copies … dropped", the lists of what was left out, and "397 of the 721 … the other 324"
-
-**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:81-84`
-**Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the sums, and the by-hand reasons for the 3 split-file reds and the hung pass; does not re-judge the 10 reds with no fact-check source.
+**Verification mode:** static
+**Scope:** Covers the bound for findings that these runs reported; does not cover defects that all three missed (the DOC says so at `:15`).
 **Legibility-target:** for-orchestrator-synthesis
 
-- **Reds:** 27 (26 + 1) + 10 + 3 + 1 + 1 = 42, and 71 − 42 = 29. **Ambers:** 568 + 481 + 221 = 1,270, and 1,991 − 1,270 = 721 = 397 + 324.
-- **Hung pass:** the rubric says `two of three fact-check runs reported, one hung` (`code-review-rubric-2026-12-22-merge-entry-open-points.md`, Pass 2 note).
-- **Split pass:** R1 to R3 of the questions-feedback-guard rubric cite one lettered report each (`fact-check G 11a`, `Q 9a`, `F 21`), all in pass 1.
+The low end assumes the other reviewers find all they named, the high end none of it (paraphrased — no quote available because this is a logical bound, not code).
 
-**Evidence:** E1, E2; DOC:355-372; `S/p7.py`
+**Evidence:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:72-79`
 
 ---
 
-## Claim 14: The by-claim table, and "Of the 157 Incorrect claims, 90 were called Incorrect by one run only; in most of those another run saw the problem and rated it lower … 45% … 19%"
+## Claim 13: "Of the 157 Incorrect claims, 90 were called Incorrect by one run only; in most of those another run saw the problem and rated it lower. With one run, 45% … with two, 19%."
 
 **Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:86-95`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers all cells and the "most" sentence; does not establish that a lower verdict from another run was about the same fault.
+**Scope:** Covers the script's set of reports and the table's match with the output; the 24 claims of the missing part report are in claim 6.
 **Legibility-target:** for-orchestrator-synthesis
 
-All four rows match the output. Of the 90, 53 (59%) had another run with a verdict other than Verified.
+In 53 of the 90 (59%), at least one other run gave a verdict other than Verified.
 
-**Evidence:** E1, E4; DOC:406-410
+**Evidence:** E1, E7
 
 ---
 
-## Claim 15: The table of eleven single-run reds, and "In both reds of `memory-review-large-diff`, the merged report says the run that found it had tried something the other two did not"
+## Claim 14: The table of eleven reds that one run found; "Most are false-pass faults"; "In both reds of `memory-review-large-diff`, the merged report says the run that found it had tried something the other two did not"
 
 **Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:97-113`
 **Type:** Reference
 **Verdict:** Verified
-**Confidence:** High
+**Confidence:** Medium
 **Verification mode:** executed
-**Scope:** Covers, for all 11, that the row exists, one run reported it, and the file, description and reviewer cells are right; does not re-test the underlying faults, and "most are false-pass faults" is a judgment.
+**Scope:** Covers the rows, the "other reviewer" column, and the merged report's sentence for R4; for R3 I did not find that sentence in the merged report at 70bc3ec8, only in the rubric row's source ("fact-check r1 10, 12").
 **Legibility-target:** for-orchestrator-synthesis
 
-| Row | Evidence that one run reported it | Other reviewer in the Source cell |
-|---|---|---|
-| test-run-resume R3 | `r1=— · r2=— · r3=Incorrect` | none |
-| test-run-resume R4 | `r1=— · r2=Incorrect · r3=—` | architecture, API, security |
-| auto-approve-narrowing R4 | `Fact-check pass 2, r3 claim 16a (executed)`; r3's report has the claim, and a search of r1 and r2 at 5949d959 found no such defect | none |
-| override-log-prefilter R4 | `r1=Verified · r2=Incorrect · r3=Verified` | none |
-| override-log-prefilter R5 | `r1=Mostly accurate · r2=— · r3=—` | none |
-| override-log-prefilter R6 | `r1=Verified · r2=Incorrect · r3=Verified` | none |
-| git-exec-state-accept-rule R1 | `r1=Incorrect · r2=— · r3=—` | security, API, architecture, tech debt |
-| git-exec-state-accept-rule R3 | `r1=Incorrect · r2=— · r3=—` | architecture, security, API, tech debt |
-| claude-version-reprobe R2 | `r1=Verified · r2=Incorrect · r3=Verified` | none |
-| memory-review-large-diff R3 | merged table: r1 `Incorrect (mutant survives)`, r2 and r3 `Verified` | none |
-| memory-review-large-diff R4 | merged table: r2 `Incorrect (a failing head is ignored)`, r1 and r3 `Verified` | security 1 |
+- **R4:** "r2 found both Incorrect claims by trying something the other two did not: a `head` that fails" (merged report at 5404332f, "Verdict stability").
+- **"Most":** by my reading at least six of the eleven are a check, test or report that said all was well (test-run-resume R4, prefilter R4 to R6, reprobe R2, memory R3). The two baseline reds and memory R4 are guards that let something through.
 
-- The descriptions are faithful to the rubric rows. In 5 of the 11, the other two runs did not judge the claim at all.
-- **memory-review pass 2:** `r1 found the three Incorrect claims by running the launcher with a line changed … r2 and r3 read those tests against their names.`
-- **memory-review pass 3:** `r2 found both Incorrect claims by trying something the other two did not: a head that fails, …`
-
-**Evidence:** E2; `docs/reviews/code-fact-check-report-2026-12-29-memory-review-large-diff.md:85-95`, and the same file at 70bc3ec8, lines 90-101
+**Evidence:** E5; `S/p5.out`; `git show 5404332f:docs/reviews/code-fact-check-report-2026-12-29-memory-review-large-diff.md`
 
 ---
 
-## Claim 16: "The records do not say. No rubric has a field for a verdict later refuted. A word search … found no case."
+## Claim 15: "No rubric has a field for a verdict later refuted. A word search … found no case."
 
 **Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:117`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** Medium
 **Verification mode:** executed
-**Scope:** Covers the status and note cells of the de-duplicated rows with a fact-check source; does not cover free text elsewhere in a rubric, or findings dropped without a row.
+**Scope:** Covers the Status and Author-note cells of the rows with a fact-check source, with my own word list; the DOC's exact list is not printed.
 **Legibility-target:** for-orchestrator-synthesis
 
-My own wider search (also "withdrawn", "mistaken", "does not hold", "rejected", "wrongly") gave 10 hits. None says the finding was false. For example, "was wrong" in parallel-shellcheck A3 is about pass 1's wording, not a refuted verdict. The word search is not in the appendix script, so a reader cannot rerun the DOC's own version.
+One row hits: A3 of `2026-12-23-parallel-shellcheck`, "wording … was wrong". There the finding was right and the text was wrong, so it is no refuted verdict.
 
-**Evidence:** E4
+**Evidence:** E5; `S/p7.out` ("refuted words")
 
 ---
 
-## Claim 17: "232 of 261 ambers against 248 of 278, 89% each"; "All 11 single-run reds were fixed"; "the 29 single-run ambers not marked fixed: they defer, accept or cannot edit …, and none calls the finding false"
+## Claim 16: "232 of 261 ambers against 248 of 278, 89% each"; "All 11 single-run reds were fixed (the script says 10 of 11, because one row reads "Carried" and names the fix commit)"; the 29 notes
 
 **Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:119`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the counts, the 11 status cells and all 29 rows; does not establish that "fixed" means the finding was right.
+**Scope:** Covers the counts, the Carried row and all 29 notes; does not establish that each recorded fix works.
 **Legibility-target:** for-orchestrator-synthesis
 
-- The script prints `10/11` for single-run reds. The eleventh, override-log-prefilter R6, reads `Carried: … reviewed there at k=3 under Q-463 [1] (fix 36a87982)`, and its later row says `Fixed: 36a87982`. So 11 is right. A reader comparing with DOC:461 will see 10/11 with no explanation.
-- I read all 29. They are Acknowledged, Deferred or Accepted-immutable, and one (counts-bats-sc2154 A5) is `🟡 Open` at the loop's cap. None disputes its finding.
+The row is R6 of `2026-12-14-feat-override-log-prefilter`: "Carried: … reviewed there at k=3 under Q-463 [1] (fix 36a87982)". The later rubric marks it "Fixed: 36a87982". The 29 notes acknowledge, defer or accept as immutable, and none calls the finding false.
 
-**Evidence:** E1, E2, E4; `S/p8.py`
+**Evidence:** E1, E5, E7; `S/p7.out`
 
 ---
 
-## Claim 18: "At 0.48M a run, one run fewer in all 228 recorded three-run passes would have saved about 109M tokens, or 30M to 48M for each red let through."
+## Claim 17: "11.52M weighted tokens, 0.39M to 0.67M each"; "eight passes made three runs"; the savings table (3.8M, 9%; 7.7M, 18%)
+
+**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:13`, `:125-131`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers this machine's logs for the seven builds and the arithmetic; does not cover passes that a missed finding would have added.
+**Legibility-target:** for-orchestrator-synthesis
+
+- The seven builds sum to 43.78M (7.36, 3.36, 4.79, 10.18, 9.83, 6.44, 1.82).
+- The 24 agents sum to 11.522M, from 0.391M to 0.674M, mean 0.480M.
+- One third is 3.84M (8.8%), two thirds 7.68M (17.5%).
+
+**Evidence:** E6; `scripts/loop-spend.py:200-323`
+
+---
+
+## Claim 18: "At 0.48M a run, one run fewer in all 217 recorded three-run passes would have saved about 104M tokens, or 28M to 45M for each red that the pass would have missed."
 
 **Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:133`
 **Type:** Behavioral
-**Verdict:** Incorrect
+**Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the inputs and the arithmetic; does not establish that 0.48M, the mean of one day's builds, holds for the whole month.
-**Legibility-target:** for-author
+**Scope:** Covers the arithmetic on the DOC's inputs; 219 passes (claim 8) would give 105M and the same range. It does not establish that 0.48M fits passes before 2026-12-29.
+**Legibility-target:** for-orchestrator-synthesis
 
-The multiplication is right (228 × 0.48 = 109.4), but 228 counts about 10 passes twice (Claim 9).
+217 × 0.48 = 104.2. Divided by 3.7 and by 2.3, that is 28.2 and 45.3. With the unrounded 11/3 and 7/3 it is 28.4 and 44.6.
 
-| Passes | Tokens saved | Per red (÷ 3.67 to ÷ 2.33) |
-|---|---|---|
-| 228, as printed | 109M | 30M to 47M (the DOC's 48 divides by the rounded 2.3) |
-| 218, without the double count | about 105M | about 29M to 45M |
-| 221, with the three reports the sum misses | about 106M | about 29M to 45M |
-
-The order of magnitude and the recommendation do not change.
-
-**Evidence:** E3, E5; DOC:133
+**Evidence:** E6 (arithmetic in the same session)
 
 ---
 
-## Claim 19: "S7 (`docs/constraints.md`) allows a cut in the review pipeline only when it loses no findings by construction or passes a measured check."
+## Claim 19: "S7 … allows a cut in the review pipeline only when it loses no findings by construction or passes a measured check."
 
 **Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:135`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the paraphrase; does not judge "both cuts fail it", since S7 names no pass mark.
+**Scope:** Covers the wording; does not judge whether this count is the check S7 intends.
 **Legibility-target:** for-orchestrator-synthesis
 
-`S7: Measure before budgeting a saving; a cost cut in the review pipeline is recall-neutral by construction or gated on a measured recall check.` (`docs/constraints.md:27`)
+S7: "a cost cut in the review pipeline is recall-neutral by construction or gated on a measured recall check" (`docs/constraints.md:27`).
 
 **Evidence:** `docs/constraints.md:27`
 
 ---
 
-## Claim 20: The five reports checked by hand, as described (fe2dd03, e347e3d, 2f6eb18, 3fa1b1b, c8e396a)
+## Claim 20: "The script takes about 15 seconds"; "run `python3 -I count.py …`"; "It reads git only"; "Its output, without the list of the 29 reds"; the five reports read by hand; "188 of 213 (88%) … averages 1.98 and 1.93"
 
-**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:145`, `:156`
-**Type:** Reference
+**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:143-147`, `:172`, `:434-473`
+**Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers that the five exist and have the stated features; does not establish that they were read line by line.
+**Scope:** Covers the printed block, the five reports' stated features and the comparison; does not establish that the five were read line by line.
 **Legibility-target:** for-orchestrator-synthesis
 
-- **fe2dd03:** cells such as `r1=Stale (claim 1a)`, and 15 of 37 claims judged by one run.
-- **e347e3d:** `r2=covered in the claim above · r3=covered in the claim above`. A third cell of the kind, `r2=same problem noted under its 11a` (claim 16), is also counted as skipped and is not mentioned.
-- 2f6eb18 (26 claims) and c8e396a (21) parse as full reports. 3fa1b1b is in Claim 24.
+- The run took 18.2 s with other work on the machine. Its output, less the RED lines, is identical to the printed block.
+- fe2dd03 has 37 claims, 15 judged by one run, and cells such as `Stale (claim 1)`.
+- 3fa1b1b lists 8 claims and its header says 28.
+- The averages are 1.977 (stated) and 1.934 (matched), with 17 differences one way and 8 the other.
 
-**Evidence:** E5; `S/p7.py`
+**Evidence:** E1, E5, E7
 
 ---
 
-## Claim 21: "Ten reports against their own stated agreement: all ten match, once a claim that one run judged is counted as agreed, as those reports do."
+## Claim 21: "All 75 full reports against the agreement they state themselves …: 71 match. Most of them count a claim that one run judged as agreed. The other four (1163216, 3147a00, 3700664, e347e3d) differ by one or two claims."
 
 **Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:146`
 **Type:** Behavioral
-**Verdict:** Unverifiable
-**Confidence:** Medium
-**Verification mode:** executed
-**Scope:** Covers whether ten such reports can be found; does not establish which ten were used or how they were picked, since the DOC names none.
-**Legibility-target:** for-orchestrator-synthesis
-
-- **Plausible:** well over ten full reports match under that rule, for example 51/57 (30cb838), 36/37 (fe2dd03), 29/30 (290fac8), 54/66 (dffa386) and 24/24 (cb15b98).
-- **Not all full reports count that way:** 258c310 (57/65), 27c2635 (32/43), 9bcb7e1 (12/15) and 428b766 (20/25) leave out claims one run judged, and match way a instead. c2a2d07 (27/35) matches way b.
-- **Two match no way:** 1163216 states 15 of 23 where the script finds 22 claims, and 3147a00 states 28 agreed and 6 disagreed where the script gives 28 of 32.
-
-To verify: name the ten and how they were chosen.
-
-**Evidence:** E4, E5; `S/p7.py`
-
----
-
-## Claim 22: "the numbers agree in 188 of 213 (88%), and the differences go both ways (averages 1.98 and 1.93)"
-
-**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:147`
-**Type:** Behavioral
-**Verdict:** Verified
+**Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the count and both averages (stated 1.977, matched 1.934); does not say which way is right where they differ.
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers all 75 stated figures against the script's per-claim verdicts; does not establish how the author's own check, which is not printed, counted.
+**Legibility-target:** for-author
 
-The script prints the 188/213. The two averages are not in its output, and I recomputed them from its data.
+I get 72 that match and three that differ.
 
-**Evidence:** E1, E4; DOC:424-425
+- **e347e3d matches.** It states "23 in full agreement among the replicates that reported them, 7 not", and names claims 12, 14, 15, 16, 19, 25 and 30. The script's verdicts give the same seven, and 21 agreed plus 2 judged by one run is 23.
+- **The three that differ:**
+  - 1163216: 23 clusters stated, 22 in the report; 8 disputed against 7
+  - 3700664: 16 agreed against 17
+  - 3147a00: 28 of 34 against 28 of 32
+- **"Most of them"** holds narrowly. About 36 of the 72 count a one-run claim as agreed, about 8 do not, and the rest have no such claim. "Most of those that have such a claim" is exact.
 
----
-
-## Claim 23: "24 matched ambers, picked at random: each was matched to a claim about the same text"; "All 29 reds were read by hand"; "no model was called to classify findings"
-
-**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:83`, `:148`, `:161`
-**Type:** Behavioral
-**Verdict:** Unverifiable
-**Confidence:** Medium
-**Verification mode:** executed
-**Scope:** Covers an independent sample; does not establish what the build agent did.
-**Legibility-target:** for-orchestrator-synthesis
-
-The 24 are not listed. My own random 14 (seed 5) were all matched to a claim about the same text. For the reds, only 9 of the 29 are labelled `read by hand`, 14 are `stated in the row` and 6 `matched to a claim` (DOC:455), because the script records only the reads that set a value. My own look at the 29 source cells, with the linked verdict lines where there were any, found no wrong run count.
-
-**Evidence:** E2; `S/p6.py`
+**Evidence:** E4; `S/p9.out`
 
 ---
 
-## Claim 24: What the hand check changed (3fa1b1b; 10 red rows; 158 of 181 to 132 of 154)
+## Claim 22: What the reads changed (3fa1b1b; 10 red rows; 158 of 181 to 132 of 154); "three cells in e347e3d point to another claim in place of a verdict and count as skipped"
 
-**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:150-154`
+**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:150-156`
 **Type:** Behavioral
 **Verdict:** Verified
-**Confidence:** High
+**Confidence:** Medium
 **Verification mode:** executed
-**Scope:** Covers each stated change that data can show; does not establish the order in which the author made them.
+**Scope:** Covers the 10 changed rows, the three cells and today's 132 of 154; I did not re-derive the earlier 158 of 181.
 **Legibility-target:** for-orchestrator-synthesis
 
-- **3fa1b1b:** 8 verdict lines, and the header says `28 (after clustering; Claims 9 to 28 are summarised together)`.
-- **10 red rows:** output `'red changed by hand': 10`. The four from one build are reader-test-high-stakes R4 to R7, whose rubric gives a claim number from each of the three runs.
-- **Compaction red (`loop-spend-count` R1): 2 is right.** The script linked claim 12, where all three said Incorrect, but r1's report never mentions the compaction record.
-- **`spend-figures-one-meaning` R2: 2 is right,** although its row names r3 alone. r1 at a6310a79 also has `both marked finished, folder 2's log empty. Result: a plain 1.00M`.
-- **158 of 181:** with the "unknown" rule switched off, the script prints `158/181 = 87%`.
+The cells are claim 9, r2 and r3 ("covered in the claim above"), and claim 16, r2 ("same problem noted under its 11a"). The output says `'red changed by hand': 10`.
 
-**Evidence:** E1, E2; `S/nogap.py`; `docs/reviews/code-fact-check-report-r1-2026-12-29-spend-figures-one-meaning.md` at aa748b56, line 157
+**Evidence:** E1, E3; `S/p2.out`
 
 ---
 
-## Claim 25: FP-083 and FP-088 as described
+## Claim 23: "24 matched ambers, picked at random: each was matched to a claim about the same text"; "No review was run and no model was called to classify findings. The build agent read the reds and the samples itself."
+
+**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:148`, `:161`
+**Type:** Reference
+**Verdict:** Unverifiable
+**Confidence:** Medium
+**Verification mode:** static
+**Scope:** Covers whether a record shows these acts; does not suggest that they did not happen.
+**Legibility-target:** for-orchestrator-synthesis
+
+The 24 rows are not named, and no committed record shows the reading (paraphrased — no quote available because the claim is about work that left no artifact). A list of the 24 row IDs would settle the first part.
+
+**Evidence:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:148`
+
+---
+
+## Claim 24: "Failure-pattern grep: FP-083, FP-088", as glossed
 
 **Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:165-168`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers both descriptions and that the script keys reports by `Commit:`; does not cover how rubrics are matched.
+**Scope:** Covers the two entries; "matched by their `Commit:` line here, not by name alone" is true, but the name filter before it let six other files in (claim 6).
 **Legibility-target:** for-orchestrator-synthesis
 
-- `symptom:stale-replicate-matched-by-bare-glob` (`docs/failure-patterns.md:226`)
-- `symptom:unanimity-overstated-across-families-and-replicates … fix:fix-the-denominator` (`docs/failure-patterns.md:231`)
-- The script reads `re.match(r'[0-9a-f]{7}', head(t, 'Commit'))` (DOC:233).
+"symptom:stale-replicate-matched-by-bare-glob" (`docs/failure-patterns.md:226`) and "symptom:unanimity-overstated-across-families-and-replicates … fix:fix-the-denominator" (`:231`).
 
-**Evidence:** `docs/failure-patterns.md:226`, `docs/failure-patterns.md:231`; DOC:229-244
+**Evidence:** `docs/failure-patterns.md:226`, `docs/failure-patterns.md:231`
 
 ---
 
-## Claim 26: "Row 63's revisit trigger can be recorded as checked and not fired …"; "they accepted about 300,000 more tokens a loop for three runs in Q-087"
+## Claim 25: The owner question, every sentence, with its lead-in on Q-087 and item 3 on middle passes
 
-**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:474-475`
-**Type:** Reference
+**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:478-496`
+**Type:** Reference / Behavioral
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the figures repeated here and the owner's answer; does not record anything in the log.
+**Verification mode:** executed
+**Scope:** Covers each figure, the September decision, the text-only exception, the ranges, the savings and S7; does not judge the recommendation.
 **Legibility-target:** for-orchestrator-synthesis
 
-`**Answered 2026-09-28: [2] k=3 on the final pass.**`, where option [2] cost `~+300k tokens per loop` (`docs/working/questions-archive.md`, the Q-087 entry starting at `:2052`).
+- **September:** "Answered 2026-09-28: [2] k=3 on the final pass", at "~+300k tokens per loop" (`docs/working/questions-archive.md:2055-2065`). "For the last pass" is the right scope, and the question says that its answer also covers middle passes.
+- **"Most of those were checks that said all was well":** holds (claim 14).
+- **Ranges:** 2.3 to 3.7 and 5.3 to 8.7, rounded to 2 to 4 and 5 to 9. The question states the low end's assumption and what the count cannot see.
+- **Savings:** 9%, 18%, and 11.5M of 43.8M (claim 17).
+- **Middle passes:** three of the eight had a third pass after them. Over all run lists, 61 of the 88 whose second pass made three runs have a third, so "usually" holds. One run in those three saves 3 × 2 × 0.48 = 2.9M.
+- I found no sentence that would lead the owner to a conclusion the data does not support. The errors in claims 4, 6, 8 and 21 do not reach the question.
 
-**Evidence:** `docs/working/questions-archive.md:2052-2071`; `docs/decisions/log.md:86`
+**Evidence:** E1, E5, E6; `S/p8.out`; `docs/decisions/log.md:86`, `docs/decisions/log.md:123`
 
 ---
 
-## Claim 27: The owner question: "A count over the builds merged since 2026-12-02 found 29 red findings from such passes; 11 of them were seen by one run only."
+## Claim 26: The four commit messages
 
-**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:477-483`
-**Type:** Behavioral
+**Location:** commits 1e7e90ca, bfcc9d97, f540145e, 27b8024c
+**Type:** Reference
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the background sentence and the option rows; does not judge the recommendation.
+**Scope:** Covers each factual sentence; the messages are history, so no edit is needed.
 **Legibility-target:** for-author
 
-11, 29, 9%, 18%, "2 to 4" and "5 to 9" are right. But 29 is not every red from such passes. It is the reds a fact-check reported whose runs are known. Left out are 3 from a three-run pass that split its files, 1 from the hung pass, and 10 that no fact-check raised, which may come from three-run passes too. The Short answer has the qualifier (`whose reporters are known`, DOC:9), and the text the owner would read does not.
+- **1e7e90ca:** "Reads 150 three-run review passes" is what the script reads; 153 exist (claim 6).
+- **bfcc9d97:** "order only" holds. The two versions have the same lines when sorted.
+- **f540145e:** "it is 217, not 228" is short by two (claim 8), and this part carries the verdict. The four-column table and the limits are in the text.
+- **27b8024c:** "seven Must Address and nine Consider items, no Must Fix" matches the rubric. Of the nine, C6 is Won't-Fix and C7 is open, so "fixes in f540145e" covers the other 14.
 
-Precise version: "… found 29 red findings that the fact-checks of such passes reported and whose runs are known; …".
-
-**Evidence:** E1; DOC:9, DOC:81, DOC:455
-
----
-
-## Claim 28: "a loop's second pass now also makes three runs, though a third pass usually follows it … three of the eight three-run passes were such middle passes … about 3M tokens"
-
-**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:485`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers practice in the rubrics and the seven builds; does not say the written rule asks for it (row 63 keeps `--loop-pass` passes at one run).
-**Legibility-target:** for-orchestrator-synthesis
-
-- **Usually:** of the builds merged since 2026-12-22 whose second pass made three runs, 32 of 48 had a third pass (58 of 85 distinct run lists over the whole period).
-- **Three of eight:** the second passes of memory-review, questions-script and spend-figures.
-- **About 3M:** those nine agents used 4.345M, and two thirds of that is 2.90M.
-
-**Evidence:** E5, E6
-
----
-
-## Claim 29: Commit messages: "Reads 150 three-run review passes from git history …"; "Reds were read by hand; ambers were matched by script"; "order only"
-
-**Location:** commits 1e7e90ca, bfcc9d97
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** executed
-**Scope:** Covers the 150 and the stated contents; does not establish the by-hand reading (Claim 23), and I did not diff the two commits to confirm "order only".
-**Legibility-target:** for-orchestrator-synthesis
-
-The output gives `with three runs 150`; 12 of those have no verdict line per claim. "Ambers were matched by script" is loose: the script took 397 from the row's own words and matched 324.
-
-**Evidence:** E1; `git log main..HEAD`
+**Evidence:** E2, E3, E7; `docs/reviews/code-review-rubric-2026-12-29-fact-check-replicates-yield.md`
 
 ---
 
 ## Claims Requiring Attention
 
 ### Incorrect
-- **Claim 9** (`docs/working/research-2026-12-29-fact-check-replicates-yield.md:33`): 228 counts about 10 passes twice, because rubrics copy the `Fact-check runs:` line into the next dated file. About 218 distinct passes in the summed set (about 221 with three reports it misses), so about 70 without a report, not 78. Fix the count in the script and its output line, or drop both figures.
-- **Claim 18** (`docs/working/research-2026-12-29-fact-check-replicates-yield.md:133`): "about 109M" and "30M to 48M" rest on 228. About 105M, and about 29M to 45M for each red.
+- **Claim 6** (`docs/working/research-2026-12-29-fact-check-replicates-yield.md:25-30`): the script misses three merged three-run reports. It is 153 passes in 99 builds, 64 part reports with 588 claims, 14 with no verdict lines, and 27 older versions. No red figure and no full-report agreement figure moves.
 
 ### Stale
-- None.
+None.
 
 ### Mostly Accurate
-- **Claim 3** (`docs/working/research-2026-12-29-fact-check-replicates-yield.md:10`): setting aside only those 4 gives about 6, not 5. The 5.3 also leaves out two two-run reds that a reviewer named.
-- **Claim 12** (`docs/working/research-2026-12-29-fact-check-replicates-yield.md:79`): "true loss" should be "what that pass would have missed". A later pass may still catch it, as DOC:138 says.
-- **Claim 27** (`docs/working/research-2026-12-29-fact-check-replicates-yield.md:477`): the owner question drops the qualifier "whose reporters are known".
+- **Claim 4** (`docs/working/research-2026-12-29-fact-check-replicates-yield.md:11`, `:75-77`, `:82`): four ambers count a severity as the number of runs. One run misses 32%, not 33%.
+- **Claim 8** (`docs/working/research-2026-12-29-fact-check-replicates-yield.md:33`): 219 passes, not 217. One rubric writes its list as the sum "7".
+- **Claim 21** (`docs/working/research-2026-12-29-fact-check-replicates-yield.md:146`): 72 match and three differ; e347e3d matches.
+- **Claim 26** (commit f540145e): "217, not 228" is short by two; no edit is possible.
 
 ### Unverifiable
-- **Claim 21** (`docs/working/research-2026-12-29-fact-check-replicates-yield.md:146`): name the ten reports and how they were picked. At least five other full reports use a different denominator, and two match no way of counting.
-- **Claim 23** (`docs/working/research-2026-12-29-fact-check-replicates-yield.md:83`, `:148`, `:161`): what the build agent read by hand is not recorded. My own samples agree with it.
+- **Claim 23** (`docs/working/research-2026-12-29-fact-check-replicates-yield.md:148`, `:161`): name the 24 sampled rows to make it checkable.
 
 ## Escalations
 
-- **orchestrator:** Claims 9 and 18 need one fix in four places: DOC:33, DOC:133, the script's `PASSES` line (DOC:412-414) and its printed output (DOC:454). The verdict and the option table do not use 228.
-- **orchestrator:** Claim 27 is text an owner may decide from, so correct it before the dev cycle files the question.
-- **security-reviewer, api-consistency-reviewer:** none.
+- **orchestrator:** claim 6 is a wrong count in the delivered table, but it changes no conclusion and nothing in the owner question. A fix in the script (`:232`, `:243`) means reprinting the output and changing the amber, part-report and by-claim figures; `S/fixed.out` has those values. The smaller fix is one sentence that names the three missed reports and the rubric that reads "7".
+- **orchestrator:** if the script is changed, fix the four ambers of claim 4 in the same edit, since both move the amber row.
+- **security-reviewer, api-consistency-reviewer:** nothing.
+
+No Incorrect verdict here is a fabricated symbol or behaviour, so the hallucination log needs no entry.
 
 ## Goal-Alignment Note
 - Success criterion (restated verbatim): Every checkable claim in the changed text has a verdict backed by evidence a reader can re-check.
-- Answered: all eleven points of the brief. The script was rerun, the figures compared, the logic read, all 11 single-run reds traced to their rubrics and reports, and the token figures re-derived from transcripts.
-- Out of scope: whether three runs is the right choice, the design of the count, and whether the underlying reds were real faults.
-- Escalate: the double-counted passes (Claims 9 and 18) and the owner question's missing qualifier (Claim 27), to the orchestrator.
+- Answered: all six items of the brief. The script reproduces its output. The text changed since pass 1, the owner question, the definitions and parsing, the hand-set values and the commit messages each have a verdict.
+- Out of scope: whether three runs is the right choice; re-reading all 721 ambers (60 of the 397 that state their runs were sampled, plus every row whose two numbers disagree); the earlier figure 158 of 181. E6 and E7 were shown in my session and not saved to a file.
+- Escalate: claim 6 to the orchestrator, with claims 4, 8 and 21 as small corrections to the same section of figures.

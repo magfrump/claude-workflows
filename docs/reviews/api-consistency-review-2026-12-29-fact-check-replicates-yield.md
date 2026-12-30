@@ -1,221 +1,164 @@
-# API Consistency Review: research/fact-check-replicates-yield, pass 1
+# API Consistency Review — research/fact-check-replicates-yield (pass 2)
 
-Commit: bfcc9d97
+Commit: 27b8024c
 
-**Scope:** `git diff main...HEAD`, one new file: `docs/working/research-2026-12-29-fact-check-replicates-yield.md` (485 lines, "the doc" below)
+**Scope:** `git diff main...HEAD -- docs/working/`: one new file, `docs/working/research-2026-12-29-fact-check-replicates-yield.md` ("the doc")
 **Date:** 2026-12-29
-**Based on:** the fact-check summary in the review brief (29 claims). I did not re-run the script; its findings are not repeated here.
-
-**Result:** 0 Breaking, 2 Inconsistent, 4 Minor, 2 Informational. The two Inconsistent findings are both in the owner question (doc:477-483). No finding changes a count or the recommendation.
+**Based on:** the fact-check results in the brief (26 claims). Its findings are not repeated. I read the script but did not rerun it.
 
 ### Baseline Conventions
 
-- **Owner questions** (`/home/node/.claude/guides/owner-questions.md:20-35`): a one-line question and a four-column options table (`Option | What it means | Cost to you | If it's wrong`). One judgment per entry, and "everything needed to act on it must already be in the entry". All three option tables now in `docs/working/questions.md` (lines 59, 89, 117) use the four columns.
-- **How many fact-check runs a pass makes** (`skills/code-review/SKILL.md:524-536`, `workflows/review-fix-loop.md:81`, decision-log rows 63 and 100): three on a full-size confirming pass; one on a `--loop-pass` pass; one on every pass of a text-only change, where every pass is a confirming pass.
-- **Research docs:** RPI step 2 asks for a four-line header and a `## Files read` section. Siblings vary. Of the nine docs dated 12-28 and 12-29, three lack the header (this one, `text-only-review`, `no-early-exit-pipes-in-tests`) and four lack `Files read`.
-- **`Failure-pattern grep:` line:** `scripts/build-loop.sh:1815` (`fp_has`) accepts it at the start of a line, with or without a bullet, followed by a value.
+- **Owner questions** (`guides/owner-questions.md`): a four-column options table, one judgment per entry, a `Read:` link, an `Interim:` line, internal references explained. Closest siblings: the two drafts in `docs/working/research-2026-12-23-auto-approve-widening.md` (table at :271 and :296).
+- **Agreement rate** (`skills/code-review/SKILL.md:723-726`): clusters where all *reporting* runs agreed, over total clusters.
+- **Research docs** (`workflows/research-plan-implement.md:136-152`): a literal `Failure-pattern grep:` line, and a `## Files read` section opened by `Last verified:`. Of the eight docs dated 2026-12-28 or 12-29, four have no `Files read` section, this one included.
+- **Token figures:** "weighted" means the scale of `scripts/loop-spend.py`, which prints weighted and raw figures separately.
 
 ### Name-Pattern Audit
 
-The doc adds no API names. These are its new terms and labels.
-
 | New name | Category | Closest existing | Precedent path | Verdict |
 |---|---|---|---|---|
-| "run" | term | "replicate", "fact-check run" | `skills/code-review/SKILL.md:20,538`; `docs/decisions/log.md` row 90 | Consistent, defined at doc:3 |
-| "confirming review pass" | term | "final confirming pass", "confirming pass" | log row 63; `workflows/review-fix-loop.md:63,81` | Inconsistent: text-only passes make one run (finding 1) |
-| "last pass" | term | "final pass" | log row 63 | Narrower than row 63's term, but defined at doc:56 |
-| "untouched" | term | "untouched code" | log row 63 | Consistent, defined at doc:56 |
-| "full report", "part report" | term | none | none: searched `skills/code-review/SKILL.md` and `docs/working/research-2026-12-2*` | New, defined at doc:26-27 and doc:32 |
-| "other reviewer" / "critic" | term | "critic" | `skills/code-review/SKILL.md` | Two words for one thing (finding 5) |
-| owner-question options table | format | four-column table | `guides/owner-questions.md:20-23` | Inconsistent (finding 2) |
-| `Failure-pattern grep: FP-083, FP-088` | parsed line | the same line in siblings | `scripts/build-loop.sh:1815` | Consistent; both IDs exist (`docs/failure-patterns.md:226,231`) and match the glosses |
+| "run" (one fact-check agent) | term | "replicate", "fact-check run" | `skills/code-review/SKILL.md`; `docs/decisions/log.md` rows 90, 91, 100 | Consistent; defined at doc:3 |
+| "confirming pass" | term | "final confirming pass", "confirming pass" | log row 63; `workflows/review-fix-loop.md:63,81` | Consistent; the workflow also uses it for passes other than the last |
+| rates "a", "b", "c" | metric | "agreement rate" | `skills/code-review/SKILL.md:723-726` | None of the three is the skill's rate: Finding 2 |
+| "full" / "part" report | category | none | none; searched `skills/code-review/`, `workflows/` | New; defined at doc:26-32 |
+| "untouched" / "touched" / "unknown" | category | "code no fix touched", "untouched code" | log row 63 | Consistent; defined at doc:56 |
+| `Failure-pattern grep: FP-083, FP-088` | parsed line | the same line in siblings | `docs/working/research-2026-11-*.md`; read by `scripts/build-loop.sh:1815,1847` | Consistent; it satisfies the parser |
+| `[1] three`, `[2] two`, `[3] one` | options | `[1] remove it` and similar | `docs/working/research-2026-12-23-auto-approve-widening.md:273-275` | Consistent |
 
 ### Findings
 
-#### 1. The owner question says every confirming pass makes three runs; text-only changes make one
+#### 1. The owner question joins two decisions that the doc itself separates
 
 **Severity:** Inconsistent
-**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:477` (also :3 and :485)
-**Move:** 3, consumer contract
-**Confidence:** High
-**Legibility-target:** for-author
-
-**Evidence:**
-- doc:477: "A confirming review pass runs the fact-check three times on the same text and keeps the most severe verdict."
-- `workflows/review-fix-loop.md:81`, on text-only branches: "Every pass is a confirming pass: run it without `--loop-pass`, and with `--no-gate`, so that it does not stop to ask. It makes one fact-check run."
-- doc:485: "a loop's second pass now also makes three runs, though a third pass usually follows it. In the seven builds, three of the eight three-run passes were such middle passes."
-
-Precedent: "Narrows … row 63 (three fact-check runs on the final pass)" used in `docs/decisions/log.md` row 100
-
-The owner decided row 100 on 2026-12-28, so the question describes their own rule wrongly. The scope of an answer is also unclear. The 9% and 18% savings cover all eight three-run passes, three of them middle passes. The question does not say so, and doc:485 offers the middle passes as a separate change. An owner who answers "[2] two" cannot tell whether that covers middle passes, or only the final pass they approved in Q-087.
-
-**Recommendation:** In doc:3 and doc:477, say "a confirming pass on a change that is not text-only". In the question, add that the options cover every such pass, middle ones included, and that the savings are counted that way.
-
-#### 2. The options table has two of the four required columns
-
-**Severity:** Inconsistent
-**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:479-483`
-**Move:** 2, naming and format against the grain
-**Confidence:** High
-**Legibility-target:** for-author
-
-**Evidence:**
-- doc:479: "> | Option | What it means |"
-- doc:481: "> | **[1] three** (recommended) | No change. |"
-- `guides/owner-questions.md:30-33`: "**The options table is the format, not a suggestion** … the four columns force the two things an ask usually omits — *what it costs them* and *what they eat if they pick wrong*."
-
-Precedent: `| Option | What it means | Cost to you | If it's wrong |` used in `docs/working/questions.md:59,89,117`
-
-The consequence of [2] and [3] sits inside "What it means". Option [1] gives no cost, although staying at three is what costs the tokens. The cycle would have to write the missing cells itself. The quote also has no interim line saying that three runs continue until the owner answers.
-
-**Recommendation:** Use the four columns. For [1], the cost is the 3.8M to 7.7M tokens a day like that one not saved. Add one interim line. The ID, route and date can stay with the cycle.
-
-#### 3. Terms in the owner question are not explained inside it
-
-**Severity:** Minor
-**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:477`
+**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:484` (with :496)
 **Move:** 3, consumer contract
 **Confidence:** Medium
 **Legibility-target:** for-author
 
 **Evidence:**
-- doc:477: "That was 11.5M of the 43.8M weighted tokens of the seven builds of 2026-12-29. A count over the builds merged since 2026-12-02 found 29 red findings from such passes"
-- Existing entry, `docs/working/questions.md:85`: "(figures for comparing builds, not your plan's usage)"
+- doc:484: "How many runs should such a pass make? The answer covers every pass that makes three runs today, the middle passes of a loop included."
+- doc:496: "One run there and three in the last pass would have saved about 3M tokens."
+- `guides/owner-questions.md:49`: "**One judgment per entry.** If an entry's options split along two independent axes, it is two entries"
 
-The doc explains "red" at line 9, but the quoted block will be copied without that line. "Weighted tokens" is explained nowhere in the doc, while recent entries explain it each time. The Q-087 background sits at doc:475, outside the quote, so the owner would not see that this reopens their own decision.
+The number of runs in the last pass and in a middle pass can be chosen separately. Item 3 prices that mixed choice, but it sits outside the quoted question. An owner deciding from the question alone cannot pick it or learn that it exists. A plain `[1]` would also settle the middle passes, which the September decision did not cover: Q-087 and row 63 set three runs for the *final* pass only.
 
-**Recommendation:** Inside the quote, add "red (must fix before merge)", the usual note on weighted tokens, and one clause saying they chose three runs in Q-087.
+**Recommendation:** Limit the question to the last pass, or keep its scope and add one sentence: "One run in middle passes and three in the last would save about 3M; what it would miss was not measured, so it is not offered here."
 
-#### 4. "Of the 29" drops the limit on what was counted
+#### 2. None of the three agreement rates is the one the project defines for this trigger
 
 **Severity:** Minor
-**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:477,482-483`
+**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:46-52` (also :64, :146)
+**Move:** 2 and 3
+**Confidence:** High on the definition; Medium that it matters, because the conclusion holds
+
+Precedent: agreement rate = clusters where all reporting runs agreed ÷ total clusters, used in `skills/code-review/SKILL.md:723-726`
+
+**Evidence:**
+- `SKILL.md:724-726`: "total clusters, clusters where all reporting replicates agreed, clusters where verdicts disagreed (list them with their per-replicate verdicts), and the resulting agreement rate."
+- doc:50: "claims one run judged are left out"
+- doc:51: "A skipped claim is a disagreement"
+- doc:146: "Most of them count a claim that one run judged as agreed."
+
+The skill states the 90% test directly after that definition, and row 63 applies the same test to the last pass. Under the skill's wording, a claim that one run judged counts as agreed. The doc notices this at :146 but gives no figure for it. Its printed numbers supply one:
+- Last pass, untouched code: (132 + 18) of 172 = 87%.
+- All claims: (1,898 + 157) of 2,418 = 85%.
+
+Both are under 90%, so "not met" stands. But a reader who compares the doc with a report's `## Verdict stability` section will not find a matching rate, and "all three ways" at :64 leaves out the project's own way.
+
+**Recommendation:** Add a fourth row, or one sentence under the table: "Counted as the reports count it, with a claim that one run judged taken as agreed: 85% and 87%."
+
+#### 3. The accepted price and the measured price are in different units, with no warning
+
+**Severity:** Minor
+**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:478` (with :125 and :480-488)
 **Move:** 7, asymmetry
 **Confidence:** Medium
 **Legibility-target:** for-author
 
 **Evidence:**
-- doc:482: "About one red in eight would have been missed (2 to 4 of the 29)."
-- doc:15: "This count cannot show a defect that all three runs missed."
-- doc:79: "so "named it too" does not prove that they would have found it alone."
+- doc:478: "they accepted about 300,000 more tokens a loop for three runs in Q-087"
+- doc:125: "`scripts/loop-spend.py` puts those 24 agents at 11.52M weighted tokens, 0.39M to 0.67M each."
+- `scripts/loop-spend.py:21`: "spent 7.70M weighted (24.00M raw), 17 agents"
 
-This adds to the fact-check's note on doc:477. The ranges "2 to 4" and "5 to 9" appear without the reason they are ranges, which is whether another reviewer would have caught the finding. The "one in eight" and "three in ten" beside them match only the top of each range. The limit at doc:15 is missing too. Brief criterion 7 asks for that limit in the verdict, where it is present (doc:137), but the owner will read only the question.
+Q-087's figure does not say which scale it uses. The doc's figures are weighted. By the doc's own 0.48M a run, the two extra runs cost about 0.96M weighted a pass, or about 1.1M a build over the seven builds. Read side by side, that looks like more than three times what the owner accepted, and nothing says whether the two can be compared. The quoted question omits the September price, so an owner reading only the question cannot see that the cost may have grown. That bears on a question about cost.
 
-**Recommendation:** Add one sentence to the quote: the low figure assumes the other reviewers would have caught the ones they also named, and a fault all three runs missed is not counted.
+**Recommendation:** In the question, give the September estimate beside today's cost per pass, and say the scales may differ. If they cannot be compared, say so at :478.
 
-#### 5. "Critic" and "other reviewer" name the same thing
-
-**Severity:** Minor
-**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:34,138`, against :10, :73-79, :99
-**Move:** 2, naming
-**Confidence:** High
-**Legibility-target:** for-author
-
-**Evidence:**
-- doc:34: "Claims that a critic submitted and one agent checked have no verdict line"
-- doc:138: "whether a later pass, a critic or a test would have caught what one run missed;"
-- doc:73: "| Red, no other reviewer named it | 15 |"
-- doc:457 (printed output): "  no critic  15 rows: 1 run 7, 2 runs 2, 3 runs 6"
-
-Precedent: "critic" used in `skills/code-review/SKILL.md`
-
-"Critic" is never defined in the doc. A reader matching the table to the printed output must guess that "no critic" is the "no other reviewer" row.
-
-**Recommendation:** Define it once, for example at doc:10: "other reviewers (the security, API-consistency and other critics; "critic" in the script's output)". Then use "other reviewer" at lines 34 and 138.
-
-#### 6. The printed output says "rows" where the table says "claims"
+#### 4. The draft question has no `Read:` line
 
 **Severity:** Minor
-**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:377,448-452`, against :86-93
-**Move:** 7, asymmetry
-**Confidence:** High
-**Legibility-target:** for-author
-
-**Evidence:**
-- doc:86: "By claim instead of by row, with no matching involved"
-- doc:88: "| Merged verdict | Claims | One run | Two | Three |"
-- doc:448: "CLAIM-LEVEL merged incorrect        157 rows: 1 run 37, 2 runs 39, 3 runs 81"
-
-Precedent: "row" for a line of the rubric's findings table, used in the doc itself at :70, :81-86
-
-The doc separates claims from rows on purpose. The shared `miss()` function prints "rows" for both, so the output contradicts that distinction. The numbers agree.
-
-**Recommendation:** Pass the unit to `miss()`, or add a note above the output that "rows" on the `CLAIM-LEVEL` lines means claims.
-
-#### 7. No four-line header and no `Files read` section
-
-**Severity:** Informational
-**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:1-5`
+**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:480-494`
 **Move:** 1, baseline
 **Confidence:** High
-**Legibility-target:** for-orchestrator-synthesis
+**Legibility-target:** for-author
+
+Precedent: `- **Read:** <links>` used in `guides/owner-questions.md:18` and `docs/working/research-2026-12-23-auto-approve-widening.md:277,305`
 
 **Evidence:**
-- doc:3: "Research doc for the brief `docs/working/briefs/2026-12-29-fact-check-replicates-yield.md`. Counted on 2026-12-29 at commit 5f88b7d8 (`main`)."
-- `workflows/research-plan-implement.md`, step 2: "The doc must begin with the standard four-line header described below"
+- doc:494, the only field line after the table: "> - **Interim:** three runs stay until you answer."
+- sibling :277: "> - **Read:** `docs/working/research-2026-12-23-auto-approve-widening.md`, sections 2 and 3."
 
-I would not ask for a change. The brief's criterion 10 sets its own opening and ending, two other recent docs omit the header, and no gate checks it. The pinned commit does the job of `Files read`.
+The brief leaves the ID, route and date to the cycle, but not this line. Once the question is pasted into `questions.md`, it names no source for its 29, 11 and 86% figures. The siblings also carry `If the answer differs:`. Here that would name what an answer of [2] or [3] changes: the code-review skill and row 63.
 
-**Recommendation:** None needed.
+**Recommendation:** Add `- **Read:**` with this doc's path and "Findings" and "Verdict" as the sections, and one `If the answer differs` line.
 
-#### 8. The brief's status line is still open
+#### 5. No `Files read` section, so the doc's freshness cannot be checked the usual way
 
 **Severity:** Informational
-**Location:** `docs/working/briefs/2026-12-29-fact-check-replicates-yield.md:1`
-**Move:** 3, consumer contract
-**Confidence:** High
-**Legibility-target:** for-orchestrator-synthesis
+**Location:** `docs/working/research-2026-12-29-fact-check-replicates-yield.md:158-168`
+**Move:** 1, baseline
+**Confidence:** High on the fact; Low that it needs a change
+**Legibility-target:** for-author
 
-**Evidence:**
-- brief:1: "Status: open"
-- brief:28: "In the change that merges this work, change this brief's status line from open to done."
+Precedent: `## Files read` opened by `Last verified:` used in `docs/working/research-2026-12-29-spend-figures-one-meaning.md` and required by `workflows/research-plan-implement.md:152`
 
-This is not a fault yet. Sibling builds make this change in their closing commit (for example 27a8201f and af11a2e1).
+**Evidence:** doc:3: "Counted on 2026-12-29 at commit 5f88b7d8 (`main`)." No `Files read` or `Last verified` line appears in the doc.
 
-**Recommendation:** Change it to done in the commit that closes this review.
+The brief does not ask for the section, three other docs from the same two days lack it, and the pinned commit does most of its job. No gate I read requires it.
+
+**Recommendation:** Optional. If added, list `docs/reviews/`, `docs/decisions/log.md`, `docs/constraints.md` and `skills/code-review/SKILL.md`.
 
 ### The brief's ten criteria
 
 | # | Met as worded? |
 |---|---|
-| 1 | Yes. Reports, passes, claims and exclusions are given (doc:21-34). The 228 and 78 at doc:33 need the fact-check's correction. |
-| 2 | Yes. Three ways of counting (doc:40-52). |
-| 3 | Yes. Figure, spread and a one-sentence answer (doc:58-64). |
-| 4 | Yes. Reds and ambers apart, and all 11 single-run reds listed with file and fault (doc:70-111). |
-| 5 | Yes. It says the records do not show it (doc:117). |
-| 6 | Yes for the script, the five hand-checked reports and what the check changed (doc:143-156). |
-| 7 | Yes in content. The "one paragraph" is a paragraph, a table and a list (doc:121-139), which reads better. |
-| 8 | Partly. The question text is there and nothing else was edited, but it does not fit the question format (findings 1 and 2). |
-| 9 | In progress: this review. |
-| 10 | Yes. It opens with "Short answer" and ends with "For the dev cycle". |
+| 1 | Yes in form; the fact-check corrects the counts |
+| 2 | Yes; Finding 2 adds the project's own way of counting |
+| 3 | Yes: figure, claim count, spread, and one sentence at :64 |
+| 4 | Yes: reds and ambers apart, averaged over every choice of runs, with all 11 single-run reds listed by file |
+| 5 | Yes: "The records do not say", with a proxy labelled as one |
+| 6 | Yes: script printed, five reports named, changes listed. The 24 sampled rows are not named (already in the fact-check) |
+| 7 | Yes in content: verdict, savings marked as estimates, the S7 statement and its limits. It runs to several paragraphs and a table where the brief says one paragraph; the bold lead gives the answer alone, so I raise no finding |
+| 8 | Yes for the diff: it changes nothing outside this doc and the review records, and the recommendation is a question |
+| 9 | In progress: this pass is part of it |
+| 10 | Yes: opens with "Short answer", ends with "For the dev cycle" |
+
+The brief's closing instruction, to change its status line from open to done, is not in the branch yet. It is due in the merging change.
 
 ### What Looks Good
 
-- "Run", "untouched", "code", "last pass", "full", "part" and "reported" are each defined where first needed.
-- The table totals I added up agree: 150 reports, 2,418 claims, 71 reds, 1,991 ambers. So do the savings arithmetic and the tables against the printed output.
-- Row 63's condition is quoted correctly (90%, at least 20 claims, untouched code) and answered directly.
-- The `Failure-pattern grep:` line will pass the build-loop gate.
-- S7, Q-087, row 63 and both FP numbers are explained in plain words where they appear.
+- "Run", "full", "part", "untouched", "last pass", "reported" and "missed" are each defined where first needed. "Critic", the script's word, is tied to "other reviewers" at :10.
+- The left-out counts add up: 29 + 27 + 10 + 3 + 1 + 1 = 71 reds, and 721 + 568 + 481 + 221 = 1,991 ambers.
+- The prose and tables agree with the printed output wherever I compared them. The rounded ranges in the question (2 to 4, 5 to 9) match the Verdict table (2.3 to 3.7, 5.3 to 8.7).
+- The question explains red findings, weighted tokens and S7 in place, and its table has the four standard columns.
+- Text-only changes are excluded at :3 and again in the question, in line with row 100.
 
 ### Summary Table
 
 | # | Finding | Severity | Location | Confidence |
 |---|---|---|---|---|
-| 1 | Question says every confirming pass makes three runs; scope of the options unclear | Inconsistent | doc:477 (also :3, :485) | High |
-| 2 | Options table lacks "Cost to you" and "If it's wrong" | Inconsistent | doc:479-483 | High |
-| 3 | Terms not explained inside the question | Minor | doc:477 | Medium |
-| 4 | Ranges and limits not explained inside the question | Minor | doc:477, 482-483 | Medium |
-| 5 | "Critic" and "other reviewer" both used | Minor | doc:34, 138 | High |
-| 6 | Output prints "rows" for claims | Minor | doc:377, 448-452 | High |
-| 7 | No four-line header or `Files read` | Informational | doc:1-5 | High |
-| 8 | Brief status still open | Informational | brief:1 | High |
+| 1 | The owner question joins last-pass and middle-pass decisions | Inconsistent | doc:484, 496 | Medium |
+| 2 | The project's own agreement rate is not among the three given | Minor | doc:46-52, 64 | High / Medium |
+| 3 | Accepted and measured prices are on unreconciled scales | Minor | doc:478, 125 | Medium |
+| 4 | The draft question has no `Read:` line | Minor | doc:480-494 | High |
+| 5 | No `Files read` section | Informational | doc:158-168 | High / Low |
 
 ### Overall Assessment
 
-The doc is consistent with itself and with row 63, and the dev cycle can record "checked, not fired" from it as it stands. The weak part is the owner question. It misstates the current rule for text-only changes, leaves the scope of each option open, and uses half of the required table. One edit to doc:477-483 fixes findings 1 to 4, apart from the matching wording at doc:3. The rest are small wording fixes in place.
+The doc follows the repo's conventions closely, and nothing here breaks a consumer: the parsed line is well formed and the cycle's section is where it should be. Three of the four findings above Informational concern the owner question, the one part that will be read without the rest of the doc. All can be fixed in place with a few sentences, and none changes the recommendation to keep three runs or the "not met" answer on row 63.
 
 ## Goal-Alignment Note
 - Success criterion (restated verbatim): A markdown consistency review, structured per the api-consistency-reviewer skill, that a reader can act on.
-- Answered: the brief's ten criteria, the owner-question format, sibling research-doc conventions, term use against row 63 and the code-review skill, agreement of figures and labels, and whether internal references are explained.
-- Out of scope: re-running the counting script, re-checking the fact-check's verdicts, and whether three runs is the right decision.
-- Escalate: nothing needs the owner now. Fix findings 1 and 2 before the dev cycle files the question, because an answer to the current text would not say which passes it covers.
+- Answered: the ten criteria, the owner-question conventions, sibling-doc conventions, use of terms, agreement with log rows 63 and 100 and the code-review skill, and figures across prose, tables and printed output. Five findings: one Inconsistent, three Minor, one Informational.
+- Out of scope: rerunning the script, re-verifying the fact-check's findings, and the review records under `docs/reviews/`. No repo file was changed and no scratch file was made.
+- Escalate: Finding 1 needs a choice by the author or the cycle: limit the question to the last pass, or keep its scope and name the mixed option. The brief's status line still has to change from open to done in the merging change.
