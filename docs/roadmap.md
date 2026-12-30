@@ -51,6 +51,12 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 ## In flight
 
+- **The dev-cycle skill, unit 2 of its split: two rare parts move to files of their own** (briefed iteration
+  2026-12-30-0752): `docs/working/briefs/2026-12-29-dev-cycle-skill-references.md`, review: gate code. Motive: the skill
+  is read back after every summary, and the reader-test part and the git-state part are seldom needed; the design puts the
+  saving at about 6% of an iteration's cost (`docs/working/research-2026-12-22-dev-cycle-skill-split-design.md`, "Unit 2").
+  The owner gave the go in session on 2026-12-29 (Q-575 [1]).
+
 ## Next
 
 1. **Agent first-pass playtest before each `you: walkthrough`** (owner request, 2026-11-12;
@@ -102,14 +108,6 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
    2026-12-03 (iteration 2026-12-03-0259 UTC): (e) briefed (In flight). (d) waits: it reads a runtime log through the cycle's readers, which the `check_answer` cleanup branch (Q-417) changes.
    2026-12-03 (iteration 2026-12-03-0632 UTC): (e) merged at 00d11a29 on Q-418 (Done). The `check_answer` cleanup merged at da18200f on Q-417, so (d) is no longer held by its files; (d) briefed (In flight).
    2026-12-03 (iteration 2026-12-04-0731 UTC): (d) merged at bf101977 on Q-420 [1] (Done). What remains of this item is (b)'s carry, which waits on watch Q-413.
-
-3. **The dev-cycle skill, unit 2 of its split: two rare parts move to files of their own.** Motive: the skill is read
-   back after every summary, and the reader-test part and the git-state part (11% of it) are seldom needed; moving them
-   saves about 6% of an iteration's cost and pays back in 40 to 50 days
-   (`docs/working/research-2026-12-22-dev-cycle-skill-split-design.md`, "Unit 2"). Ready since watch Q-530 closed as met on
-   2026-12-29: the written reread rule works. First step: a brief from that section. The build of the
-   priority levels, which changed the same skill file, merged at 899f77da. Waits for the owner's sort of the priority list,
-   which holds it as a line and exists after the next install (Q-566, watch Q-574); it can wait without harm.
 
 ## Ideas
 
